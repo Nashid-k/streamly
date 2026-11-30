@@ -14,7 +14,8 @@ const HERO_DOT_COUNT = 5;
 
 const shapeFor = (pathname = "") => {
   if (pathname === "/") return "home";
-  if (pathname === "/movies" || pathname === "/series") return "browse";
+  if (pathname === "/movies") return "movies";
+  if (pathname === "/series") return "series";
   if (pathname.startsWith("/watch/")) return "details";
   if (pathname.startsWith("/person/")) return "person";
   if (pathname.startsWith("/search")) return "search";
@@ -31,9 +32,10 @@ const shapeFor = (pathname = "") => {
 const padded = { padding: `${TOP} ${GUTTER} 4rem`, width: "100%" };
 
 function Hero2Skeleton({ scene = "home" }) {
+  const isBrowse = scene === "movies" || scene === "series";
   return (
     <section
-      className="hero sk-hero skeleton-hero"
+      className={`hero sk-hero skeleton-hero${isBrowse ? " hero-container hero-container--browse" : ""}`}
       data-sk-scene={scene}
       aria-hidden="true"
     >
@@ -96,11 +98,20 @@ const SHAPES = {
     </div>
   ),
 
-  browse: () => (
-    <div className="home-page main-content main-content--has-hero main">
-      <Hero2Skeleton scene="browse" />
-      <div style={{ padding: `1.5rem ${GUTTER} 4rem` }}>
-        <GridSkeleton count={12} />
+  movies: () => (
+    <div className="discovery-page main-content--has-hero">
+      <Hero2Skeleton scene="movies" />
+      <div className="home-rails-section" style={{ padding: `1.5rem ${GUTTER} 4rem` }} data-sk-scene="movies">
+        <GridSkeleton count={12} grid="gr discovery-gr" />
+      </div>
+    </div>
+  ),
+
+  series: () => (
+    <div className="discovery-page main-content--has-hero">
+      <Hero2Skeleton scene="series" />
+      <div className="home-rails-section" style={{ padding: `1.5rem ${GUTTER} 4rem` }} data-sk-scene="series">
+        <GridSkeleton count={12} grid="gr discovery-gr" />
       </div>
     </div>
   ),
@@ -198,18 +209,20 @@ const SHAPES = {
   ),
 
   list: () => (
-    <div style={{ ...padded }}>
+    <div className="discovery-page watchlist-page" style={{ ...padded }} data-sk-scene="list">
       <HeadLine width="min(320px, 60%)" />
       <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
         {[110, 90, 100].map((w, i) => (
           <div
             key={i}
-            className="skeleton"
-            style={{ width: `${w}px`, height: "36px", borderRadius: "var(--radius-full)" }}
+            className="skeleton sk"
+            style={{ width: `${w}px`, height: "38px", borderRadius: "var(--radius-full)" }}
           />
         ))}
       </div>
-      <GridSkeleton count={10} grid="movie-grid" />
+      <div className="home-rails-section">
+        <GridSkeleton count={10} grid="gr watchlist-gr" />
+      </div>
     </div>
   ),
 

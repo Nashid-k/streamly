@@ -912,6 +912,33 @@ html[data-detail-transition="A"] .home-rails-section .provider-icon,
   animation: homeCardIn var(--dur-reveal) var(--ease) backwards;
   animation-delay: calc(min(var(--i), 6) * var(--stagger));
 }
+
+.home-rails-section .home-rail--skeleton[data-wide="true"] .sk-cw {
+  flex: 0 0 var(--cww);
+  width: var(--cww);
+  min-height: calc(var(--cww) * 0.5625 + 52px);
+}
+
+.home-rails-section .home-rail--skeleton[data-wide="true"] .po.sk {
+  aspect-ratio: 16 / 9;
+}
+
+.home-rails-section .gr {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(120px, 30vw, 180px), 1fr));
+  gap: 28px 18px;
+  contain: layout style;
+}
+
+.home-rails-section .gr .cw,
+.home-rails-section .gr .wl-card-wrap {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  scroll-snap-align: unset;
+  animation: homeCardIn var(--dur-content) var(--ease) calc(min(var(--i, 0), 6) * var(--stagger)) both;
+}
 html[data-detail-transition="A"] .home-rails-section .sh.in .rail > .cw {
   animation: none;
 }
@@ -1612,6 +1639,7 @@ html[data-detail-transition="A"] .home-rails-section .sh.in .rail > .cw {
     border-radius: 18px;
   }
   .home-rails-section .sh .ar { display: none; }
+  .home-rails-section .gr { gap: 22px 14px; }
 }
 
 @media (hover: none) {
@@ -1635,6 +1663,8 @@ html[data-detail-transition="A"] .home-rails-section .sh.in .rail > .cw {
   .home-rails-section .home-rail--skeleton,
   .home-rails-section .po::before,
   .home-rails-section .sh.in .rail > .cw,
+  .home-rails-section .gr .cw,
+  .home-rails-section .gr .wl-card-wrap,
   .home-rails-section .provider-icon,
   .home-rails-section .rail-menu__menu,
   .home-rails-section .rail-menu__item,
@@ -1650,6 +1680,8 @@ html[data-detail-transition="A"] .home-rails-section .sh.in .rail > .cw {
 }
 
 html[data-reduce-motion="true"] .home-rails-section .home-rail--skeleton,
+html[data-reduce-motion="true"] .home-rails-section .gr .cw,
+html[data-reduce-motion="true"] .home-rails-section .gr .wl-card-wrap,
 html[data-reduce-motion="true"] .home-rails-section .po::before,
 html[data-reduce-motion="true"] .home-rails-section .provider-icon,
 html[data-reduce-motion="true"] .home-rails-section .rail-menu__menu,

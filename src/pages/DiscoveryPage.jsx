@@ -1,30 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
-import { useReducedMotion } from "framer-motion";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import {
-  CalendarDays,
-  Dices,
-  RotateCw,
-} from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { Dices, RotateCw, X } from "lucide-react";
+import { PRESS_SCALE } from "../constants/motion";
 import { movieService } from "../api/movieService";
-import { CdnImageAdapter } from "../api/cdnImageAdapter";
-import MovieCard from "../components/MovieCard";
+import HomeCard from "../components/home/HomeCard";
+import HomeRail from "../components/home/HomeRail";
+import HomeSkeletonRail from "../components/home/HomeSkeletonRail";
 import MovieCardSkeleton from "../components/MovieCardSkeleton";
 import AmbientBackground from "../components/AmbientBackground";
 import ErrorBoundary from "../components/ErrorBoundary";
 import EmptyState from "../components/EmptyState";
 import Button from "../components/Button";
 import SEO from "../components/SEO";
-import RailArrow from "../components/RailArrow";
 import FilterPill from "../components/browse/FilterPill";
 import MenuItem from "../components/browse/MenuItem";
 import BrowseBanner from "../components/browse/BrowseBanner";
 import useDetailView from "../hooks/useDetailView";
-import { usePreferenceValue } from "../context/preferences";
-import { pickImageWidth } from "../utils/artwork";
-import useRailArrows from "../hooks/useRailArrows";
 import { buildUpcoming, buildAiringRail } from "../utils/releaseCalendar";
 import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 import { StreamlyLoader } from "../components/StreamlyLoader";
@@ -35,11 +29,11 @@ import { StreamlyLoader } from "../components/StreamlyLoader";
    quota/privacy exceptions) and resets with the tab. */
 const browseScrollMemory = new Map();
 
-/* ── Cinejoy-mirrored Movies / Series discovery pages ───────────────────
-   One parameterized layout drives /movies and /series: glass header, filter
-   pills (Random, Genre, Year, Sort, Provider, Country), a landscape editorial
-   rail ("Upcoming" / "New Seasons Airing") and a 2/4/5/6-column poster grid.
-   Every pill combination talks straight to TMDB /discover. */
+/* ── Streamly 2.0 Movies / Series discovery pages ─────────────────────────
+   One parameterized layout drives /movies and /series: rotating 2.0 hero,
+   frosted glass filter pills (Random, Genre, Year, Sort, Provider, Country),
+   a wide .sh/.rail/.cw shelf for upcoming or airing titles, and a .gr HomeCard
+   poster grid. Every pill talks to the frozen TMDB /discover query keys. */
 
 const MODE_CONFIG = {
   movies: {
@@ -75,80 +69,40 @@ const YEAR_START = 1975;
 // the sentinel scrolls into view, and a short page proves nothing is left.
 const DISCOVER_PAGE_SIZE = 20;
 
-// ── Random pill — expands on hover like Cinejoy's ────────────────────────
+// ── Random pill — 2.0 glass capsule with dice spin on roll ───────────────
 function RandomPill({ ariaLabel, onClick, busy, disabled }) {
+  const reduceMotion = useReducedMotion();
+  const handlePointerMove = useCallback((e) => {
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width) return;
+    el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  }, []);
+
   return (
-    <button
+    <motion.button
       type="button"
       aria-label={ariaLabel}
       aria-busy={busy || undefined}
       aria-disabled={disabled || undefined}
       disabled={disabled}
+      whileTap={disabled || reduceMotion ? undefined : { scale: PRESS_SCALE.CONTROL }}
       onClick={onClick}
-      className={`random-btn ${busy ? "cursor-wait" : ""}`}
+      onPointerMove={handlePointerMove}
+      className={`random-btn glass${busy ? " is-rolling cursor-wait" : ""}`}
     >
       {busy ? (
         <StreamlyLoader size={16} label="" />
       ) : (
-        <Dices size={16} className="icon" />
+        <Dices size={16} className="icon" aria-hidden="true" />
       )}
       <span className="label">Random</span>
-    </button>
+    </motion.button>
   );
 }
 
-// ── Upcoming card (rail) — Cinejoy parity ─────────────────────────────
-function UpcomingCard({ item, badgeLabel = "Coming Soon", badgeTone = "accent", onOpen }) {
-  const hdThumbs = usePreferenceValue("hdThumbs");
-  const imgUrl = CdnImageAdapter.getUrl(
-    item.backdropUrl || item.posterUrl,
-    pickImageWidth("rail", { hdThumbs }),
-  );
-  const dateLabel =
-    item.relLabel || item.formattedRelease || item.releaseDay || item.releaseDate || "";
-
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={`View details for ${item.title}`}
-      className="upcoming-card text-left"
-    >
-      <div className="upcoming-card__poster">
-        {imgUrl ? (
-          <img
-            src={imgUrl}
-            alt={item.title}
-            loading="lazy"
-            decoding="async"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-white/5 text-white/25 text-2xl font-extrabold">
-            {(item.title || "?").trim().charAt(0).toUpperCase()}
-          </div>
-        )}
-        <span
-          className={`upcoming-card__badge content-badge content-badge--md content-badge--${badgeTone}`}
-        >
-          <span className="content-badge__dot" aria-hidden="true" />
-          {badgeLabel}
-        </span>
-        <div className="upcoming-card__date-overlay">
-          <CalendarDays size={18} className="icon text-white" />
-          <span className="date">{dateLabel}</span>
-        </div>
-      </div>
-      <div className="upcoming-card__caption">
-        <h3>{item.title}</h3>
-        <p className="date-sub">
-          <CalendarDays size={11} className="icon shrink-0" /> {dateLabel}
-        </p>
-      </div>
-    </button>
-  );
-}
-
-// ── Filter bar — header copy + docked copy ────────────────────────────
+// ── Filter bar — header copy + docked copy ───────────────────────────────
 function DiscoveryFilters({
   inert,
   random,
@@ -185,6 +139,7 @@ function DiscoveryFilters({
           <>
             <MenuItem
               key="__all"
+              index={0}
               label="All Genres"
               selected={!genreParam}
               onSelect={() => {
@@ -192,9 +147,10 @@ function DiscoveryFilters({
                 close();
               }}
             />
-            {genreOptions.map((g) => (
+            {genreOptions.map((g, i) => (
               <MenuItem
                 key={g.id}
+                index={i + 1}
                 label={g.name}
                 selected={String(g.id) === genreParam}
                 onSelect={() => {
@@ -211,6 +167,7 @@ function DiscoveryFilters({
           <>
             <MenuItem
               key="__all"
+              index={0}
               label="Any Year"
               selected={!yearParam}
               onSelect={() => {
@@ -218,9 +175,10 @@ function DiscoveryFilters({
                 close();
               }}
             />
-            {yearOptions.map((y) => (
+            {yearOptions.map((y, i) => (
               <MenuItem
                 key={y}
+                index={i + 1}
                 label={y}
                 selected={y === yearParam}
                 onSelect={() => {
@@ -237,6 +195,7 @@ function DiscoveryFilters({
           <>
             <MenuItem
               key="__default"
+              index={0}
               label="Default"
               selected={!hasSortParam}
               onSelect={() => {
@@ -244,9 +203,10 @@ function DiscoveryFilters({
                 close();
               }}
             />
-            {SORT_OPTIONS.map((o) => (
+            {SORT_OPTIONS.map((o, i) => (
               <MenuItem
                 key={o.value}
+                index={i + 1}
                 label={o.label}
                 selected={o.value === sortParam}
                 onSelect={() => {
@@ -263,6 +223,7 @@ function DiscoveryFilters({
           <>
             <MenuItem
               key="__any"
+              index={0}
               label="Any Provider"
               selected={!providerParam}
               onSelect={() => {
@@ -270,9 +231,10 @@ function DiscoveryFilters({
                 close();
               }}
             />
-            {providerOptions.map((p) => (
+            {providerOptions.map((p, i) => (
               <MenuItem
                 key={p.id}
+                index={i + 1}
                 label={p.name}
                 selected={String(p.id) === providerParam}
                 icon={
@@ -299,6 +261,7 @@ function DiscoveryFilters({
           <>
             <MenuItem
               key="__any"
+              index={0}
               label="Any Country"
               selected={!countryParam}
               onSelect={() => {
@@ -306,9 +269,10 @@ function DiscoveryFilters({
                 close();
               }}
             />
-            {countryOptions.map((r) => (
+            {countryOptions.map((r, i) => (
               <MenuItem
                 key={r.code}
+                index={i + 1}
                 label={r.name}
                 selected={String(r.code) === countryParam}
                 onSelect={() => {
@@ -324,30 +288,21 @@ function DiscoveryFilters({
   );
 }
 
-// ── Main page ─────────────────────────────────────────────────────────────
+// ── Main page ────────────────────────────────────────────────────────────
 export default function DiscoveryPage({ mode = "movies" }) {
   const cfg = MODE_CONFIG[mode] || MODE_CONFIG.movies;
   const isSeries = cfg.mediaType === "tv";
-  const reduceMotion = useReducedMotion();
   const [searchParams, setSearchParams] = useSearchParams();
   const { openDetails, modalHost } = useDetailView();
-  const railRef = useRef(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [mode]);
 
-  /* ── Pinned filters (Cinejoy .pinned-filters) ──────────────────────────
-     Once the header's filter row scrolls above the viewport, the filter row
-     docks to the bottom-centre of the screen as a glass capsule (the legacy
-     mock's `.pinned-filters`).
-
-     The header keeps its row in place — only the docked copy is fixed — so
-     docking never collapses the header or shifts the page. While the dock is
-     up the header copy is `inert`, so there is exactly one reachable set of
-     pills at any time.
-     Desktop only — the CSS dock applies from 1024px up (the mobile bottom nav
-     owns the bottom edge below that), so `desktop.matches` gates the state. */
+  /* ── Pinned filters (.pinned-filters) ──────────────────────────────────
+     Once the header's filter row scrolls above the viewport, a docked glass
+     capsule appears cleanly above the bottom nav pill (`#tb`), while the
+     header copy turns `inert` so keyboard order stays single-track. */
   const filterSlotRef = useRef(null);
   const [filtersDock, setFiltersDock] = useState(false);
 
@@ -358,8 +313,6 @@ export default function DiscoveryPage({ mode = "movies" }) {
       typeof window.matchMedia === "function"
         ? window.matchMedia("(min-width: 1024px)")
         : null;
-    // "Scrolled past", not merely "not intersecting": a row below the fold is
-    // also not intersecting, but nothing has been scrolled past yet.
     let scrolledPast = false;
     const apply = () => {
       const stuck = scrolledPast && (!desktop || desktop.matches);
@@ -415,8 +368,7 @@ export default function DiscoveryPage({ mode = "movies" }) {
     refetchOnWindowFocus: false,
   });
 
-    // ── The browse grid — refetches whenever any pill changes, and is paginated
-    // so it grows with the scroll instead of fetching the whole catalogue. ────
+  // ── The browse grid — refetches whenever any pill changes ──────────────
   const gridQuery = useInfiniteQuery({
     queryKey: [
       "discover",
@@ -425,7 +377,7 @@ export default function DiscoveryPage({ mode = "movies" }) {
       yearParam,
       sortParam,
       providerParam,
-        languageParam,
+      languageParam,
       countryParam,
     ],
     queryFn: ({ pageParam = 1 }) =>
@@ -437,12 +389,6 @@ export default function DiscoveryPage({ mode = "movies" }) {
         providerId: providerParam,
         languageParam,
         languageId: languageParam,
-        // "Country" means production country (getDiscover → with_origin_country),
-        // the conventional meaning of a Country filter. getRegions supplies the
-        // option codes; the same value also becomes watch_region inside
-        // getDiscover when a Provider is chosen, so it scopes that provider's
-        // availability. Passing it as `region` instead would leave the pill inert
-        // whenever no provider is selected (TMDB ignores watch_region alone).
         country: countryParam,
         page: pageParam,
       }),
@@ -452,25 +398,16 @@ export default function DiscoveryPage({ mode = "movies" }) {
     staleTime: 1000 * 60 * 5,
     retry: false,
     refetchOnWindowFocus: false,
-    // Changing a filter pill re-keys the whole grid. Without this the results
-    // were thrown away for a full-page skeleton on every tap; now the previous
-    // page stays up until the new filter's first response arrives.
     placeholderData: (previous) => previous,
   });
 
-    // ── Top editorial rail — movies: upcoming; series: new seasons airing ───
-    // Movies merge TMDB /movie/upcoming (paginated) with a /discover sweep of the
-    // next year AND the regional future slate, so the rail is dense and regional
-    // premieres are not skipped.
+  // ── Top editorial rail — movies: upcoming; series: new seasons airing ───
   const loadUpcomingFilmSlate = async () => {
     const settled = await Promise.allSettled([
       movieService.getUpcomingMovies(),
       movieService.getFutureMovies(),
       movieService.getRegionalUpcoming(365),
     ]);
-    // Every source failed → surface it so the query enters its error state
-    // (and reportQueryError fires) instead of caching a 10-minute empty
-    // "success" with no rails. Partial failures still resolve with what landed.
     if (settled.every((r) => r.status === "rejected")) throw settled[0].reason;
     return settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
   };
@@ -483,7 +420,6 @@ export default function DiscoveryPage({ mode = "movies" }) {
             movieService.getAiringRail(30),
             movieService.getRegionalAiring(20),
           ]).then((settled) => {
-            // Both sources failed → error state, not a silent empty rail.
             if (settled.every((r) => r.status === "rejected")) throw settled[0].reason;
             return settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
           })
@@ -495,10 +431,6 @@ export default function DiscoveryPage({ mode = "movies" }) {
 
   const railItems = useMemo(() => {
     const data = railQuery.data || [];
-    // Series rail: keep now-airing titles that have no announced next episode
-    // (buildAiringRail) instead of dropping them (buildUpcoming), so a series
-    // that is genuinely on the air shows up even when TMDB has no next-episode
-    // date for it yet.
     return isSeries ? buildAiringRail(data, 120) : buildUpcoming(data, 365);
   }, [railQuery.data, isSeries]);
 
@@ -507,32 +439,19 @@ export default function DiscoveryPage({ mode = "movies" }) {
     [gridQuery.data],
   );
 
-  // ── Banner pool — the page's own first results, so the hero always shows a
-  // title the grid actually browses ("corresponding banners"). Titles without
-  // backdrop art are skipped; the compact BrowseBanner rotates the first six.
-  // Placeholder pages during a filter swap keep the previous banner up — the
-  // new pool resets the slide to 0 when it lands.
+  // ── Banner pool — corresponding titles with backdrop art ──────────────
   const bannerPool = useMemo(
     () => gridItems.filter((m) => m && m.backdropUrl).slice(0, 6),
     [gridItems],
   );
 
-  // ── Random draws only from the CURRENT filter's results ─────────────────
-  // While a new filter's first page is in flight react-query keeps the previous
-  // filter's rows mounted as placeholderData; those are stale, so exclude them
-  // (and the pill stays disabled until real results for this filter land).
+  // ── Random draws only from the CURRENT filter's settled results ───────
   const randomPool = gridQuery.isPlaceholderData ? [] : gridItems;
 
-    // ── Scroll-triggered pagination ─────────────────────────────────────────
-    // A generous bottom rootMargin starts the next page before the user hits the
-    // floor, so the grid appears to grow with the scroll.
+  // ── Scroll-triggered pagination ───────────────────────────────────────
   const loadMoreRef = useRef(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = gridQuery;
 
-  /* ── Grid scroll memory (brief P3-6) ───────────────────────────────────
-     Restore once, from the key the page mounted with, AFTER the first page of
-     cards exists (restoring before the grid has height would clamp to 0). Save
-     while scrolling and again on unmount. */
   const mountScrollKeyRef = useRef(`${mode}:${searchParams.toString()}`);
   const restoredScrollRef = useRef(false);
 
@@ -561,6 +480,7 @@ export default function DiscoveryPage({ mode = "movies" }) {
       window.removeEventListener("scroll", save);
     };
   }, []);
+
   useEffect(() => {
     const el = loadMoreRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
@@ -584,7 +504,7 @@ export default function DiscoveryPage({ mode = "movies" }) {
     yearParam,
     sortParam,
     providerParam,
-        languageParam,
+    languageParam,
     countryParam,
   ];
   useEffect(() => {
@@ -608,21 +528,33 @@ export default function DiscoveryPage({ mode = "movies" }) {
         countryParam,
       });
     }
-  }, [gridQuery.isLoading, gridQuery.error, gridItems.length, mode, genreParam, yearParam, sortParam, providerParam,
-        languageParam, countryParam]);
+  }, [
+    gridQuery.isLoading,
+    gridQuery.error,
+    gridItems.length,
+    mode,
+    genreParam,
+    yearParam,
+    sortParam,
+    providerParam,
+    languageParam,
+    countryParam,
+  ]);
 
   // ── Option lookups for pill labels & menu rendering ─────────────────────
-  
-  const LANGUAGE_OPTIONS = useMemo(() => [
-    { id: "en", name: "English" },
-    { id: "hi", name: "Hindi" },
-    { id: "ta", name: "Tamil" },
-    { id: "ml", name: "Malayalam" },
-    { id: "te", name: "Telugu" },
-    { id: "kn", name: "Kannada" },
-    { id: "ko", name: "Korean" },
-    { id: "ja", name: "Japanese" }
-  ], []);
+  const LANGUAGE_OPTIONS = useMemo(
+    () => [
+      { id: "en", name: "English" },
+      { id: "hi", name: "Hindi" },
+      { id: "ta", name: "Tamil" },
+      { id: "ml", name: "Malayalam" },
+      { id: "te", name: "Telugu" },
+      { id: "kn", name: "Kannada" },
+      { id: "ko", name: "Korean" },
+      { id: "ja", name: "Japanese" },
+    ],
+    [],
+  );
 
   const yearOptions = useMemo(() => {
     const thisYear = new Date().getFullYear();
@@ -645,17 +577,16 @@ export default function DiscoveryPage({ mode = "movies" }) {
   );
 
   const sortLabel = SORT_OPTIONS.find((o) => o.value === sortParam)?.label || "Popular";
-
   const genreLabel = genreParam && genreById.get(genreParam) ? genreById.get(genreParam) : "Genre";
   const yearLabel = yearParam || "Year";
-  const providerLabel = providerParam && providerById.get(providerParam) ? providerById.get(providerParam) : "Provider";
-  const countryLabel = countryParam && countryByCode.get(countryParam) ? countryByCode.get(countryParam) : "Country";
-  const languageLabel = languageParam ? (LANGUAGE_OPTIONS.find(l => l.id === languageParam)?.name || "Language") : "Language";
+  const providerLabel =
+    providerParam && providerById.get(providerParam) ? providerById.get(providerParam) : "Provider";
+  const countryLabel =
+    countryParam && countryByCode.get(countryParam) ? countryByCode.get(countryParam) : "Country";
+  const languageLabel = languageParam
+    ? LANGUAGE_OPTIONS.find((l) => l.id === languageParam)?.name || "Language"
+    : "Language";
 
-  /* ── Active-filter chips (brief P3-3) ──────────────────────────────────
-     One chip per *non-default* param. `sort=popular` is the default and gets no
-     chip; changing sort still writes to the URL and shows as a chip. Labels come
-     from the same option maps the pills use, so chip text and pill text agree. */
   const activeChips = useMemo(() => {
     const chips = [];
     if (genreParam) chips.push({ key: "genre", label: genreLabel });
@@ -667,17 +598,26 @@ export default function DiscoveryPage({ mode = "movies" }) {
       chips.push({ key: "sort", label: sortLabel });
     }
     return chips;
-  }, [genreParam, yearParam, providerParam, countryParam, languageParam, sortParam,
-      genreLabel, yearLabel, providerLabel, countryLabel, languageLabel, sortLabel]);
+  }, [
+    genreParam,
+    yearParam,
+    providerParam,
+    countryParam,
+    languageParam,
+    sortParam,
+    genreLabel,
+    yearLabel,
+    providerLabel,
+    countryLabel,
+    languageLabel,
+    sortLabel,
+  ]);
 
   const clearAllFilters = () => {
     setSearchParams(new URLSearchParams());
   };
 
-    // ── Random: open a random title from the current grid ───────────────────
-    // Forces the instant info modal (never the page route) so the click gives
-    // immediate content with no route-load skeleton. The reveal is deferred ~0.6s
-    // so the pill visibly "rolls" before snapping to the random pick.
+  // ── Random: open a random title from the current grid ──────────────────
   const [randomPicking, setRandomPicking] = useState(false);
   const randomTimerRef = useRef(null);
   useEffect(() => () => clearTimeout(randomTimerRef.current), []);
@@ -692,27 +632,13 @@ export default function DiscoveryPage({ mode = "movies" }) {
     }, 620);
   };
 
-  // ── Rail scrolling (fade-in arrows) ─────────────────────────────────────
-  const { canScrollLeft: canLeft, canScrollRight: canRight } = useRailArrows(railRef, { threshold: 4 });
-
-  const scrollRail = (dir) => {
-    railRef.current?.scrollBy({ left: dir * 420, behavior: reduceMotion ? "auto" : "smooth" });
-  };
-
   const gridLoading = gridQuery.isLoading;
-  // Whether the grid's CURRENT key has finished loading — no in-flight page and
-  // no stale placeholderData from the previous filter. The end-of-list copy may
-  // only appear once this is true and hasNextPage is genuinely exhausted.
   const gridSettled = !gridQuery.isFetching && !gridQuery.isPlaceholderData;
-  // An outage is not "your filters are wrong" — the error copy must not blame
-  // the user's filter choices, and the state gets an in-page retry.
   const gridError = gridQuery.error
     ? "Streamly couldn't reach the catalog right now. Try again, or come back in a moment."
     : null;
   const railEmpty = !railQuery.isLoading && !railQuery.error && railItems.length === 0;
 
-  // Banner first: every browse page's ambient wash is that page's own banner
-  // art, not an unrelated grid result.
   const ambientSrc =
     bannerPool[0]?.backdropUrl ||
     gridItems[0]?.backdropUrl ||
@@ -720,8 +646,6 @@ export default function DiscoveryPage({ mode = "movies" }) {
     railItems[0]?.backdropUrl ||
     null;
 
-  /* One bundle feeds both mounts of the filter row (header + dock), so the two
-     can never drift apart. */
   const filterBarProps = {
     setParam,
     hasSortParam: Boolean(searchParams.get("sort")),
@@ -730,18 +654,15 @@ export default function DiscoveryPage({ mode = "movies" }) {
     sortParam,
     providerParam,
     countryParam,
-    languageParam,
     genreLabel,
     yearLabel,
     sortLabel,
     providerLabel,
     countryLabel,
-    languageLabel,
     genreOptions: genresQuery.data || [],
     providerOptions: providersQuery.data || [],
     countryOptions: regionsQuery.data || [],
     yearOptions,
-    languageOptions: LANGUAGE_OPTIONS,
     random: {
       ariaLabel: cfg.randomAria,
       onClick: handleRandom,
@@ -750,181 +671,209 @@ export default function DiscoveryPage({ mode = "movies" }) {
     },
   };
 
+  const gridHeading =
+    sortParam === "top_rated" ? "Top Rated" : sortParam === "newest" ? "Newest" : "Popular";
+
   return (
     <div style={{ position: "relative" }}>
       <SEO
         title={cfg.title}
-        description={`Browse and filter ${cfg.title.toLowerCase()} by genre, year, provider and language on Streamly.`}
+        description={`Browse and filter ${cfg.title.toLowerCase()} by genre, year, provider and country on Streamly.`}
       />
-      {/* Ambient liquid backdrop from the first result */}
-      {ambientSrc && <AmbientBackground src={ambientSrc} />}
+      <AmbientBackground src={ambientSrc} fallback />
 
-      <div className="discovery-page relative z-10">
-        {/* ── Hero banner — compact home-style hero fed by this page's own
-            results (movies → movies, series → series). Sits flush at the top
-            behind the floating navbar, exactly like the home hero. */}
+      <div className="discovery-page main-content--has-hero relative z-10">
+        {/* ── Rotating 2.0 Hero Banner — identical shell to Home ────────── */}
         <ErrorBoundary>
-          <BrowseBanner pool={bannerPool} loading={gridLoading} mediaType={cfg.mediaType} />
+          <BrowseBanner
+            pool={bannerPool}
+            loading={gridLoading}
+            mediaType={cfg.mediaType}
+            scene={mode}
+          />
         </ErrorBoundary>
 
-        {/* ── Discover section (Cinejoy layout parity) ───────────────── */}
+        {/* ── 2.0 Discover Header + Glass Filter Bar ───────────────────── */}
         <section className="discover" data-discover>
           <div className="discover-head">
-            <h1 className="discover-title">{cfg.title}</h1>
+            <div className="discover-heading">
+              <h1 className="discover-title ph">{cfg.title}</h1>
+              <p className="discover-subtitle pp">{cfg.subtitle}</p>
+            </div>
             <div ref={filterSlotRef} className="discover-filter-slot">
               <DiscoveryFilters {...filterBarProps} inert={filtersDock || undefined} />
             </div>
           </div>
-        </section>
 
-        {/* ── Editorial rail (Upcoming for movies / New Seasons Airing for series) ── */}
-        {(railQuery.isLoading || railItems.length > 0) && (
-          <section className="row-section relative z-10" style={{ paddingTop: "8px" }}>
-            <div className="row-head" style={{ marginBottom: "6px" }}>
-              <h2>{cfg.railLabel}</h2>
-            </div>
-            <div className="track-wrap relative group/row">
-              {canLeft && (
-                <RailArrow dir="left" onClick={() => scrollRail(-1)} revealOnHover hoverClass="group-hover/row:opacity-100" />
-              )}
-              <div
-                ref={railRef}
-                className="track scroll-x flex overflow-x-auto overflow-y-hidden"
-                style={{
-                  gap: "14px",
-                  paddingLeft: "var(--gutter, 24px)",
-                  paddingRight: "var(--gutter, 24px)",
-                }}
+          {activeChips.length > 0 && (
+            <div className="dp-active-chips" role="group" aria-label="Active filters">
+              {activeChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  className="dp-chip glass"
+                  onClick={() => setParam(chip.key, "")}
+                  aria-label={`Remove ${chip.label} filter`}
+                >
+                  <span>{chip.label}</span>
+                  <X size={12} className="dp-chip__x" aria-hidden="true" />
+                </button>
+              ))}
+              <button
+                type="button"
+                className="dp-chip dp-chip--clear"
+                onClick={clearAllFilters}
               >
-                {railQuery.isLoading
-                  ? [...Array(6)].map((_, i) => (
-                      <div key={i} className="sk-upcoming upcoming-card" aria-hidden="true">
-                        <div className="upcoming-card__poster skeleton" style={{ aspectRatio: "16/9" }} />
-                        <div className="upcoming-card__caption">
-                          <div className="skeleton" style={{ height: "13px", width: "70%", borderRadius: "3px" }} />
-                          <div className="skeleton" style={{ height: "11px", width: "40%", borderRadius: "3px", marginTop: "5px" }} />
-                        </div>
-                      </div>
-                    ))
-                  : railItems.slice(0, 20).map((item) => (
-                      <UpcomingCard
-                        key={item.id}
-                        item={item}
-                        badgeLabel={cfg.railBadge(item)}
-                        badgeTone={cfg.railBadgeTone}
-                        onOpen={() => openDetails(item)}
-                      />
-                    ))}
-              </div>
-              {canRight && (
-                <RailArrow dir="right" onClick={() => scrollRail(1)} revealOnHover hoverClass="group-hover/row:opacity-100" />
-              )}
+                Clear all
+              </button>
             </div>
-          </section>
-        )}
-
-        {/* ── Poster grid (Popular / Top Rated / Newest) ─────────────── */}
-        <section className="row-section relative z-10" style={{ padding: "0 0 60px" }}>
-          <div className="row-head">
-            <h2>{sortParam === "top_rated" ? "Top Rated" : sortParam === "newest" ? "Newest" : "Popular"}</h2>
-          </div>
-          <ErrorBoundary>
-            {gridLoading ? (
-              <div className="movies-grid">
-                {[...Array(12)].map((_, i) => (
-                  <MovieCardSkeleton key={i} />
-                ))}
-              </div>
-            ) : gridError ? (
-              <EmptyState
-                icon="error"
-                title="Couldn't load titles"
-                description={gridError}
-                actions={
-                  <Button
-                    variant="secondary"
-                    pill
-                    icon={RotateCw}
-                    onClick={() => gridQuery.refetch()}
-                  >
-                    Try Again
-                  </Button>
-                }
-              />
-            ) : gridItems.length === 0 ? (
-              <EmptyState
-                icon="film"
-                title="No titles found"
-                description={
-                  activeChips.length > 0
-                    ? "No title matches every filter at once. Remove one to widen the search."
-                    : "Nothing in this corner of the catalog yet — try a genre below."
-                }
-                actions={
-                  <div className="browse-empty-actions">
-                    {activeChips.length > 0 && (
-                      <Button
-                        variant="secondary"
-                        pill
-                        icon={RotateCw}
-                        onClick={clearAllFilters}
-                      >
-                        Clear all filters
-                      </Button>
-                    )}
-                    {(genresQuery.data || []).slice(0, 6).length > 0 && (
-                      <div className="browse-suggestions">
-                        <span className="browse-suggestions__label">Try a genre</span>
-                        {(genresQuery.data || []).slice(0, 6).map((g) => (
-                          <button
-                            key={g.id}
-                            type="button"
-                            className="browse-chip"
-                            onClick={() => setParam("genre", g.id)}
-                          >
-                            {g.name}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                }
-              />
-            ) : (
-              <>
-                <div className="movies-grid">
-                  {gridItems.map((movie) => (
-                    <MovieCard key={movie.id} movie={movie} />
-                  ))}
-                </div>
-                {/* Scroll sentinel — the next page loads as this nears the
-                    viewport; the Cinejoy three-dot pulse shows while fetching. */}
-                <div ref={loadMoreRef} className="discover-loadmore" aria-live="polite">
-                  {isFetchingNextPage ? (
-                    <span className="loading-dots" role="status" aria-label="Loading more titles">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                  ) : hasNextPage || !gridSettled ? null : (
-                    <span className="discover-loadmore__end">You have reached the end</span>
-                  )}
-                </div>
-              </>
-            )}
-          </ErrorBoundary>
-          {railEmpty && !gridLoading && !gridError && gridItems.length > 0 && (
-            <EmptyState
-              icon={isSeries ? "tv" : "film"}
-              title={isSeries ? "No new seasons airing right now." : "No upcoming releases right now."}
-              compact
-            />
           )}
         </section>
 
-        {/* Docked filter bar (Cinejoy .pinned-filters). Portaled to <body>
-            because the route wrapper carries a transform — `position: fixed`
-            inside it would anchor to the page instead of the viewport. */}
+        {/* ── Canonical 2.0 Rails & Poster Grid ────────────────────────── */}
+        <section className="home-rails-section discovery-rails-section" aria-label={`${cfg.title} catalog`}>
+          {(railQuery.isLoading || railItems.length > 0) && (
+            railQuery.isLoading ? (
+              <HomeSkeletonRail
+                cards={6}
+                label={cfg.railLabel}
+                scene={mode}
+                rowIndex={0}
+                wide
+              />
+            ) : (
+              <HomeRail
+                rowIndex={0}
+                title={cfg.railLabel}
+                movies={railItems.slice(0, 20)}
+                className="home-rails-lead"
+                renderItem={(item, index, detailToken) => (
+                  <HomeCard
+                    key={item.id}
+                    movie={item}
+                    index={index}
+                    eager={index < 6}
+                    detailToken={detailToken}
+                    wide
+                    wideTag={cfg.railBadge(item)}
+                    progressLabel={
+                      item.relLabel ||
+                      item.formattedRelease ||
+                      item.releaseDay ||
+                      item.releaseDate ||
+                      undefined
+                    }
+                  />
+                )}
+              />
+            )
+          )}
+
+          {/* ── Poster Grid (.gr with HomeCard 3D tilt + A->B->C morph) ── */}
+          <div className="sh in discovery-grid-section" data-sk-scene={mode}>
+            <div className="sh-head">
+              <h2>{gridHeading}</h2>
+            </div>
+            <ErrorBoundary>
+              {gridLoading ? (
+                <div className="gr discovery-gr" data-sk-scene={mode} aria-hidden="true">
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <MovieCardSkeleton key={i} showInfo index={i} />
+                  ))}
+                </div>
+              ) : gridError ? (
+                <EmptyState
+                  icon="error"
+                  title="Couldn't load titles"
+                  description={gridError}
+                  actions={
+                    <Button
+                      variant="secondary"
+                      pill
+                      icon={RotateCw}
+                      onClick={() => gridQuery.refetch()}
+                    >
+                      Try Again
+                    </Button>
+                  }
+                />
+              ) : gridItems.length === 0 ? (
+                <EmptyState
+                  icon="film"
+                  title="No titles found"
+                  description={
+                    activeChips.length > 0
+                      ? "No title matches every filter at once. Remove one to widen the search."
+                      : "Nothing in this corner of the catalog yet — try a genre below."
+                  }
+                  actions={
+                    <div className="browse-empty-actions">
+                      {activeChips.length > 0 && (
+                        <Button
+                          variant="secondary"
+                          pill
+                          icon={RotateCw}
+                          onClick={clearAllFilters}
+                        >
+                          Clear all filters
+                        </Button>
+                      )}
+                      {(genresQuery.data || []).slice(0, 6).length > 0 && (
+                        <div className="browse-suggestions">
+                          <span className="browse-suggestions__label">Try a genre</span>
+                          {(genresQuery.data || []).slice(0, 6).map((g) => (
+                            <button
+                              key={g.id}
+                              type="button"
+                              className="browse-chip glass"
+                              onClick={() => setParam("genre", g.id)}
+                            >
+                              {g.name}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  }
+                />
+              ) : (
+                <>
+                  <div className="gr discovery-gr">
+                    {gridItems.map((movie, index) => (
+                      <HomeCard
+                        key={movie.id}
+                        movie={movie}
+                        index={index % 20}
+                        eager={index < 12}
+                        detailToken={`discover:${cfg.mediaType}:${index}:${movie.id}`}
+                      />
+                    ))}
+                  </div>
+                  <div ref={loadMoreRef} className="discover-loadmore" aria-live="polite">
+                    {isFetchingNextPage ? (
+                      <span className="loading-dots" role="status" aria-label="Loading more titles">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                    ) : hasNextPage || !gridSettled ? null : (
+                      <span className="discover-loadmore__end">You have reached the end</span>
+                    )}
+                  </div>
+                </>
+              )}
+            </ErrorBoundary>
+            {railEmpty && !gridLoading && !gridError && gridItems.length > 0 && (
+              <EmptyState
+                icon={isSeries ? "tv" : "film"}
+                title={isSeries ? "No new seasons airing right now." : "No upcoming releases right now."}
+                compact
+              />
+            )}
+          </div>
+        </section>
+
+        {/* Docked filter bar portaled to <body> above #tb */}
         {filtersDock &&
           createPortal(
             <div className="pinned-filters discover-filters-dock is-stuck" role="group" aria-label="Filters">
@@ -933,7 +882,6 @@ export default function DiscoveryPage({ mode = "movies" }) {
             document.body,
           )}
 
-        {/* Netlix-style info modal host (one shared instance per page) */}
         {modalHost}
       </div>
     </div>

@@ -42,8 +42,13 @@ const HomeCard = memo(function HomeCard({
   editMode = false,
   onRemove,
   wide = false,
+  wideTag,
   badgeLabel,
   cardRole,
+  eager = false,
+  hideActions = false,
+  hideListAction = false,
+  onCardClick,
 }) {
   const { isInList, toggleMyList, myList } = useAppAuth();
   const { addNotification } = useOptionalNotifications() || {};
@@ -52,7 +57,7 @@ const HomeCard = memo(function HomeCard({
   const { openDetails, modalHost } = useDetailView();
   const hdThumbs = usePreferenceValue("hdThumbs");
   const { isVisible: hookVisible, ref: virtualRef } = useVirtualRenderAdapter("400px");
-  const isVisible = hookVisible || isDetailRestoring();
+  const isVisible = eager || hookVisible || isDetailRestoring();
   const [hasImageError, setHasImageError] = useState(false);
   const [bump, setBump] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -172,11 +177,15 @@ const HomeCard = memo(function HomeCard({
   const open = useCallback(
     (event) => {
       if (editMode || removing) return;
+      if (onCardClick) {
+        onCardClick(movie, event);
+        return;
+      }
       const sourceElement =
         event?.currentTarget?.querySelector(".po") || posterRef.current || cardRef.current;
       openDetails(movie, { sourceElement, detailToken });
     },
-    [detailToken, editMode, movie, openDetails, removing],
+    [detailToken, editMode, movie, onCardClick, openDetails, removing],
   );
 
   const play = useCallback(
@@ -295,7 +304,7 @@ const HomeCard = memo(function HomeCard({
   );
 
   const tags = getContentTags(movie);
-  const tagLabel = tags[0]?.label || (!isSeries ? movie.formattedRelease : null);
+  const tagLabel = wideTag || tags[0]?.label || (!isSeries ? movie.formattedRelease : null);
   const meta = [rating, year, progressLabel].filter(Boolean).join(" · ");
   const progressPercent = Math.min(100, Math.max(0, progressValue));
 
@@ -395,7 +404,7 @@ const HomeCard = memo(function HomeCard({
             >
               <X size={18} />
             </button>
-          ) : (
+          ) : hideActions ? null : (
             <>
               <button
                 type="button"
@@ -405,19 +414,21 @@ const HomeCard = memo(function HomeCard({
               >
                 <Play size={22} fill="currentColor" stroke="none" />
               </button>
-              <button
-                type="button"
-                className={`qa${bump ? " bump" : ""}`}
-                aria-pressed={inList}
-                aria-label={
-                  inList
-                    ? `Remove ${movie.title} from My List`
-                    : `Add ${movie.title} to My List`
-                }
-                onClick={toggleList}
-              >
-                {inList ? <Check size={18} /> : <Plus size={18} />}
-              </button>
+              {!hideListAction ? (
+                <button
+                  type="button"
+                  className={`qa${bump ? " bump" : ""}`}
+                  aria-pressed={inList}
+                  aria-label={
+                    inList
+                      ? `Remove ${movie.title} from My List`
+                      : `Add ${movie.title} to My List`
+                  }
+                  onClick={toggleList}
+                >
+                  {inList ? <Check size={18} /> : <Plus size={18} />}
+                </button>
+              ) : null}
             </>
           )}
           {modalHost}

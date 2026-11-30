@@ -1,19 +1,20 @@
-/* ── Menu row inside a filter panel ─────────────────────────────────────── */
-function MenuItem({ label, selected, onSelect, icon }) {
+import { Check } from "lucide-react";
+
+/* ── Menu row inside a 2.0 filter panel ────────────────────────────────── */
+function MenuItem({ label, selected, onSelect, icon, index = 0 }) {
   return (
     <button
       type="button"
       role="option"
       aria-selected={selected}
       onClick={onSelect}
-      className={`flex items-center justify-between w-full text-left px-3 py-2 rounded-xl text-sm transition-colors ${
-        selected ? "bg-[rgba(var(--accent-primary-rgb),0.1)] text-white" : "text-white/70 hover:bg-white/5 hover:text-white"
-      }`}
+      style={{ "--opt-i": Math.min(index, 12) }}
+      className={`discovery-menu__item${selected ? " is-selected" : ""}`}
     >
-      <span className="truncate">{label}</span>
-      <span className="flex items-center gap-2 shrink-0 ml-2">
+      <span className="discovery-menu__label">{label}</span>
+      <span className="discovery-menu__end">
         {icon}
-        {selected && <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+        {selected && <Check size={14} className="discovery-menu__check" aria-hidden="true" />}
       </span>
     </button>
   );

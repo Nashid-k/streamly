@@ -408,6 +408,28 @@
       files / 1599 passed + 2 skipped (439.67s), `npm run build` exit 0
       (16.65s, bundle `index-BqPfv5dR.js` / `index-Ca5m4AUn.css`).
 
+- [x] **Movies / Series / My List 2.0 surface (2026-11-30, user-ordered).**
+      Reshaped `/movies`, `/series`, and `/watchlist` (`/mylist`) onto the
+      canonical `streamly_2.0.html` vocabulary while keeping Random, Genre, Year,
+      Sort, Provider, Country filters, collections, bulk selection, View
+      Transition tokens, and all frozen query/storage/route contracts intact:
+      upgraded `BrowseBanner` to the 2.0 `.hero`/`.hbd`/`.hbd-art`/`.hx`/`.btns`/`.dots`
+      carousel with Ken Burns, scroll parallax, and scene-tinted skeleton hues;
+      moved `DiscoveryPage` and `WatchlistPage` onto `HomeRail` (wide `16:9`
+      upcoming/airing + popular-picks shelves), `HomeCard` (`3D` tilt, `2/3`
+      posters, `detailToken`), `.gr` poster grids, `HomeSkeletonRail` (`wide`),
+      frosted `.filter-btn.glass`/`.random-btn.glass`/`.browse-search.glass`/
+      `.browse-pill.glass` capsules with `PRESS_SCALE.CONTROL` `whileTap`,
+      removable `.dp-chip` strip, `RouteFallback` browse/list skeletons, and
+      2.0 `CollectionCard` hover/focus treatments; raised docked
+      `.discover-filters-dock` and `.wl-select-bar` above `#tb`
+      (`calc(80px + env(safe-area-inset-bottom, 0px))`). Added
+      `src/__tests__/Browse2Surface.test.jsx`. Gates after final code edit:
+      `npm run lint` exit 0 (140 warnings, 0 errors),
+      `npx vitest run --maxWorkers=4 --testTimeout=15000` 136/136 files / 1602
+      passed + 2 pre-existing skipped (237.55s), `npm run build` exit 0 (2.52s,
+      bundle `index-CoeuDFiS.js` / `index-BJi8az3P.css`).
+
 - [ ] **Phase 4: player shell and HUD.** Migrate only presentation to the 2.0
       fade/idle HUD, modal inert chrome, focus trap, ARIA seek bar, and
       `2600ms` idle hide. Keep engine, source resolution, audio/subtitle/quality

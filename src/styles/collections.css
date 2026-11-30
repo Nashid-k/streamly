@@ -44,6 +44,9 @@
 
 .movie-grid > *:hover .card-remove-button,
 .discovery-grid > *:hover .card-remove-button,
+.gr > *:hover .card-remove-button,
+.wl-card-wrap:hover .card-remove-button,
+.wl-card-wrap:focus-within .card-remove-button,
 .card-remove-button:focus-visible {
   opacity: 1;
 }
@@ -118,8 +121,18 @@
 
 .movie-grid > *:hover .card-add-collection-button,
 .discovery-grid > *:hover .card-add-collection-button,
+.gr > *:hover .card-add-collection-button,
+.wl-card-wrap:hover .card-add-collection-button,
+.wl-card-wrap:focus-within .card-add-collection-button,
 .card-add-collection-button:focus-visible {
   opacity: 1;
+}
+
+@media (hover: none) {
+  .card-remove-button,
+  .card-add-collection-button {
+    opacity: 1;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -147,23 +160,41 @@
 
 .collection-card {
   position: relative;
-  border-radius: 1rem;
-  border: 1px solid rgba(var(--white-rgb), 0.08);
-  background: rgba(12, 12, 16, 0.72);
-  backdrop-filter: blur(6px) saturate(130%);
-  -webkit-backdrop-filter: blur(6px) saturate(130%);
+  border-radius: 16px;
+  border: 1px solid rgba(var(--white-rgb), 0.12);
+  background: rgba(16, 17, 22, 0.72);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(var(--white-rgb), 0.12), 0 18px 40px -12px rgba(var(--black-rgb), 0.65);
   overflow: hidden;
   cursor: pointer;
-  /* Lift + depth on the silk hover curve; border colour stays fast. */
-  transition: border-color var(--duration-fast) var(--ease-out), transform var(--anim-hover-time) var(--anim-hover-ease), box-shadow var(--anim-hover-time) var(--anim-hover-ease);
+  animation: homeCardIn var(--dur-content, 640ms) var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) calc(min(var(--i, 0), 6) * var(--stagger, 55ms)) backwards;
+  /* Lift + depth on the 2.0 spring & ease curves; border colour stays crisp. */
+  transition:
+    border-color var(--dur-state, 220ms) var(--ease-in-out, cubic-bezier(0.4, 0, 0.2, 1)),
+    transform var(--dur-tap, 300ms) var(--sp, cubic-bezier(0.34, 1.25, 0.64, 1)),
+    box-shadow var(--dur-reveal, 400ms) var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
   outline: none;
 }
 
 .collection-card:hover,
 .collection-card:focus-visible {
-  border-color: rgba(var(--white-rgb), 0.2);
-  transform: translateY(-2px);
-  box-shadow: 0 26px 56px -14px rgba(var(--black-rgb), 0.85), 0 0 0 1px rgba(var(--white-rgb), 0.12);
+  border-color: rgba(var(--white-rgb), 0.24);
+  transform: translateY(-4px);
+  box-shadow: inset 0 1px 0 rgba(var(--white-rgb), 0.2), 0 26px 56px -14px rgba(var(--black-rgb), 0.85), 0 0 0 1px rgba(var(--white-rgb), 0.14);
+}
+
+.collection-card:active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-card {
+    animation: none;
+  }
+}
+html[data-reduce-motion="true"] .collection-card {
+  animation: none;
 }
 
 .collection-card__collage {

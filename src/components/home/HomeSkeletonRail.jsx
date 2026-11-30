@@ -6,6 +6,7 @@ const HomeSkeletonRail = memo(function HomeSkeletonRail({
   scene = "home",
   headVariant = "title",
   rowIndex = 0,
+  wide = false,
 }) {
   const isProviderDock = scene === "provider";
   const isContinue = scene === "continue";
@@ -15,6 +16,7 @@ const HomeSkeletonRail = memo(function HomeSkeletonRail({
     <section
       className="sh in home-rail home-rail--skeleton"
       data-sk-scene={scene}
+      data-wide={wide ? "true" : undefined}
       style={{ "--row-i": Math.min(rowIndex, 5) }}
       aria-label={label}
       aria-hidden="true"

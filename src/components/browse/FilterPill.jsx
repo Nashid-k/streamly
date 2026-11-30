@@ -1,26 +1,32 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
+import { PRESS_SCALE } from "../../constants/motion";
 
 /* ── Filter pill ──────────────────────────────────────────────────────────
-   Frosted capsule that drops a listbox panel. One click-outside / Escape
-   listener closes it; the panel renders whatever the caller's children
-   function produces so every pill (Genre, Year, Sort, Provider, Country)
-   shares the same shell and styling. Shared by the Movies/Series browse
-   pages (DiscoveryPage) and My List (WatchlistPage). */
+   2.0 frosted capsule that drops a listbox panel. One click-outside / Escape
+   listener closes it; pointer hover paints the subtle radial glass sheen.
+   Shared by Movies/Series (DiscoveryPage) and My List (WatchlistPage). */
 function FilterPill({ label, active = false, children }) {
   const [open, setOpen] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
+  const reduceMotion = useReducedMotion();
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const restoreFocusRef = useRef(false);
 
-  // Selection and Escape unmount the panel while focus is inside it, which
-  // drops focus to <body>. Flag those closes so the effect below returns focus
-  // to the trigger. An outside mousedown does NOT flag: the click owns focus.
-  const closeMenu = () => {
+  const closeMenu = useCallback(() => {
     restoreFocusRef.current = true;
     setOpen(false);
-  };
+  }, []);
+
+  const handlePointerMove = useCallback((e) => {
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width) return;
+    el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  }, []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -53,29 +59,30 @@ function FilterPill({ label, active = false, children }) {
 
   return (
     <div ref={rootRef} className="relative filter-dropdown min-w-0 md:flex-none">
-      <button
+      <motion.button
         ref={triggerRef}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Filter by ${label}`}
+        whileTap={reduceMotion ? undefined : { scale: PRESS_SCALE.CONTROL }}
         onClick={() => setOpen((o) => !o)}
-        className="filter-btn group"
+        onPointerMove={handlePointerMove}
+        className={`filter-btn glass group${active ? " is-active" : ""}`}
       >
-        {active && <span className="dot" />}
-        <span className="truncate text-sm font-medium text-white/90">{label}</span>
+        {active && <span className="dot" aria-hidden="true" />}
+        <span className="filter-btn__label">{label}</span>
         <ChevronDown
           size={14}
           className="icon"
+          aria-hidden="true"
         />
-      </button>
+      </motion.button>
       {open && (
         <div
           role="listbox"
           aria-label={label}
-          className={`discovery-menu absolute top-[calc(100%+8px)] ${
-            alignRight ? "right-0" : "left-0"
-          } z-[70] w-64 max-w-[calc(100vw-2rem)] max-h-80 overflow-y-auto rounded-2xl border border-white/15 shadow-2xl p-2 bg-[#120f1d]/95 backdrop-blur-xl`}
+          className={`discovery-menu discovery-menu--2${alignRight ? " discovery-menu--right" : ""}`}
         >
           {children({ close: closeMenu })}
         </div>
