@@ -209,6 +209,12 @@ search/entrance follow-up `640 + 55*3 + extra` (`:497`); player HUD idle
   `.detail-rail.rail > .cw.home-card`) with `collection:` / `studio:` /
   `similar:` / `director:` tokens and the frosted `detailBadgeIn` "You're here"
   chip; detail-card clicks use the same A → B → C / C → B → A controller as home.
+- **Responsive metrics:** `--cw: clamp(138px, 15vw, 180px)` holds at every width
+  (`:14`); `.dg` collapses at `820px`, `.dh` at `700px` with a
+  `min(100%, 240px)` poster, `.dtx` at `900px` with brands starting left, and the
+  pill nav becomes compact at `520px` (`:120-121`, `:322`, `:448-451`, `:462`).
+  Canonical hero/detail action pills stay intrinsic even where the legacy
+  `responsive.css` phone cascade would force all `.btn` elements full-width.
 - **Player:** fade/idle HUD, modal inert chrome, focus trap, Escape/Space/arrow
   keys, ARIA seek bar, blurred-art/title loader. No spring or scroll-jacking
   motion (`:678-724`).

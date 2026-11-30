@@ -1216,3 +1216,33 @@ describe("horizontal rail scroll respects reduced motion", () => {
     expect(getRailScrollBehavior({ appReducedMotion: true, systemReducedMotion: true })).toBe("auto");
   });
 });
+
+describe("canonical 2.0 responsive metrics", () => {
+  const homeCss = readFileSync(join(process.cwd(), "src", "styles", "home.css"), "utf8");
+  const detailCss = readFileSync(join(process.cwd(), "src", "styles", "detail.css"), "utf8");
+
+  it("keeps one canonical card width at every screen width", () => {
+    for (const css of [homeCss, detailCss]) {
+      expect(css).toContain("--cw: clamp(138px, 15vw, 180px)");
+      expect(css).not.toMatch(/--cw:\s*clamp\(132px/);
+      expect(css).not.toMatch(/--cw:\s*132px/);
+    }
+  });
+
+  it("uses canonical detail breakpoints and body geometry", () => {
+    expect(detailCss).toContain("@media (max-width: 700px)");
+    expect(detailCss).not.toContain("@media (max-width: 720px)");
+    expect(detailCss).toContain("width: min(100%, 240px)");
+    expect(detailCss).toContain("grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr)");
+    expect(detailCss).toContain("gap: 36px");
+    expect(detailCss).toContain("margin-top: 44px");
+  });
+
+  it("keeps 2.0 action pills intrinsic under the legacy phone cascade", () => {
+    expect(homeCss).toMatch(/\.home-page > \.hero \.btn \{[\s\S]*?width: auto !important/);
+    expect(detailCss).toMatch(
+      /@media \(min-width: 640px\) and \(max-width: 768px\)[\s\S]*?\.dp \.btn \{[\s\S]*?width: auto !important/,
+    );
+    expect(detailCss).toMatch(/\.dp \.details-hero__quick-actions \.btn \{[\s\S]*?width: auto !important/);
+  });
+});

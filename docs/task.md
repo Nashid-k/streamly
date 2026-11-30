@@ -395,6 +395,19 @@
       unrelated 10–15s timeouts (`apiModules`, `refAssignmentGuard`); both
       passed in isolation and the final 2-worker tree was clean.
 
+- [x] **Responsive width alignment (2026-11-30, user-ordered).** Obscura CDP
+      measured Home and details at 360 / 390 / 768 / 1024 / 1280 / 1440 /
+      1920. Removed the app-only `--cw` overrides so home and detail cards
+      follow the canonical `clamp(138px, 15vw, 180px)` at every width, moved the
+      detail header collapse to the canonical `700px` with a `min(100%, 240px)`
+      poster, aligned `.dh` / `.dg` gaps and the `.dg` body grid to
+      `streamly_2.0.html`, and neutralised the legacy `responsive.css` full-width
+      `.btn` cascade for canonical hero and detail action pills. Added source
+      guards in `motion.test.js`. Gates: `npm run lint` exit 0 (140 warnings,
+      0 errors), `npm run test -- --maxWorkers=2 --testTimeout=15000` 135/135
+      files / 1599 passed + 2 skipped (439.67s), `npm run build` exit 0
+      (16.65s, bundle `index-BqPfv5dR.js` / `index-Ca5m4AUn.css`).
+
 - [ ] **Phase 4: player shell and HUD.** Migrate only presentation to the 2.0
       fade/idle HUD, modal inert chrome, focus trap, ARIA seek bar, and
       `2600ms` idle hide. Keep engine, source resolution, audio/subtitle/quality
