@@ -26,16 +26,20 @@ function ProductionCompaniesBlock({ companies, variant = "grid" }) {
 
   if (variant === "brands") {
     return (
-      <div className="brands">
+      <div className="brands" aria-label="Studios">
         {displayCompanies.map((company) => (
-          <div key={company.id} title={company.name} className="brand-item">
-            <img
-              loading="lazy"
-              src={company.logoUrl}
-              alt={company.name}
-              className="brand-logo"
-            />
-          </div>
+          <img
+            key={company.id}
+            loading="lazy"
+            src={company.logoUrl}
+            alt={company.name}
+            title={company.name}
+            className="brand-logo"
+            onLoad={(event) => event.currentTarget.classList.add("ok")}
+            onError={(event) => {
+              event.currentTarget.style.display = "none";
+            }}
+          />
         ))}
       </div>
     );

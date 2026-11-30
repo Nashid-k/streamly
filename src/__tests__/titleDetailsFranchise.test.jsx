@@ -29,10 +29,15 @@ vi.mock("../api/movieService", () => ({
 }));
 
 /* The rail's job is which titles it shows and in what order; the card itself
-   (poster, hover curtain, lazy mount) is covered by its own tests and renders
-   nothing meaningful in jsdom. Stand it in as plain text. */
-vi.mock("../components/MovieCard", () => ({
-  default: ({ movie }) => <div data-testid="movie-card">{movie.title}</div>,
+   (poster, tilt, hover affordances, lazy mount) is covered by its own tests and
+   renders nothing meaningful in jsdom. Stand it in as plain text. */
+vi.mock("../components/home/HomeCard", () => ({
+  default: ({ movie, badgeLabel, cardRole }) => (
+    <div data-testid="movie-card" role={cardRole}>
+      {movie.title}
+      {badgeLabel ? <span>{badgeLabel}</span> : null}
+    </div>
+  ),
 }));
 
 vi.mock("../components/NativePlayerView", () => ({

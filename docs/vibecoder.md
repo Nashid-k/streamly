@@ -192,12 +192,23 @@ search/entrance follow-up `640 + 55*3 + extra` (`:497`); player HUD idle
   (`±7deg`, `--s:1.04`, `--ty:-3px`), quick-play `.qp`, add-list `.qa`,
   hover-after-320ms `play-ready`, rail arrows `.ar`, edge fades `--fl/--fr`,
   6-card reveal cap (`:65-78`, `:171-182`, `:388-392`, `:557-561`, `:726-730`).
+  Continue Watching's pencil enters an edit state where every `.cw` jiggles on
+  `.cd` with `--dur-tap`/`--stagger`, `.qa.home-remove` is pinned visible, and
+  X commits the removal only after the `--dur-tap` exit animation (or
+  immediately under either reduced-motion setting). The exit is transform/
+  opacity only, so the card is never left on a compositor layer after removal.
 - **Skeletons:** scene palettes home `212/265`, movies `20/350`, series
   `265/320`, list `165/210`; shimmer, `sk-hero` line stagger, rail/grid/detail
   skeletons (`:332-345`, `:519-528`).
 - **Details:** `.dh` grid (portrait poster + chips/title/tagline/actions),
-  `.dg` overview/facts/cast, full-bleed backdrop `.bdp`, branded strip, season
-  tabs and `EP_LIMIT=8` with Show less / Show N more (`:563-578`, `:564-569`).
+  `.dtx` two-column title/meta grid with `.brands` on the right (stacked under
+  900px), full-width `.dp-cast` outside `.dg` using `.cast > li .face`,
+  full-bleed backdrop `.bdp`, branded strip, season tabs and `EP_LIMIT=8` with
+  Show less / Show N more (`:563-578`, `:564-569`). Detail shelves reuse the
+  home skin (`.dp-shelves.home-rails-section` → `.dp-shelf.sh.in` →
+  `.detail-rail.rail > .cw.home-card`) with `collection:` / `studio:` /
+  `similar:` / `director:` tokens and the frosted `detailBadgeIn` "You're here"
+  chip; detail-card clicks use the same A → B → C / C → B → A controller as home.
 - **Player:** fade/idle HUD, modal inert chrome, focus trap, Escape/Space/arrow
   keys, ARIA seek bar, blurred-art/title loader. No spring or scroll-jacking
   motion (`:678-724`).

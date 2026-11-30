@@ -234,7 +234,18 @@
 
 /* ── Title Column (.dtx) ─────────────────────────────────────────────────── */
 
+/* Canonical 2.0 title column: copy on the left, studio marks on the right,
+   opposite the title logo/poster imagery. */
 .dp .dtx {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(12px, 2.5vw, 32px);
+  align-items: start;
+}
+
+.dp .dtx > :not(.brands) {
+  grid-column: 1;
   min-width: 0;
 }
 
@@ -417,33 +428,41 @@
   padding: 0 14px;
 }
 
+.dp .dtx > .brands {
+  grid-column: 2;
+  grid-row: 1 / span 8;
+  justify-self: end;
+  align-self: start;
+  margin: 0;
+  max-width: min(34vw, 22rem);
+}
+
 .dp .brands {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
-  margin-top: 18px;
-}
-
-.dp .brand-item {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 26px;
+  justify-content: flex-end;
+  gap: clamp(8px, 1.4vw, 16px);
+  min-height: clamp(28px, 4vw, 40px);
 }
 
 .dp .brand-logo {
-  height: 20px;
-  width: auto;
-  max-width: 112px;
+  width: clamp(56px, 9vw, 132px);
+  height: auto;
+  max-height: clamp(26px, 4vw, 42px);
+  max-width: 100%;
+  flex: 0 1 auto;
   object-fit: contain;
-  filter: brightness(0) invert(1);
-  opacity: 0.66;
-  transition: opacity var(--dur-state) var(--ease);
+  opacity: 0;
+  border-radius: 6px;
+  background: rgba(127, 127, 127, 0.18);
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.35));
+  transition: opacity var(--dur-2) var(--ease);
 }
 
-.dp .brand-logo:hover {
-  opacity: 0.96;
+.dp .brand-logo.ok {
+  opacity: 1;
+  background: none;
 }
 
 /* ── Detail Body Grid (.dg: Overview + Cast | Facts Glass) ───────────────── */
@@ -495,44 +514,124 @@
   cursor: pointer;
 }
 
-/* Cast strip inside .dg-main tuned to 2.0 spacing & circular .face */
-.dp .cast {
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-  max-width: 100%;
-  padding-inline: 0 !important;
+/* ── Full-width cast rail (canonical 2.0 .cast / .face) ────────────────── */
+
+.dp .dp-cast {
+  position: relative;
+  min-width: 0;
+  margin-top: 34px;
 }
 
-.dp .cast > div:first-child {
-  padding-inline: 0 !important;
-  margin-bottom: 12px !important;
+.dp .dp-cast__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
-.dp .cast h2 {
-  padding-inline: 0 !important;
+.dp .dp-cast__head h2 {
   margin: 0;
-  font: 700 20px/1.25 var(--font-display, Inter, sans-serif) !important;
+  font: 700 20px/1.25 var(--font-display, Inter, sans-serif);
   letter-spacing: -0.025em;
-  color: var(--lbl) !important;
+  color: var(--lbl);
 }
 
-.dp .cast .cast-card {
-  width: 104px !important;
-  gap: 8px !important;
+.dp .cast {
+  --fl: 16px;
+  --fr: 16px;
+
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 4px 14px;
+  margin: 0 -4px;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
 }
 
-.dp .cast .cast-rail__avatar {
-  width: 78px !important;
-  height: 78px !important;
+.dp .cast::-webkit-scrollbar {
+  display: none;
+}
+
+.dp .cast > li {
+  flex: 0 0 108px;
+  text-align: center;
+  scroll-snap-align: start;
+}
+
+.dp .cast .cast-person {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dp .face {
+  width: 86px;
+  height: 86px;
+  margin: 0 auto 8px;
   border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font: 700 20px/1 var(--font-ui, Inter, sans-serif);
+  color: var(--lbl2);
+  background: linear-gradient(135deg, rgba(127, 127, 127, 0.28), rgba(127, 127, 127, 0.1));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
 }
 
-.dp .cast .cast-rail__scroll {
-  padding-top: 6px;
-  padding-bottom: 6px;
+.dp .face img,
+.dp .face .face-fallback {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+}
+
+.dp .face img {
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+.dp .face img.ok {
+  opacity: 1;
+}
+
+.dp .face .face-fallback {
+  display: grid;
+  place-items: center;
+}
+
+.dp .cast b,
+.dp .cast small {
+  display: block;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dp .cast b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lbl);
+}
+
+.dp .cast small {
+  font-size: 11px;
+  color: var(--lbl2);
+  margin-top: 2px;
+}
+
+.dp .dp-cast__track {
+  position: relative;
+}
+
+.dp .dp-cast__track .ar {
+  top: 50%;
 }
 
 /* Frosted Facts Panel (.facts.glass) */
@@ -948,11 +1047,19 @@
 
 /* ── Below-fold Shelves inside .dp (2.0 rail language) ───────────────────── */
 
+/* ── Below-fold Shelves inside .dp (same HomeCard rail language) ────────── */
+
+/* Home supplies the `.rail` geometry, `.cw/.cd/.po` card skin, capped stagger,
+   tilt and delayed play control. The details page already owns its own gutter,
+   so only the home wrapper's padding/first-row offset are undone here. */
 .dp .dp-shelves {
-  display: flex;
-  flex-direction: column;
+  padding: 0;
   gap: 38px;
   margin-top: 46px;
+}
+
+.dp .dp-shelves > :first-child {
+  margin-top: 0;
 }
 
 .dp .dp-shelf {
@@ -974,46 +1081,49 @@
   color: var(--lbl);
 }
 
-.dp .detail-rail {
-  padding: 22px 10px 26px;
-  margin: -14px -10px 0;
-  gap: 16px;
+/* The current title's frosted "You're here" chip uses the same glass,
+   tap and reveal vocabulary as the card overlays around it. */
+.dp .cw.has-badge .po > em {
+  top: 46px;
 }
 
-.dp .detail-rail__item {
-  width: var(--cw);
-}
-
-.dp .detail-rail .movie-card.cd.cw {
-  width: 100%;
-  min-height: 0;
-}
-
-.dp .detail-rail .movie-card .poster-wrapper.po {
-  aspect-ratio: 2 / 3;
-  border-radius: 16px;
-  border: 0.5px solid rgba(255, 255, 255, 0.14);
-  background:
-    radial-gradient(120% 90% at 20% 0%, hsl(212 52% 26% / 0.72), transparent 72%),
-    linear-gradient(160deg, rgba(36, 40, 54, 0.9), rgba(16, 17, 22, 0.96));
+.dp .detail-rail__badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 0.5px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(20, 20, 24, 0.68);
+  color: var(--lbl);
+  font: 600 11px/1 var(--font-ui, Inter, sans-serif);
+  letter-spacing: 0.01em;
+  text-transform: none;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
   box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.34),
-    0 10px 24px rgba(0, 0, 0, 0.28);
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.35),
+    0 8px 20px rgba(0, 0, 0, 0.28);
+  animation: detailBadgeIn var(--dur-reveal) var(--sp) backwards;
 }
 
-.dp .detail-rail .movie-card .poster-wrapper.po::after {
-  inset: 0;
-  height: 100%;
-  background: linear-gradient(transparent 55%, rgba(0, 0, 0, 0.42));
+.dp .detail-rail__badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-color, #95ff50);
+  box-shadow: 0 0 10px var(--accent-glow, rgba(149, 255, 80, 0.45));
 }
 
-.dp .detail-rail .movie-card .poster-wrapper.po .skeleton {
-  background: linear-gradient(
-    100deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.1) 50%,
-    transparent 80%
-  );
+@keyframes detailBadgeIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.94); }
+  to { opacity: 1; transform: none; }
 }
 
 /* ── Entrances & Revisit Suppression ─────────────────────────────────────── */
@@ -1287,6 +1397,22 @@
 @media (max-width: 1024px) {
   .dp {
     --cw: clamp(132px, 17vw, 164px);
+  }
+}
+
+@media (max-width: 900px) {
+  .dp .dtx {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dp .dtx > .brands {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    max-width: 100%;
+    margin-top: 8px;
+  }
+  .dp .brands {
+    justify-content: flex-start;
   }
 }
 

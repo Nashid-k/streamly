@@ -169,6 +169,28 @@
       fetch renderer does not apply `aspect-ratio` or computed animation, so
       those remain source/CSSOM-guarded.
 
+- [x] **Continue Watching edit-mode motion (2026-11-26).** The pencil now puts
+      every rail card into an iOS-style edit state: `HomeCard` paints `.cw.editing`
+      while `.cd` runs the infinite `homeCardJiggle` on `--dur-tap` with capped
+      `--stagger` desync, and `.qa.home-remove` is pinned visible (`opacity:1`,
+      `pointer-events:auto`) with `homeRemoveIn`. X no longer depends on hover.
+      Clicking X adds `.cw.removing`, swaps to the one-tap `homeCardRemove` exit
+      plus `homeRemoveOut`, and commits through `onAnimationEnd` with a
+      `DURATION_2.TAP * 1000` fallback; either reduced-motion setting commits
+      immediately. Hover play/tilt/detail handlers stand down while editing or
+      removing, and timers are cleaned up on unmount. `docs/vibecoder.md` §6.3
+      records the contract; no data/query/storage/route keys changed. Gates:
+      `npm run lint` exit 0 (pre-existing warnings only); targeted
+      `npx vitest run src/__tests__/ContinueWatchingRail.test.jsx src/__tests__/motion.test.js --maxWorkers=2 --testTimeout=15000`
+      2 files / 70 tests passed; `npm run test -- --maxWorkers=4 --testTimeout=15000`
+      135/135 files / 1594 passed + 2 skipped (227.15s); `npm run build` exit 0
+      (2.76s). Obscura stealth fetch on the built bundle with seeded
+      `aios_continue_watching`: 2 `.home-rails-lead .cw` cards, pencil present,
+      pinned X `opacity:1`/`pointer-events:auto`, all four keyframes in CSSOM,
+      zero horizontal overflow. As on the provider page, the stealth renderer
+      does not expose computed animation values, so timing/name wiring stays
+      CSSOM- and source-guarded.
+
 ## User-prioritised Streamly 2.0 UI build (2026-11-25)
 
 > User order: start building the canonical UI now, in phases. This supersedes
@@ -332,6 +354,46 @@
       `LanguageSwitchOverlay.jsx`, embed/trailer waits, and neon play-ring visuals
       (`StreamlyLoader.jsx`/`streamly-loader.css`) with 2.0 `.sk` skeletal surfaces
       and subtle monochrome frosted indicators matching `streamly_2.0.html`.
+
+      **Details-page 2.0 card/cast/badge parity closeout (2026-11-26).** User
+      order: put production marks right of the title imagery, make the cast
+      rail full width, give detail rails the same cards/styling/animation as
+      home, style "You're here" like 2.0, and make detail-card clicks reuse the
+      home → details → home motion. `TitleDetailsPage.jsx` now wraps the hero
+      art and meta in `.dtx` (desktop two columns, stacked below 900px), moves
+      `.brands` into the right column, renders `.dp-cast` outside `.dg`, and
+      passes `.dp-shelves` through `home-rails-section` / `sh in` / `rail` with
+      canonical `collection:` / `studio:` / `similar:` / `director:` tokens.
+      `ProductionCompaniesBlock.jsx` emits direct `.brand-logo` marks with the
+      canonical `ok` fade; `CastRail.jsx` emits `.cast > li .face` with character
+      labels and arrows; `DetailTitleRail.jsx` and `TitleDetailsPage.jsx` use
+      `HomeCard` with `badgeLabel` / `cardRole` and a frosted `detailBadgeIn`
+      chip. `useDetailView.jsx` now sets `popGuard.ignoreNext` around its own
+      B → A POP so in-app Back cannot re-enter the guard and start a duplicate
+      reverse; reduced-motion bypass and source-name cleanup are unchanged.
+      Frozen `normalizeResult`, query keys, storage keys and routes untouched.
+      Targeted Vitest: 4 files / 82 tests green. Obscura CDP at 1280 on
+      `/watch/movie-19995`: `.dtx` is grid, `.brands` rect `(982,156,247,40)`
+      sits right of the title rect `(339,288,610)`, 3 brand marks present
+      (3 `ok` logos on `/watch/movie-27205`), `.dp-cast`
+      rect `(51,897,1178,185)` vs `.dg-main` width `693`, 20 cast faces, 3
+      rails/35 cards, badge `You're here`, zero horizontal overflow. At 390:
+      `.brands` `(18,858,184,28)` stacks below the title, cast `(18,1365,354,185)`,
+      same 3 rails/cards/badge, zero overflow. CSSOM confirmed the `.dp .dtx`
+      two-column grid, `.home-rails-section .sh.in .rail > .cw` `homeCardIn`
+      reveal with 55ms stagger cap, and the frosted `.dp .detail-rail__badge`
+      declaration; the stealth renderer does not expose computed animation,
+      radius or backdrop-filter, so those remain source/CSSOM-guarded. With
+      native View Transitions unavailable in the Obscura build, the A → B → C
+      and C → B → A controller order, poster token
+      `Trending Movies:0:movie-1300968`, source rect capture and dataset cleanup
+      were verified through the shim; the in-app restore geometry is asserted
+      by Vitest. Final gates: `npm run lint` exit 0 (140 warnings, 0 errors),
+      `npm run test -- --maxWorkers=2 --testTimeout=15000` 135/135 files /
+      1596 passed + 2 skipped (464.43s), `npm run build` exit 0 (10.47s, bundle
+      `index-ORyvORPK.js` / `index-C8R-unlV.css`). A 4-worker rerun flaked two
+      unrelated 10–15s timeouts (`apiModules`, `refAssignmentGuard`); both
+      passed in isolation and the final 2-worker tree was clean.
 
 - [ ] **Phase 4: player shell and HUD.** Migrate only presentation to the 2.0
       fade/idle HUD, modal inert chrome, focus trap, ARIA seek bar, and

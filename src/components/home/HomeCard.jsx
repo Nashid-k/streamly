@@ -10,6 +10,7 @@ import { usePreferenceValue } from "../../context/preferences";
 import { useOptionalNotifications } from "../../context/notifications";
 import useDetailView, { isDetailRestoring } from "../../hooks/useDetailView";
 import { useVirtualRenderAdapter } from "../../hooks/useVirtualRenderAdapter";
+import { DURATION_2 } from "../../constants/motion";
 import { useOptionalToast } from "../Toast";
 import { getContentTags } from "../../utils/contentTags";
 import { logWarn } from "../../utils/debugLogger";
@@ -23,9 +24,11 @@ const isTouchDevice =
   window.matchMedia("(hover: none), (pointer: coarse)").matches;
 
 const reducedMotion = () =>
-  typeof window !== "undefined" &&
-  Boolean(window.matchMedia) &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  (typeof window !== "undefined" &&
+    Boolean(window.matchMedia) &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches) ||
+  (typeof document !== "undefined" &&
+    document.documentElement?.dataset?.reduceMotion === "true");
 
 /* The 2.0 home card. It deliberately shares no DOM with the legacy MovieCard:
    `.cw > .cd > .po` plus sibling `.qp/.qa` is the canonical target markup.
@@ -39,6 +42,8 @@ const HomeCard = memo(function HomeCard({
   editMode = false,
   onRemove,
   wide = false,
+  badgeLabel,
+  cardRole,
 }) {
   const { isInList, toggleMyList, myList } = useAppAuth();
   const { addNotification } = useOptionalNotifications() || {};
@@ -50,6 +55,7 @@ const HomeCard = memo(function HomeCard({
   const isVisible = hookVisible || isDetailRestoring();
   const [hasImageError, setHasImageError] = useState(false);
   const [bump, setBump] = useState(false);
+  const [removing, setRemoving] = useState(false);
 
   const cardRef = useRef(null);
   const posterRef = useRef(null);
@@ -58,6 +64,8 @@ const HomeCard = memo(function HomeCard({
   const tiltPointRef = useRef(null);
   const bumpTimersRef = useRef([]);
   const playTimerRef = useRef(0);
+  const removeTimerRef = useRef(0);
+  const removedRef = useRef(false);
 
   const inList = isInList(movie.id);
   const isSeries = Boolean(
@@ -163,12 +171,12 @@ const HomeCard = memo(function HomeCard({
 
   const open = useCallback(
     (event) => {
-      if (editMode) return;
+      if (editMode || removing) return;
       const sourceElement =
         event?.currentTarget?.querySelector(".po") || posterRef.current || cardRef.current;
       openDetails(movie, { sourceElement, detailToken });
     },
-    [detailToken, editMode, movie, openDetails],
+    [detailToken, editMode, movie, openDetails, removing],
   );
 
   const play = useCallback(
@@ -180,13 +188,36 @@ const HomeCard = memo(function HomeCard({
     [navigate, watchTo],
   );
 
+  const finishRemove = useCallback(() => {
+    if (removedRef.current) return;
+    removedRef.current = true;
+    if (removeTimerRef.current) clearTimeout(removeTimerRef.current);
+    removeTimerRef.current = 0;
+    onRemove?.(movie);
+  }, [movie, onRemove]);
+
   const remove = useCallback(
     (event) => {
       event.preventDefault();
       event.stopPropagation();
-      onRemove?.(movie);
+      if (removing || removedRef.current) return;
+      setRemoving(true);
+      if (reducedMotion()) {
+        finishRemove();
+        return;
+      }
+      removeTimerRef.current = setTimeout(finishRemove, DURATION_2.TAP * 1000);
     },
-    [movie, onRemove],
+    [finishRemove, removing],
+  );
+
+  const handleAnimationEnd = useCallback(
+    (event) => {
+      if (event.target !== event.currentTarget) return;
+      if (event.animationName !== "homeCardRemove") return;
+      finishRemove();
+    },
+    [finishRemove],
   );
 
   const clearBumpTimers = useCallback(() => {
@@ -246,10 +277,18 @@ const HomeCard = memo(function HomeCard({
     }
   }, [posterSrc]);
 
+  useEffect(() => {
+    if (editMode || removing) {
+      clearTilt();
+      clearPlayTimer();
+    }
+  }, [clearPlayTimer, clearTilt, editMode, removing]);
+
   useEffect(
     () => () => {
       clearBumpTimers();
       if (playTimerRef.current) clearTimeout(playTimerRef.current);
+      if (removeTimerRef.current) clearTimeout(removeTimerRef.current);
       if (tiltFrameRef.current) window.cancelAnimationFrame?.(tiltFrameRef.current);
     },
     [clearBumpTimers],
@@ -263,7 +302,8 @@ const HomeCard = memo(function HomeCard({
   return (
     <div
       ref={virtualRef}
-      className={`cw home-card${wide ? " w" : ""}`}
+      className={`cw home-card${wide ? " w" : ""}${editMode ? " editing" : ""}${removing ? " removing" : ""}${badgeLabel ? " has-badge" : ""}`}
+      role={cardRole}
       style={{ "--i": Math.min(index, 5) }}
     >
       {isVisible && (
@@ -272,9 +312,11 @@ const HomeCard = memo(function HomeCard({
             ref={cardRef}
             className="cd"
             role="button"
-            tabIndex={editMode ? -1 : 0}
+            tabIndex={editMode || removing ? -1 : 0}
+            aria-disabled={editMode || removing ? true : undefined}
             aria-label={editMode ? movie.title : `View details for ${movie.title}`}
             onClick={open}
+            onAnimationEnd={handleAnimationEnd}
             onKeyDown={(event) => {
               if (event.target !== event.currentTarget) return;
               if (event.key === "Enter" || event.key === " ") {
@@ -283,11 +325,12 @@ const HomeCard = memo(function HomeCard({
               }
             }}
             onPointerEnter={() => {
+              if (editMode || removing) return;
               schedulePlayReady();
               warmDetails();
             }}
-            onFocus={warmDetails}
-            onPointerMove={handlePointerMove}
+            onFocus={editMode || removing ? undefined : warmDetails}
+            onPointerMove={editMode || removing ? undefined : handlePointerMove}
             onPointerLeave={() => {
               clearTilt();
               clearPlayTimer();
@@ -340,6 +383,8 @@ const HomeCard = memo(function HomeCard({
             <span>{movie.title}</span>
             <small>{meta}</small>
           </div>
+
+          {badgeLabel ? <span className="detail-rail__badge">{badgeLabel}</span> : null}
 
           {editMode ? (
             <button

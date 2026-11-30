@@ -17,7 +17,7 @@ let activeTransitionTask = null;
 let activeSource = null;
 let pendingRestoreSession = null;
 let pendingRestoreTimer = 0;
-const popGuard = { active: false, pendingForward: false, timer: 0 };
+const popGuard = { active: false, pendingForward: false, ignoreNext: false, timer: 0 };
 
 export function isDetailRestoring() {
   return Boolean(
@@ -450,8 +450,12 @@ async function runReverseDetailTransition({ navigate, location, session }) {
       pendingRestoreTimer = window.setTimeout(() => {
         if (pendingRestoreSession === session) pendingRestoreSession = null;
       }, 2500);
-      if (location.key !== "default") navigate(-1);
-      else navigate(session.fromPath || "/");
+      if (location.key !== "default") {
+        /* Our own POP must reach React Router but must not re-enter the pop
+           guard and start a second reverse. */
+        popGuard.ignoreNext = true;
+        navigate(-1);
+      } else navigate(session.fromPath || "/");
       await waitForSource(session);
       if (detailBHoldMs(false) >= 100) {
         restoreScrollGeometry(session);
@@ -473,6 +477,7 @@ async function runReverseDetailTransition({ navigate, location, session }) {
         window.requestAnimationFrame(() => restorePlace(session));
       }
     } finally {
+      popGuard.ignoreNext = false;
       cleanupMorph();
       publish(false, false, null);
     }
@@ -599,6 +604,11 @@ export function useDetailPopGuard() {
     if (!isDetailsPath(location.pathname) || !session) return undefined;
 
     const onPop = (event) => {
+      if (popGuard.ignoreNext) {
+        popGuard.ignoreNext = false;
+        return;
+      }
+
       if (popGuard.active) {
         if (popGuard.pendingForward) {
           event.stopImmediatePropagation();
@@ -618,6 +628,7 @@ export function useDetailPopGuard() {
       runReverseDetailTransition({ navigate, location, session }).finally(() => {
         popGuard.active = false;
         popGuard.pendingForward = false;
+        popGuard.ignoreNext = false;
         window.clearTimeout(popGuard.timer);
       });
     };

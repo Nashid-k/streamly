@@ -1,6 +1,6 @@
 import React from "react";
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,6 +18,10 @@ vi.mock("../context/auth", () => ({
 }));
 
 describe("ContinueWatchingRail", () => {
+  beforeEach(() => {
+    mockRemove.mockClear();
+  });
+
   const items = [
     {
       id: "movie-1108427",
@@ -61,23 +65,81 @@ describe("ContinueWatchingRail", () => {
     expect(screen.getAllByText(/40m left/)[0]).toBeInTheDocument();
   });
 
-  it("toggles edit mode and allows removing items", () => {
-    render(
-      <MemoryRouter>
-        <ContinueWatchingRail items={items} />
-      </MemoryRouter>
+  it("vibrates every card, pins the remove marks, and commits after the exit", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(
+        <MemoryRouter>
+          <ContinueWatchingRail items={items} />
+        </MemoryRouter>
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /edit list/i }));
+
+      expect(screen.getByText("Done")).toBeInTheDocument();
+      expect(container.querySelectorAll(".cw.editing")).toHaveLength(2);
+
+      const removeButtons = screen.getAllByRole("button", {
+        name: /^remove .* from continue watching$/i,
+      });
+      expect(removeButtons).toHaveLength(2);
+      for (const button of removeButtons) {
+        expect(button).toHaveClass("qa", "home-remove");
+      }
+
+      fireEvent.click(removeButtons[0]);
+      expect(removeButtons[0].closest(".cw")).toHaveClass("removing");
+      expect(mockRemove).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(mockRemove).toHaveBeenCalledWith("movie-1108427");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("commits the removal immediately when the viewer asked for less motion", () => {
+    document.documentElement.dataset.reduceMotion = "true";
+    try {
+      render(
+        <MemoryRouter>
+          <ContinueWatchingRail items={items} />
+        </MemoryRouter>
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /edit list/i }));
+      fireEvent.click(screen.getByRole("button", { name: /remove moana/i }));
+
+      expect(mockRemove).toHaveBeenCalledWith("movie-1108427");
+    } finally {
+      delete document.documentElement.dataset.reduceMotion;
+    }
+  });
+
+  it("keeps the edit affordance and exit in the canonical stylesheet", () => {
+    const homeCss = readFileSync(
+      join(process.cwd(), "src", "styles", "home.css"),
+      "utf8"
     );
 
-    const editBtn = screen.getByRole("button", { name: /edit list/i });
-    fireEvent.click(editBtn);
+    expect(homeCss).toMatch(
+      /\.home-rails-section \.cw\.editing \.cd\s*\{[^}]*animation:\s*homeCardJiggle var\(--dur-tap\)/
+    );
+    expect(homeCss).toMatch(
+      /\.home-rails-section \.cw\.editing \.qa\.home-remove\s*\{[^}]*opacity:\s*1/
+    );
+    expect(homeCss).toMatch(
+      /\.home-rails-section \.cw\.removing \.cd\s*\{[^}]*animation:\s*homeCardRemove var\(--dur-tap\)/
+    );
+    for (const name of ["homeCardJiggle", "homeRemoveIn", "homeCardRemove", "homeRemoveOut"]) {
+      expect(homeCss).toContain(`@keyframes ${name}`);
+    }
 
-    expect(screen.getByText("Done")).toBeInTheDocument();
-
-    const removeBtn = screen.getByRole("button", { name: /remove moana/i });
-    expect(removeBtn).toBeInTheDocument();
-    fireEvent.click(removeBtn);
-
-    expect(mockRemove).toHaveBeenCalledWith("movie-1108427");
+    const reduced = homeCss.slice(homeCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced).toMatch(/\.home-rails-section \.cw\.editing \.cd/);
+    expect(reduced).toMatch(/\.home-rails-section \.cw\.removing \.cd/);
   });
 
   it("returns null if items array is empty", () => {

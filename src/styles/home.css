@@ -1228,6 +1228,57 @@ html[data-detail-transition="A"] .home-rails-section .sh.in .rail > .cw {
   45% { transform: scale(1.24); }
 }
 
+/* Continue Watching edit mode. The poster jiggles in place while the remove
+   control stays put and visible — the iOS edit affordance, built from the same
+   tap/stagger vocabulary as the rest of the 2.0 shell. */
+.home-rails-section .cw.editing .cd {
+  animation: homeCardJiggle var(--dur-tap) var(--ease-in-out) infinite;
+  animation-delay: calc(min(var(--i), 6) * var(--stagger) * -1);
+}
+.home-rails-section .cw.editing .qa.home-remove {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  animation: homeRemoveIn var(--dur-tap) var(--sp) backwards;
+  animation-delay: calc(min(var(--i), 6) * var(--stagger));
+}
+.home-rails-section .qa.home-remove svg {
+  background: rgba(0, 0, 0, 0.62);
+}
+.home-rails-section .qa.home-remove:hover svg {
+  background: rgba(248, 113, 113, 0.82);
+}
+@keyframes homeCardJiggle {
+  0%, 100% { transform: rotate(0deg) translateX(0); }
+  25% { transform: rotate(-0.65deg) translateX(-1.5px); }
+  50% { transform: rotate(0.55deg) translateX(1.5px); }
+  75% { transform: rotate(-0.35deg) translateX(-1px); }
+}
+@keyframes homeRemoveIn {
+  from { opacity: 0; transform: scale(0.62); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The card owns its exit for one tap duration: `HomeCard` commits the removal
+   on animationend (with a matching timer fallback), so the poster can never be
+   unmounted before this finishes. */
+.home-rails-section .cw.removing .cd {
+  animation: homeCardRemove var(--dur-tap) var(--ease-in-out) forwards;
+}
+.home-rails-section .cw.removing .qa.home-remove {
+  pointer-events: none;
+  animation: homeRemoveOut var(--dur-tap) var(--ease) forwards;
+}
+@keyframes homeCardRemove {
+  0% { opacity: 1; transform: none; }
+  42% { opacity: 0.9; transform: scale(1.025); }
+  100% { opacity: 0; transform: translateY(-12px) scale(0.86); }
+}
+@keyframes homeRemoveOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(0.62); }
+}
+
 /* ── Browse by Provider: brand icons, not poster-shaped cards ────────────── */
 
 .home-rails-section .provider-icon-grid {
@@ -1585,7 +1636,11 @@ html[data-detail-transition="A"] .home-rails-section .sh.in .rail > .cw {
   .home-rails-section .sh.in .rail > .cw,
   .home-rails-section .provider-icon,
   .home-rails-section .rail-menu__menu,
-  .home-rails-section .rail-menu__item {
+  .home-rails-section .rail-menu__item,
+  .home-rails-section .cw.editing .cd,
+  .home-rails-section .cw.editing .qa.home-remove,
+  .home-rails-section .cw.removing .cd,
+  .home-rails-section .cw.removing .qa.home-remove {
     animation: none;
   }
   .home-page > .hero .dots.glass button[aria-current="true"]::before {
@@ -1597,6 +1652,10 @@ html[data-reduce-motion="true"] .home-rails-section .home-rail--skeleton,
 html[data-reduce-motion="true"] .home-rails-section .po::before,
 html[data-reduce-motion="true"] .home-rails-section .provider-icon,
 html[data-reduce-motion="true"] .home-rails-section .rail-menu__menu,
-html[data-reduce-motion="true"] .home-rails-section .rail-menu__item {
+html[data-reduce-motion="true"] .home-rails-section .rail-menu__item,
+html[data-reduce-motion="true"] .home-rails-section .cw.editing .cd,
+html[data-reduce-motion="true"] .home-rails-section .cw.editing .qa.home-remove,
+html[data-reduce-motion="true"] .home-rails-section .cw.removing .cd,
+html[data-reduce-motion="true"] .home-rails-section .cw.removing .qa.home-remove {
   animation: none;
 }

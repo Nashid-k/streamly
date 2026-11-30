@@ -31,8 +31,6 @@ const CastRail = memo(function CastRail({ cast }) {
     },
   };
 
-  // Arrows are rendered on desktop (fine pointer) and hidden on touch via CSS —
-  // mobile relies on swipe. Disabled states track the scroll bounds.
   const updateArrows = useCallback(() => {
     const el = railRef.current;
     if (!el) return;
@@ -44,154 +42,116 @@ const CastRail = memo(function CastRail({ cast }) {
     updateArrows();
   }, [updateArrows, cast]);
 
-  // useCallback so memoized children get a stable scroll reference
   const scroll = useCallback((dir) => {
-    if (railRef.current)
-      railRef.current.scrollBy({
-        left: dir === "left" ? -400 : 400,
-        behavior: "smooth",
-      });
+    railRef.current?.scrollBy({
+      left: dir === "left" ? -400 : 400,
+      behavior: "smooth",
+    });
   }, []);
 
   if (!cast || cast.length === 0) return null;
 
   return (
-    <section style={{ marginTop: "3rem", position: "relative" }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "1.25rem",
-        }}
-      >
-        <h2 className="text-xl lg:text-2xl font-bold text-white/90 px-2">Cast</h2>
+    <section className="dp-cast sh" aria-label="Cast">
+      <div className="dp-cast__head sh-head">
+        <h2>Cast</h2>
       </div>
-      <div className="group/cast relative">
+      <div className="dp-cast__track">
         {canLeft && (
-          <RailArrow dir="left" onClick={() => scroll("left")} revealOnHover hoverClass="group-hover/cast:opacity-100" iconSize={36} label="Cast" />
+          <RailArrow
+            dir="left"
+            onClick={() => scroll("left")}
+            revealOnHover
+            hoverClass="group-hover/cast:opacity-100"
+            iconSize={36}
+            label="Cast"
+          />
         )}
-        <motion.div
-        ref={railRef}
-        variants={castContainerVariants}
-        initial="hidden"
-        animate="show"
-        onScroll={updateArrows}
-        className={`cast-rail__scroll${!canLeft ? " is-at-start" : ""}${!canRight ? " is-at-end" : ""}`}
-        style={{
-          display: "flex",
-          gap: "1.25rem",
-          overflowX: "auto",
-          overflowY: "visible",
-          padding: "1rem 1.5rem",
-          scrollbarWidth: "none",
-        }}
-      >
-        {cast.map((member) => {
-          const m =
-            typeof member === "string"
-              ? { id: null, name: member, character: "", profileUrl: null }
-              : member;
-          const initial = (m.name || "?").trim().charAt(0).toUpperCase();
-          return (
-            <motion.div
-              key={m.id || m.name}
-              variants={castItemVariants}
-              className="cast-card flex-none w-32 lg:w-36 flex flex-col items-center gap-3"
-              style={{ textAlign: "center" }}
-            >
-              {m.id ? (
-                <Link
-                  to={`/person/${m.id}/${slugify(m.name, { lower: true, strict: true })}`}
-                  style={{ textDecoration: "none", color: "inherit" }}
-                >
+        <motion.ul
+          ref={railRef}
+          variants={castContainerVariants}
+          initial="hidden"
+          animate="show"
+          onScroll={updateArrows}
+          className="cast"
+        >
+          {cast.map((member) => {
+            const m =
+              typeof member === "string"
+                ? { id: null, name: member, character: "", profileUrl: null }
+                : member;
+            const monogram = (m.name || "?")
+              .trim()
+              .split(/\s+/)
+              .map((word) => word.charAt(0))
+              .join("")
+              .slice(0, 2)
+              .toUpperCase();
+            const person = (
+              <>
+                <span className="face">
                   {m.profileUrl ? (
                     <>
                       <img
                         src={CdnImageAdapter.getAvatarUrl(
                           // profileUrl may be a full URL or a path — extract just the path
-                          m.profileUrl.includes('image.tmdb.org')
-                            ? m.profileUrl.replace(/.*\/t\/p\/\w+/, '')
-                            : m.profileUrl
+                          m.profileUrl.includes("image.tmdb.org")
+                            ? m.profileUrl.replace(/.*\/t\/p\/\w+/, "")
+                            : m.profileUrl,
                         )}
-                        alt={m.name}
+                        alt=""
                         loading="lazy"
                         decoding="async"
-                        className="cast-rail__avatar"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                          const sib = e.currentTarget.nextElementSibling;
-                          if (sib) sib.style.display = "flex";
+                        onLoad={(event) => event.currentTarget.classList.add("ok")}
+                        onError={(event) => {
+                          event.currentTarget.style.display = "none";
+                          const sibling = event.currentTarget.nextElementSibling;
+                          if (sibling) sibling.style.display = "grid";
                         }}
                       />
-                      <div
-                        className="cast-rail__avatar cast-rail__avatar--monogram"
-                        aria-hidden="true"
-                        style={{ display: "none" }}
-                      >
-                        {initial}
-                      </div>
+                      <span className="face-fallback" aria-hidden="true" style={{ display: "none" }}>
+                        {monogram}
+                      </span>
                     </>
                   ) : (
-                    <div className="cast-rail__avatar cast-rail__avatar--monogram" aria-hidden="true">
-                      {initial}
-                    </div>
+                    <span className="face-fallback" aria-hidden="true">
+                      {monogram}
+                    </span>
                   )}
-                  <div
-                    style={{
-                      fontSize: "0.875rem",
-                      fontWeight: 500,
-                      color: "rgba(255,255,255,0.9)",
-                      lineHeight: 1.3,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
+                </span>
+                <b>{m.name}</b>
+                {m.character ? <small>{m.character}</small> : null}
+              </>
+            );
+            return (
+              <motion.li key={m.id || m.name} variants={castItemVariants}>
+                {m.id ? (
+                  <Link
+                    to={`/person/${m.id}/${slugify(m.name, { lower: true, strict: true })}`}
+                    className="cast-person"
                   >
-                    {m.name}
-                  </div>
-                  {m.character && (
-                    <div
-                      style={{
-                        fontSize: "0.75rem",
-                        color: "rgba(255,255,255,0.5)",
-                        marginTop: "2px",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {m.character}
-                    </div>
-                  )}
-                </Link>
-              ) : (
-                <>
-                  <div className="cast-rail__avatar cast-rail__avatar--monogram">
-                    {initial}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "0.875rem",
-                      fontWeight: 500,
-                      color: "rgba(255,255,255,0.9)",
-                    }}
-                  >
-                    {m.name}
-                  </div>
-                </>
-              )}
-            </motion.div>
-          );
-        })}
-      </motion.div>
-      {canRight && (
-        <RailArrow dir="right" onClick={() => scroll("right")} revealOnHover hoverClass="group-hover/cast:opacity-100" iconSize={36} label="Cast" />
-      )}
+                    {person}
+                  </Link>
+                ) : (
+                  person
+                )}
+              </motion.li>
+            );
+          })}
+        </motion.ul>
+        {canRight && (
+          <RailArrow
+            dir="right"
+            onClick={() => scroll("right")}
+            revealOnHover
+            hoverClass="group-hover/cast:opacity-100"
+            iconSize={36}
+            label="Cast"
+          />
+        )}
       </div>
     </section>
   );
 });
 
 export default CastRail;
-

@@ -54,7 +54,7 @@ import { useDetailBack } from "../hooks/useDetailView";
 import { pickImageWidth, sceneHues } from "../utils/artwork";
 import { hasLoadedMediaUrl, markMediaUrlLoaded } from "../utils/posterCache";
 import { useToast } from "../components/Toast.jsx";
-import MovieCard from "../components/MovieCard";
+import HomeCard from "../components/home/HomeCard";
 import CollectionPickerDialog from "../components/CollectionPickerDialog";
 import SeasonDropdown from "../components/detail/SeasonDropdown";
 import ProductionCompaniesBlock from "../components/detail/ProductionCompaniesBlock";
@@ -1400,7 +1400,7 @@ export default function TitleDetails() {
           </div>
         </header>
 
-        {/* ── 2.0 Body Grid (.dg: Overview + Cast | Facts Glass + Trailers) ─ */}
+        {/* ── 2.0 Body Grid (.dg: Overview | Facts Glass) ─────────────────── */}
         <div className="dg">
           <div className="dg-main">
             {movieOverview && (
@@ -1419,14 +1419,6 @@ export default function TitleDetails() {
                   </button>
                 )}
               </section>
-            )}
-
-            {movie.cast && movie.cast.length > 0 && (
-              <div className="cast">
-                <ErrorBoundary>
-                  <CastRail cast={movie.cast} />
-                </ErrorBoundary>
-              </div>
             )}
           </div>
 
@@ -1463,6 +1455,12 @@ export default function TitleDetails() {
             </aside>
           )}
         </div>
+
+        {movie.cast && movie.cast.length > 0 && (
+          <ErrorBoundary>
+            <CastRail cast={movie.cast} />
+          </ErrorBoundary>
+        )}
 
         {/* ── Episodes ─────────────────────────────────────────────────────── */}
         {isTvContent && hasSeriesEpisodes && (
@@ -2002,10 +2000,10 @@ export default function TitleDetails() {
         )}
 
         {/* ── 2.0 Below-fold Rails (.dp-shelves) ───────────────────────────── */}
-        <div className="dp-shelves">
+        <div className="dp-shelves home-rails-section">
           {collectionParts.length > 1 && (
-            <section className="dp-shelf" aria-label={`Part of ${collectionName}`}>
-              <div className="dp-shelf__head">
+            <section className="dp-shelf sh in" aria-label={`Part of ${collectionName}`}>
+              <div className="dp-shelf__head sh-head">
                 <h2>Part of {collectionName}</h2>
                 <span className="eh-count">
                   {collectionParts.length} titles · release order
@@ -2024,8 +2022,8 @@ export default function TitleDetails() {
           )}
 
           {studioTitles.length > 0 && company && (
-            <section className="dp-shelf" aria-label={`More from ${company.name}`}>
-              <div className="dp-shelf__head">
+            <section className="dp-shelf sh in" aria-label={`More from ${company.name}`}>
+              <div className="dp-shelf__head sh-head">
                 {company.logoUrl ? (
                   <img
                     className="detail-rail__brand"
@@ -2054,19 +2052,23 @@ export default function TitleDetails() {
           )}
 
           {similar && similar.length > 0 && (
-            <section className="dp-shelf" aria-label="You Might Also Like">
-              <div className="dp-shelf__head">
+            <section className="dp-shelf sh in" aria-label="You Might Also Like">
+              <div className="dp-shelf__head sh-head">
                 <h2>You Might Also Like</h2>
               </div>
               <ErrorBoundary>
-                <div className="detail-rail">
+                <div
+                  className="detail-rail rail"
+                  aria-label="You Might Also Like titles"
+                  data-detail-rail="You Might Also Like"
+                >
                   {similar.slice(0, visibleCount).map((sim, idx) => (
-                    <div key={`${sim.id}-${idx}`} className="detail-rail__item">
-                      <MovieCard
-                        movie={sim}
-                        detailToken={`similar:${idx}:${sim.id}`}
-                      />
-                    </div>
+                    <HomeCard
+                      key={`${sim.id}-${idx}`}
+                      movie={sim}
+                      detailToken={`similar:${idx}:${sim.id}`}
+                      index={idx}
+                    />
                   ))}
                 </div>
                 <div ref={similarEndRef} className="h-px" aria-hidden="true" />
@@ -2075,8 +2077,8 @@ export default function TitleDetails() {
           )}
 
           {movie.director && similar.some((s) => s.director && s.director === movie.director) && (
-            <section className="dp-shelf relative" aria-label={`More from ${movie.director}`}>
-              <div className="dp-shelf__head">
+            <section className="dp-shelf sh in relative" aria-label={`More from ${movie.director}`}>
+              <div className="dp-shelf__head sh-head">
                 <h2>More from {movie.director}</h2>
               </div>
               <div className="relative">
@@ -2095,18 +2097,23 @@ export default function TitleDetails() {
                   />
                 )}
                 <ErrorBoundary>
-                  <div className="detail-rail" ref={directorRailRef}>
+                  <div
+                    className="detail-rail rail"
+                    ref={directorRailRef}
+                    aria-label={`More from ${movie.director}`}
+                    data-detail-rail={`More from ${movie.director}`}
+                  >
                     {similar
                       .slice(0, 8)
                       .filter((s) => s.director && s.director === movie.director)
                       .slice(0, 5)
                       .map((sim, idx) => (
-                        <div key={`dir-${sim.id}-${idx}`} className="detail-rail__item">
-                          <MovieCard
-                            movie={{ ...sim, source: sim.source || resolvedPlatform }}
-                            detailToken={`director:${idx}:${sim.id}`}
-                          />
-                        </div>
+                        <HomeCard
+                          key={`dir-${sim.id}-${idx}`}
+                          movie={{ ...sim, source: sim.source || resolvedPlatform }}
+                          detailToken={`director:${idx}:${sim.id}`}
+                          index={idx}
+                        />
                       ))}
                   </div>
                 </ErrorBoundary>

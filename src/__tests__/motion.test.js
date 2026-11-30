@@ -149,6 +149,12 @@ describe("motion tokens", () => {
     const providerPage = src("pages/ProviderPage.jsx");
     const providerCss = src("styles/provider.css");
     const header = src("app/Header.jsx");
+    const detailPage = src("pages/TitleDetailsPage.jsx");
+    const detailRail = src("components/detail/DetailTitleRail.jsx");
+    const castRail = src("components/CastRail.jsx");
+    const productionBlock = src("components/detail/ProductionCompaniesBlock.jsx");
+    const detailHook = src("hooks/useDetailView.jsx");
+    const detailCss = src("styles/detail.css");
 
     it("renders the canonical five-title hero with a 9s re-armable dwell", () => {
       expect(home).toMatch(/const HERO_LIMIT = 5;/);
@@ -190,7 +196,9 @@ describe("motion tokens", () => {
     });
 
     it("uses canonical card overlays with capped tilt and delayed play affordance", () => {
-      expect(card).toContain('className={`cw home-card${wide ? " w" : ""}`}');
+      expect(card).toContain(
+        'className={`cw home-card${wide ? " w" : ""}${editMode ? " editing" : ""}${removing ? " removing" : ""}${badgeLabel ? " has-badge" : ""}`}'
+      );
       expect(card).toContain('className={`po${wide ? " wd" : ""}`}');
       expect(card).toContain('className="qp glass"');
       expect(card).toContain('className={`qa${bump ? " bump" : ""}`}');
@@ -223,9 +231,85 @@ describe("motion tokens", () => {
       expect(homeCss).toMatch(/\.home-rails-section \.cd > small\s*\{[^}]*font-size: 13px;/);
     });
 
+    it("gives detail rails the same HomeCard skin, stagger and poster morph", () => {
+      expect(detailPage).toContain('className="dp-shelves home-rails-section"');
+      expect(detailPage).toContain('className="dp-shelf sh in"');
+      expect(detailPage).toContain('className="dp-shelf sh in relative"');
+      expect(detailPage).toContain('className="detail-rail rail"');
+      expect(detailPage).toContain('<HomeCard');
+      expect(detailPage).not.toContain("<MovieCard");
+      expect(detailPage).toMatch(/data-detail-rail="You Might Also Like"/);
+      expect(detailPage).toMatch(/data-detail-rail=\{`More from \$\{movie\.director\}`\}/);
+      expect(detailPage).toContain('detailToken={`similar:${idx}:${sim.id}`}');
+      expect(detailPage).toContain('detailToken={`director:${idx}:${sim.id}`}');
+
+      expect(detailRail).toContain('<HomeCard');
+      expect(detailRail).toContain('detailToken={`${railKey}:${idx}:${title.id}`}');
+      expect(detailRail).toContain('cardRole="listitem"');
+      expect(detailRail).toContain('badgeLabel={isCurrent ? badgeLabel : undefined}');
+      expect(detailRail).toContain('data-detail-rail={label}');
+
+      expect(card).toContain("badgeLabel");
+      expect(card).toContain('className="detail-rail__badge"');
+      expect(card).toContain("cardRole");
+      expect(homeCss).toContain("animation: homeCardIn var(--dur-reveal) var(--ease) backwards");
+      expect(homeCss).toContain("animation-delay: calc(min(var(--i), 6) * var(--stagger))");
+      expect(detailCss).toMatch(/\.dp \.dtx\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/);
+      expect(detailCss).toContain("@keyframes detailBadgeIn");
+
+      expect(detailHook).toContain('const popGuard = { active: false, pendingForward: false, ignoreNext: false, timer: 0 };');
+      expect(detailHook).toContain("if (popGuard.ignoreNext) {");
+      expect(detailHook).toContain("popGuard.ignoreNext = true;");
+    });
+
+    it("places studio marks beside the title and runs a full-width cast rail", () => {
+      expect(productionBlock).toContain('<div className="brands" aria-label="Studios">');
+      expect(productionBlock).toContain('className="brand-logo"');
+      expect(productionBlock).toContain('event.currentTarget.classList.add("ok")');
+
+      expect(detailPage).toContain('<ProductionCompaniesBlock variant="brands"');
+      expect(detailPage).toContain('<CastRail cast={movie.cast} />');
+      expect(castRail).toContain('className="dp-cast sh"');
+      expect(castRail).toContain('className="cast"');
+      expect(castRail).toContain('className="face"');
+      expect(castRail).toContain("<b>{m.name}</b>");
+      expect(castRail).toContain("{m.character ? <small>{m.character}</small> : null}");
+
+      expect(detailCss).toContain(".dp .dtx > .brands {");
+      expect(detailCss).toContain("grid-row: 1 / span 8;");
+      expect(detailCss).toMatch(/\.dp \.cast\s*\{[^}]*display:\s*flex/);
+      expect(detailCss).toMatch(/\.dp \.cast\s*\{[^}]*overflow-x:\s*auto/);
+      expect(detailCss).toMatch(/\.dp \.face\s*\{[^}]*border-radius:\s*50%/);
+      expect(detailCss).toMatch(/@media \(max-width: 900px\)\s*\{\s*\.dp \.dtx/);
+    });
+
+    it("gives Continue Watching edit mode a jiggle, pinned X and animated exit", () => {
+      expect(card).toContain('import { DURATION_2 } from "../../constants/motion";');
+      expect(card).toContain("DURATION_2.TAP * 1000");
+      expect(card).toContain('event.animationName !== "homeCardRemove"');
+      expect(card).toContain('className="qa home-remove"');
+      expect(card).toContain("reducedMotion()");
+
+      expect(homeCss).toContain("@keyframes homeCardJiggle");
+      expect(homeCss).toContain("@keyframes homeRemoveIn");
+      expect(homeCss).toContain("@keyframes homeCardRemove");
+      expect(homeCss).toContain("@keyframes homeRemoveOut");
+      expect(homeCss).toMatch(/\.cw\.editing \.cd\s*\{[^}]*var\(--dur-tap\)/);
+      expect(homeCss).toMatch(/\.cw\.editing \.qa\.home-remove\s*\{[^}]*opacity:\s*1/);
+      expect(homeCss).toMatch(/\.cw\.removing \.cd\s*\{[^}]*var\(--dur-tap\)/);
+      expect(homeCss).toMatch(
+        /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.cw\.editing \.cd/
+      );
+      expect(homeCss).toMatch(
+        /html\[data-reduce-motion="true"\][\s\S]*?\.cw\.removing \.cd/
+      );
+    });
+
     it("drives rail edge fades and six-card stagger from the canonical shell", () => {
       expect(rail).toContain('className="rail"');
-      expect(card).toContain('className={`cw home-card${wide ? " w" : ""}`}');
+      expect(card).toContain(
+        'className={`cw home-card${wide ? " w" : ""}${editMode ? " editing" : ""}${removing ? " removing" : ""}${badgeLabel ? " has-badge" : ""}`}'
+      );
       expect(card).toContain('style={{ "--i": Math.min(index, 5) }}');
       expect(railArrow).toContain('className="ar l glass"');
       expect(railArrow).toContain('className="ar r glass"');
