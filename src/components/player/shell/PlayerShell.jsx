@@ -209,6 +209,13 @@ export default function PlayerShell({
   // Daoban's cloud mirror picker. Kept here (not in the engine) because it is
   // pure chrome: the pick itself goes out through `onPickDaobanServer`.
   const [cloudOpen, setCloudOpen] = useState(false);
+  const prevDropdownSwitchRef = useRef(false);
+  useEffect(() => {
+    if (prevDropdownSwitchRef.current && !dropdownSwitch) {
+      setCloudOpen(false);
+    }
+    prevDropdownSwitchRef.current = Boolean(dropdownSwitch);
+  }, [dropdownSwitch]);
   /* The pill names what is actually playing behind the row: the chosen Daoban
      mirror on Server 4, the chosen ZXC backend on Server 2, and plain "Cloud"
      everywhere else (the panel is a cross-row menu, not a row's own label). */

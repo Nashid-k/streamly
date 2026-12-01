@@ -810,13 +810,11 @@ export default function NativePlayerView({
     if (fatal) {
       setDropdownSwitch(false);
       setProbingSubServer(null);
-      setCloudOpen(false);
       return;
     }
     if (!buffering && playing) {
       setDropdownSwitch(false);
       setProbingSubServer(null);
-      setCloudOpen(false);
     }
   }, [dropdownSwitch, buffering, playing, fatal]);
 
@@ -2008,22 +2006,20 @@ export default function NativePlayerView({
   const pickDaobanServer = async (id) => {
     const known = (availability?.mirrors || []).find((m) => m.id === id)?.available;
     if (known === false) return false;
-    if (known !== true) {
-      setProbingSubServer(`daoban:${id}`);
-      let ok = false;
-      try {
-        const resolved = await streamResolve.resolveDaoban({ ...resolveArgs, server: id });
-        ok = hasSource(resolved);
-      } catch {
-        ok = false;
-      }
-      if (!ok) {
-        setProbingSubServer(null);
-        return false;
-      }
-    }
-    // Keep the spinner in the dropdown row during the switch (no center stage).
+    // Always resolve first so the current sub-server keeps playing until the
+    // new one is ready; only then tear down and switch.
     setProbingSubServer(`daoban:${id}`);
+    let ok = false;
+    try {
+      const resolved = await streamResolve.resolveDaoban({ ...resolveArgs, server: id });
+      ok = hasSource(resolved);
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      setProbingSubServer(null);
+      return false;
+    }
     setDaobanServer(id);
     pickServer("daoban-1", { force: true, dropdown: true });
     return true;
@@ -2033,24 +2029,21 @@ export default function NativePlayerView({
   const pickZxcServer = async (server) => {
     const known = availability?.zxc?.[server];
     if (known === false) return false;
-    if (known !== true) {
-      setProbingSubServer(`zxc:${server}`);
-      let ok = false;
-      try {
-        const resolved = await streamResolve.resolveZxc({
-          ...resolveArgs,
-          prefer: server,
-        });
-        ok = hasSource(resolved);
-      } catch {
-        ok = false;
-      }
-      if (!ok) {
-        setProbingSubServer(null);
-        return false;
-      }
-    }
     setProbingSubServer(`zxc:${server}`);
+    let ok = false;
+    try {
+      const resolved = await streamResolve.resolveZxc({
+        ...resolveArgs,
+        prefer: server,
+      });
+      ok = hasSource(resolved);
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      setProbingSubServer(null);
+      return false;
+    }
     setZxcServer(server);
     pickServer("zxc-andromeda", { force: true, dropdown: true });
     return true;
@@ -2060,24 +2053,21 @@ export default function NativePlayerView({
   const pickRivoServer = async (server) => {
     const known = availability?.rivoServers?.[server];
     if (known === false) return false;
-    if (known !== true) {
-      setProbingSubServer(`rivo:${server}`);
-      let ok = false;
-      try {
-        const resolved = await streamResolve.resolveRivo({
-          ...resolveArgs,
-          server,
-        });
-        ok = hasSource(resolved);
-      } catch {
-        ok = false;
-      }
-      if (!ok) {
-        setProbingSubServer(null);
-        return false;
-      }
-    }
     setProbingSubServer(`rivo:${server}`);
+    let ok = false;
+    try {
+      const resolved = await streamResolve.resolveRivo({
+        ...resolveArgs,
+        server,
+      });
+      ok = hasSource(resolved);
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      setProbingSubServer(null);
+      return false;
+    }
     setRivoServer(server);
     pickServer("rivo-1", { force: true, dropdown: true });
     return true;
