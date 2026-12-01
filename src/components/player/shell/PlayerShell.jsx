@@ -768,24 +768,23 @@ export default function PlayerShell({
             subtitle={displaySubtitle}
             onBack={onExitPlayer}
             onOpenCloud={
-              activeSourceKey === "daoban-1" && typeof onPickDaobanServer === "function"
+              typeof onPickDaobanServer === "function"
                 ? () => setCloudOpen((open) => !open)
                 : undefined
             }
             cloudLabel={
-              daobanServer
-                ? daobanServers.find((s) => s.id === daobanServer)?.name || "Mirror"
-                : "Auto"
+              activeSourceKey !== "daoban-1"
+                ? "Cloud"
+                : daobanServer
+                  ? daobanServers.find((s) => s.id === daobanServer)?.name || "Mirror"
+                  : "Auto"
             }
             cloudOpen={cloudOpen}
             cloudAvailable={daobanServers.length}
           />
           <CloudPicker
             open={
-              cloudOpen &&
-              controlsVisible &&
-              activeSourceKey === "daoban-1" &&
-              typeof onPickDaobanServer === "function"
+              cloudOpen && controlsVisible && typeof onPickDaobanServer === "function"
             }
             servers={daobanServers}
             selected={daobanServer}

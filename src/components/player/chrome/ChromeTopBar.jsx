@@ -3,10 +3,11 @@
 // - .top container with top gradient
 // - #back: .btn with .ic.lg (#i-back)
 // - #ttl: .title.swap
-// - #cloud-pick: the Daoban sub-server pill (cloud + active mirror name).
-//   It only exists when the surface passes `onOpenCloud`, i.e. while a row that
-//   has sub-servers is playing — RIVO/ZXC rows are single backends and get no
-//   pill, so the corner never advertises a picker that would do nothing.
+// - #cloud-pick: the Daoban sub-server pill (cloud + active mirror name),
+//   pinned to the far right of the bar. It is present on every row: the fifteen
+//   mirrors are one provider (Server 4), and opening the list from another row
+//   is the shortest way to switch to it, so hiding the pill until Daoban is
+//   already playing made the picker effectively undiscoverable.
 
 export default function ChromeTopBar({
   visible,
