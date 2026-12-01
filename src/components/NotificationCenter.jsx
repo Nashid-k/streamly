@@ -164,7 +164,7 @@ export default function NotificationCenter() {
                       onClick={() => handleItemClick(n)}
                     >
                       {n.image && (
-                        <img src={n.image} alt="" className="notif-item__img" loading="lazy" />
+                        <img src={n.image} alt="" className="notif-item__img" loading="lazy" decoding="async" />
                       )}
                       <div className="notif-item__text">
                         <span className="notif-item__title">{n.title}</span>

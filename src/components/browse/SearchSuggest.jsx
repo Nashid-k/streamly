@@ -33,7 +33,7 @@ function SearchSuggest({ items, activeIndex, listboxId, onSelect, onHover }) {
           onClick={() => onSelect(item)}
         >
           {item.poster ? (
-            <img className="search-suggest__poster" src={item.poster} alt="" loading="lazy" />
+            <img className="search-suggest__poster" src={item.poster} alt="" loading="lazy" decoding="async" />
           ) : (
             <span
               className="search-suggest__poster search-suggest__poster--empty"
