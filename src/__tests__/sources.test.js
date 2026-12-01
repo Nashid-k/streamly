@@ -34,15 +34,15 @@ describe("PLAYER_SOURCES", () => {
       server: "1",
     });
 
-    expect(sourceByKey("zxc-valstrax")).toMatchObject({
+    expect(sourceByKey("zxc-andromeda")).toMatchObject({
       label: "Server 2",
-      provider: "ZXC Valstrax",
-      server: "valstrax",
+      provider: "ZXC Andromeda",
+      server: "andromeda",
     });
-    expect(sourceByKey("zxc-alatreon")).toMatchObject({
+    expect(sourceByKey("zxc-orion")).toMatchObject({
       label: "Server 3",
-      provider: "ZXC Alatreon",
-      server: "alatreon",
+      provider: "ZXC Orion",
+      server: "orion",
     });
     expect(PLAYER_SOURCES).toHaveLength(3);
   });
@@ -62,17 +62,17 @@ describe("PLAYER_SOURCES", () => {
   });
 
   /* The ZXC rows are the provider backends that served the roster on the
-     2026-11-15 re-measure: Valstrax and Alatreon. Ursa and Orion were dropped
+     2026-11-15 re-measure: Andromeda and Orion. Ursa and Orion were dropped
      the same day at 0/3, so no ZXC row may claim multi audio. RIVO's sibling
      masters are the only measured multi-audio source left. */
   it("tags multi audio only where the row can actually deliver it", () => {
     const zxcRows = PLAYER_SOURCES.filter((row) => row.key.startsWith("zxc-"));
-    expect(zxcRows.map((row) => row.server)).toEqual(["valstrax", "alatreon"]);
+    expect(zxcRows.map((row) => row.server)).toEqual(["andromeda", "orion"]);
     expect(zxcRows.filter((row) => /multi audio/i.test(row.tag))).toEqual([]);
     expect(PLAYER_SOURCES.map((row) => row.key)).toEqual([
       "rivo-1",
-      "zxc-valstrax",
-      "zxc-alatreon",
+      "zxc-andromeda",
+      "zxc-orion",
     ]);
     expect(PLAYER_SOURCES[0].tag).toMatch(/multi audio/i);
     expect(
@@ -83,17 +83,17 @@ describe("PLAYER_SOURCES", () => {
 
 describe("sourceByServer", () => {
   it("maps a backend server name back onto its row", () => {
-    expect(sourceByServer("valstrax")?.key).toBe("zxc-valstrax");
-    expect(sourceByServer("alatreon")?.key).toBe("zxc-alatreon");
+    expect(sourceByServer("andromeda")?.key).toBe("zxc-andromeda");
+    expect(sourceByServer("orion")?.key).toBe("zxc-orion");
     // Retired backends have no row to re-derive, so the player never highlights
     // a server the viewer cannot pick (Ursa and Orion measured 0/3 on
     // 2026-11-15; Atlas and Daedalus were retired earlier for the same reason).
     expect(sourceByServer("atlas")).toBeNull();
     expect(sourceByServer("ursa")).toBeNull();
-    expect(sourceByServer("orion")).toBeNull();
+    expect(sourceByServer("milkyway")).toBeNull();
     // Menu numbering is contiguous over the live rows.
-    expect(sourceLabel("zxc-valstrax")).toBe("Server 2");
-    expect(sourceLabel("zxc-alatreon")).toBe("Server 3");
+    expect(sourceLabel("zxc-andromeda")).toBe("Server 2");
+    expect(sourceLabel("zxc-orion")).toBe("Server 3");
     expect(sourceLabel("zxc-ursa")).toBe("That server");
   });
 
@@ -130,7 +130,7 @@ describe("AUTO_SOURCE", () => {
     expect(result).toEqual({ source: {}, variants: [], audioTracks: [], server: "1" });
   });
 
-  it("falls through to Server 2 (Valstrax, prefer) only when RIVO has no source for the title", async () => {
+  it("falls through to Server 2 (Andromeda, prefer) only when RIVO has no source for the title", async () => {
     resolveRivoMock.mockRejectedValue(new Error("no source"));
     resolveZxcMock.mockResolvedValue({ source: {}, variants: [], audioTracks: [] });
     const result = await AUTO_SOURCE.resolve({ type: "movie", id: "550" }, { signal: undefined });
@@ -138,7 +138,7 @@ describe("AUTO_SOURCE", () => {
     // rotation. `auto` would jump straight to whichever backend wins, which is
     // exactly how the no-pick path used to surface a late row ("Server 7").
     expect(resolveZxcMock).toHaveBeenCalledWith(
-      { type: "movie", id: "550", prefer: "valstrax" },
+      { type: "movie", id: "550", prefer: "andromeda" },
       { signal: undefined },
     );
     expect(result).toEqual({ source: {}, variants: [], audioTracks: [] });
@@ -191,9 +191,9 @@ describe("manual server rows", () => {
 describe("sourceLabel", () => {
   it("falls back instead of returning undefined for an unknown key", () => {
     expect(sourceLabel("rivo-1")).toBe("Server 1");
-    expect(sourceLabel("zxc-valstrax")).toBe("Server 2");
-    expect(sourceLabel("zxc-alatreon")).toBe("Server 3");
-    expect(sourceLabel("zxc-orion")).toBe("That server");
+    expect(sourceLabel("zxc-andromeda")).toBe("Server 2");
+    expect(sourceLabel("zxc-orion")).toBe("Server 3");
+    expect(sourceLabel("zxc-ursa")).toBe("That server");
     // A retired key no longer resolves, so its fallback names the menu, not a
     // backend that cannot deliver.
     expect(sourceLabel("__auto__", "Server 1")).toBe("Server 1");

@@ -99,7 +99,7 @@ function installFetch() {
     }
     if (url.includes("/embed/")) return html(EMBED_HTML);
     if (url.includes("/_next/static/chunks/")) return html(CHUNK_SRC);
-    if (url.includes("/backend_/sources/")) return json(serversResponse);
+    if (url.includes("/backend/servers/")) return json(serversResponse);
     if (url.includes(".m3u8")) {
       return new Response("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:13\n#EXTINF:12.0,\nhttps://93.184.216.34/s0\n#EXT-X-ENDLIST\n", {
         status: 200,
@@ -133,7 +133,7 @@ async function resolve({ server = "atlas" } = {}) {
   return JSON.parse(res.body);
 }
 
-const serversUrl = () => requests.find((u) => u.includes("/backend_/sources/")) || "";
+const serversUrl = () => requests.find((u) => u.includes("/backend/servers/")) || "";
 
 beforeEach(() => {
   lookup.mockReset();
@@ -190,7 +190,7 @@ describe("ZXC mint self-heal", () => {
       if (url.includes(SEED_MINT)) return new Response("<html>404</html>", { status: 404 });
       if (url.includes("/embed/")) return html(EMBED_HTML);
       if (url.includes("/_next/static/chunks/")) return html(FIELD_RUNTIME_CHUNK);
-      if (url.includes("/backend_/sources/")) return json(serversResponse);
+      if (url.includes("/backend/servers/")) return json(serversResponse);
       if (url.includes(".m3u8")) {
         return new Response("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:13\n#EXTINF:12.0,\nhttps://93.184.216.34/s0\n#EXT-X-ENDLIST\n", {
           status: 200,
@@ -202,16 +202,21 @@ describe("ZXC mint self-heal", () => {
 
     const r = await resolve({ server: "atlas" });
     expect(r.ok).toBe(true);
-    const body = mintPayloads.find((b) => b && b[A.fToken]);
+    // The frontend token is a LITERAL body key (`fuck`) holding the
+    // AES-sealed identity — not an obfuscated param and not a sha512 hex.
+    const body = mintPayloads.find((b) => b && b.fuck);
     expect(body).toBeTruthy();
-    // The mint needs mediaType + path AS WELL AS the fToken pair; any one of
+    // The mint needs media_type + path AS WELL AS the sealed token; any one of
     // the three missing answers 400 "Invalid request".
     expect(body[A.mediaType]).toBe("movie");
     expect(body[A.path]).toBe("atlas");
-    expect(body[A.fToken]).toMatch(/^[0-9a-f]{64}$/);
-    expect(typeof body[A.ts]).toBe("number");
-    // The sources query must replay the SAME fToken the mint validated.
-    expect(serversUrl()).toContain(body[A.fToken]);
+    expect(String(body.fuck)).toMatch(/^U2FsdGVkX1/);
+    // Identity is carried INSIDE the sealed payload, and the id is a string.
+    expect(typeof body[A.tmdbId]).toBe("string");
+    // The sources query no longer carries the token: the mint's answer pair is
+    // what it replays.
+    expect(serversUrl()).toContain("tok");
+    expect(serversUrl()).not.toContain(body.fuck);
   });
 
   it("does NOT run discovery on a non-contract failure (5xx)", async () => {
@@ -285,7 +290,7 @@ describe("ZXC mint self-heal", () => {
         chunkRound += 1;
         return html(source);
       }
-      if (url.includes("/backend_/sources/")) {
+      if (url.includes("/backend/servers/")) {
         sourcesCalls += 1;
         // The first sources call is the retired A contract; the retry is B.
         if (sourcesCalls === 1) return new Response("missing params", { status: 400 });
@@ -302,7 +307,7 @@ describe("ZXC mint self-heal", () => {
 
     const r = await resolve({ server: "atlas" });
     expect(r.ok).toBe(true);
-    const sources = requests.filter((u) => u.includes("/backend_/sources/"));
+    const sources = requests.filter((u) => u.includes("/backend/servers/"));
     expect(sources.length).toBe(2);
     expect(new URL(sources[0]).searchParams.get(A.tmdbId)).toBe("27205");
     expect(new URL(sources[1]).searchParams.get(B.tmdbId)).toBe("27205");
@@ -316,7 +321,7 @@ describe("ZXC mint self-heal", () => {
     // zxcServerLinks is the ceiling, not a third retry inside zxcMint.
     const seed = zxcContractSeed();
     const SEED_CHUNK = [
-      `let r="${seed.fTokenSalt}",i={id:"${seed.params.tmdbId}",fToken:"${seed.params.fToken}",ts:"${seed.params.ts}",token:"${seed.params.token}",title:"${seed.params.title}",year:"${seed.params.year}",season:"${seed.params.season}",episode:"${seed.params.episode}",imdbId:"${seed.imdbParam}",path:"${seed.params.path}",mediaType:"${seed.params.mediaType}",date:"${seed.params.date}",latestDate:"${seed.latestDateParam}"};`,
+      `let r="23423653",i={id:"${seed.params.tmdbId}",fToken:"${seed.params.fToken}",ts:"${seed.params.ts}",token:"${seed.params.token}",title:"${seed.params.title}",year:"${seed.params.year}",season:"${seed.params.season}",episode:"${seed.params.episode}",imdbId:"${seed.imdbParam}",path:"${seed.params.path}",mediaType:"${seed.params.mediaType}",date:"${seed.params.date}",latestDate:"${seed.latestDateParam}"};`,
       'function n(t){let i=Date.now();return{xt:e.default.createHash("sha512").update(`${i}:${r}:${t}`).digest("hex").slice(0,64),rt:i}}',
       `function q(){return{queryFn:async()=>{let{data:e}=await X.post("${seed.mintPath}",{[FIELD_MAP.id]:r,[FIELD_MAP.mediaType]:t,[FIELD_MAP.path]:l})}}}`,
     ].join("");
@@ -328,7 +333,7 @@ describe("ZXC mint self-heal", () => {
       if (url.includes(SEED_MINT)) return new Response("<html>400</html>", { status: 400 });
       if (url.includes("/embed/")) return html(EMBED_HTML);
       if (url.includes("/_next/static/chunks/")) return html(SEED_CHUNK);
-      if (url.includes("/backend_/sources/")) return json(serversResponse);
+      if (url.includes("/backend/servers/")) return json(serversResponse);
       return new Response("upstream unreachable", { status: 502 });
     }));
 
@@ -349,7 +354,7 @@ describe("ZXC details-path self-heal", () => {
     const seed = zxcContractSeed();
     const NEW_DETAILS_PATH = "/backend/newupstream/details";
     const SEED_CHUNK_WITH_NEW_DETAILS = [
-      `let r="${seed.fTokenSalt}",i={id:"${seed.params.tmdbId}",fToken:"${seed.params.fToken}",ts:"${seed.params.ts}",token:"${seed.params.token}",title:"${seed.params.title}",year:"${seed.params.year}",season:"${seed.params.season}",episode:"${seed.params.episode}",imdbId:"${seed.imdbParam}",path:"${seed.params.path}",mediaType:"${seed.params.mediaType}",date:"${seed.params.date}",latestDate:"${seed.latestDateParam}"};`,
+      `let r="23423653",i={id:"${seed.params.tmdbId}",fToken:"${seed.params.fToken}",ts:"${seed.params.ts}",token:"${seed.params.token}",title:"${seed.params.title}",year:"${seed.params.year}",season:"${seed.params.season}",episode:"${seed.params.episode}",imdbId:"${seed.imdbParam}",path:"${seed.params.path}",mediaType:"${seed.params.mediaType}",date:"${seed.params.date}",latestDate:"${seed.latestDateParam}"};`,
       'function n(t){let i=Date.now();return{xt:e.default.createHash("sha512").update(`${i}:${r}:${t}`).digest("hex").slice(0,64),rt:i}}',
       'function q(){return{queryFn:async()=>{let{data:e}=await X.post("' + seed.mintPath + '",'
         + '{[FIELD_MAP.id]:r,[FIELD_MAP.mediaType]:t,[FIELD_MAP.path]:l});'
@@ -364,7 +369,7 @@ describe("ZXC details-path self-heal", () => {
       if (url.includes(seed.mintPath)) return json({ token: "tok", ts: "1700000000" });
       if (url.includes("/embed/")) return html(EMBED_HTML);
       if (url.includes("/_next/static/chunks/")) return html(SEED_CHUNK_WITH_NEW_DETAILS);
-      if (url.includes("/backend_/sources/")) return json(serversResponse);
+      if (url.includes("/backend/servers/")) return json(serversResponse);
       if (url.includes(".m3u8")) {
         return new Response("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:13\n#EXTINF:12.0,\nhttps://93.184.216.34/s0\n#EXT-X-ENDLIST\n", {
           status: 200,
@@ -489,7 +494,7 @@ describe("ZXC discovery chunk enumeration", () => {
     // Built from the seed so a contract rewrite can never strand this fixture.
     const s = zxcContractSeed();
     const fieldMapOnly =
-      `let r="${s.fTokenSalt}",i={id:"${s.params.tmdbId}",fToken:"${s.params.fToken}",ts:"${s.params.ts}",`
+      `let r="23423653",i={id:"${s.params.tmdbId}",fToken:"${s.params.fToken}",ts:"${s.params.ts}",`
       + `token:"${s.params.token}",title:"${s.params.title}",year:"${s.params.year}",`
       + `season:"${s.params.season}",episode:"${s.params.episode}",imdbId:"${s.imdbParam}",`
       + `path:"${s.params.path}",mediaType:"${s.params.mediaType}",date:"${s.params.date}",`
@@ -517,6 +522,7 @@ describe("ZXC discovery chunk enumeration", () => {
     expect(requests.some((u) => u.includes("0f91~k5lj67ju.js"))).toBe(true);
     expect(contract?.mintPath).toBe("/backend/splitmint");
     expect(contract?.params.tmdbId).toBe(s.params.tmdbId);
-    expect(contract?.fTokenSalt).toBe(s.fTokenSalt);
+    // No sha512 salt in this bundle shape: the sealed token replaced it.
+    expect(contract?.fTokenSalt).toBe("23423653");
   });
 });

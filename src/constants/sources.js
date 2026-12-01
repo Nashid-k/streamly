@@ -156,20 +156,20 @@ export const PLAYER_SOURCES = [
      end. The response echoes whichever backend actually served it, and the player
      re-derives that row via `sourceByServer`. */
   {
-    key: "zxc-valstrax",
+    key: "zxc-andromeda",
     label: "Server 2",
     tag: "Original audio · up to 1080p",
-    provider: "ZXC Valstrax",
-    server: "valstrax",
-    resolve: (a, o) => streamResolve.resolveZxc({ ...a, prefer: "valstrax" }, o),
+    provider: "ZXC Andromeda",
+    server: "andromeda",
+    resolve: (a, o) => streamResolve.resolveZxc({ ...a, prefer: "andromeda" }, o),
   },
   {
-    key: "zxc-alatreon",
+    key: "zxc-orion",
     label: "Server 3",
     tag: "Original audio",
-    provider: "ZXC Alatreon",
-    server: "alatreon",
-    resolve: (a, o) => streamResolve.resolveZxc({ ...a, prefer: "alatreon" }, o),
+    provider: "ZXC Orion",
+    server: "orion",
+    resolve: (a, o) => streamResolve.resolveZxc({ ...a, prefer: "orion" }, o),
   },
 ];
 
@@ -208,17 +208,18 @@ export const AUTO_SOURCE = {
       //   code: "upstream"  → RIVO has metadata but CDN sources empty (HTTP 200,
       //                      sources:[] — the dominant "no source" trigger case)
       //   network / parse   → RIVO unreachable; ZXC is the fallback
-      logDebug("stream", "AUTO: RIVO fallthrough → ZXC valstrax", {
+      logDebug("stream", "AUTO: RIVO fallthrough → ZXC andromeda", {
         code: error?.code,
         name: error?.name,
         message: error?.message?.slice(0, 80),
       });
 
-      // Prefer valstrax by NAME: the measured healthiest ZXC backend (3/3
-      // titles at 1080p, 2026-11-15). NOT "auto" — "auto" lets the backend pick
-      // the healthiest ZXC backend, which could surface a later row and make the
-      // Servers menu sit on something the viewer never picked.
-      return await streamResolve.resolveZxc({ ...a, prefer: "valstrax" }, o);
+      // Prefer andromeda by NAME: the provider's own leading ZXC backend
+      // (roster head since the 2026-12-01 contract move). NOT "auto" — "auto"
+      // lets the backend pick the healthiest ZXC backend, which could surface a
+      // later row and make the Servers menu sit on something the viewer never
+      // picked.
+      return await streamResolve.resolveZxc({ ...a, prefer: "andromeda" }, o);
     }
   },
 };

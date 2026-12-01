@@ -453,6 +453,30 @@
       working-tree edits in `api/stream.js`, `src/constants/sources.js`, and
       `src/components/NativePlayerView.jsx`, excluded from the UI commit).
 
+- [x] **ZXC provider contract re-pointed to the live fleet (2026-12-01, user-ordered).**
+      Root cause of "this show does not play": the seed still targeted the retired
+      `zxcstream.cc` shell (`POST /backend/andromeda`, `GET /backend_/sources/{s}`)
+      with a `sha512(ts:salt:tmdbId)` fToken and a Valstrax/Alatreon roster. The
+      live player is served by **vidstuck.cc** (zxcstream.com only iframes it) and
+      its shipped chunk `24h-kpw8oh_kx.js` now answers: mint `POST /backend/boobs`,
+      sources `GET /backend/servers/{server}`, details `GET /backend/tmdb/details/{t}/{id}`,
+      roster `andromeda, orion, milkyway, atlas, berkas`. The frontend token is a
+      LITERAL body key `fuck` holding
+      `AES.encrypt(JSON.stringify({id, media_type, path, season, episode}), ZXC_LINK_KEY)`
+      (id a string, season/episode numbers, no `ts` in the body) — the old hex digest
+      answers a bare `401 Invalid`. Links gained an `xArD_` wrapper (base64 of the
+      ciphertext string) that must be unwrapped before AES. Updated `api/stream.js`
+      (contract seed, `ZXC_ORIGIN`, AES seal helper, mint body, sources path, link
+      unwrap, roster seed, `VISIBLE_ZXC_SERVERS`), the client catalogue
+      (`src/constants/sources.js`, `src/components/NativePlayerView.jsx`) to
+      Servers 2/3 = Andromeda/Orion, and the contract tests. Proven live for the
+      reported title: tv `328722` S1E30 resolves on andromeda, master -> 389 media
+      segments -> a 200 KB segment relayed with real bytes (orion answers 404 for
+      this title; controls tv 1399 S1E1 and movie 27205 still resolve). Gates after
+      final code edit: `npm run lint` exit 0 (140 warnings, 0 errors);
+      `npx vitest run --testTimeout=30000` 136/136 files / 1603 passed + 2 skipped;
+      `npm run build` exit 0 (5.62s).
+
 - [ ] **Phase 4: player shell and HUD.** Migrate only presentation to the 2.0
       fade/idle HUD, modal inert chrome, focus trap, ARIA seek bar, and
       `2600ms` idle hide. Keep engine, source resolution, audio/subtitle/quality

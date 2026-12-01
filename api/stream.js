@@ -181,7 +181,7 @@ const MAX_REQUEST_BODY_BYTES = 512 * 1024;
    and killed playback of TV titles whose metadata lookup is mandatory. Keeping
    the list unverified removes that request amplification. See `zxcDubTracks`. */
 
-const ZXC_ORIGIN = "https://zxcstream.cc";
+const ZXC_ORIGIN = "https://vidstuck.cc";
 /* THE MINT PATH. Read off the shipped embed chunk, NOT guessed, and upstream
    renames it periodically (see the contract note above for the rename history
    and for the re-discovery procedure). Every row shares this one call, so when
@@ -194,30 +194,32 @@ const ZXC_ORIGIN = "https://zxcstream.cc";
 // value from the provider's shipped chunk; the block below is pinned by the
 // contract tests. Do not hand-edit inside the markers — update the seed through
 // the contract tests.
-const ZXC_MINT_PATH = "/backend/andromeda";
+const ZXC_MINT_PATH = "/backend/boobs";
 /* The title-details GET prefix, read off the shipped `useTmdbDetails` hook —
    upstream renames it alongside the mint. */
-const ZXC_DETAILS_PATH = "/backend/imdb/details";
+const ZXC_DETAILS_PATH = "/backend/tmdb/details";
 /* The obfuscated parameter names the client sends. Read straight off the
-   shipped bundle's `FIELD_MAP` export — renaming any of them makes the
-   request fail closed. */
+   shipped player chunk (`let lH="…",lj="…",…`; previously a `FIELD_MAP`
+   export) — renaming any of them makes the request fail closed. */
 const ZXC_PARAM = {
-  tmdbId: "a7f39c821d604e5b91e57b",
-  mediaType: "c81306d28147a35632e816b",
-  path: "6b491e258392e7561a9384c",
-  season: "d8427b5c382f957c3613e85b",
-  episode: "91c6ea75d1f785c92346b713d",
-  fToken: "e83c4b719a5210579c1635a",
-  ts: "61d9a5274c8e3b2f38291e6",
-  token: "c492f7a183d01e36c538a716d",
-  title: "5e28c9147a06de29f3674b392a1",
-  year: "b731e6c94f867f8341c306e",
-  date: "e16493139e5814b3027",
+  tmdbId: "a7f39c821d604e5b9157b",
+  mediaType: "c1306d28147a35632e816b",
+  path: "6b491e28392e7561a9384c",
+  season: "d8427b5c82f957c3613e85b",
+  episode: "91c6ea5d1f785c92346b713d",
+  ts: "61d9a5274c8e3b2f8291e6",
+  token: "c492f7a183d0e36c538a716d",
+  title: "5e28c9147a0de29f3674b392a1",
+  year: "b731e6c94f87f8341c306e",
+  date: "e1649139e5814b3027",
 };
-const ZXC_IMDB_PARAM = "f35a8194265e871c4933a725f";
-const ZXC_LATEST_DATE_PARAM = "e953416ad739e5814b3027";
-/* Salt for `sha512(ts:salt:tmdbId)`, the provider's per-request fToken. */
-const ZXC_FTOKEN_SALT = "23423653";
+const ZXC_IMDB_PARAM = "f35a814265e871c4933a725f";
+const ZXC_LATEST_DATE_PARAM = "e95416ad739e5814b3027";
+/* The frontend token is no longer an obfuscated FIELD_MAP entry nor a salted
+   sha512: the mint body carries it under this LITERAL key, sealed with
+   `AES.encrypt(JSON.stringify(payload), ZXC_LINK_KEY)` — the same passphrase
+   the links themselves are sealed with. */
+const ZXC_FTOKEN_PARAM = "fuck";
 // <zxc-contract:end>
 
 /* The AES passphrase the provider seals every link with. It has NEVER changed
@@ -245,12 +247,11 @@ const ZXC_LINK_KEY = "7f4c9e2a81d63b05c4f7a9e8126d3b50e1a8c7f23d9465ab0c6e9f1d4a
    first discovery and offline. `dubSupport` is likewise read per request from
    the sources payload (`data.dubs`), not frozen here. */
 const ZXC_ROSTER_SEED = [
+  { name: "Andromeda", server: "andromeda", dubSupport: false },
   { name: "Orion", server: "orion", dubSupport: true },
-  { name: "Valstrax", server: "valstrax", dubSupport: false },
+  { name: "Milky Way", server: "milkyway", dubSupport: true },
   { name: "Atlas", server: "atlas", dubSupport: false },
-  { name: "Ursa", server: "ursa", dubSupport: false },
-  { name: "Alatreon", server: "alatreon", dubSupport: false },
-  { name: "Daedalus", server: "daedalus", dubSupport: false },
+  { name: "Berkas", server: "berkas", dubSupport: false },
 ];
 /* ── Per-server health → fast automatic failover ────────────────────────
    Resolving a DEAD server costs a full metadata → mint → servers → manifest
@@ -297,10 +298,10 @@ export function zxcServerNames() {
 /* Healthy first, then most-recently-successful, then the seed order above —
    so with every backend equally healthy the no-pick path lands on the
    measured-healthiest row rather than a dead one. */
-/* The ZXC rows Streamly actually exposes: Server 2 (Valstrax) and Server 3
-   (Alatreon). The provider's live roster can also list Orion/Atlas/Ursa, which
-   are retired here, so failover never spends startup time on them. */
-const VISIBLE_ZXC_SERVERS = ["valstrax", "alatreon"];
+/* The ZXC rows Streamly actually exposes: Server 2 (Andromeda) and Server 3
+   (Orion). The provider's live roster can also list Milky Way/Atlas/Berkas,
+   which are retired here, so failover never spends startup time on them. */
+const VISIBLE_ZXC_SERVERS = ["andromeda", "orion"];
 
 function orderZxcServers() {
   const names = zxcServerNames();
@@ -361,7 +362,7 @@ let zxcContract = {
   params: { ...ZXC_PARAM },
   imdbParam: ZXC_IMDB_PARAM,
   latestDateParam: ZXC_LATEST_DATE_PARAM,
-  fTokenSalt: ZXC_FTOKEN_SALT,
+  fTokenParam: ZXC_FTOKEN_PARAM,
 };
 
 /* Parse the provider's OWN server roster (`gN.SERVERS`) out of the shipped
@@ -541,6 +542,7 @@ export function deriveZxcContractFromChunks(chunks) {
         imdbParam: fieldMap.imdbParam,
         latestDateParam: fieldMap.latestDateParam,
         fTokenSalt,
+        fTokenParam: ZXC_FTOKEN_PARAM,
         roster: parseZxcRoster(chunks),
       };
     }
@@ -621,6 +623,9 @@ export function deriveZxcContractFromChunks(chunks) {
         imdbParam,
         latestDateParam,
         fTokenSalt: "",
+        // The sealed-token body key is a literal, not an obfuscated param, so
+        // discovery can only ever confirm it — it is not renamed.
+        fTokenParam: ZXC_FTOKEN_PARAM,
         // The live roster rides along so the caller adopts the provider's
         // current server order/dubs without a second parse pass.
         roster: parseZxcRoster(chunks),
@@ -743,7 +748,7 @@ export function clearZxcDiscoveryCache() {
     params: { ...ZXC_PARAM },
     imdbParam: ZXC_IMDB_PARAM,
     latestDateParam: ZXC_LATEST_DATE_PARAM,
-    fTokenSalt: ZXC_FTOKEN_SALT,
+    fTokenParam: ZXC_FTOKEN_PARAM,
   };
 }
 
@@ -754,7 +759,7 @@ export const ZXC_CONTRACT_BEGIN = "// <zxc-contract:begin>";
 export const ZXC_CONTRACT_END = "// <zxc-contract:end>";
 const ZXC_CONTRACT_PARAM_KEYS = [
   "tmdbId", "mediaType", "path", "season", "episode",
-  "fToken", "ts", "token", "title", "year", "date",
+  "ts", "token", "title", "year", "date",
 ];
 
 /* The COMMITTED seed (never the in-memory self-heal value) — what a drift check
@@ -766,7 +771,7 @@ export function zxcContractSeed() {
     params: { ...ZXC_PARAM },
     imdbParam: ZXC_IMDB_PARAM,
     latestDateParam: ZXC_LATEST_DATE_PARAM,
-    fTokenSalt: ZXC_FTOKEN_SALT,
+    fTokenParam: ZXC_FTOKEN_PARAM,
   };
 }
 
@@ -777,7 +782,7 @@ export function zxcContractEquals(a, b) {
     a.mintPath === b.mintPath &&
     (a.detailsPath || "") === (b.detailsPath || "") &&
     a.imdbParam === b.imdbParam &&
-    (a.fTokenSalt || "") === (b.fTokenSalt || "") &&
+    (a.fTokenParam || "") === (b.fTokenParam || "") &&
     a.latestDateParam === b.latestDateParam &&
     ZXC_CONTRACT_PARAM_KEYS.every((k) => a.params?.[k] === b.params?.[k])
   );
@@ -803,8 +808,8 @@ export function describeZxcContractChange(from, to) {
   if (from.latestDateParam !== to.latestDateParam) {
     changes.push(`latestDateParam ${from.latestDateParam} -> ${to.latestDateParam}`);
   }
-  if ((from.fTokenSalt || "") !== (to.fTokenSalt || "")) {
-    changes.push(`fTokenSalt ${from.fTokenSalt || "(none)"} -> ${to.fTokenSalt || "(none)"}`);
+  if ((from.fTokenParam || "") !== (to.fTokenParam || "")) {
+    changes.push(`fTokenParam ${from.fTokenParam || "(none)"} -> ${to.fTokenParam || "(none)"}`);
   }
   return changes;
 }
@@ -829,8 +834,8 @@ export function renderZxcContractBlock(contract) {
     "};",
     `const ZXC_IMDB_PARAM = "${contract.imdbParam}";`,
     `const ZXC_LATEST_DATE_PARAM = "${contract.latestDateParam}";`,
-    "/* Salt for `sha512(ts:salt:tmdbId)`, the provider's per-request fToken. */",
-    `const ZXC_FTOKEN_SALT = "${contract.fTokenSalt || ""}";`,
+    "/* The literal body key carrying the AES-sealed frontend token. */",
+    `const ZXC_FTOKEN_PARAM = "${contract.fTokenParam || ZXC_FTOKEN_PARAM}";`,
     ZXC_CONTRACT_END,
   ].join("\n");
 }
@@ -1105,13 +1110,21 @@ function zxcHeaders(refererPath, { json: asJson = false } = {}) {
   return headers;
 }
 
+const ZXC_LINK_PREFIX = "xArD_";
+
 /* CryptoJS.AES.decrypt(ciphertext, passphrase).toString(enc.Utf8) — the
    OpenSSL envelope: "Salted__" + 8-byte salt, then AES-256-CBC with key and IV
    derived from passphrase+salt by iterated MD5 (EVP_BytesToKey, 1 round).
    Node has no OpenSSL-format EVP_BytesToKey, so it is spelled out here; a raw
    ciphertext (no salt header) is passed through unchanged. */
 function decryptZxcLink(ciphertext, passphrase) {
-  const raw = Buffer.from(String(ciphertext || ""), "base64");
+  // The current provider wraps HALF its links in a `xArD_` prefix: the rest is
+  // base64 of a string that is ITSELF the base64 ciphertext. Unwrap once.
+  let value = String(ciphertext || "");
+  if (value.startsWith(ZXC_LINK_PREFIX)) {
+    value = Buffer.from(value.slice(ZXC_LINK_PREFIX.length), "base64").toString("utf8").trim();
+  }
+  const raw = Buffer.from(value, "base64");
   if (raw.length === 0) throw new Error("empty link ciphertext");
   if (raw.subarray(0, 8).toString("latin1") !== "Salted__") return raw.toString("utf8");
 
@@ -1130,6 +1143,32 @@ function decryptZxcLink(ciphertext, passphrase) {
   const keyMaterial = Buffer.concat(chunks);
   const decipher = crypto.createDecipheriv("aes-256-cbc", keyMaterial.subarray(0, 32), keyMaterial.subarray(32, 48));
   return Buffer.concat([decipher.update(body), decipher.final()]).toString("utf8");
+}
+
+/* CryptoJS.AES.encrypt(plaintext, passphrase).toString() — the same envelope
+   `decryptZxcLink` opens: "Salted__" + 8 random salt bytes, then AES-256-CBC
+   under key/IV derived from passphrase+salt by iterated MD5. Used to seal the
+   mint's frontend token, which must present exactly the ciphertext the
+   provider's own client would have produced. */
+function encryptZxcLink(plaintext, passphrase) {
+  const salt = crypto.randomBytes(8);
+  const chunks = [];
+  let previous = Buffer.alloc(0);
+  let collected = 0;
+  while (collected < 48) {
+    const digest = crypto.createHash("md5").update(previous).update(passphrase, "utf8").update(salt).digest();
+    chunks.push(digest);
+    previous = digest;
+    collected += digest.length;
+  }
+  const keyMaterial = Buffer.concat(chunks);
+  const cipher = crypto.createCipheriv("aes-256-cbc", keyMaterial.subarray(0, 32), keyMaterial.subarray(32, 48));
+  return Buffer.concat([
+    Buffer.from("Salted__", "latin1"),
+    salt,
+    cipher.update(plaintext, "utf8"),
+    cipher.final(),
+  ]).toString("base64");
 }
 
 /* Title/year/date/imdbId are MANDATORY upstream, not advisory. Measured across
@@ -1211,14 +1250,21 @@ async function zxcTitleMeta({ type, tmdbId, refererPath }) {
   }
 }
 
-/* The provider's client proves "a real browser asked" with a per-request pair:
-   `ts` (Date.now()) and `fToken = sha512("<ts>:<salt>:<tmdbId>").hex[:64]`.
-   The mint now requires BOTH; a body with only id/mediaType/path answers 400
-   "Invalid request". The same fToken is replayed on the sources query. */
-function zxcFrontendToken(tmdbId, salt) {
-  const ts = Date.now();
-  const fToken = crypto.createHash("sha512").update(`${ts}:${salt}:${tmdbId}`).digest("hex").slice(0, 64);
-  return { fToken, ts };
+/* The provider's client proves "a real browser asked" by sealing the request's
+   OWN identity into the mint body (`fuck: CryptoJS.AES.encrypt(JSON.stringify({
+   id, media_type, path, season, episode }), ZXC_LINK_KEY)`). It replaced a
+   `sha512(ts:salt:tmdbId)` hex digest, which the current backend rejects with a
+   bare 401 "Invalid" — indistinguishable from a rotated param set, and the
+   reason every row went dark at once. Same passphrase as the links, same
+   OpenSSL envelope, so the seal and the unseal stay one shared primitive.
+   `season`/`episode` are NUMBERS: strings answer 401. */
+function zxcFrontendToken({ type, tmdbId, server, season, episode }) {
+  const payload = { id: String(tmdbId), media_type: type, path: server };
+  if (type === "tv") {
+    payload.season = Number(season) || 1;
+    payload.episode = Number(episode) || 1;
+  }
+  return encryptZxcLink(JSON.stringify(payload), ZXC_LINK_KEY);
 }
 
 /* Step 1: mint a token. Fails closed on anything but a 200 with a token. On a
@@ -1233,22 +1279,21 @@ async function zxcMint({ type, tmdbId, server, season, episode, refererPath }) {
   const attempt = async () => {
     attemptedContract = zxcContract;
     const contract = attemptedContract;
-    const { params, mintPath, fTokenSalt } = contract;
+    const { params, mintPath } = contract;
     const payload = {
-      [params.tmdbId]: tmdbId,
+      // The id is a STRING on the wire: the numeric form answers 401.
+      [params.tmdbId]: String(tmdbId),
       [params.mediaType]: type,
       [params.path]: server,
     };
-    let fToken = "";
-    if (params.fToken && fTokenSalt) {
-      const frontend = zxcFrontendToken(tmdbId, fTokenSalt);
-      fToken = frontend.fToken;
-      payload[params.fToken] = fToken;
-      payload[params.ts] = frontend.ts;
+    const fTokenParam = contract.fTokenParam || ZXC_FTOKEN_PARAM;
+    if (fTokenParam) {
+      payload[fTokenParam] = zxcFrontendToken({ type, tmdbId, server, season, episode });
     }
     if (type === "tv") {
-      payload[params.season] = String(season || "");
-      payload[params.episode] = String(episode || "");
+      // Numbers, not strings — a stringified season answers 401.
+      payload[params.season] = Number(season) || 1;
+      payload[params.episode] = Number(episode) || 1;
     }
     const text = await fetchUpstream(`${ZXC_ORIGIN}${mintPath}`, {
       method: "POST",
@@ -1259,10 +1304,10 @@ async function zxcMint({ type, tmdbId, server, season, episode, refererPath }) {
     const data = JSON.parse(text);
     if (!data?.token || data?.ts === undefined) throw new Error("token mint returned no token");
     // Tag the token with the EXACT contract that minted it. A token minted just
-    // before a discovery is not replayable against the new param names/salt, and
+    // before a discovery is not replayable against the new param names, and
     // zxcServerLinks uses this identity to discard it instead of sending a
-    // stale fToken and waiting for a 400.
-    return { token: String(data.token), ts: String(data.ts), fToken, contract };
+    // stale pair and waiting for a 400.
+    return { token: String(data.token), ts: String(data.ts), contract };
   };
 
   try {
@@ -1306,12 +1351,11 @@ async function zxcServerLinks(meta, { server, dubCode, dubType, prefetchedToken 
   let tokenInfo = prefetchedToken;
   if (tokenInfo) {
     const staleContract = tokenInfo.contract && tokenInfo.contract !== zxcContract;
-    const missingFrontendToken = Boolean(zxcContract.params.fToken) && !tokenInfo.fToken;
-    if (staleContract || missingFrontendToken) tokenInfo = null;
+    if (staleContract) tokenInfo = null;
   }
   if (!tokenInfo) tokenInfo = await zxcMint({ ...meta, server });
 
-  const fetchLinks = async ({ token, ts, fToken, contract }) => {
+  const fetchLinks = async ({ token, ts, contract }) => {
     // The query MUST use the contract that minted this token. If another
     // request's discovery replaced zxcContract between the mint and this call,
     // reading the global here would pair a fresh fToken with renamed params and
@@ -1327,7 +1371,6 @@ async function zxcServerLinks(meta, { server, dubCode, dubType, prefetchedToken 
       [params.year]: meta.year,
       [params.date]: meta.date,
     });
-    if (fToken && params.fToken) query.set(params.fToken, fToken);
     if (meta.type === "tv") {
       query.set(params.season, String(meta.season || ""));
       query.set(params.episode, String(meta.episode || ""));
@@ -1339,7 +1382,7 @@ async function zxcServerLinks(meta, { server, dubCode, dubType, prefetchedToken 
     }
     if (meta.imdbId && imdbParam) query.set(imdbParam, meta.imdbId);
 
-    const url = `${ZXC_ORIGIN}/backend_/sources/${server}?${query.toString()}`;
+    const url = `${ZXC_ORIGIN}/backend/servers/${server}?${query.toString()}`;
     const text = await fetchUpstream(url, {
       referer: `${ZXC_ORIGIN}${meta.refererPath}`,
       extraHeaders: zxcHeaders(meta.refererPath, { json: true }),
@@ -1423,7 +1466,7 @@ function zxcPlaylistUrl(meta, { server, dubCode, dubType, view, representationId
     query.set("dubType", String(dubType ?? "0"));
   }
   if (representationId !== undefined) query.set(ZXC_MARKER.rep, String(representationId));
-  return `${ZXC_ORIGIN}/backend_/sources/${server}?${query.toString()}`;
+  return `${ZXC_ORIGIN}/backend/servers/${server}?${query.toString()}`;
 }
 
 /* The inverse. Returns null for ANY url that is not one of ours, so a caller's

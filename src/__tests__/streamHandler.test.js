@@ -202,8 +202,8 @@ describe("POST /api/stream — resolvezxc", () => {
       .map((b) => JSON.parse(b));
     const mint = bodies.find((b) => b[ZXC_PARAM.path] === "atlas");
     expect(mint).toBeTruthy();
-    expect(mint[ZXC_PARAM.season]).toBe("2");
-    expect(mint[ZXC_PARAM.episode]).toBe("7");
+    expect(mint[ZXC_PARAM.season]).toBe(2);
+    expect(mint[ZXC_PARAM.episode]).toBe(7);
   });
 
   it("omits season/episode for a movie", async () => {

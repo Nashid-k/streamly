@@ -41,11 +41,12 @@ const { default: handler, clearZxcMpdCache, clearZxcTitleMetaCache, clearZxcReso
 
 /* The current mint path. If upstream renames it again, the failure is a 404 HTML
    page on every row; update this constant and ZXC_MINT_PATH together. */
-const MINT_PATH = "/backend/andromeda";
-/* The current sources endpoint. Retired name: `/backend/servers/{server}`. */
-const SOURCES_PATH = "/backend_/sources/";
-/* The current metadata endpoint. Retired name: `/backend/tmdb/details/{type}/{id}`. */
-const DETAILS_PATH = "/backend/imdb/details";
+const MINT_PATH = "/backend/boobs";
+/* The current sources endpoint (the `/backend_/sources/{server}` name is
+   retired). */
+const SOURCES_PATH = "/backend/servers/";
+/* The current metadata endpoint. Retired name: `/backend/imdb/details`. */
+const DETAILS_PATH = "/backend/tmdb/details";
 
 const json = (payload) =>
   new Response(JSON.stringify(payload), { status: 200, headers: { "content-type": "application/json" } });
@@ -137,13 +138,14 @@ describe("ZXC mint endpoint", () => {
   });
 
   it("never asks a path that is known to be retired", async () => {
-    await resolve({ server: "valstrax" });
+    await resolve({ server: "orion" });
     // `/backend/meow` is a SERVER name ("Ursa"), never an endpoint; `fuckyou`,
-    // `fuckoffniggawtf`, `fuckoffniggawtaf`, `scrapeurfckingmom` and
-    // `scrapeurfckingdad` are all retired mint names that answer the Next.js
-    // HTML 404 page. `/backend/servers/` is the retired sources endpoint and
-    // `/backend/tmdb/details` the retired metadata endpoint.
-    for (const dead of ["/backend/meow", "/backend/fuckyou", "/backend/fuckoffniggawtf", "/backend/fuckoffniggawtaf", "/backend/scrapeurfckingmom", "/backend/scrapeurfckingdad", "/backend/fucku", "/backend/servers/", "/backend/tmdb/details"]) {
+    // `fuckoffniggawtf`, `fuckoffniggawtaf`, `scrapeurfckingmom`,
+    // `scrapeurfckingdad`, `fucku`, `wtfff` and `andromeda` are all retired
+    // mint names that answer the Next.js HTML 404 page. `/backend_/sources/`
+    // is the retired sources endpoint and `/backend/imdb/details` the retired
+    // metadata endpoint.
+    for (const dead of ["/backend/meow", "/backend/fuckyou", "/backend/fuckoffniggawtf", "/backend/fuckoffniggawtaf", "/backend/scrapeurfckingmom", "/backend/scrapeurfckingdad", "/backend/fucku", "/backend/wtfff", "/backend/andromeda", "/backend_/sources/", "/backend/imdb/details"]) {
       expect(requests.some((u) => u.includes(dead))).toBe(false);
     }
   });
@@ -349,7 +351,7 @@ describe("ZXC HLS preview playlists", () => {
         { link: Buffer.from("https://93.184.216.34/video.m3u8").toString("base64"), type: "hls", resolution: 720 },
       ],
     };
-    const r = await resolve({ server: "daedalus" });
+    const r = await resolve({ server: "atlas" });
     expect(r.ok).toBe(true);
     // Daedalus has returned three "qualities" that all decode to one JPEG
     // storyboard playlist. That playlist starts with #EXTM3U, so the old
@@ -468,7 +470,7 @@ describe("ZXC MPD cache", () => {
     expect(requests.filter((u) => u.includes(DETAILS_PATH)).length).toBe(1);
 
     requests = [];
-    const r2 = await resolve({ server: "valstrax", type: "movie", tmdbId: "27205" });
+    const r2 = await resolve({ server: "orion", type: "movie", tmdbId: "27205" });
     expect(r2.ok).toBe(true);
     // Cached: no second metadata fetch for the same tmdbId.
     expect(requests.filter((u) => u.includes(DETAILS_PATH)).length).toBe(0);
@@ -478,7 +480,7 @@ describe("ZXC MPD cache", () => {
     const r = await resolve({ server: "orion" });
     expect(r.ok).toBe(true);
     const marker = r.variants?.[0]?.uri || "";
-    expect(marker).toContain("/backend_/sources/orion?");
+    expect(marker).toContain("/backend/servers/orion?");
     const params = new URL(marker).searchParams;
     // Stable marker keys, not the provider's rotating FIELD_MAP names. The
     // viewer holds this URL for the session; re-reading it through a rotated
@@ -503,7 +505,7 @@ describe("ZXC MPD cache", () => {
     // present. If the parser read FIELD_MAP names, it would reject the URL and
     // the handler would relay the provider's JSON as if it were an m3u8.
     const stable =
-      "https://zxcstream.cc/backend_/sources/orion?zx=streamly&zv=master"
+      "https://vidstuck.cc/backend/servers/orion?zx=streamly&zv=master"
       + "&zs=orion&zi=27205&zm=movie&zt=Inception&zy=2010&zd=2010-07-15&zim=tt1375666";
     const res = makeRes();
     await handler(

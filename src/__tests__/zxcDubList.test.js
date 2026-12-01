@@ -69,7 +69,7 @@ beforeEach(() => {
       const url = String(typeof input === "string" ? input : input?.url || input);
       if (url.includes(MINT_PATH)) { calls.mint += 1; return json({ token: "tok", ts: "1700000000" }); }
       if (url.includes(DETAILS_PATH)) return json({ title: "Stub", release_date: "2024-01-01", imdb_id: "" });
-      if (url.includes("/backend_/sources/")) { calls.servers += 1; return json({ success: true, links, dubs }); }
+      if (url.includes("/backend/servers/")) { calls.servers += 1; return json({ success: true, links, dubs }); }
       if (url.endsWith(".mpd") || url.includes("stub")) {
         calls.mpd += 1;
         return new Response(MPD, { status: 200, headers: { "content-type": "application/dash+xml" } });

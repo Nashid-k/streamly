@@ -1,4 +1,4 @@
-// The provider (zxcstream.cc) sits behind a WAF that 502s every /backend* call
+// The provider (vidstuck.cc) sits behind a WAF that 502s every /backend* call
 // from datacenter IPs, so the deployed function cannot mint a stream directly.
 // When ZXC_RELAY_URL is configured, server/net.js routes those TEXT fetches
 // through an external relay (a Google Apps Script web app on an allowed egress
@@ -92,7 +92,7 @@ describe("ZXC relay routing (server/net.js fetchUpstream)", () => {
       relayTargets.some((target) => String(target).includes(zxcContractSeed().detailsPath)),
     ).toBe(true);
     // Every relay request carries the provider URL, never the relay URL again.
-    expect(relayTargets.every((target) => String(target).startsWith("https://zxcstream.cc/"))).toBe(true);
+    expect(relayTargets.every((target) => String(target).startsWith("https://vidstuck.cc/"))).toBe(true);
     // Nothing reached the provider directly (every call went to script.google.com).
     expect(fetchMock.mock.calls.every(([u]) => new URL(u).hostname === "script.google.com")).toBe(true);
   });
@@ -119,7 +119,7 @@ describe("ZXC relay routing (server/net.js fetchUpstream)", () => {
     expect(params.get("method")).toBe("POST");
     expect(typeof params.get("body")).toBe("string");
     expect(params.get("ctype")).toBe("application/json");
-    expect(params.get("referer")).toContain("zxcstream.cc");
+    expect(params.get("referer")).toContain("vidstuck.cc");
   });
 
   it("hits the provider directly when no relay is configured", async () => {
@@ -133,7 +133,7 @@ describe("ZXC relay routing (server/net.js fetchUpstream)", () => {
     await callZxc({ type: "tv", season: 1, episode: 1, server: "atlas" });
 
     expect(
-      fetchMock.mock.calls.some(([u]) => String(u).includes(`zxcstream.cc${zxcContractSeed().detailsPath}`)),
+      fetchMock.mock.calls.some(([u]) => String(u).includes(`vidstuck.cc${zxcContractSeed().detailsPath}`)),
     ).toBe(true);
     expect(fetchMock.mock.calls.every(([u]) => !String(u).includes("script.google.com"))).toBe(true);
   });
