@@ -6,6 +6,7 @@ import {
   warmResolveKey,
 } from "../api/warmResolve";
 import { DEFAULT_SOURCE_KEY } from "../constants/sources";
+import { _resetFastStartForTests } from "../api/fastStartEngine";
 
 /* The warm token is minted through `AUTO_SOURCE` — the SAME mount the player's
    no-pick path resolves through — so a warm handover can never deliver a token
@@ -27,6 +28,9 @@ const TV_ARGS = { type: "tv", id: "108978", season: 1, episode: 1 };
 
 afterEach(() => {
   _resetWarmResolveForTests();
+  // The fast-start engine remembers which row won per title; a leftover winner
+  // from the previous test would silently reorder the next one's race.
+  _resetFastStartForTests();
   vi.clearAllMocks();
 });
 

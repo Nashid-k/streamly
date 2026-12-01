@@ -477,6 +477,25 @@
       `npx vitest run --testTimeout=30000` 136/136 files / 1603 passed + 2 skipped;
       `npm run build` exit 0 (5.62s).
 
+- [x] **Fast-start engine: the row that ANSWERS first starts playback (2026-12-01, user-ordered).**
+      Inventoried the three menu rows and measured each cold (one process per call):
+      Server 1 RIVO 1.0–3.1 s / 1 variant; Server 2 ZXC Andromeda 1.3–3.2 s /
+      3 variants and the only row carrying tv 328722 at all; Server 3 ZXC Orion
+      always falls through to Andromeda (2.8–7.6 s) and never serves on its own.
+      No row is fastest on every title, but the player walked them strictly in
+      order, charging the viewer for each miss (the reported episode cost a
+      RIVO no-source round trip before Andromeda even started). Added
+      `src/api/fastStartEngine.js`: hedged race, first success wins, losers
+      aborted, first error preserved, parent-abort safe, plus per-title winner
+      memory (`preferredSourceKey`). `AUTO_SOURCE` now leads with the remembered
+      row for that episode and races Server 1 / Server 2 behind a 3.2 s safety
+      hedge (above every healthy resolve measured, so the normal path pays
+      nothing; a row that FAILS hands over immediately). Added
+      `src/__tests__/fastStartEngine.test.js`. Gates after final code edit:
+      `npm run lint` exit 0 (140 warnings, 0 errors); `npx vitest run
+      --testTimeout=30000` 137/137 files / 1612 passed + 2 skipped;
+      `npm run build` exit 0 (8.09s).
+
 - [ ] **Phase 4: player shell and HUD.** Migrate only presentation to the 2.0
       fade/idle HUD, modal inert chrome, focus trap, ARIA seek bar, and
       `2600ms` idle hide. Keep engine, source resolution, audio/subtitle/quality

@@ -121,9 +121,12 @@ describe("AUTO_SOURCE", () => {
       { signal: undefined },
     );
     // No pick -> Server 1 leads the line, so the stream starts there…
+    // The fast-start engine gives every attempt its own abort signal so the
+    // losers can be cancelled the instant a row wins; the identity args are
+    // unchanged.
     expect(resolveRivoMock).toHaveBeenCalledWith(
       { type: "movie", id: "550", originalLanguage: "ml", server: "1" },
-      { signal: undefined },
+      { signal: expect.any(AbortSignal) },
     );
     // The row is named, so `sourceByServer` can still re-derive Server 1 when
     // the backend echoes its own server label.
@@ -139,9 +142,11 @@ describe("AUTO_SOURCE", () => {
     // exactly how the no-pick path used to surface a late row ("Server 7").
     expect(resolveZxcMock).toHaveBeenCalledWith(
       { type: "movie", id: "550", prefer: "andromeda" },
-      { signal: undefined },
+      { signal: expect.any(AbortSignal) },
     );
-    expect(result).toEqual({ source: {}, variants: [], audioTracks: [] });
+    // The winning row is named on the payload, so the Servers menu can
+    // re-derive which row is actually playing.
+    expect(result).toEqual({ source: {}, variants: [], audioTracks: [], server: "andromeda" });
   });
 });
 

@@ -26,6 +26,7 @@
    and silently bypasses tests that mock the download service (it did, and the
    real resolver went to the network mid-test). */
 import { streamResolve } from "../api/streamResolve";
+import { raceSources, preferredSourceKey } from "../api/fastStartEngine";
 import { logDebug } from "../utils/debugLogger";
 
 /* Order matters twice over: it is the display number AND the auto-rotation
@@ -192,35 +193,34 @@ export const AUTO_SOURCE = {
   tag: "Best available",
   provider: "RIVO → ZXC auto",
   fallbackSources: PLAYER_SOURCES,
+  /* Fast start, not a fixed queue. Server 1 and Server 2 are both asked, one
+     hedge delay apart, and whichever ANSWERS first starts playback. Measured
+     2026-12-01: Server 1 wins the episode (1741 ms vs 3197 ms) while Server 2
+     wins two films (2875/1258 ms vs 3086/1423 ms) and is the only row that has
+     tv 328722 at all — so no fixed order is fastest, and the sequential walk
+     charged the viewer for every loser. See `src/api/fastStartEngine.js`. */
   resolve: async (a, o) => {
-    try {
-      const rivo = await streamResolve.resolveRivo({ ...a, server: "1" }, o);
-      // RIVO answered — Server 1 is the start of the line, done.
-      return { ...rivo, server: rivo.server || "1" };
-    } catch (error) {
-      // AbortError = resolve was cancelled (route change or manual server
-      // pick mid-flight). Must propagate — do NOT start a ZXC stream from a
-      // stale run.
-      if (error?.name === "AbortError") throw error;
-
-      // All other RIVO outcomes fall through to the first ZXC row:
-      //   code: "no-source" → title absent on RIVO
-      //   code: "upstream"  → RIVO has metadata but CDN sources empty (HTTP 200,
-      //                      sources:[] — the dominant "no source" trigger case)
-      //   network / parse   → RIVO unreachable; ZXC is the fallback
-      logDebug("stream", "AUTO: RIVO fallthrough → ZXC andromeda", {
-        code: error?.code,
-        name: error?.name,
-        message: error?.message?.slice(0, 80),
+    // The row that served THIS episode last time leads. Which row is fastest is
+    // a property of the title (measured: Server 1 won the episode, Server 2 won
+    // two films), so replaying the same fixed order every time would keep
+    // paying for the loser the engine exists to skip.
+    const remembered = preferredSourceKey(a);
+    const racers = [remembered, "rivo-1", "zxc-andromeda"]
+      .map((key) => (key ? sourceByKey(key) : null))
+      .filter(Boolean)
+      .filter((row, i, all) => all.findIndex((r) => r.key === row.key) === i);
+    // AbortError = resolve was cancelled (route change or manual server pick
+    // mid-flight). The engine rethrows it, so a stale run can never start a
+    // stream.
+    const { def, result } = await raceSources(racers, a, o);
+    if (def.key !== racers[0]?.key) {
+      logDebug("stream", "AUTO: raced to the faster row", {
+        won: def.key,
+        lost: racers[0]?.key,
       });
-
-      // Prefer andromeda by NAME: the provider's own leading ZXC backend
-      // (roster head since the 2026-12-01 contract move). NOT "auto" — "auto"
-      // lets the backend pick the healthiest ZXC backend, which could surface a
-      // later row and make the Servers menu sit on something the viewer never
-      // picked.
-      return await streamResolve.resolveZxc({ ...a, prefer: "andromeda" }, o);
     }
+    // Name the row that actually served, so the Servers menu can re-derive it.
+    return { ...result, server: result.server || def.server };
   },
 };
 
