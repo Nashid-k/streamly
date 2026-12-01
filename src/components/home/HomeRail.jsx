@@ -71,9 +71,12 @@ const HomeRail = memo(function HomeRail({
 
   useEffect(() => {
     if (window.__streamlyDetailScrollRestored) return;
+    // Depend on the rail's identity (title + count) instead of the `movies`
+    // array reference: a new array with the same contents would otherwise reset
+    // the visible count and scroll position on every render.
     setVisibleCount(15);
     if (trackRef.current) trackRef.current.scrollLeft = 0;
-  }, [title, movies]);
+  }, [title, cards.length]);
 
   useRailArrows(trackRef, { enabled: inView, syncEdges: true });
 
