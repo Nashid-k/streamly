@@ -64,4 +64,31 @@ describe("FilterPill focus management", () => {
     expect(document.activeElement).toBe(outside);
     outside.remove();
   });
+
+  it("flips upward and right-aligns when opened near the bottom-right viewport edge", () => {
+    const prevW = window.innerWidth;
+    const prevH = window.innerHeight;
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 844, configurable: true });
+    try {
+      const trigger = renderPill();
+      const root = trigger.closest(".filter-dropdown");
+      root.getBoundingClientRect = () => ({
+        left: 260,
+        right: 372,
+        top: 700,
+        bottom: 736,
+        width: 112,
+        height: 36,
+      });
+
+      fireEvent.click(trigger);
+      const listbox = screen.getByRole("listbox");
+      expect(listbox).toHaveClass("discovery-menu--up");
+      expect(listbox).toHaveClass("discovery-menu--right");
+    } finally {
+      Object.defineProperty(window, "innerWidth", { value: prevW, configurable: true });
+      Object.defineProperty(window, "innerHeight", { value: prevH, configurable: true });
+    }
+  });
 });

@@ -1,8 +1,7 @@
 /* Skeleton Loaders (Pure GPU Accelerated) */
-/* ── Skeleton Base ─────────────────────────────────────────── */
+/* ── Skeleton Base (2.0 glass vocabulary) ───────────────────────────────── */
 .skeleton {
-  background: linear-gradient(135deg, #16161a 0%, #1a1a1f 50%, #16161a 100%);
-  background-size: 200% 200%;
+  background: rgba(127, 127, 127, 0.14);
   border-radius: var(--radius-lg);
   position: relative;
   overflow: hidden;
@@ -14,14 +13,10 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    105deg,
-    transparent 0%,
-    transparent 38%,
-    rgba(var(--white-rgb), 0.08) 42%,
-    rgba(var(--white-rgb), 0.16) 50%,
-    rgba(var(--white-rgb), 0.08) 58%,
-    transparent 62%,
-    transparent 100%
+    100deg,
+    transparent 20%,
+    rgba(var(--white-rgb), 0.18) 50%,
+    transparent 80%
   );
   transform: translateX(-100%);
   /* No will-change: an infinite animation promotes its own layer for as long as
@@ -46,20 +41,16 @@
   border-radius: 50% !important;
 }
 
-/* Skeleton with accent glow */
+/* Skeleton with subtle frosted sheen */
 .skeleton-glow {
-  background: linear-gradient(135deg, #1a1020 0%, #1a1a1f 50%, #1a1020 100%);
+  background: rgba(var(--white-rgb), 0.08);
 }
 .skeleton-glow::after {
   background: linear-gradient(
     105deg,
-    transparent 0%,
-    transparent 40%,
-    rgba(149, 255, 80, 0.08) 45%,
-    rgba(149, 255, 80, 0.15) 50%,
-    rgba(149, 255, 80, 0.08) 55%,
-    transparent 60%,
-    transparent 100%
+    transparent 20%,
+    rgba(var(--white-rgb), 0.16) 50%,
+    transparent 80%
   );
 }
 
@@ -97,14 +88,8 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 24px;
-  padding: 0 var(--gutter, 24px);
+  padding: 0 var(--gutter, clamp(18px, 4vw, 56px));
   margin-bottom: 14px;
-}
-@media (min-width: 1024px) {
-  .skeleton-rail-head {
-    padding-left: var(--gutter, 64px);
-    padding-right: var(--gutter, 64px);
-  }
 }
 .skeleton-rail-title {
   width: clamp(132px, 20vw, 220px);
@@ -140,7 +125,7 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  padding: 16px var(--gutter, 24px) 8px;
+  padding: 16px var(--gutter, clamp(18px, 4vw, 56px)) 8px;
   scroll-snap-type: x proximity;
 }
 .skeleton-rail::-webkit-scrollbar {
@@ -154,8 +139,6 @@
 @media (min-width: 1024px) {
   .skeleton-rail {
     gap: 18px;
-    padding-left: var(--gutter, 64px);
-    padding-right: var(--gutter, 64px);
   }
   .skeleton-rail-card {
     width: 200px;
@@ -174,8 +157,8 @@
 .skeleton-moviecard .sk-poster {
   width: 100%;
   aspect-ratio: 2 / 3;
-  border-radius: var(--radius-card);
-  border: 1px solid rgba(var(--white-rgb), 0.06);
+  border-radius: 16px;
+  border: 0.5px solid rgba(var(--white-rgb), 0.1);
 }
 .skeleton-moviecard__info {
   padding: 0 2px;
@@ -194,17 +177,11 @@
 
 /* Continue Watching uses landscape 16:9 cards, a bottom info scrim and the
    persistent progress strip — the loading shape reserves those exact areas. */
-.skeleton-continue-rail { min-width: 0; }
-.skeleton-continue-heading {
-  width: clamp(150px, 22vw, 240px);
-  height: 1.3rem;
-  border-radius: 5px;
-}
 .skeleton-continue-track {
   display: flex;
   gap: clamp(0.75rem, 1.1vw, 1.125rem);
   overflow: hidden;
-  padding: 1rem var(--gutter, 24px) 0.5rem;
+  padding: 1rem var(--gutter, clamp(18px, 4vw, 56px)) 0.5rem;
 }
 .skeleton-continue-card {
   flex: 0 0 clamp(15rem, 40vw, 18rem);
@@ -242,7 +219,7 @@
   display: flex;
   gap: 20px;
   overflow: hidden;
-  padding: 16px var(--gutter, 24px) 8px;
+  padding: 16px var(--gutter, clamp(18px, 4vw, 56px)) 8px;
 }
 .skeleton-provider-item {
   flex: 0 0 76px;
@@ -263,10 +240,6 @@
   border-radius: 4px;
 }
 @media (min-width: 1024px) {
-  .skeleton-provider-track {
-    padding-left: var(--gutter, 64px);
-    padding-right: var(--gutter, 64px);
-  }
   .skeleton-provider-item {
     flex-basis: 92px;
     width: 92px;
@@ -305,7 +278,7 @@
 
 @media (max-width: 768px) {
   .skeleton-rail {
-    padding: 16px var(--gutter, 24px) 8px;
+    padding: 16px var(--gutter, clamp(18px, 4vw, 56px)) 8px;
   }
 }
 

@@ -56,8 +56,8 @@ export default class ErrorBoundary extends React.Component {
               style={{
                 width: "48px",
                 height: "48px",
-                border: "3px solid rgba(var(--accent-primary-rgb), 0.2)",
-                borderTopColor: "var(--accent-primary, #95ff50)",
+                border: "3px solid rgba(var(--white-rgb), 0.16)",
+                borderTopColor: "var(--theme-global-accentA, var(--white))",
                 borderRadius: "50%",
                 animation: "spin 0.8s linear infinite",
               }}

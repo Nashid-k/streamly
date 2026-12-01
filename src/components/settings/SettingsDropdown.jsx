@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Check } from "lucide-react";
 import { DURATION, EASE_OUT } from "../../constants/motion";
@@ -22,16 +22,27 @@ export default function SettingsDropdown({
   onOpenChange,
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
   const setOpen = useCallback((v) => {
-    if (isControlled) onOpenChange?.(v);
-    else setInternalOpen(v);
-  }, [isControlled, onOpenChange]);
+    const next = typeof v === "function" ? v(open) : v;
+    if (isControlled) onOpenChange?.(next);
+    else setInternalOpen(next);
+  }, [isControlled, onOpenChange, open]);
 
   const wrapRef = useRef(null);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (!open || !wrapRef.current || typeof window === "undefined") return undefined;
+    const rect = wrapRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - 94 - rect.bottom;
+    const spaceAbove = rect.top - 76;
+    setOpenUp(spaceBelow < 200 && spaceAbove > spaceBelow);
+    return undefined;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -44,13 +55,15 @@ export default function SettingsDropdown({
       setOpen(false);
       triggerRef.current?.focus();
     };
+    document.addEventListener("pointerdown", handleOutside);
     document.addEventListener("mousedown", handleOutside);
     document.addEventListener("keydown", handleEscape);
     return () => {
+      document.removeEventListener("pointerdown", handleOutside);
       document.removeEventListener("mousedown", handleOutside);
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [open]);
+  }, [open, setOpen]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -99,7 +112,7 @@ export default function SettingsDropdown({
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={ariaLabel || label}
-        onClick={() => setOpen((c) => !c)}
+        onClick={() => setOpen(!open)}
         className={triggerCls}
       >
         <span className="min-w-0 text-sm font-medium text-white/90 truncate">{triggerText}</span>
@@ -113,11 +126,11 @@ export default function SettingsDropdown({
             role="listbox"
             aria-label={ariaLabel || label}
             onKeyDown={handleMenuKeyDown}
-            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+            initial={{ opacity: 0, y: openUp ? 6 : -6, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            exit={{ opacity: 0, y: openUp ? 6 : -6, scale: 0.96 }}
             transition={{ duration: DURATION.FAST, ease: EASE_OUT }}
-            className={`absolute right-0 top-full mt-2 ${menuWidth} max-h-64 overflow-y-auto rounded-2xl p-2 shadow-2xl z-50 flex flex-col gap-1 discovery-menu settings-dropdown`}
+            className={`absolute right-0 ${openUp ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top"} ${menuWidth} max-h-60 overflow-y-auto rounded-2xl p-2 shadow-2xl z-50 flex flex-col gap-1 discovery-menu settings-dropdown`}
           >
             {options.map((opt) => {
               const selected = opt.value === value;

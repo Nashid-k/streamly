@@ -179,7 +179,8 @@ describe("motion tokens", () => {
       expect(heroCss).toMatch(
         /@media \(max-width: 900px\)\s*\{\s*\.dots\.glass\.hero-dots\s*\{\s*display: flex !important;/,
       );
-      expect(heroCss).toContain("width: 140px !important");
+      expect(heroCss).toContain("width: max-content !important");
+      expect(heroCss).toContain("max-width: calc(100vw - 2 * var(--gutter, 18px)) !important");
 
       expect(homeCss).toMatch(/\.home-page > \.hero\.sw \.hbd,\s*\.home-page > \.hero\.sw \.hx\s*\{[^}]*opacity:\s*0/);
       expect(homeCss).toContain("animation: homeHeroKenBurns var(--hero-ken-burns-duration, 32s) ease-in-out infinite alternate;");

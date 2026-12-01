@@ -108,8 +108,8 @@ export default function ExploreCollectionsPage() {
               unknown. */}
           {loadError && merged.length === 0 ? null : isLoading && merged.length === 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy="true">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="skeleton h-[78px] rounded-[18px]" aria-hidden="true" />
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="sk h-[78px] rounded-[18px]" aria-hidden="true" />
               ))}
             </div>
           ) : merged.length === 0 ? (

@@ -112,6 +112,33 @@ function clearStrayViewTransitionNames() {
     });
 }
 
+function enforceSinglePosterMorphName(preferred = null) {
+  if (typeof document === "undefined" || typeof window === "undefined") return;
+  const nodes = Array.from(
+    document.querySelectorAll(".dp .dh > .po, .details-hero__art img.hero-bg, .detail-transition-poster, [data-detail-token], [data-vt]"),
+  );
+  let kept = false;
+  if (preferred && nodes.includes(preferred)) {
+    kept = true;
+  }
+  nodes.forEach((node) => {
+    if (node === preferred) return;
+    let computedName = "";
+    try {
+      computedName = window.getComputedStyle(node).viewTransitionName;
+    } catch {
+      computedName = node.style?.viewTransitionName || "";
+    }
+    if (computedName === POSTER_MORPH_NAME || node.style?.viewTransitionName === POSTER_MORPH_NAME) {
+      if (!kept) {
+        kept = true;
+      } else {
+        node.style.viewTransitionName = "none";
+      }
+    }
+  });
+}
+
 function clearCardTiltState(el) {
   if (!el?.classList) return;
   el.classList.remove("tilting");
@@ -318,17 +345,26 @@ function cleanupMorph() {
   clearRouteAnimating();
 }
 
-function runViewTransition(commit) {
+function runViewTransition(commit, preferredTarget = null) {
   if (!supportsViewTransitions()) {
     flushSync(commit);
     return Promise.resolve();
   }
   return new Promise((resolve) => {
     try {
+      try {
+        document.activeViewTransition?.skipTransition?.();
+      } catch {
+        // Ignore already-settled ViewTransition state errors
+      }
       const transition = document.startViewTransition(() => {
         flushSync(commit);
+        enforceSinglePosterMorphName(
+          typeof preferredTarget === "function" ? preferredTarget() : preferredTarget,
+        );
       });
       const done = () => resolve();
+      transition.ready?.catch?.(() => {});
       transition.finished.then(done, done);
     } catch {
       flushSync(commit);
@@ -386,28 +422,36 @@ async function runForwardDetailTransition({ sourceElement, movie, from, detailTo
     try {
       /* A → B: old snapshot is the card route, new snapshot is the hero-shaped
          detail skeleton. B lives in Layout as an overlay, not a history entry. */
-      await runViewTransition(() => {
-        /* Old snapshot already captured the source poster. Clear it before the
-           new snapshot so only B's hero skeleton owns the shared name. */
-        sourceElement.style.viewTransitionName = "";
-        document.documentElement.dataset.detailTransition = "B";
-        publish(true, true, session);
-      });
+      await runViewTransition(
+        () => {
+          /* Old snapshot already captured the source poster. Clear it before the
+             new snapshot so only B's hero skeleton owns the shared name. */
+          sourceElement.style.viewTransitionName = "";
+          document.documentElement.dataset.detailTransition = "B";
+          publish(true, true, session);
+        },
+        () => document.querySelector(".detail-transition-overlay .detail-transition-poster"),
+      );
 
       await waitForDetailDwell(movie?.id, bStartedAt);
 
       /* B → C: the overlay leaves in the same commit that lands the details
          route. The destination hero poster inherits the shared name. */
-      await runViewTransition(() => {
-        document.documentElement.dataset.detailTransition = "C";
-        try {
-          window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-        } catch {
-          // jsdom/no-op
-        }
-        publish(false, true, session);
-        commit(session);
-      });
+      await runViewTransition(
+        () => {
+          document.documentElement.dataset.detailTransition = "C";
+          try {
+            window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+          } catch {
+            // jsdom/no-op
+          }
+          publish(false, true, session);
+          commit(session);
+        },
+        () =>
+          document.querySelector(".dp .dh > .po") ||
+          document.querySelector(".details-hero__art img.hero-bg"),
+      );
     } finally {
       cleanupMorph();
       publish(false, false, null);
@@ -432,12 +476,15 @@ async function runReverseDetailTransition({ navigate, location, session }) {
 
     try {
       /* C → B: the loaded page morphs back into the poster-preserving hero skeleton. */
-      await runViewTransition(() => {
-        if (hero) hero.style.viewTransitionName = "";
-        activeSource = null;
-        document.documentElement.dataset.detailTransition = "B";
-        publish(true, true, session);
-      });
+      await runViewTransition(
+        () => {
+          if (hero) hero.style.viewTransitionName = "";
+          activeSource = null;
+          document.documentElement.dataset.detailTransition = "B";
+          publish(true, true, session);
+        },
+        () => document.querySelector(".detail-transition-overlay .detail-transition-poster"),
+      );
 
       await delay(detailBHoldMs(true));
 
@@ -462,17 +509,22 @@ async function runReverseDetailTransition({ navigate, location, session }) {
         await nextFrame();
       }
 
-      await runViewTransition(() => {
-        document.documentElement.dataset.detailTransition = "A";
-        publish(false, true, session);
-        const source = restorePlace(session);
-        if (source) {
-          clearCardTiltState(source);
-          activeSource = source;
-          source.style.viewTransitionName = POSTER_MORPH_NAME;
-          flushViewTransitionName(source);
-        }
-      });
+      let restoredSource = null;
+      await runViewTransition(
+        () => {
+          document.documentElement.dataset.detailTransition = "A";
+          publish(false, true, session);
+          const source = restorePlace(session);
+          restoredSource = source;
+          if (source) {
+            clearCardTiltState(source);
+            activeSource = source;
+            source.style.viewTransitionName = POSTER_MORPH_NAME;
+            flushViewTransitionName(source);
+          }
+        },
+        () => restoredSource,
+      );
       if (typeof window !== "undefined") {
         window.requestAnimationFrame(() => restorePlace(session));
       }

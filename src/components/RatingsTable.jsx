@@ -213,19 +213,19 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
                 {Array.from({ length: 10 }, (_, i) => (
                   <div
                     key={`skh-${i}`}
-                    className="skeleton rounded-[4px] mx-auto mb-1"
+                    className="sk rounded-[4px] mx-auto mb-1"
                     style={{ width: 18, height: 12 }}
                   />
                 ))}
                 {Array.from({ length: 4 }, (_, r) => (
                   <React.Fragment key={`skr-${r}`}>
                     <div className="flex items-center justify-end pr-2">
-                      <div className="skeleton rounded-[4px]" style={{ width: 22, height: 14 }} />
+                      <div className="sk rounded-[4px]" style={{ width: 22, height: 14 }} />
                     </div>
                     {Array.from({ length: 10 }, (_, c) => (
                       <div
                         key={`skc-${r}-${c}`}
-                        className="skeleton rounded-[5px]"
+                        className="sk rounded-[5px]"
                         style={{ height: cellSize }}
                       />
                     ))}
@@ -304,7 +304,7 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
                       Array.from({ length: gridCols }).map((_, i) => (
                         <div
                           key={`sk-${row.seasonNumber}-${i}`}
-                          className="skeleton rounded-[5px]"
+                          className="sk rounded-[5px]"
                           style={{ height: cellSize }}
                         />
                       ))

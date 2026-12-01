@@ -468,7 +468,13 @@ html[data-theme]:not([data-theme="default"]) .dp .chip--accent {
 
 .dp .brand-logo.ok {
   opacity: 1;
-  background: none;
+  background: rgba(168, 174, 188, 0.24);
+  border: 0.5px solid rgba(255, 255, 255, 0.22);
+  padding: 6px 10px;
+  border-radius: 10px;
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
 }
 
 /* ── Detail Body Grid (.dg: Overview + Cast | Facts Glass) ───────────────── */
@@ -1422,15 +1428,34 @@ html[data-theme]:not([data-theme="default"]) .dp .ep-watch-btn.is-watched {
   width: 62%;
 }
 
+.dp.sk-detail .dh > .po.sk.detail-transition-poster .sk-badge {
+  position: relative;
+  z-index: 1;
+  height: 22px;
+  width: 58px;
+  border-radius: 999px;
+  align-self: flex-start;
+}
+
+.dp.sk-detail .dh > .po.sk.detail-transition-poster .sk-pname {
+  position: relative;
+  z-index: 1;
+  height: 22px;
+  width: 72%;
+  border-radius: 8px;
+}
+
 .dp.sk-detail .sk-cast {
   display: flex;
-  gap: 18px;
+  gap: 14px;
   overflow: hidden;
+  padding: 6px 4px 14px;
+  margin: 0 -4px;
 }
 
 .dp.sk-detail .sk-cast-card {
-  flex: 0 0 auto;
-  width: 84px;
+  flex: 0 0 108px;
+  width: 108px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1438,13 +1463,13 @@ html[data-theme]:not([data-theme="default"]) .dp .ep-watch-btn.is-watched {
 }
 
 .dp.sk-detail .sk-face {
-  width: 78px;
-  height: 78px;
+  width: 86px;
+  height: 86px;
   border-radius: 50%;
 }
 
 .dp.sk-detail .sk-castname {
-  width: 64px;
+  width: 72px;
   height: 12px;
   border-radius: 6px;
 }
@@ -1452,7 +1477,7 @@ html[data-theme]:not([data-theme="default"]) .dp .ep-watch-btn.is-watched {
 .dp.sk-detail .sk-facts {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0;
 }
 
 .dp.sk-detail .sk-fact-row {
@@ -1460,6 +1485,12 @@ html[data-theme]:not([data-theme="default"]) .dp .ep-watch-btn.is-watched {
   justify-content: space-between;
   align-items: center;
   gap: 16px;
+  padding: 10px 0;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.1);
+}
+
+.dp.sk-detail .sk-fact-row:last-child {
+  border-bottom: 0;
 }
 
 .dp.sk-detail .sk-fact-k {
@@ -1475,8 +1506,34 @@ html[data-theme]:not([data-theme="default"]) .dp .ep-watch-btn.is-watched {
 }
 
 .dp.sk-detail .sk-eps {
-  margin-top: 44px;
-  max-width: 1040px;
+  margin-top: 46px;
+  width: 100%;
+  max-width: none;
+}
+
+.dp.sk-detail .sk-epcount {
+  width: 74px;
+  height: 16px;
+  border-radius: 999px;
+}
+
+.dp.sk-detail .sk-epctl {
+  width: 116px;
+  height: 36px;
+  border-radius: 999px;
+}
+
+.dp.sk-detail .sk-epview {
+  width: 114px;
+  height: 36px;
+  border-radius: 999px;
+}
+
+.dp.sk-detail .sk-stab {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 36px;
+  border-radius: 999px;
 }
 
 .dp.sk-detail .sk-ep {
@@ -1486,8 +1543,8 @@ html[data-theme]:not([data-theme="default"]) .dp .ep-watch-btn.is-watched {
   align-items: center;
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.03);
-  margin-bottom: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 0.5px solid rgba(255, 255, 255, 0.09);
 }
 
 .dp.sk-detail .sk-epimg {
@@ -1503,26 +1560,32 @@ html[data-theme]:not([data-theme="default"]) .dp .ep-watch-btn.is-watched {
   margin: 7px 0;
 }
 
+.dp.sk-detail .sk-epline.mid {
+  width: 82%;
+}
+
 .dp.sk-detail .sk-epline.short {
   width: 44%;
 }
 
 .dp.sk-detail .sk-detail-rails {
-  margin-top: 42px;
-  display: flex;
-  flex-direction: column;
-  gap: 34px;
+  margin-top: 46px;
+  padding: 0;
+  gap: 38px;
 }
 
 .dp.sk-detail .sk-rail-cards {
   display: flex;
   gap: 16px;
   overflow: hidden;
+  padding: 6px 4px 14px;
+  margin: 0 -4px;
 }
 
 .dp.sk-detail .sk-rail-card {
   flex: 0 0 var(--cw);
   width: var(--cw);
+  min-height: 0;
 }
 
 .dp.sk-detail .sk-rail-card .po.sk {
@@ -1538,21 +1601,28 @@ html[data-theme]:not([data-theme="default"]) .dp .ep-watch-btn.is-watched {
   border-radius: 7px;
 }
 
-/* Staggered skeleton arrival summing to --detail-b-duration (1090ms = 640 + 55*6 + 120) */
-.dp.sk-detail .dtx > * {
-  animation: detailIn var(--dur-4) var(--ease) both;
+.dp.sk-detail .sk-rail-card .sk-cmeta {
+  height: 12px;
+  width: 48%;
+  margin-top: 6px;
+  border-radius: 6px;
 }
-.dp.sk-detail .dtx > :nth-child(2) { animation-delay: var(--stagger); }
-.dp.sk-detail .dtx > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
-.dp.sk-detail .dtx > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+
+/* Staggered skeleton arrival summing inside --detail-b-duration */
+.dp.sk-detail .dtx > * {
+  animation: detailIn var(--dur-reveal, 400ms) var(--ease) both;
+}
+.dp.sk-detail .dtx > :nth-child(2) { animation-delay: 30ms; }
+.dp.sk-detail .dtx > :nth-child(3) { animation-delay: 60ms; }
+.dp.sk-detail .dtx > :nth-child(4) { animation-delay: 90ms; }
 .dp.sk-detail .dg {
-  animation: detailIn var(--dur-4) var(--ease) calc(var(--stagger) * 4) both;
+  animation: detailIn var(--dur-reveal, 400ms) var(--ease) 100ms both;
 }
 .dp.sk-detail .sk-eps {
-  animation: detailIn var(--dur-4) var(--ease) calc(var(--stagger) * 5) both;
+  animation: detailIn var(--dur-reveal, 400ms) var(--ease) 130ms both;
 }
 .dp.sk-detail .sk-detail-rails {
-  animation: detailIn var(--dur-4) var(--ease) calc(var(--stagger) * 6) both;
+  animation: detailIn var(--dur-reveal, 400ms) var(--ease) 160ms both;
 }
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */

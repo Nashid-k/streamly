@@ -14,6 +14,7 @@ import Button from "../components/Button";
 import ErrorBoundary from "../components/ErrorBoundary";
 import PillAction from "../components/browse/PillAction";
 import { logEmptyData, reportQueryError } from "../utils/debugLogger";
+import { CdnImageAdapter } from "../api/cdnImageAdapter";
 import SEO from "../components/SEO";
 
 export default function PersonDetails() {
@@ -51,29 +52,28 @@ export default function PersonDetails() {
 
   if (loading) {
     return (
-      <div className="main-content content-page person-page person-page--loading">
+      <div className="main-content content-page person-page person-page--loading" aria-busy="true">
         <SEO title="Person" noindex />
-        {/* Blurred backdrop preview — mirrors the real blurred profile bg */}
         <div
-          className="skeleton skeleton-glow"
+          aria-hidden="true"
           style={{
-            position: "absolute", top: 0, left: 0,
-            width: "100%", height: "60vh",
-            borderRadius: 0, filter: "blur(60px)",
-            opacity: 0.35, zIndex: 0,
+            position: "absolute",
+            inset: "0 0 auto 0",
+            height: "60vh",
+            zIndex: 0,
+            pointerEvents: "none",
+            background:
+              "radial-gradient(66% 85% at 74% 18%, hsl(212 68% 44% / 0.22), transparent 72%), radial-gradient(76% 78% at 12% 72%, hsl(265 58% 24% / 0.26), transparent 72%)",
+            maskImage: "linear-gradient(to bottom, #000 40%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to bottom, #000 40%, transparent 100%)",
           }}
         />
 
         <div className="content-page__inner">
-          {/* Navigation Breadcrumb */}
           <div>
-            <div
-              className="skeleton"
-              style={{ width: "84px", height: "34px", borderRadius: "var(--radius-full)" }}
-            ></div>
+            <div className="sk" style={{ width: "86px", height: "36px", borderRadius: "999px" }} />
           </div>
 
-          {/* Profile + Info */}
           <div
             style={{
               display: "flex",
@@ -83,7 +83,7 @@ export default function PersonDetails() {
             }}
           >
             <div
-              className="skeleton"
+              className="sk"
               style={{
                 width: "min(220px, 30vw)",
                 minWidth: "140px",
@@ -91,60 +91,37 @@ export default function PersonDetails() {
                 borderRadius: "18px",
                 flexShrink: 0,
               }}
-            ></div>
-            <div style={{ flex: 1, minWidth: "240px", paddingTop: "0.75rem" }}>
+            />
+            <div style={{ flex: 1, minWidth: "240px", paddingTop: "0.5rem" }}>
               <div
-                className="skeleton skeleton-title"
-                style={{ width: "45%", height: "3rem", marginBottom: "1.25rem" }}
-              ></div>
+                className="sk"
+                style={{ width: "min(48%, 340px)", height: "clamp(34px, 5vw, 48px)", borderRadius: "12px", marginBottom: "1rem" }}
+              />
               <div
-                style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginBottom: "2rem" }}
+                style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginBottom: "1.6rem" }}
               >
-                <div
-                  className="skeleton"
-                  style={{ width: "86px", height: "2rem", borderRadius: "999px" }}
-                ></div>
-                <div
-                  className="skeleton"
-                  style={{ width: "124px", height: "2rem", borderRadius: "999px" }}
-                ></div>
-                <div
-                  className="skeleton"
-                  style={{ width: "140px", height: "2rem", borderRadius: "999px" }}
-                ></div>
+                <div className="sk" style={{ width: "86px", height: "32px", borderRadius: "999px" }} />
+                <div className="sk" style={{ width: "124px", height: "32px", borderRadius: "999px" }} />
+                <div className="sk" style={{ width: "144px", height: "32px", borderRadius: "999px" }} />
               </div>
-              <div
-                className="skeleton"
-                style={{ width: "120px", height: "1.4rem", borderRadius: "6px", marginBottom: "1rem" }}
-              ></div>
-              <div
-                className="skeleton"
-                style={{ width: "100%", height: "1.1rem", marginBottom: "0.7rem" }}
-              ></div>
-              <div
-                className="skeleton"
-                style={{ width: "92%", height: "1.1rem", marginBottom: "0.7rem" }}
-              ></div>
-              <div
-                className="skeleton"
-                style={{ width: "78%", height: "1.1rem" }}
-              ></div>
+              <div className="sk" style={{ width: "112px", height: "20px", borderRadius: "6px", marginBottom: "0.75rem" }} />
+              <div className="sk" style={{ width: "min(70ch, 100%)", height: "14px", borderRadius: "7px", marginBottom: "0.65rem" }} />
+              <div className="sk" style={{ width: "min(62ch, 92%)", height: "14px", borderRadius: "7px", marginBottom: "0.65rem" }} />
+              <div className="sk" style={{ width: "min(48ch, 74%)", height: "14px", borderRadius: "7px" }} />
             </div>
           </div>
 
-          {/* Known For rail skeleton */}
           <div className="home-rails-section content-grid-section">
-            <HomeSkeletonRail cards={4} label="Loading Known For" />
+            <HomeSkeletonRail cards={4} label="Loading Known For" scene="person" />
           </div>
 
-          {/* Full Filmography grid skeleton */}
           <section className="home-rails-section content-grid-section">
             <div className="sh-head">
-              <div className="skeleton" style={{ width: "180px", height: "1.6rem", borderRadius: "6px" }} />
+              <div className="sk" style={{ width: "184px", height: "24px", borderRadius: "8px" }} />
             </div>
             <div className="gr">
               {[...Array(8)].map((_, i) => (
-                <MovieCardSkeleton key={i} />
+                <MovieCardSkeleton key={i} index={i} showInfo />
               ))}
             </div>
           </section>
@@ -232,22 +209,28 @@ export default function PersonDetails() {
         title={person.name}
         description={`${person.name} — filmography, biography and credits on Streamly.`}
       />
-      {/* Dynamic Blurred Background */}
-      <div
-        className="person-page__backdrop"
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "60vh",
-          backgroundImage: `url(${person.profileUrl})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          filter: "blur(80px) brightness(0.2)",
-          zIndex: -1,
-        }}
-      ></div>
+      {/* CDN-preblurred ambient backdrop — no per-frame GPU blur raster */}
+      {person.profileUrl && (
+        <div
+          className="person-page__backdrop"
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "60vh",
+            backgroundImage: `url("${CdnImageAdapter.getTinyUrl(person.profileUrl, { blur: 28 })}")`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            opacity: 0.26,
+            maskImage: "linear-gradient(to bottom, #000 32%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to bottom, #000 32%, transparent 100%)",
+            zIndex: -1,
+            pointerEvents: "none",
+          }}
+        />
+      )}
 
       <div className="content-page__inner">
         {/* Navigation Breadcrumb */}

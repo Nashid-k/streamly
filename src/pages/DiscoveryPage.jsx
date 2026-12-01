@@ -444,11 +444,20 @@ export default function DiscoveryPage({ mode = "movies" }) {
     });
   }, [gridQuery.data]);
 
-  // ── Banner pool — corresponding titles with backdrop art ──────────────
-  const bannerPool = useMemo(
+  // ── Banner pool — keeps initial hero mounted so empty filters don't collapse scroll ──
+  const lastHeroPoolRef = useRef({ mode, items: [] });
+  if (lastHeroPoolRef.current.mode !== mode) {
+    lastHeroPoolRef.current = { mode, items: [] };
+  }
+  const freshBannerPool = useMemo(
     () => gridItems.filter((m) => m && m.backdropUrl).slice(0, 6),
     [gridItems],
   );
+  if (freshBannerPool.length > 0 && lastHeroPoolRef.current.items.length === 0) {
+    lastHeroPoolRef.current = { mode, items: freshBannerPool };
+  }
+  const bannerPool =
+    freshBannerPool.length > 0 ? freshBannerPool : lastHeroPoolRef.current.items;
 
   // ── Random draws only from the CURRENT filter's settled results ───────
   const randomPool = gridQuery.isPlaceholderData ? [] : gridItems;

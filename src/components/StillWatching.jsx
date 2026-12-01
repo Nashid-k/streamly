@@ -69,7 +69,7 @@ const StillWatching = memo(function StillWatching({ onContinue, onExit }) {
               fontSize: 15,
               fontWeight: 700,
               cursor: "pointer",
-              boxShadow: "0 0 24px rgba(149,255,80,0.3)",
+              boxShadow: "0 0 24px var(--accent-glow, rgba(255,255,255,0.22))",
             }}
           >
             Continue Watching

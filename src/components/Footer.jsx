@@ -8,7 +8,7 @@ function Footer() {
   const { t } = useI18n();
   return (
     <footer className="site-footer" role="contentinfo">
-      <div className="mx-auto max-w-7xl flex flex-col md:flex-row items-start md:items-center gap-5 md:gap-8">
+      <div className="w-full flex flex-col md:flex-row items-start md:items-center gap-5 md:gap-8">
         <div className="flex items-center gap-4">
           <BrandWordmark className="footer-brand" />
         </div>

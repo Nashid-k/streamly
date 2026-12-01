@@ -67,11 +67,11 @@ function Hero2Skeleton({ scene = "home" }) {
   );
 }
 
-function GridSkeleton({ count = 12, grid = "gr discovery-grid", style }) {
+function GridSkeleton({ count = 12, grid = "gr discovery-grid", showInfo = false, style }) {
   return (
     <div className={grid} style={style}>
       {Array.from({ length: count }, (_, i) => (
-        <MovieCardSkeleton key={i} index={i} />
+        <MovieCardSkeleton key={i} index={i} showInfo={showInfo} />
       ))}
     </div>
   );
@@ -80,9 +80,36 @@ function GridSkeleton({ count = 12, grid = "gr discovery-grid", style }) {
 function HeadLine({ width = "min(46%, 380px)", height = "2.4rem", marginBottom = "0.75rem" }) {
   return (
     <div
-      className="skeleton sk"
+      className="sk"
       style={{ width, height, marginBottom, borderRadius: "10px" }}
     />
+  );
+}
+
+function DiscoverSkeleton({ scene }) {
+  return (
+    <div className="discovery-page main-content--has-hero" data-sk-scene={scene}>
+      <Hero2Skeleton scene={scene} />
+      <section className="discover">
+        <div className="discover-head">
+          <div className="discover-heading">
+            <div className="sk" style={{ width: "clamp(140px, 24vw, 220px)", height: "clamp(30px, 4vw, 44px)", borderRadius: "10px" }} />
+            <div className="sk" style={{ width: "clamp(200px, 34vw, 320px)", height: "14px", borderRadius: "7px", marginTop: "6px" }} />
+          </div>
+          <div className="filter-bar">
+            {[94, 82, 82, 74, 96, 88].map((w, i) => (
+              <div key={i} className="sk" style={{ width: `${w}px`, height: "38px", borderRadius: "999px" }} />
+            ))}
+          </div>
+        </div>
+      </section>
+      <div className="home-rails-section discovery-rails-section">
+        <HomeSkeletonRail cards={6} scene={scene} wide rowIndex={0} />
+      </div>
+      <div className="home-rails-section discovery-rails-section" style={{ paddingTop: 0 }} data-sk-scene={scene}>
+        <GridSkeleton count={12} grid="gr discovery-gr" showInfo />
+      </div>
+    </div>
   );
 }
 
@@ -92,224 +119,211 @@ const SHAPES = {
       <Hero2Skeleton scene="home" />
       <div className="home-rails-section">
         <HomeSkeletonRail scene="provider" cards={12} rowIndex={0} />
-        <HomeSkeletonRail scene="home" cards={8} rowIndex={1} />
+        <HomeSkeletonRail scene="continue" cards={6} wide rowIndex={1} />
         <HomeSkeletonRail scene="home" cards={8} rowIndex={2} />
       </div>
     </div>
   ),
 
-  movies: () => (
-    <div className="discovery-page main-content--has-hero">
-      <Hero2Skeleton scene="movies" />
-      <div className="home-rails-section" style={{ padding: `1.5rem ${GUTTER} 4rem` }} data-sk-scene="movies">
-        <GridSkeleton count={12} grid="gr discovery-gr" />
-      </div>
-    </div>
-  ),
+  movies: () => <DiscoverSkeleton scene="movies" />,
 
-  series: () => (
-    <div className="discovery-page main-content--has-hero">
-      <Hero2Skeleton scene="series" />
-      <div className="home-rails-section" style={{ padding: `1.5rem ${GUTTER} 4rem` }} data-sk-scene="series">
-        <GridSkeleton count={12} grid="gr discovery-gr" />
-      </div>
-    </div>
-  ),
+  series: () => <DiscoverSkeleton scene="series" />,
 
   /* /watch — the page itself mounts MovieDetailsSkeleton while its query
      loads, so the fallback IS the page's first paint. */
   details: () => <MovieDetailsSkeleton />,
 
   person: () => (
-    <div style={{ ...padded }}>
-      <div
-        style={{
-          display: "flex",
-          gap: "clamp(1.25rem, 4vw, 3rem)",
-          flexWrap: "wrap",
-          marginBottom: "2rem",
-        }}
-      >
+    <div className="main-content content-page person-page person-page--loading">
+      <div className="content-page__inner">
+        <div>
+          <div className="sk" style={{ width: "86px", height: "36px", borderRadius: "999px" }} />
+        </div>
         <div
-          className="skeleton"
           style={{
-            width: "min(300px, 80vw)",
-            aspectRatio: "2/3",
-            borderRadius: "1.25rem",
-            flexShrink: 0,
+            display: "flex",
+            gap: "clamp(1.25rem, 4vw, 3rem)",
+            flexWrap: "wrap",
+            marginBottom: "clamp(1rem, 3vw, 2rem)",
           }}
-        />
-        <div style={{ flex: 1, minWidth: "300px", paddingTop: "1rem" }}>
+        >
           <div
-            className="skeleton"
-            style={{ width: "45%", height: "3.5rem", marginBottom: "1.5rem" }}
-          />
-          <div
+            className="sk"
             style={{
-              display: "flex",
-              gap: "1rem",
-              flexWrap: "wrap",
-              marginBottom: "2rem",
+              width: "min(220px, 30vw)",
+              minWidth: "140px",
+              aspectRatio: "2/3",
+              borderRadius: "18px",
+              flexShrink: 0,
             }}
-          >
-            {[80, 110, 90].map((w, i) => (
-              <div
-                key={i}
-                className="skeleton"
-                style={{ width: `${w}px`, height: "2rem", borderRadius: "8px" }}
-              />
-            ))}
-          </div>
-          <div style={{ display: "grid", gap: "0.6rem", maxWidth: "560px" }}>
-            {[100, 86, 70].map((w, i) => (
-              <div
-                key={i}
-                className="skeleton"
-                style={{ width: `${w}%`, height: "12px", borderRadius: "4px" }}
-              />
-            ))}
+          />
+          <div style={{ flex: 1, minWidth: "240px", paddingTop: "0.5rem" }}>
+            <div className="sk" style={{ width: "min(48%, 340px)", height: "clamp(34px, 5vw, 48px)", borderRadius: "12px", marginBottom: "1rem" }} />
+            <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginBottom: "1.6rem" }}>
+              {[86, 124, 144].map((w, i) => (
+                <div key={i} className="sk" style={{ width: `${w}px`, height: "32px", borderRadius: "999px" }} />
+              ))}
+            </div>
+            <div style={{ display: "grid", gap: "0.65rem", maxWidth: "560px" }}>
+              {[100, 90, 72].map((w, i) => (
+                <div key={i} className="sk" style={{ width: `${w}%`, height: "14px", borderRadius: "7px" }} />
+              ))}
+            </div>
           </div>
         </div>
-      </div>
-      <div className="home-rails-section content-grid-section">
-        <GridSkeleton count={6} />
+        <div className="home-rails-section content-grid-section">
+          <HomeSkeletonRail cards={4} scene="person" rowIndex={0} />
+        </div>
+        <div className="home-rails-section content-grid-section">
+          <GridSkeleton count={8} showInfo />
+        </div>
       </div>
     </div>
   ),
 
   /* .gr.search-results-grid matches SearchPage's 2.0 loading state. */
   search: () => (
-    <div style={{ ...padded }}>
-      <div
-        className="skeleton"
-        style={{
-          width: "min(560px, 100%)",
-          height: "52px",
-          borderRadius: "var(--radius-full)",
-          marginBottom: "1rem",
-        }}
-      />
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
-        {[90, 70, 80, 60].map((w, i) => (
-          <div
-            key={i}
-            className="skeleton"
-            style={{ width: `${w}px`, height: "32px", borderRadius: "var(--radius-full)" }}
-          />
-        ))}
-      </div>
-      <div className="home-rails-section content-grid-section">
-        <GridSkeleton count={12} grid="gr search-results-grid" />
+    <div className="main-content content-page search-page" style={{ width: "100%" }}>
+      <div className="content-page__inner" style={{ alignItems: "center", gap: "1.5rem" }}>
+        <div
+          className="sk"
+          style={{
+            width: "min(560px, 100%)",
+            height: "56px",
+            borderRadius: "999px",
+          }}
+        />
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", justifyContent: "center" }}>
+          {[76, 86, 94, 78].map((w, i) => (
+            <div key={i} className="sk" style={{ width: `${w}px`, height: "34px", borderRadius: "999px" }} />
+          ))}
+        </div>
+        <div className="home-rails-section content-grid-section" style={{ width: "100%" }}>
+          <GridSkeleton count={12} grid="gr search-results-grid" showInfo />
+        </div>
       </div>
     </div>
   ),
 
   grid: () => (
-    <div style={{ ...padded }}>
-      <HeadLine />
-      <HeadLine width="24%" height="1rem" marginBottom="1.5rem" />
-      <div className="home-rails-section content-grid-section">
-        <GridSkeleton count={12} />
+    <div className="main-content content-page" style={{ width: "100%" }}>
+      <div className="content-page__inner">
+        <div className="content-page-header">
+          <div className="content-page-header__copy">
+            <HeadLine width="min(42%, 320px)" height="clamp(30px, 4vw, 44px)" marginBottom="0.65rem" />
+            <HeadLine width="min(58%, 420px)" height="14px" marginBottom="0" />
+          </div>
+        </div>
+        <div className="home-rails-section content-grid-section">
+          <GridSkeleton count={12} showInfo />
+        </div>
       </div>
     </div>
   ),
 
   list: () => (
-    <div className="discovery-page watchlist-page" style={{ ...padded }} data-sk-scene="list">
-      <HeadLine width="min(320px, 60%)" />
-      <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
-        {[110, 90, 100].map((w, i) => (
-          <div
-            key={i}
-            className="skeleton sk"
-            style={{ width: `${w}px`, height: "38px", borderRadius: "var(--radius-full)" }}
-          />
-        ))}
-      </div>
-      <div className="home-rails-section">
-        <GridSkeleton count={10} grid="gr watchlist-gr" />
-      </div>
+    <div className="discovery-page watchlist-page" data-sk-scene="list">
+      <header className="wl-header wl-header--standalone">
+        <div className="discover-head wl-header__inner">
+          <div className="discover-heading">
+            <HeadLine width="min(260px, 55vw)" height="clamp(30px, 4vw, 44px)" marginBottom="0.5rem" />
+            <HeadLine width="min(320px, 70vw)" height="14px" marginBottom="0" />
+          </div>
+          <div className="filter-bar">
+            {[94, 78, 108, 128].map((w, i) => (
+              <div key={i} className="sk" style={{ width: `${w}px`, height: "38px", borderRadius: "999px" }} />
+            ))}
+          </div>
+        </div>
+      </header>
+      <section className="home-rails-section watchlist-rails-section">
+        <GridSkeleton count={10} grid="gr watchlist-gr" showInfo />
+      </section>
     </div>
   ),
 
   collections: () => (
-    <div style={{ ...padded, maxWidth: "1600px", margin: "0 auto" }}>
-      <HeadLine width="min(360px, 70%)" />
-      <div
-        style={{
-          display: "grid",
-          gap: "1rem",
-          gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-        }}
-      >
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="skeleton" style={{ height: "78px", borderRadius: "18px" }} />
-        ))}
+    <div className="main-content content-page" style={{ width: "100%" }}>
+      <div className="content-page__inner">
+        <div className="content-page-header">
+          <div className="content-page-header__copy">
+            <HeadLine width="min(320px, 65%)" height="clamp(30px, 4vw, 44px)" marginBottom="0.65rem" />
+            <HeadLine width="min(420px, 80%)" height="14px" marginBottom="0" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="sk" style={{ height: "78px", borderRadius: "18px" }} />
+          ))}
+        </div>
       </div>
     </div>
   ),
 
   collection: () => (
-    <div style={{ ...padded, maxWidth: "1600px", margin: "0 auto" }}>
-      <div
-        className="skeleton"
-        style={{ width: "120px", height: "32px", borderRadius: "var(--radius-full)", marginBottom: "1.25rem" }}
-      />
-      <div
-        className="skeleton"
-        style={{ width: "min(260px, 60%)", height: "2.6rem", marginBottom: "1.75rem" }}
-      />
-      <div className="home-rails-section content-grid-section">
-        <GridSkeleton count={10} />
+    <div className="main-content content-page content-page--collection" style={{ width: "100%" }}>
+      <div className="content-page__inner">
+        <div className="sk" style={{ width: "120px", height: "36px", borderRadius: "999px" }} />
+        <div className="content-page-header">
+          <div className="content-page-header__copy">
+            <HeadLine width="min(260px, 60%)" height="clamp(30px, 4vw, 44px)" marginBottom="0.5rem" />
+            <HeadLine width="140px" height="14px" marginBottom="0" />
+          </div>
+        </div>
+        <div className="home-rails-section content-grid-section">
+          <GridSkeleton count={10} showInfo />
+        </div>
       </div>
     </div>
   ),
 
   settings: () => (
-    <div style={{ ...padded, maxWidth: "980px", margin: "0 auto" }}>
-      <HeadLine width="min(280px, 50%)" height="2.4rem" />
-      <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
-        {[110, 95, 105, 85].map((w, i) => (
-          <div
-            key={i}
-            className="skeleton"
-            style={{ width: `${w}px`, height: "36px", borderRadius: "var(--radius-full)" }}
-          />
-        ))}
-      </div>
-      <div
-        style={{
-          border: "1px solid rgba(var(--white-rgb), 0.08)",
-          borderRadius: "1.25rem",
-          padding: "1.5rem",
-          display: "grid",
-          gap: "1.4rem",
-        }}
-      >
-        {[0, 1, 2, 3].map((i) => (
-          <div
-            key={i}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "1rem",
-            }}
-          >
-            <div style={{ display: "grid", gap: "0.45rem", flex: 1, maxWidth: "420px" }}>
-              <div className="skeleton" style={{ width: "55%", height: "14px", borderRadius: "4px" }} />
-              <div className="skeleton" style={{ width: "80%", height: "11px", borderRadius: "4px", opacity: 0.7 }} />
-            </div>
-            <div
-              className="skeleton"
-              style={{
-                width: i === 3 ? "140px" : "54px",
-                height: i === 3 ? "40px" : "28px",
-                borderRadius: i === 3 ? "10px" : "var(--radius-full)",
-              }}
-            />
+    <div className="main-content content-page settings-page" style={{ width: "100%" }}>
+      <div className="content-page__inner">
+        <div className="content-page-header">
+          <div className="content-page-header__copy">
+            <HeadLine width="min(240px, 45%)" height="clamp(30px, 4vw, 44px)" marginBottom="0.5rem" />
+            <HeadLine width="min(360px, 70%)" height="14px" marginBottom="0" />
           </div>
-        ))}
+        </div>
+        <div className="settings-layout">
+          <aside className="settings-rail" aria-hidden="true">
+            <div className="settings-nav" style={{ gap: "0.45rem" }}>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="sk" style={{ width: "100%", minWidth: "96px", height: "38px", borderRadius: "13px" }} />
+              ))}
+            </div>
+          </aside>
+          <div className="settings-sections" style={{ display: "grid", gap: "1.25rem" }}>
+            {[0, 1].map((panel) => (
+              <div key={panel} className="settings-panel" style={{ display: "grid", gap: "1.25rem" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}>
+                  <div className="sk" style={{ width: "38px", height: "38px", borderRadius: "12px", flexShrink: 0 }} />
+                  <div style={{ display: "grid", gap: "0.45rem", flex: 1, maxWidth: "320px" }}>
+                    <div className="sk" style={{ width: "48%", height: "18px", borderRadius: "7px" }} />
+                    <div className="sk" style={{ width: "84%", height: "12px", borderRadius: "6px" }} />
+                  </div>
+                </div>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem" }}>
+                    <div style={{ display: "grid", gap: "0.4rem", flex: 1, maxWidth: "420px" }}>
+                      <div className="sk" style={{ width: "52%", height: "14px", borderRadius: "6px" }} />
+                      <div className="sk" style={{ width: "78%", height: "11px", borderRadius: "5px" }} />
+                    </div>
+                    <div
+                      className="sk"
+                      style={{
+                        width: i === 0 ? "140px" : "44px",
+                        height: i === 0 ? "36px" : "24px",
+                        borderRadius: "999px",
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   ),

@@ -58,6 +58,12 @@ export default function HeroTitleLogo({ movie, fetchPriority = "auto" }) {
     setCanSwap(false);
     const captured = tokenRef.current;
     let active = true;
+    let idleHandle = 0;
+    const idleType =
+      typeof window !== "undefined" && typeof window.requestIdleCallback === "function"
+        ? "idle"
+        : "timeout";
+
     const commit = () => {
       if (!active) return;
       if (captured && tokenRef.current !== captured) return;
@@ -65,25 +71,58 @@ export default function HeroTitleLogo({ movie, fetchPriority = "auto" }) {
         const nodes = document.querySelectorAll("[data-hero-token]");
         if (nodes.length && !Array.from(nodes).some((n) => n.getAttribute("data-hero-token") === captured)) return;
       }
+      setLogoImgLoaded(true);
       setCanSwap(true);
     };
 
-    // Mirror `onNavIdle` from the target: let the route frame settle before a
-    // wordmark replaces the styled title. requestIdleCallback keeps the swap
-    // out of the same frame as the hero reveal / View Transition.
-    const idle =
-      typeof window !== "undefined" && typeof window.requestIdleCallback === "function"
-        ? window.requestIdleCallback(commit, { timeout: 700 })
-        : setTimeout(commit, 0);
-    return () => {
-      active = false;
-      if (typeof window !== "undefined" && typeof window.cancelIdleCallback === "function") {
-        window.cancelIdleCallback(idle);
+    const scheduleCommit = () => {
+      if (!active) return;
+      if (idleType === "idle") {
+        idleHandle = window.requestIdleCallback(commit, { timeout: 300 });
       } else {
-        clearTimeout(idle);
+        idleHandle = window.setTimeout(commit, 0);
       }
     };
-  }, [logoUrl]);
+
+    // Preload the wordmark image offscreen so the text <h1> stays legible
+    // while fetching instead of swapping in an opacity:0 invisible box.
+    const preload = typeof window !== "undefined" ? new window.Image() : null;
+    if (!preload) {
+      scheduleCommit();
+      return () => {
+        active = false;
+      };
+    }
+    if ("fetchPriority" in preload) {
+      preload.fetchPriority = fetchPriority;
+    }
+    preload.onload = () => {
+      if (!active) return;
+      markMediaUrlLoaded(logoUrl);
+      scheduleCommit();
+    };
+    preload.onerror = () => {
+      if (!active) return;
+      onLogoError();
+    };
+    preload.src = logoUrl;
+    if (preload.complete && preload.naturalWidth > 0) {
+      markMediaUrlLoaded(logoUrl);
+      scheduleCommit();
+    }
+
+    return () => {
+      active = false;
+      preload.onload = null;
+      preload.onerror = null;
+      if (!idleHandle) return;
+      if (idleType === "idle") {
+        window.cancelIdleCallback(idleHandle);
+      } else {
+        window.clearTimeout(idleHandle);
+      }
+    };
+  }, [logoUrl, fetchPriority, onLogoError]);
 
   if (logoUrl && canSwap) {
     return (

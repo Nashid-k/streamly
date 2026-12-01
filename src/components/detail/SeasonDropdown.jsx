@@ -126,7 +126,7 @@ function SeasonDropdown({ seasons, selectedSeason, airingSeasonNumber, onSelect 
                         ? "rgba(var(--accent-primary-rgb), 0.1)"
                         : "transparent",
                       border: "none",
-                      color: isSelected ? "var(--accent-primary, #95ff50)" : "#e4e4e7",
+                      color: isSelected ? "var(--theme-global-accentA, var(--white))" : "#e4e4e7",
                       fontSize: "0.9rem",
                       fontWeight: isSelected ? 700 : 500,
                       cursor: "pointer",

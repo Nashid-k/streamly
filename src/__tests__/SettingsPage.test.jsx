@@ -216,6 +216,12 @@ describe("SettingsPage", () => {
       expect(screen.queryByRole("dialog", { name: /choose a theme/i })).not.toBeInTheDocument()
     );
     expect(screen.getByRole("listbox", { name: /seek time/i })).toBeInTheDocument();
+
+    // Re-clicking the controlled dropdown trigger closes its listbox instead of passing an updater fn
+    fireEvent.click(screen.getByRole("button", { name: /seek time, current/i }));
+    await waitFor(() =>
+      expect(screen.queryByRole("listbox", { name: /seek time/i })).not.toBeInTheDocument()
+    );
   });
 
   it("moves focus into the sign-in dialog and restores it on close", () => {

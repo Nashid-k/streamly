@@ -231,7 +231,7 @@ export default function ProviderPage() {
         {/* Canonical 2.0 rails: wide lead shelf + poster continuation shelf. */}
         {isLoading ? (
           <section className="home-rails-section provider-rails-section" aria-label={`Loading ${provider.name} titles`}>
-            <HomeSkeletonRail cards={8} label={`Trending on ${provider.name}`} scene="provider-rail" rowIndex={0} />
+            <HomeSkeletonRail cards={8} label={`Trending on ${provider.name}`} scene="provider-rail" rowIndex={0} wide />
             <HomeSkeletonRail cards={8} label={`More on ${provider.name}`} scene="provider-rail" rowIndex={1} />
           </section>
         ) : activeItems.length === 0 ? (

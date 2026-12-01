@@ -106,6 +106,7 @@ export default function SettingsPage() {
   const [query, setQuery] = useState("");
   // Only one menu may be open at a time: null | "theme" | "seek" | "lang".
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [dropdownOpenUp, setDropdownOpenUp] = useState(false);
   const [seekOpen, setSeekOpen] = useState(false);
   // True while a language change's catalogue refetch is in flight. Drives
   // LanguageSwitchOverlay so the viewer gets an explicit branded wait instead of
@@ -219,8 +220,17 @@ export default function SettingsPage() {
   // Outside click / Escape closes the open menu. Escape also returns focus to
   // the trigger so keyboard users are not dropped back at <body>.
   useEffect(() => {
-    if (!openDropdown) return undefined;
+    if (!openDropdown) {
+      setDropdownOpenUp(false);
+      return undefined;
+    }
     const wrap = dropdownWrapRefs[openDropdown]?.current;
+    if (wrap && typeof window !== "undefined") {
+      const rect = wrap.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - 94 - rect.bottom;
+      const spaceAbove = rect.top - 76;
+      setDropdownOpenUp(spaceBelow < 240 && spaceAbove > spaceBelow);
+    }
     const handleOutsideClick = (e) => {
       if (wrap && !wrap.contains(e.target)) setOpenDropdown(null);
     };
@@ -229,10 +239,10 @@ export default function SettingsPage() {
       setOpenDropdown(null);
       dropdownTriggerRefs[openDropdown]?.current?.focus();
     };
-    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("pointerdown", handleOutsideClick);
     document.addEventListener("keydown", handleEscape);
     return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("pointerdown", handleOutsideClick);
       document.removeEventListener("keydown", handleEscape);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -839,10 +849,6 @@ export default function SettingsPage() {
                           className="flex items-center gap-2 px-3 md:px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full transition-colors duration-300 backdrop-blur-md group min-w-[150px] justify-between"
                         >
                           <span className="flex items-center gap-2 min-w-0 text-sm font-medium text-white/90">
-                            <span
-                              className="w-2.5 h-2.5 rounded-full shrink-0"
-                              style={{ background: activeTheme.primary }}
-                            />
                             <span className="theme-swatch-inline">
                               <span
                                 className="theme-swatch-inline-left"
@@ -865,11 +871,11 @@ export default function SettingsPage() {
                               role="dialog"
                               aria-label={t("settings.appearance.chooseTheme")}
                               onKeyDown={handleMenuKeyDown}
-                              initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                              initial={{ opacity: 0, y: dropdownOpenUp ? -8 : 8, scale: 0.96 }}
                               animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                              exit={{ opacity: 0, y: dropdownOpenUp ? -8 : 8, scale: 0.96 }}
                               transition={{ duration: DURATION.FAST, ease: EASE_OUT }}
-                              className="absolute right-0 top-full mt-2 w-64 max-h-72 overflow-y-auto rounded-2xl p-2 shadow-2xl z-50 discovery-menu settings-dropdown"
+                              className={`absolute right-0 ${dropdownOpenUp ? "bottom-full mb-2" : "top-full mt-2"} w-64 max-h-72 overflow-y-auto rounded-2xl p-2 shadow-2xl z-50 discovery-menu settings-dropdown`}
                             >
                               <div role="listbox" aria-label={t("settings.appearance.themePresets")} className="flex flex-col gap-1">
                                 {THEMES.map((t) => {
@@ -1255,11 +1261,11 @@ export default function SettingsPage() {
                               role="listbox"
                               aria-label={t("settings.playback.defaultLangAria")}
                               onKeyDown={handleMenuKeyDown}
-                              initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                              initial={{ opacity: 0, y: dropdownOpenUp ? -8 : 8, scale: 0.96 }}
                               animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                              exit={{ opacity: 0, y: dropdownOpenUp ? -8 : 8, scale: 0.96 }}
                               transition={{ duration: DURATION.FAST, ease: EASE_OUT }}
-                              className="absolute right-0 top-full mt-2 w-52 max-h-60 overflow-y-auto rounded-2xl p-2 shadow-2xl z-50 flex flex-col gap-1 discovery-menu settings-dropdown"
+                              className={`absolute right-0 ${dropdownOpenUp ? "bottom-full mb-2" : "top-full mt-2"} w-52 max-h-60 overflow-y-auto rounded-2xl p-2 shadow-2xl z-50 flex flex-col gap-1 discovery-menu settings-dropdown`}
                             >
                               {LANGUAGES.map((l) => {
                                 const selected = defaultLanguage === l.code;

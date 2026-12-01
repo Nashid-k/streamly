@@ -142,7 +142,7 @@ export default function PublicCollectionPage() {
                 {t("explore.title")}
               </Link>
             </div>
-            <div className="h-10 w-64 skeleton rounded-lg" aria-hidden="true" />
+            <div className="h-10 w-64 sk rounded-xl" aria-hidden="true" />
             <div className="home-rails-section content-grid-section">
               <div className="gr">
                 {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (

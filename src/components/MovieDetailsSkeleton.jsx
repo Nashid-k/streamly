@@ -15,16 +15,23 @@ function MovieDetailsSkeleton({
   posterUrl = null,
   backdropUrl = null,
   title = "",
+  episodeViewStyle = "list",
 }) {
   const hdThumbs = usePreferenceValue("hdThumbs");
   const resolvedId = session?.movieId ?? session?.sourceId ?? titleId ?? "";
+  const idStr = String(resolvedId);
   const [hueA, hueB] = sceneHues(resolvedId || "streamly-detail");
   const showEpisodes =
     typeof isTv === "boolean"
       ? isTv
       : typeof session?.isTv === "boolean"
         ? session.isTv
-        : String(resolvedId).startsWith("tmdb-tv-");
+        : idStr.startsWith("tv-") || idStr.startsWith("tmdb-tv-");
+
+  const epMode =
+    episodeViewStyle === "carousel" || episodeViewStyle === "grid"
+      ? episodeViewStyle
+      : "list";
 
   const resolvedPosterPath = posterUrl || session?.posterUrl || "";
   const resolvedBackdropPath = backdropUrl || session?.backdropUrl || "";
@@ -65,6 +72,12 @@ function MovieDetailsSkeleton({
           data-loaded={posterOptimized ? "true" : undefined}
           style={{ "--a": hueA, "--b": hueB }}
         >
+          {!posterOptimized ? (
+            <>
+              <span className="sk sk-badge" />
+              <span className="sk sk-pname" />
+            </>
+          ) : null}
           {posterOptimized ? (
             <img
               className="po-img"
@@ -104,7 +117,7 @@ function MovieDetailsSkeleton({
           <section>
             <div className="sk sk-h3" />
             <div className="sk-cast">
-              {Array.from({ length: 6 }, (_, i) => (
+              {Array.from({ length: 8 }, (_, i) => (
                 <div key={i} className="sk-cast-card">
                   <div className="sk sk-face" />
                   <div className="sk sk-castname" />
@@ -115,7 +128,7 @@ function MovieDetailsSkeleton({
         </div>
         <aside className="dg-side">
           <div className="facts glass sk-facts">
-            {Array.from({ length: 5 }, (_, i) => (
+            {Array.from({ length: showEpisodes ? 5 : 6 }, (_, i) => (
               <div key={i} className="sk-fact-row">
                 <div className="sk sk-fact-k" />
                 <div className="sk sk-fact-v" />
@@ -126,28 +139,64 @@ function MovieDetailsSkeleton({
       </div>
 
       {showEpisodes && (
-        <section className="sk-eps">
-          <div className="sk sk-h3" />
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="sk-ep">
-              <div className="sk sk-epimg" />
-              <div>
-                <div className="sk sk-epline" />
-                <div className="sk sk-epline short" />
-              </div>
+        <section className="eps-s sk-eps">
+          <div className="eh">
+            <div className="eh-title">
+              <div className="sk sk-h3" style={{ marginBottom: 0 }} />
+              <span className="sk sk-epcount" />
             </div>
-          ))}
+            <div className="eh-actions">
+              <span className="sk sk-epctl" />
+              <span className="sk sk-epview" />
+            </div>
+          </div>
+          <div className="stabs">
+            {Array.from({ length: 3 }, (_, i) => (
+              <span key={i} className="sk sk-stab" />
+            ))}
+          </div>
+          {epMode === "list" ? (
+            <div className="eps">
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i} className="sk-ep">
+                  <div className="sk sk-epimg" />
+                  <div>
+                    <div className="sk sk-epline" />
+                    <div className="sk sk-epline mid" />
+                    <div className="sk sk-epline short" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className={epMode === "carousel" ? "ep-carousel" : "ep-grid"}>
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i} className="ep-card sk-ep-card">
+                  <div className="sk sk-epimg" />
+                  <div className="eb">
+                    <div className="sk sk-epline" />
+                    <div className="sk sk-epline short" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
-      <div className="sk-detail-rails">
-        <div>
-          <div className="sk sk-h3" />
-          <div className="sk-rail-cards">
+      <div className="sk-detail-rails home-rails-section dp-shelves">
+        <div className="sh in">
+          <div className="sh-head">
+            <div className="sk sk-h3" style={{ marginBottom: 0 }} />
+          </div>
+          <div className="rail sk-rail-cards">
             {Array.from({ length: 7 }, (_, i) => (
-              <div key={i} className="sk-rail-card">
-                <div className="po sk" />
-                <div className="sk sk-ctitle" />
+              <div key={i} className="cw sk-cw sk-rail-card">
+                <div className="cd">
+                  <div className="po sk" />
+                  <div className="sk sk-ctitle" />
+                  <div className="sk sk-cmeta" />
+                </div>
               </div>
             ))}
           </div>

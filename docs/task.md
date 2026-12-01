@@ -453,6 +453,33 @@
       working-tree edits in `api/stream.js`, `src/constants/sources.js`, and
       `src/components/NativePlayerView.jsx`, excluded from the UI commit).
 
+- [x] **Deep UI/UX glitch, View Transition, contrast & 2.0 skeleton pass (2026-12-01, user-ordered).**
+      Scoped `streamly-poster` morph name strictly to overlay phase B with JS
+      uniqueness and `activeViewTransition?.skipTransition()` guards
+      (`motion-themes.css`, `useDetailView.jsx`); kept scrolled `/movies` &
+      `/series` `BrowseBanner` mounted when filters yield zero results
+      (`DiscoveryPage.jsx`); added viewport/edge clamping, upward `#tb`-clearing
+      flip, `[inert]` dismissal, and pointer+mouse outside handling in
+      `FilterPill` & `SettingsDropdown` (including controlled toggle bug
+      `setOpen(!open)`); aligned `.site-footer` and rails cleanly to fluid
+      `--gutter` with bottom `#tb` clearance (`Footer.jsx`, `discovery.css`,
+      `search.css`, `rails.css`); preloaded `HeroTitleLogo` offscreen before
+      title swap, frosted `.dp .brand-logo.ok` for dark logos, removed
+      episode view-switch blank gap (`TitleDetailsPage.jsx`), replaced hardcoded
+      `#95ff50` / green hover accents (`collections.css`, `ErrorBoundary.jsx`,
+      `StillWatching.jsx`, `SeasonDropdown.jsx`), centered mobile `.hero-dots`
+      without fixed `140px` width (`hero.css`), and upgraded all skeletons
+      (`MovieDetailsSkeleton` with `tv-` id detection, `.sk-eps` full-width
+      match & layout variants, `skeleton.css` 2.0 frosted `.sk`, `RouteFallback`,
+      `ProviderPage` wide Row-0 skeleton, `PersonDetailsPage` pre-blurred
+      backdrop, `ExploreCollectionsPage`, `PublicCollectionPage`,
+      `RatingsTable`). Verified live in Chromium (`1280x800` & `390x844`: 0
+      console/VT errors) + regression tests (`FilterPill`, `ProviderPage`,
+      `SettingsPage`, `detail2Page`, `motion`). Gates: `npm run lint` exit 0
+      (151 warnings, 0 errors), `npm run build` exit 0 (`2.48s`), `npx vitest
+      run --maxWorkers=4 --testTimeout=15000` `138/138` files / `1621 passed | 2
+      skipped` (`216.82s`).
+
 - [x] **ZXC provider contract re-pointed to the live fleet (2026-12-01, user-ordered).**
       Root cause of "this show does not play": the seed still targeted the retired
       `zxcstream.cc` shell (`POST /backend/andromeda`, `GET /backend_/sources/{s}`)
@@ -642,6 +669,20 @@
 
 ## Recently shipped (newest first)
 
+- **2026-12-01 — Deep UI/UX glitch, View Transition, contrast & 2.0 skeleton pass:**
+  scoped `streamly-poster` morph name to phase B (`motion-themes.css`, `useDetailView.jsx`)
+  with active transition skip guard; preserved hero height on scrolled 0-result filters
+  (`DiscoveryPage.jsx`); made `FilterPill` & `SettingsDropdown` edge/viewport-aware above `#tb`
+  and fixed controlled dropdown re-click closing; unified `.site-footer` / rail gutters to
+  `--gutter` with bottom nav clearance; preloaded `HeroTitleLogo`, added frosted backing to
+  `.brand-logo.ok`, removed `AnimatePresence mode="wait"` flicker on Episode layout switches,
+  and swapped green/hover fallbacks for theme tokens; replaced opaque `#16161a` skeletons and
+  GPU backdrop blurs with Streamly 2.0 frosted `.sk` glass across `MovieDetailsSkeleton`,
+  `skeleton.css`, `RouteFallback`, `ProviderPage`, `PersonDetailsPage`,
+  `ExploreCollectionsPage`, `PublicCollectionPage`, and `RatingsTable`. Verified in live
+  Chromium (`1280x800` & `390x844`), `npm run lint` (`0` errors / `151` warnings),
+  `npm run build` (`2.48s`), and `npx vitest run --maxWorkers=4 --testTimeout=15000`
+  (`138/138` files, `1621 passed | 2 skipped`).
 - **2026-12-01 — Cross-app layout parity, docked filter bar, & Series Episodes full-width fix:**
   unified fluid `--gutter: clamp(18px, 4vw, 56px)` across `tokens.css`, `primitives.css`,
   `responsive.css`, `search.css`, and `settings.css` (removing hardcoded 64px / 2rem

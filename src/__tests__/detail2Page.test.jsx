@@ -89,6 +89,11 @@ describe("Streamly 2.0 TitleDetailsPage & MovieDetailsSkeleton", () => {
     expect(container.querySelector(".sk-facts")).toBeInTheDocument();
     expect(container.querySelector(".sk-eps")).toBeInTheDocument();
 
+    rerender(<MovieDetailsSkeleton titleId="tv-1396" />);
+    expect(container.querySelector(".sk-eps")).toBeInTheDocument();
+    expect(container.querySelector(".stabs")).toBeInTheDocument();
+    expect(container.querySelector(".dp-shelves")).toBeInTheDocument();
+
     rerender(<MovieDetailsSkeleton titleId="movie-550" isTv={false} hasBackdrop={false} />);
     expect(container.querySelector(".sk-eps")).toBeNull();
   });

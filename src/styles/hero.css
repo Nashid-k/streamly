@@ -842,8 +842,8 @@
 @media (max-width: 900px) {
   .dots.glass.hero-dots {
     display: flex !important;
-    width: 140px !important;
-    max-width: none !important;
+    width: max-content !important;
+    max-width: calc(100vw - 2 * var(--gutter, 18px)) !important;
     padding: 6px 14px !important;
     gap: 8px !important;
     contain: none !important;

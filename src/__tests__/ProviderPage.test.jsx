@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { Routes, Route } from "react-router-dom";
 import ProviderPage from "../pages/ProviderPage";
+import { CURATED_PROVIDER_TITLES } from "../data/providerCatalog";
 import { movieService } from "../api/movieService";
 import { renderWithProviders } from "../test/testUtils";
 
@@ -110,5 +111,21 @@ describe("ProviderPage", () => {
     expect(more).not.toBeNull();
     expect(more.querySelectorAll(".cw").length).toBeGreaterThan(0);
     expect(container.querySelector(".provider-grid, .skeleton-grid")).toBeNull();
+  });
+
+  it("renders a wide 16:9 lead skeleton rail on Row 0 while catalog loads", () => {
+    movieService.getDiscover.mockImplementation(() => new Promise(() => {}));
+    const savedMovies = CURATED_PROVIDER_TITLES[8].movies;
+    CURATED_PROVIDER_TITLES[8].movies = [];
+    try {
+      const { container } = renderProviderPage("/provider/8");
+
+      const skeletons = container.querySelectorAll(".home-rail--skeleton");
+      expect(skeletons).toHaveLength(2);
+      expect(skeletons[0]).toHaveAttribute("data-wide", "true");
+      expect(skeletons[1]).not.toHaveAttribute("data-wide");
+    } finally {
+      CURATED_PROVIDER_TITLES[8].movies = savedMovies;
+    }
   });
 });

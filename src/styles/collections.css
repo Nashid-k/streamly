@@ -54,8 +54,8 @@
 @media (hover: hover) and (pointer: fine) {
 .card-remove-button:hover {
   transform: scale(1.08);
-  border-color: rgba(251, 113, 133, 0.65);
-  background: #4bc915;
+  border-color: rgba(248, 113, 113, 0.72);
+  background: rgba(239, 68, 68, 0.85);
 }
 }
 

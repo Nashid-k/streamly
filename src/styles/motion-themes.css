@@ -288,8 +288,9 @@ html[data-poster-morph="true"]:not([data-detail-transition="B"]) .details-hero__
 }
 /* 2.0 detail navigation shares the 2:3 portrait poster across A (Home .po) ->
    B (Skeleton .detail-transition-poster) -> C (Details .dp .dh > .po) with
-   identical aspect ratio and border radius across every phase. */
-html[data-poster-morph="true"] .detail-transition-overlay .detail-transition-poster {
+   identical aspect ratio and border radius across every phase. Only phase B
+   names .detail-transition-poster so it can never collide with phase A/C. */
+html[data-poster-morph="true"][data-detail-transition="B"] .detail-transition-overlay .detail-transition-poster {
   view-transition-name: streamly-poster;
 }
 

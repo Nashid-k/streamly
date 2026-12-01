@@ -963,6 +963,7 @@ export default function TitleDetails() {
         posterUrl={passedMovie?.posterUrl || passedMovie?.poster || null}
         backdropUrl={passedMovie?.backdropUrl || null}
         title={passedMovie?.title || ""}
+        episodeViewStyle={episodeLayout}
       />
     );
   }
@@ -1619,17 +1620,13 @@ export default function TitleDetails() {
             )}
 
           <div className="ep-carousel-wrap group/episodes">
-          <AnimatePresence mode="wait">
-          {/* Remount only on season/layout changes. Fetch state is refreshed by
-              the layout effect above, so a re-fetch no longer tears down every
-              episode card in the middle of a season switch. */}
+          {/* Remount only on season/layout changes; direct entrance never hides list behind mode="wait". */}
           <motion.div
             ref={episodeLayout === "carousel" ? epRailRef : undefined}
             key={`season-${selectedSeason}-${episodeLayout}`}
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: DURATION.MED, ease: EASE_OUT }}
+            transition={{ duration: 0.18, ease: EASE_OUT }}
             onAnimationComplete={() => {
               if (episodeLayout === "carousel") refreshEpArrows?.();
             }}
@@ -1660,16 +1657,26 @@ export default function TitleDetails() {
                 />
               </div>
             ) : episodesFetching ? (
-              Array.from({ length: 4 }).map((_, idx) => (
-                <div key={idx} className="ep">
-                  <div className="sk et" />
-                  <div className="eb">
-                    <div className="sk h-4 w-48 mb-2" />
-                    <div className="sk h-3 w-full mb-1.5" />
-                    <div className="sk h-3 w-2/3" />
+              Array.from({ length: 4 }).map((_, idx) =>
+                episodeLayout === "list" ? (
+                  <div key={idx} className="ep">
+                    <div className="sk et" />
+                    <div className="eb">
+                      <div className="sk h-4 w-48 mb-2 rounded-md" />
+                      <div className="sk h-3 w-full mb-1.5 rounded-md" />
+                      <div className="sk h-3 w-2/3 rounded-md" />
+                    </div>
                   </div>
-                </div>
-              ))
+                ) : (
+                  <div key={idx} className="ep-card">
+                    <div className="sk et" />
+                    <div className="eb px-0.5">
+                      <div className="sk h-4 w-4/5 mb-1.5 rounded-md" />
+                      <div className="sk h-3 w-1/2 rounded-md" />
+                    </div>
+                  </div>
+                ),
+              )
             ) : episodes.length === 0 ? (
               <div style={{ gridColumn: episodeLayout === "grid" ? "1/-1" : undefined }}>
                 <EmptyState
@@ -1759,10 +1766,9 @@ export default function TitleDetails() {
                       return (
                         <motion.div
                           key={ep.id || idx}
-                          initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                          initial={{ opacity: 0, scale: 0.98, y: 8 }}
                           animate={{ opacity: 1, scale: 1, y: 0 }}
-                          exit={{ opacity: 0, scale: 0.96, y: -8 }}
-                          transition={{ duration: DURATION.MED, delay: Math.min(idx * 0.035, 0.25), ease: EASE_OUT }}
+                          transition={{ duration: 0.22, delay: Math.min(idx * 0.02, 0.14), ease: EASE_OUT }}
                           whileHover={{ y: -3 }}
                           whileTap={playable ? { scale: PRESS_SCALE.CONTROL } : undefined}
                           role={playable ? "button" : undefined}
@@ -1978,7 +1984,6 @@ export default function TitleDetails() {
               );
             })()}
           </motion.div>
-          </AnimatePresence>
 
           {episodeLayout === "carousel" && episodes.length > 0 && (
             <>

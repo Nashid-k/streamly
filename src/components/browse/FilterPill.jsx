@@ -1,18 +1,24 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { PRESS_SCALE } from "../../constants/motion";
 
 /* ── Filter pill ──────────────────────────────────────────────────────────
-   2.0 frosted capsule that drops a listbox panel. One click-outside / Escape
-   listener closes it; pointer hover paints the subtle radial glass sheen.
-   Shared by Movies/Series (DiscoveryPage) and My List (WatchlistPage). */
+   2.0 frosted capsule that drops a viewport-aware listbox panel. Auto-flips
+   upward when docked or near `#tb`, clamps horizontally within viewport edges,
+   and dismisses cleanly on pointerdown outside / Escape / inert dock swap. */
 function FilterPill({ label, active = false, children }) {
   const [open, setOpen] = useState(false);
-  const [alignRight, setAlignRight] = useState(false);
+  const [placement, setPlacement] = useState({
+    alignRight: false,
+    openUp: false,
+    shiftX: 0,
+    maxHeight: 320,
+  });
   const reduceMotion = useReducedMotion();
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
+  const menuRef = useRef(null);
   const restoreFocusRef = useRef(false);
 
   const closeMenu = useCallback(() => {
@@ -28,13 +34,53 @@ function FilterPill({ label, active = false, children }) {
     el.style.setProperty("--my", `${e.clientY - rect.top}px`);
   }, []);
 
+  const updatePlacement = useCallback(() => {
+    const root = rootRef.current;
+    if (!root || typeof window === "undefined") return;
+    if (root.closest?.("[inert]")) {
+      restoreFocusRef.current = false;
+      setOpen(false);
+      return;
+    }
+    const inDock = Boolean(root.closest?.(".discover-filters-dock, .pinned-filters"));
+    const rect = root.getBoundingClientRect();
+    if (!rect.width && !rect.height) {
+      setPlacement({ alignRight: false, openUp: inDock, shiftX: 0, maxHeight: 320 });
+      return;
+    }
+    const menuWidth = menuRef.current?.offsetWidth || 240;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const margin = 12;
+    const bottomSafe = 94; /* Clear bottom floating #tb nav capsule */
+    const topSafe = 76; /* Clear top floating header bar */
+    const spaceBelow = Math.max(0, vh - bottomSafe - rect.bottom - 8);
+    const spaceAbove = Math.max(0, rect.top - topSafe - 8);
+    const openUp = inDock || (spaceBelow < 220 && spaceAbove > spaceBelow);
+    const alignRight = rect.left + menuWidth > vw - margin && rect.right - menuWidth >= margin;
+    const rawLeft = alignRight ? rect.right - menuWidth : rect.left;
+    const clampedLeft = Math.max(margin, Math.min(rawLeft, vw - margin - menuWidth));
+    const shiftX = Math.round(clampedLeft - rawLeft);
+    const availableV = openUp ? spaceAbove : spaceBelow;
+    const maxHeight = Math.max(140, Math.min(320, Math.floor(availableV)));
+
+    setPlacement({ alignRight, openUp, shiftX, maxHeight });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    updatePlacement();
+    window.addEventListener("resize", updatePlacement, { passive: true });
+    window.addEventListener("scroll", updatePlacement, { passive: true });
+    return () => {
+      window.removeEventListener("resize", updatePlacement);
+      window.removeEventListener("scroll", updatePlacement);
+    };
+  }, [open, updatePlacement]);
+
   useEffect(() => {
     if (!open) return undefined;
-    if (rootRef.current) {
-      const rect = rootRef.current.getBoundingClientRect();
-      setAlignRight(rect.left + 250 > window.innerWidth && rect.right >= 220);
-    }
-    const onClick = (e) => {
+    const onOutside = (e) => {
       if (rootRef.current && !rootRef.current.contains(e.target)) {
         restoreFocusRef.current = false;
         setOpen(false);
@@ -43,13 +89,15 @@ function FilterPill({ label, active = false, children }) {
     const onKey = (e) => {
       if (e.key === "Escape") closeMenu();
     };
-    document.addEventListener("mousedown", onClick);
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("mousedown", onOutside);
     document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("pointerdown", onOutside);
+      document.removeEventListener("mousedown", onOutside);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, closeMenu]);
 
   useEffect(() => {
     if (open || !restoreFocusRef.current) return;
@@ -80,9 +128,14 @@ function FilterPill({ label, active = false, children }) {
       </motion.button>
       {open && (
         <div
+          ref={menuRef}
           role="listbox"
           aria-label={label}
-          className={`discovery-menu discovery-menu--2${alignRight ? " discovery-menu--right" : ""}`}
+          className={`discovery-menu discovery-menu--2${placement.alignRight ? " discovery-menu--right" : ""}${placement.openUp ? " discovery-menu--up" : ""}`}
+          style={{
+            "--menu-shift-x": `${placement.shiftX}px`,
+            "--menu-max-h": `${placement.maxHeight}px`,
+          }}
         >
           {children({ close: closeMenu })}
         </div>
