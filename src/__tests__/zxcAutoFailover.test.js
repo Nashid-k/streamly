@@ -164,17 +164,19 @@ describe("ZXC automatic failover", () => {
     expect(mintedServers[0]).toBe("andromeda");
   });
 
-  it("only walks the two visible menu backends, never retired provider rows", async () => {
-    mpdStatus = {
-      "https://93.184.216.34/andromeda.mpd": 427,
-      "https://93.184.216.34/orion.mpd": 427,
-    };
+  it("walks the exposed five-backend ZXC family, and stops at the hard-fail cap", async () => {
+    // Server 2 exposes all five provider backends now, so an automatic resolve
+    // may try any of them — but a fleet that is hard-down everywhere is
+    // abandoned after ZXC_AUTO_MAX_HARD_FAILS (3) instead of paying for all five.
+    mpdStatus = Object.fromEntries(
+      ["andromeda", "orion", "milkyway", "atlas", "berkas"].map((server) => [
+        `https://93.184.216.34/${server}.mpd`,
+        427,
+      ]),
+    );
     const r = await call({ auto: true });
     expect(r.ok).toBe(false);
-    // Streamly exposes Server 2 (Valstrax) and Server 3 (Alatreon); the
-    // provider's Orion/Atlas/Ursa rows are retired and must not cost startup
-    // time during automatic failover.
-    expect(mintedServers).toEqual(["andromeda", "orion"]);
+    expect(mintedServers).toEqual(["andromeda", "orion", "milkyway"]);
   });
 
   it("an explicit pick still tries ONLY the chosen server, even if it is dead", async () => {

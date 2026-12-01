@@ -1,16 +1,24 @@
-// The Daoban sub-server picker: one provider, fifteen mirrors — plus the three
-// single-backend rows above it, because "which server has THIS episode" is one
-// question and the viewer should not have to open two menus to answer it.
+// The cloud picker: which backend of a multi-backend provider serves THIS
+// episode — plus the single-backend rows above it, because "which server has
+// this episode" is one question and the viewer should not have to open two
+// menus to answer it.
+//
+// Two families live here:
+//   · Server 2 — ZXC's five backends (andromeda / orion / milkyway / atlas /
+//     berkas). The provider rotates which backend owns a title, so the family is
+//     exposed whole and the viewer can see at a glance which ones actually
+//     carry the current episode.
+//   · Server 4 — Daoban's fifteen mirrors.
 //
 // Why a separate dropdown and not a Servers-menu row each: the Servers menu is
-// a CAPABILITY menu (4K? multi audio? different library?), while every Daoban
-// mirror serves the same catalogue from a different region. Numbering them 5-19
-// would bury the three real rows; instead "Server 4" owns them and this pill in
-// the top corner names/chooses the mirror.
+// a CAPABILITY menu (4K? multi audio? different library?), while these are
+// mirror/capacity choices inside one provider. Numbering them 2-19 would bury
+// the real rows; instead each provider owns one row and this pill names/chooses
+// the backend.
 //
-// AVAILABILITY is the point of the panel. The 15 mirrors are NOT interchangeable
-// per title — measured on tv 328722 S1E30, only `vl-primary` carried it — so the
-// list is annotated from the `availability` probe and a mirror known to be
+// AVAILABILITY is the point of the panel. The backends are NOT interchangeable
+// per title — measured on tv 328722 S1E30, only one Daoban mirror carried it —
+// so rows are annotated from the `availability` probe and a backend known to be
 // missing the episode cannot be picked. Unknown (probe still running, or the
 // provider never answered) stays pickable: an unknown is not a "no".
 //
@@ -47,18 +55,23 @@ function availabilityText(value) {
   return "Checking…";
 }
 
-/* The three single-backend rows, in menu order, so the panel mirrors the
-   Servers menu the viewer already knows. Server 4 is this panel's own body. */
-const MAIN_ROWS = PLAYER_SOURCES.filter((source) => source.key !== "daoban-1");
+const rowByKey = (key) => PLAYER_SOURCES.find((source) => source.key === key);
+/* Server 2 IS the ZXC family section (its backend rows are the picks), and
+   Server 4 IS the Daoban mirror section, so neither appears as a plain row. */
+const SERVER1_ROW = rowByKey("rivo-1");
+const SERVER3_ROW = rowByKey("zxc-orion");
 
 export default function CloudPicker({
   open,
   servers = [],
   selected = "",
+  zxcServers = [],
+  zxcSelected = "",
   busy = false,
   availability = null,
   onPick,
   onPickServer,
+  onPickZxcServer,
   onClose,
 }) {
   if (!open) return null;
@@ -68,6 +81,7 @@ export default function CloudPicker({
     const found = mirrors.find((m) => m.id === id);
     return found ? found.available : null;
   };
+  const zxcState = (server) => availability?.zxc?.[server] ?? null;
   const rowState = (source) => {
     if (!availability) return null;
     if (source.key === "rivo-1") return availability.rivo ?? null;
@@ -76,6 +90,31 @@ export default function CloudPicker({
   };
   const availableMirrors = mirrors.filter((m) => m.available).length;
   const hasMirrorVerdicts = mirrors.length > 0;
+  const zxcKnown = zxcServers.filter((s) => zxcState(s.server) !== null);
+  const zxcAvailable = zxcKnown.filter((s) => zxcState(s.server)).length;
+
+  const renderRow = (source) => {
+    if (!source) return null;
+    const state = rowState(source);
+    return (
+      <button
+        key={source.key}
+        type="button"
+        role="option"
+        aria-selected={false}
+        disabled={busy || state === false}
+        title={availabilityText(state)}
+        className="np-cloud-row"
+        onClick={() => onPickServer?.(source.key)}
+      >
+        <span className="np-cloud-name">{source.label}</span>
+        <span className="np-cloud-meta">
+          <span className="np-cloud-lang">{source.provider}</span>
+          <span className={`np-cloud-dot ${availabilityClass(state)}`} aria-hidden="true" />
+        </span>
+      </button>
+    );
+  };
 
   return (
     <div className="np-cloud" role="listbox" aria-label="Servers and mirrors">
@@ -88,31 +127,43 @@ export default function CloudPicker({
         </button>
       </div>
       <div className="np-cloud-list">
-        {MAIN_ROWS.map((source) => {
-          const state = rowState(source);
-          const disabled = busy || state === false;
+        {renderRow(SERVER1_ROW)}
+
+        <div className="np-cloud-section">
+          <span>Server 2 · {zxcServers.length} backends</span>
+          {zxcKnown.length ? (
+            <span className="np-cloud-count">
+              {zxcAvailable} of {zxcServers.length} have it
+            </span>
+          ) : null}
+        </div>
+        {zxcServers.map((backend) => {
+          const state = zxcState(backend.server);
+          const isOn = zxcSelected === backend.server;
           return (
             <button
-              key={source.key}
+              key={backend.server}
               type="button"
               role="option"
-              aria-selected={false}
-              disabled={disabled}
+              aria-selected={isOn}
+              disabled={busy || state === false}
               title={availabilityText(state)}
-              className="np-cloud-row"
-              onClick={() => onPickServer?.(source.key)}
+              className={["np-cloud-row", isOn ? "is-on" : ""].filter(Boolean).join(" ")}
+              onClick={() => onPickZxcServer?.(backend.server)}
             >
-              <span className="np-cloud-name">{source.label}</span>
+              <span className="np-cloud-name">{backend.name}</span>
               <span className="np-cloud-meta">
-                <span className="np-cloud-lang">{source.provider}</span>
+                <span className="np-cloud-lang">{backend.tag}</span>
                 <span className={`np-cloud-dot ${availabilityClass(state)}`} aria-hidden="true" />
               </span>
             </button>
           );
         })}
 
+        {renderRow(SERVER3_ROW)}
+
         <div className="np-cloud-section">
-          <span>Server 4 · 15 mirrors</span>
+          <span>Server 4 · {mirrors.length || servers.length} mirrors</span>
           {hasMirrorVerdicts ? (
             <span className="np-cloud-count">
               {availableMirrors} of {mirrors.length} have it

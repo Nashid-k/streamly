@@ -274,13 +274,15 @@ is a DIFFERENT app: it serves `/watch` and `/search` but 404s `/player/{type}/{i
 answers the mint route (500 JSON for a parameter-less probe). A migration to `.com`
 would break Servers 2–3, so it was reverted, not shipped.
 
-**VIDSTUCK / ZXC (`resolvezxc`) is a FIFTH provider that contributes SIX
-separate Servers-menu rows** — `zxc-orion`, `zxc-atlas`, `zxc-valstrax,
-`zxc-ursa`, `zxc-alatreon`, `zxc-daedalus` (Server 2–7; re-numbered 2026-11-02 so
-the multi-audio rows lead the ZXC family — Orion at Server 2, Atlas at Server 3,
-followed by the Original-audio rows; Orion kept a row because the ZXC auto
-rotation can still serve it and a backend the player can play must stay
-nameable in the menu) — because it fronts
+**VIDSTUCK / ZXC (`resolvezxc`) is a provider that contributes ONE family row
+plus a shortcut** — `zxc-andromeda` (Server 2) is the whole family: its five
+backends (`andromeda`, `orion`, `milkyway`, `atlas`, `berkas`) are chosen from
+the player's cloud picker and sent as `prefer` (`src/constants/zxcServers.js`),
+so a backend with no source for the current title falls through the family
+instead of dead-ending the viewer; `zxc-orion` (Server 3) stays as an
+Orion-first shortcut. Backends are mirrors of one catalogue, not menu rows of
+their own — numbering them 2–6 would have renumbered Server 4 (Daoban) on every
+provider rotation. It fronts
 independent backends with different capabilities, not one source with quality
 rungs. **The roster ROTATES upstream**, so it is re-derived at runtime from the
 client chunk's shipped `ec=[…]` array (`parseZxcRoster` in `api/stream.js`:

@@ -15,6 +15,12 @@ import {
   setDaobanServer,
   subscribeDaobanServer,
 } from "../constants/daobanServers";
+import {
+  ZXC_SUBSERVERS,
+  getZxcServer,
+  setZxcServer,
+  subscribeZxcServer,
+} from "../constants/zxcServers";
 import { fetchSkipBoundaries } from "../api/skipBoundarySource";
 import { fetchZxcIntroBounds } from "../api/skipProviderSource";
 import { logDebug } from "../utils/debugLogger";
@@ -459,6 +465,10 @@ export default function NativePlayerView({
       }),
     [],
   );
+  // ZXC's five backends live behind Server 2 the same way; the cloud pill reads
+  // the pick here and the row resolves with it as `prefer`.
+  const [zxcServer, setZxcServerState] = useState(getZxcServer);
+  useEffect(() => subscribeZxcServer(() => setZxcServerState(getZxcServer())), []);
   // Which rows and mirrors can play THIS episode, for the cloud picker. Probed
   // LAZILY — only when the picker is opened — because the probe costs one
   // request per Daoban mirror (15) plus a RIVO and a ZXC call, and a viewer who
@@ -1952,6 +1962,13 @@ export default function NativePlayerView({
     pickServer("daoban-1", { force: true });
   };
 
+  /* Same write path for the ZXC family: the backend changes, the row does not
+     (it is still Server 2), so the pick needs `force` to actually re-resolve. */
+  const pickZxcServer = (server) => {
+    setZxcServer(server);
+    pickServer("zxc-andromeda", { force: true });
+  };
+
   const pickServer = (key, { force = false } = {}) => {
     // Same-key pick is a no-op while that server is playing, but after a fatal
     // it is the viewer's retry: let it re-run the resolve instead of dead-ending
@@ -2574,6 +2591,9 @@ const showSkipOutro = shouldShowSkipOutro({
       daobanServers={daobanServers}
       daobanServer={daobanServer}
       onPickDaobanServer={pickDaobanServer}
+      zxcServers={ZXC_SUBSERVERS}
+      zxcServer={zxcServer}
+      onPickZxcServer={pickZxcServer}
       availability={availability}
       onRequestAvailability={ensureAvailability}
       activeSubtitle={activeSubtitle}

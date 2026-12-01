@@ -300,10 +300,16 @@ export function zxcServerNames() {
 /* Healthy first, then most-recently-successful, then the seed order above —
    so with every backend equally healthy the no-pick path lands on the
    measured-healthiest row rather than a dead one. */
-/* The ZXC rows Streamly actually exposes: Server 2 (Andromeda) and Server 3
-   (Orion). The provider's live roster can also list Milky Way/Atlas/Berkas,
-   which are retired here, so failover never spends startup time on them. */
-const VISIBLE_ZXC_SERVERS = ["andromeda", "orion"];
+/* The ZXC backends Streamly exposes: the provider's full five-server family
+   (Server 2's cloud picker and the availability probe both read THIS list).
+   They were narrowed to Andromeda/Orion on 2026-11-15 when two rows measured
+   empty; the provider rotates which backend owns a title, so the family is
+   exposed whole again and the per-title verdict comes from the `availability`
+   probe instead of a hardcoded retirement. `orderZxcServers()` intersects this
+   with the live roster, so a backend the provider stops advertising drops out
+   of failover on its own. */
+const ZXC_BACKENDS = ["andromeda", "orion", "milkyway", "atlas", "berkas"];
+const VISIBLE_ZXC_SERVERS = ZXC_BACKENDS;
 
 function orderZxcServers() {
   const names = zxcServerNames();
@@ -1924,7 +1930,9 @@ async function handleResolveZxc(body, res) {
     json(res, 400, { ok: false, error: "Unknown ZXC server", code: "bad-server" });
     return;
   }
-  if (prefer && !names.includes(prefer)) {
+  // A known family backend stays acceptable even when discovery has already
+  // shrunk the live roster around it (the client's cloud picker lists all five).
+  if (prefer && !names.includes(prefer) && !ZXC_BACKENDS.includes(prefer)) {
     json(res, 400, { ok: false, error: "Unknown ZXC server", code: "bad-server" });
     return;
   }
@@ -1950,10 +1958,10 @@ async function handleResolveZxc(body, res) {
   // The response echoes whichever server actually served it, so the player can
   // say so and highlight the real row.
   const wantAuto = body.auto === true && !requested;
-  // Only two ZXC backends are exposed in Streamly's current four-server menu:
-  // Server 2 (Valstrax) and Server 3 (Alatreon). The provider's live roster may
-  // contain retired/unmeasured entries; do not silently spend startup time on
-  // those hidden rows during automatic or preferred failover.
+  // Streamly exposes the ZXC family through Server 2 (all five backends, chosen
+  // in the cloud picker) and Server 3 (an Orion-only shortcut row). Failover
+  // stays inside this list: the provider's live roster can also carry backends
+  // we never measured, and startup must not spend seconds on those.
   const visibleZxcServers = orderZxcServers().filter(
     (server) => VISIBLE_ZXC_SERVERS.includes(server),
   );

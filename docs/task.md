@@ -22,10 +22,12 @@
   sources are grouped under `relays/`; `docs/` is documentation only. The
   unreferenced `BrowseBar` component and `useIsTouch` hook were also deleted.
 - **Server roster (`src/constants/sources.js`):** Server 1 RIVO (up to 4K /
-  multi-audio when tagged; the provider roster moves), Server 2 ZXC Andromeda,
-  Server 3 ZXC Orion, Server 4 Daoban (one row over fifteen mirrors, chosen from
-  the player's cloud pill). The fourth row was removed on 2026-11-18; Server 4
-  (Daoban) returned on 2026-12-01.
+  multi-audio when tagged; the provider roster moves), Server 2 ZXC (one row over
+  the provider's five backends — andromeda / orion / milkyway / atlas / berkas —
+  chosen from the player's cloud pill), Server 3 ZXC Orion (Orion-first
+  shortcut), Server 4 Daoban (one row over fifteen mirrors, same cloud pill).
+  The fourth row was removed on 2026-11-18; Server 4 (Daoban) returned on
+  2026-12-01.
   The ZXC relay stays in `server/net.js` and `relays/apps-script/zxc-relay.gs`.
 - **Server 1 identity:** RIVO since `0b3eb99` (2026-11-02). The ZXC family owns
   Servers 2–3.
@@ -705,6 +707,18 @@
   `ExploreCollections`, `PublicCollection`, `Provider`, `NotFound`,
   `TitleInfoModal`, `RouteFallback`, `tokens.css` `--btn-bg` white CTA surface)
   onto Streamly 2.0 frosted liquid glass and `HomeCard` / `.gr` grids.
+- **2026-12-01 — ZXC family restored on Server 2 (`andromeda`, `orion`,
+  `milkyway`, `atlas`, `berkas`; user-ordered).** ZXC had been narrowed to two
+  backends after the 2026-11-15 measurement; the provider rotates which backend
+  owns a title, so the family is exposed whole again as ONE Server 2 row plus the
+  cloud picker (the Server 4 pattern) instead of five menu rows that would have
+  renumbered Server 4. `VISIBLE_ZXC_SERVERS` is now the five-name family (so the
+  `availability` probe annotates all five), new `src/constants/zxcServers.js`
+  holds the session-scoped pick, the row sends it as `prefer` (a backend with no
+  source falls through the family in one round trip), and every family backend
+  now re-derives onto the Server 2 row via `sourceByServer`. Gates: `npm run
+  lint` (0 errors, 152 warnings), `npx vitest run` (140 files, 1630 passed | 2
+  skipped), `npm run build` exit 0. Not visually verified in a browser.
 - **2026-12-01 — Cloud availability:** the player's top-right cloud pill opens
   one panel listing Server 1/2/3 and Server 4's fifteen mirrors, each annotated
   with whether THAT row carries the current episode. One `availability` action

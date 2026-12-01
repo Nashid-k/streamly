@@ -41,6 +41,9 @@ export default function PlayerShell({
     daobanServers = [],
   daobanServer = "",
     onPickDaobanServer,
+  zxcServers = [],
+  zxcServer = "",
+  onPickZxcServer,
   availability = null,
   onRequestAvailability,
   activeSubtitle,
@@ -201,6 +204,17 @@ export default function PlayerShell({
   // Daoban's cloud mirror picker. Kept here (not in the engine) because it is
   // pure chrome: the pick itself goes out through `onPickDaobanServer`.
   const [cloudOpen, setCloudOpen] = useState(false);
+  /* The pill names what is actually playing behind the row: the chosen Daoban
+     mirror on Server 4, the chosen ZXC backend on Server 2, and plain "Cloud"
+     everywhere else (the panel is a cross-row menu, not a row's own label). */
+  const cloudLabel =
+    activeSourceKey === "daoban-1"
+      ? daobanServer
+        ? daobanServers.find((s) => s.id === daobanServer)?.name || "Mirror"
+        : "Auto"
+      : activeSourceKey === "zxc-andromeda"
+        ? zxcServers.find((s) => s.server === zxcServer)?.name || "Cloud"
+        : "Cloud";
   const v4Appearance = usePlayerV4Appearance({
     subtitleSize,
     setSubtitleSize,
@@ -781,13 +795,7 @@ export default function PlayerShell({
                   }
                 : undefined
             }
-            cloudLabel={
-              activeSourceKey !== "daoban-1"
-                ? "Cloud"
-                : daobanServer
-                  ? daobanServers.find((s) => s.id === daobanServer)?.name || "Mirror"
-                  : "Auto"
-            }
+            cloudLabel={cloudLabel}
             cloudOpen={cloudOpen}
             cloudAvailable={daobanServers.length}
           />
@@ -797,6 +805,8 @@ export default function PlayerShell({
             }
             servers={daobanServers}
             selected={daobanServer}
+            zxcServers={zxcServers}
+            zxcSelected={zxcServer}
             busy={Boolean(buffering)}
             availability={availability}
             onPick={(id) => {
@@ -806,6 +816,10 @@ export default function PlayerShell({
             onPickServer={(key) => {
               setCloudOpen(false);
               pickServer?.(key);
+            }}
+            onPickZxcServer={(server) => {
+              setCloudOpen(false);
+              onPickZxcServer?.(server);
             }}
             onClose={() => setCloudOpen(false)}
           />

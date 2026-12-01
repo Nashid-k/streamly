@@ -36,7 +36,7 @@ describe("PLAYER_SOURCES", () => {
 
     expect(sourceByKey("zxc-andromeda")).toMatchObject({
       label: "Server 2",
-      provider: "ZXC Andromeda",
+      provider: "ZXC",
       server: "andromeda",
     });
     expect(sourceByKey("zxc-orion")).toMatchObject({
@@ -89,12 +89,13 @@ describe("sourceByServer", () => {
   it("maps a backend server name back onto its row", () => {
     expect(sourceByServer("andromeda")?.key).toBe("zxc-andromeda");
     expect(sourceByServer("orion")?.key).toBe("zxc-orion");
-    // Retired backends have no row to re-derive, so the player never highlights
-    // a server the viewer cannot pick (Ursa and Orion measured 0/3 on
-    // 2026-11-15; Atlas and Daedalus were retired earlier for the same reason).
-    expect(sourceByServer("atlas")).toBeNull();
+    // The rest of the ZXC family plays through the Server 2 row — the backend
+    // itself is chosen in the cloud picker, not by a menu row.
+    expect(sourceByServer("atlas")?.key).toBe("zxc-andromeda");
+    expect(sourceByServer("milkyway")?.key).toBe("zxc-andromeda");
+    expect(sourceByServer("berkas")?.key).toBe("zxc-andromeda");
+    // A backend the provider is not known to run has no row at all.
     expect(sourceByServer("ursa")).toBeNull();
-    expect(sourceByServer("milkyway")).toBeNull();
     // Menu numbering is contiguous over the live rows.
     expect(sourceLabel("zxc-andromeda")).toBe("Server 2");
     expect(sourceLabel("zxc-orion")).toBe("Server 3");

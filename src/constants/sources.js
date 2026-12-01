@@ -28,6 +28,7 @@
 import { streamResolve } from "../api/streamResolve";
 import { raceSources, preferredSourceKey } from "../api/fastStartEngine";
 import { getDaobanServer } from "./daobanServers";
+import { ZXC_SUBSERVERS, getZxcServer } from "./zxcServers";
 import { logDebug } from "../utils/debugLogger";
 
 /* Order matters twice over: it is the display number AND the auto-rotation
@@ -157,13 +158,21 @@ export const PLAYER_SOURCES = [
      the health-ordered rotation — the fast fallback that replaces the old dead
      end. The response echoes whichever backend actually served it, and the player
      re-derives that row via `sourceByServer`. */
+  /* Server 2 is the whole ZXC family: five backends (`andromeda`, `orion`,
+     `milkyway`, `atlas`, `berkas`) behind ONE menu row. Which backend answers is
+     chosen in the player's cloud picker (see `constants/zxcServers.js`), the
+     same pattern Server 4 uses for Daoban's mirrors — the backends differ in
+     capacity, not capability, so numbering them 2-6 would bury the real rows.
+     The pick is sent as `prefer`, so an empty backend falls through the family
+     instead of dead-ending. */
   {
     key: "zxc-andromeda",
     label: "Server 2",
-    tag: "Original audio · up to 1080p",
-    provider: "ZXC Andromeda",
+    tag: "Original audio · up to 1080p · 5 backends",
+    provider: "ZXC",
     server: "andromeda",
-    resolve: (a, o) => streamResolve.resolveZxc({ ...a, prefer: "andromeda" }, o),
+    resolve: (a, o) =>
+      streamResolve.resolveZxc({ ...a, prefer: getZxcServer() || "andromeda" }, o),
   },
   {
     key: "zxc-orion",
@@ -256,9 +265,17 @@ export function sourceByKey(key) {
    echoes back after an automatic resolve). Lets the player map "the backend
    chose andromeda" back onto the Server 2 row so the Servers menu highlights
    the row that is actually playing. Null for an unknown/absent name. */
+const ZXC_BACKEND_SERVERS = new Set(ZXC_SUBSERVERS.map((s) => s.server));
+
 export function sourceByServer(server) {
   if (!server) return null;
-  return PLAYER_SOURCES.find((s) => s.server === server) || null;
+  const exact = PLAYER_SOURCES.find((s) => s.server === server);
+  if (exact) return exact;
+  /* Every other ZXC backend (milkyway/atlas/berkas) plays through the Server 2
+     row, because that is the row it was resolved from — the backend itself is
+     named by the cloud picker, not by a menu row. */
+  if (ZXC_BACKEND_SERVERS.has(server)) return sourceByKey("zxc-andromeda");
+  return null;
 }
 
 /* Display label for a key, with an explicit fallback. Never throws and never

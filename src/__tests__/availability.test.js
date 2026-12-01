@@ -11,7 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { lookup } = vi.hoisted(() => ({ lookup: vi.fn() }));
 vi.mock("node:dns/promises", () => ({ lookup, default: { lookup } }));
 
-const { default: handler, clearAvailabilityCache } = await import("../../api/stream.js");
+const { default: handler, clearAvailabilityCache, zxcContractSeed } = await import(
+  "../../api/stream.js"
+);
 
 const json = (payload, status = 200) =>
   new Response(JSON.stringify(payload), {
@@ -105,6 +107,55 @@ describe("availability", () => {
     const out = await probe({ type: "movie", id: "27205" }, "203.0.113.11");
     expect(requests.length).toBe(afterFirst);
     expect(out.mirrors).toHaveLength(15);
+  });
+
+  it("reports EVERY ZXC backend, not just the row's own server", async () => {
+    // Server 2 is one row over the provider's five backends, so the probe has to
+    // speak for all five — the picker's whole point is showing which of them
+    // carries this episode. `berkas` is the one with a source here.
+    const seed = zxcContractSeed();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input) => {
+        const url = String(typeof input === "string" ? input : input?.url || input);
+        requests.push(url);
+        if (url.includes("daoban.lol/api/streams")) return json({ sources: [] });
+        if (url.includes(seed.mintPath)) return json({ token: "tok", ts: "1700000000" });
+        if (url.includes(seed.detailsPath)) {
+          return json({ title: "Stub", release_date: "2024-01-01", imdb_id: "tt1" });
+        }
+        if (url.includes("/backend/servers/")) {
+          const backend = url.split("/backend/servers/")[1].split("?")[0];
+          return json({
+            success: true,
+            links:
+              backend === "berkas"
+                ? [{ link: Buffer.from("https://cdn.example/b.m3u8").toString("base64"), type: "hls", resolution: 1080 }]
+                : [],
+          });
+        }
+        return new Response("upstream unavailable", { status: 502 });
+      }),
+    );
+
+    const out = await probe({ type: "tv", id: "328722", season: 1, episode: 30 });
+    expect(Object.keys(out.zxc).sort()).toEqual([
+      "andromeda",
+      "atlas",
+      "berkas",
+      "milkyway",
+      "orion",
+    ]);
+    expect(out.zxc.berkas).toBe(true);
+    expect(out.zxc.andromeda).toBe(false);
+    // Every backend was asked for THIS episode, not for the title alone.
+    const asked = requests.filter((u) => u.includes("/backend/servers/"));
+    expect(asked).toHaveLength(5);
+    // The episode identity is on every sources call, under the contract's own
+    // obfuscated param name (a bare title lookup reports everyone as empty).
+    const one = new URL(asked[0]);
+    expect(one.searchParams.get(seed.params.episode)).toBe("30");
+    expect(one.searchParams.get(seed.params.season)).toBe("1");
   });
 
   it("rejects a body without a numeric TMDB id", async () => {
