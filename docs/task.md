@@ -22,10 +22,10 @@
   sources are grouped under `relays/`; `docs/` is documentation only. The
   unreferenced `BrowseBar` component and `useIsTouch` hook were also deleted.
 - **Server roster (`src/constants/sources.js`):** Server 1 RIVO (up to 4K /
-  multi-audio when tagged; the provider roster moves), Server 2 ZXC Valstrax,
-  Server 3 ZXC Alatreon.
-  Orion, Atlas, Ursa, VidRack and Daedalus are retired on measured evidence.
-  The fourth row was removed on 2026-11-18; only the three rows above remain.
+  multi-audio when tagged; the provider roster moves), Server 2 ZXC Andromeda,
+  Server 3 ZXC Orion, Server 4 Daoban (one row over fifteen mirrors, chosen from
+  the player's cloud pill). The fourth row was removed on 2026-11-18; Server 4
+  (Daoban) returned on 2026-12-01.
   The ZXC relay stays in `server/net.js` and `relays/apps-script/zxc-relay.gs`.
 - **Server 1 identity:** RIVO since `0b3eb99` (2026-11-02). The ZXC family owns
   Servers 2–3.
@@ -705,6 +705,14 @@
   `ExploreCollections`, `PublicCollection`, `Provider`, `NotFound`,
   `TitleInfoModal`, `RouteFallback`, `tokens.css` `--btn-bg` white CTA surface)
   onto Streamly 2.0 frosted liquid glass and `HomeCard` / `.gr` grids.
+- **2026-12-01 — Cloud availability:** the player's top-right cloud pill opens
+  one panel listing Server 1/2/3 and Server 4's fifteen mirrors, each annotated
+  with whether THAT row carries the current episode. One `availability` action
+  probes RIVO, both ZXC backends and all fifteen Daoban mirrors server-side
+  (bounded concurrency, five-minute cache) instead of the client resolving every
+  row; a mirror known to be missing the episode cannot be picked. Measured on tv
+  328722 S1E30: only `vl-primary` of the fifteen had it. Probe is lazy — fired
+  the first time the panel opens, so a viewer who never opens it pays nothing.
 - **2026-11-19 — Phase 2 cold start:** the branded loader now names its phase
   (connecting / checking / starting / buffering with fragment byte counts),
   stops updating once a frame is on screen, and seeds the first HLS rung from

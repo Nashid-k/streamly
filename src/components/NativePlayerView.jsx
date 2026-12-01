@@ -459,6 +459,41 @@ export default function NativePlayerView({
       }),
     [],
   );
+  // Which rows and mirrors can play THIS episode, for the cloud picker. Probed
+  // LAZILY — only when the picker is opened — because the probe costs one
+  // request per Daoban mirror (15) plus a RIVO and a ZXC call, and a viewer who
+  // never opens the menu should not pay that before their first frame. The
+  // answer is cached per title/episode for five minutes on both sides, so
+  // reopening the panel is free. `null` renders every row as "checking", which
+  // stays pickable: unknown is not a "no".
+  const [availability, setAvailability] = useState(null);
+  const availabilityKeyRef = useRef(null);
+  const ensureAvailability = useCallback(() => {
+    if (!resolveArgs?.id) return;
+    const key = `${resolveArgs.type}|${resolveArgs.id}|${resolveArgs.season || ""}|${resolveArgs.episode || ""}`;
+    if (availabilityKeyRef.current === key) return;
+    availabilityKeyRef.current = key;
+    setAvailability(null);
+    streamResolve
+      .resolveAvailability(resolveArgs)
+      .then((payload) => {
+        // A stale answer must not annotate a different episode's picker.
+        if (availabilityKeyRef.current === key) setAvailability(payload);
+      })
+      .catch((error) => {
+        // Retryable: clear the mark so the next open probes again.
+        if (availabilityKeyRef.current === key) availabilityKeyRef.current = null;
+        logDebug("player", "availability probe failed; picker leaves rows unchecked", {
+          id: resolveArgs.id,
+          message: error?.message,
+        });
+      });
+  }, [resolveArgs]);
+  useEffect(() => {
+    // A new title/episode invalidates the annotations (and the picker's list).
+    availabilityKeyRef.current = null;
+    setAvailability(null);
+  }, [resolveArgs]);
   const requestedServerRef = useRef(null); // mirror for the async resolve loop
   // The media identity the current run belongs to. A manual server pick is
   // scoped to ONE title/episode; when this changes (a different movie, or the
@@ -2539,6 +2574,8 @@ const showSkipOutro = shouldShowSkipOutro({
       daobanServers={daobanServers}
       daobanServer={daobanServer}
       onPickDaobanServer={pickDaobanServer}
+      availability={availability}
+      onRequestAvailability={ensureAvailability}
       activeSubtitle={activeSubtitle}
       activeUri={activeUri}
       aspectRatioIndex={aspectRatioIndex}

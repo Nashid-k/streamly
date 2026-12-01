@@ -38,9 +38,11 @@ const EMBED_LOAD_TIMEOUT_MS = 20_000;
 export default function PlayerShell({
   activeDub,
   activeSourceKey,
-  daobanServers = [],
+    daobanServers = [],
   daobanServer = "",
-  onPickDaobanServer,
+    onPickDaobanServer,
+  availability = null,
+  onRequestAvailability,
   activeSubtitle,
   activeUri,
   aspectRatioIndex,
@@ -769,7 +771,14 @@ export default function PlayerShell({
             onBack={onExitPlayer}
             onOpenCloud={
               typeof onPickDaobanServer === "function"
-                ? () => setCloudOpen((open) => !open)
+                ? () => {
+                    const next = !cloudOpen;
+                    setCloudOpen(next);
+                    // The panel annotates itself from a probe that costs one
+                    // request per Daoban mirror, so it is only asked for when
+                    // someone actually opens the list.
+                    if (next) onRequestAvailability?.();
+                  }
                 : undefined
             }
             cloudLabel={
@@ -789,9 +798,14 @@ export default function PlayerShell({
             servers={daobanServers}
             selected={daobanServer}
             busy={Boolean(buffering)}
+            availability={availability}
             onPick={(id) => {
               setCloudOpen(false);
               onPickDaobanServer?.(id);
+            }}
+            onPickServer={(key) => {
+              setCloudOpen(false);
+              pickServer?.(key);
             }}
             onClose={() => setCloudOpen(false)}
           />

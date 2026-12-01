@@ -78,6 +78,19 @@ async function post(body, { signal } = {}) {
    staleness if a delivery host changes state mid-session. */
 const RESOLVE_TTL_MS = 5 * 60 * 1000;
 const RESOLVE_CACHE_MAX = 60;
+
+/* Availability answers are cached SEPARATELY from resolves. They describe the
+   provider's catalogue (which rows have this episode), not a playback payload,
+   and the cloud picker asks for them without playing anything. */
+const AVAILABILITY_TTL_MS = 5 * 60 * 1000;
+const AVAILABILITY_CACHE_MAX = 40;
+const availabilityCache = new Map();
+
+function availabilityKey({ type, id, season, episode }) {
+  return type === "tv"
+    ? `tv|${id}|${season || 1}|${episode || 1}`
+    : `movie|${id}`;
+}
 const resolveCache = new Map(); // key -> { at, promise }
 
 /* RIVO (rivo.st / f.rivo.st) resolve cache — same promise-coalescing shape as
@@ -361,6 +374,37 @@ export const streamResolve = {
     resolveCache.set(key, { at: Date.now(), promise: run });
     while (resolveCache.size > RESOLVE_CACHE_MAX) {
       resolveCache.delete(resolveCache.keys().next().value);
+    }
+    return run;
+  },
+
+  /** Which rows can actually play THIS episode (action "availability").
+
+      One POST answers the whole picker: Server 1 (RIVO), Server 2/3 (ZXC) and
+      every one of Server 4's fifteen mirrors, probed server-side in parallel.
+      The player calls it once per title/episode; results are cached for five
+      minutes because a catalogue's coverage does not change between two opens
+      of the same menu. */
+  resolveAvailability({ type, id, season, episode }, { signal } = {}) {
+    const kind = type === "tv" ? "tv" : "movie";
+    const key = availabilityKey({ type: kind, id, season, episode });
+    const hit = availabilityCache.get(key);
+    if (hit && Date.now() - hit.at < AVAILABILITY_TTL_MS) return hit.promise;
+    if (hit) availabilityCache.delete(key);
+
+    const body = { action: "availability", type: kind, id: String(id || "") };
+    if (kind === "tv") {
+      if (season != null) body.season = String(season);
+      if (episode != null) body.episode = String(episode);
+    }
+    const run = post(body, { signal });
+    run.catch(() => {
+      const current = availabilityCache.get(key);
+      if (current && current.promise === run) availabilityCache.delete(key);
+    });
+    availabilityCache.set(key, { at: Date.now(), promise: run });
+    while (availabilityCache.size > AVAILABILITY_CACHE_MAX) {
+      availabilityCache.delete(availabilityCache.keys().next().value);
     }
     return run;
   },

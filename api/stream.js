@@ -8,6 +8,8 @@
 // Actions (POST JSON):
 //   resolvezxc     { type, id, season?, episode?, server?, auto?, prefer? } -> { source, variants, audioTracks }
 //   resolveRivo    { type, id, season?, episode?, server? } -> { source, variants, audioTracks } (rivo.st / f.rivo.st)
+//   resolvedaoban  { type, id, season?, episode?, server? }  -> { source, variants, servers[] } (daoban.lol, progressive MP4)
+//   availability   { type, id, season?, episode? }           -> { rivo, zxc{}, mirrors[] } (which rows HAVE this episode)
 //   zxcintro       { imdbId, tmdbId, season?, episode? } -> { ok, introEndSeconds|null, creditsStartSeconds|null, confidence|null }
 //   playlist       { playlistUrl, refUrl? }              -> raw m3u8 text (referer-supplied)
 //   segment        { url, refUrl?, range: {start,max} }  -> bytes (octet-stream)
@@ -2881,8 +2883,7 @@ async function handleResolveDaoban(body, res) {
   }
   if (requested) params.set("server", requested);
   params.set("fast", "1");
-  const referer =
-    `${DAOBAN_ORIGIN}/watch/${type}/${id}` + (type === "tv" ? `/${season}/${episode}` : "");
+  const referer = daobanReferer({ type, id, season, episode });
 
   let text;
   try {
@@ -2891,17 +2892,7 @@ async function handleResolveDaoban(body, res) {
       timeoutMs: 15000,
       // The provider fingerprints the browser: a Safari UA must not arrive
       // next to Chrome client hints, so those defaults are explicitly dropped.
-      extraHeaders: {
-        "user-agent": DAOBAN_UA,
-        accept: "application/json, text/plain, */*",
-        "sec-ch-ua": null,
-        "sec-ch-ua-mobile": null,
-        "sec-ch-ua-platform": null,
-        "sec-fetch-dest": null,
-        "sec-fetch-mode": null,
-        "sec-fetch-site": null,
-        "sec-fetch-user": null,
-      },
+      extraHeaders: daobanHeaders(),
     });
   } catch (error) {
     logWarn("stream", "daoban streams request failed", {
@@ -2992,6 +2983,262 @@ async function handleResolveDaoban(body, res) {
    datacenter egress, so native resolve only works once a relay on an allowed
    IP is configured (see server/net.js). The client uses this to decide between
    its own player and the provider embed, instead of guessing. */
+/* ── Cross-server availability ──────────────────────────────────────────
+   "Which of my rows can actually play THIS episode?" The cloud picker needs
+   that answer for ONE title, not a resolve per row on the client: the fifteen
+   Daoban mirrors alone would cost fifteen round trips from the browser, and
+   Server 1/2/3 each cost a full resolve.
+
+   So the probe runs HERE, once, in parallel, and answers only the question the
+   UI asks — does this row have a stream for this episode. It deliberately does
+   NOT build variants/manifests (that is a resolve's job), which is why it is a
+   separate action and not a flag on the resolvers: a picker that resolved
+   everything would double every provider's traffic for a menu nobody plays.
+
+   Cached per title/episode for a few minutes. The answer is a property of the
+   provider's catalogue, not of the viewer, and a menu opened twice must not
+   re-probe fifteen mirrors. */
+const AVAILABILITY_TTL_MS = 5 * 60_000;
+const AVAILABILITY_CACHE_MAX = 40;
+const availabilityCache = new Map();
+
+function availabilityKey({ type, tmdbId, season, episode }) {
+  const ep = type === "tv" ? `${Number(season) || 1}x${Number(episode) || 1}` : "movie";
+  return `${type}:${tmdbId}:${ep}`;
+}
+
+function takeAvailability(key) {
+  const hit = availabilityCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at >= AVAILABILITY_TTL_MS) {
+    availabilityCache.delete(key);
+    return null;
+  }
+  return hit.value;
+}
+
+function setAvailability(key, value) {
+  if (availabilityCache.size >= AVAILABILITY_CACHE_MAX) {
+    const oldest = availabilityCache.keys().next().value;
+    if (oldest !== undefined) availabilityCache.delete(oldest);
+  }
+  availabilityCache.set(key, { at: Date.now(), value });
+}
+
+/* Daoban's own headers. Extracted so the mirror probe and the resolve cannot
+   drift: the provider 403s a Referer-less call AND a Chrome user agent, so the
+   Safari UA has to travel with the client hints removed (see handleResolveDaoban). */
+function daobanHeaders() {
+  return {
+    "user-agent": DAOBAN_UA,
+    accept: "application/json, text/plain, */*",
+    "sec-ch-ua": null,
+    "sec-ch-ua-mobile": null,
+    "sec-ch-ua-platform": null,
+    "sec-fetch-dest": null,
+    "sec-fetch-mode": null,
+    "sec-fetch-site": null,
+    "sec-fetch-user": null,
+  };
+}
+
+function daobanReferer({ type, id, season, episode }) {
+  return `${DAOBAN_ORIGIN}/watch/${type}/${id}` + (type === "tv" ? `/${season}/${episode}` : "");
+}
+
+/* Ask every mirror for this episode and record which ones answer with a source.
+   Bounded concurrency (4) because fifteen simultaneous calls to one host is a
+   burst the WAF can read as scraping; four at a time measured responsive live. */
+async function probeDaobanMirrors({ type, id, season, episode }) {
+  const referer = daobanReferer({ type, id, season, episode });
+  const headers = daobanHeaders();
+  const mirrors = daobanCatalog();
+  const out = new Array(mirrors.length);
+  let cursor = 0;
+
+  const probeOne = async (index) => {
+    const mirror = mirrors[index];
+    const params = new URLSearchParams({ type, id });
+    if (type === "tv") {
+      params.set("season", String(season));
+      params.set("episode", String(episode));
+    }
+    params.set("server", mirror.id);
+    params.set("fast", "1");
+    let available = false;
+    let qualities = [];
+    try {
+      const text = await fetchUpstream(`${DAOBAN_ORIGIN}/api/streams?${params.toString()}`, {
+        referer,
+        timeoutMs: 12000,
+        extraHeaders: headers,
+      });
+      const data = JSON.parse(text);
+      const sources = (Array.isArray(data?.sources) ? data.sources : []).filter(
+        (s) => s && typeof s.url === "string",
+      );
+      available = sources.length > 0;
+      qualities = [...new Set(sources.map((s) => String(s.quality || "")).filter(Boolean))];
+    } catch (error) {
+      // "Absent" and "unreachable" are the same answer to the picker: this mirror
+      // cannot play the episode right now. The cause is logged, not shown.
+      logWarn("daoban", "mirror availability probe failed", {
+        server: mirror.id,
+        message: error?.message,
+      });
+    }
+    out[index] = {
+      id: mirror.id,
+      name: mirror.name,
+      language: mirror.language,
+      available,
+      qualities,
+    };
+  };
+
+  const worker = async () => {
+    while (cursor < mirrors.length) {
+      const index = cursor;
+      cursor += 1;
+      await probeOne(index);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, mirrors.length) }, worker));
+  return out;
+}
+
+/* RIVO: the row's own server id first, then the provider's aggregate source —
+   the exact two shapes handleResolveRivo falls back through, minus the playlist
+   work. Returns null when neither attempt reached the provider at all, which the
+   client renders as "unknown" rather than "not available". */
+async function probeRivo({ type: kind, id: tmdbId, season, episode }) {
+  const hasSources = (payload) =>
+    Boolean(payload?.ok && payload.data && Array.isArray(payload.data.sources) && payload.data.sources.length > 0);
+  let sawResponse = false;
+  const attempts = [{ server: "1" }, {}];
+  for (const attempt of attempts) {
+    try {
+      const payload = await rivoFetchPayload({
+        kind,
+        tmdbId,
+        season,
+        episode,
+        server: attempt.server,
+        timeoutMs: 9000,
+      });
+      if (payload.data) sawResponse = true;
+      if (hasSources(payload)) return true;
+    } catch (error) {
+      logWarn("rivo", "availability probe failed", {
+        server: attempt.server || "aggregate",
+        message: error?.message,
+      });
+    }
+  }
+  return sawResponse ? false : null;
+}
+
+/* ZXC: one title-metadata lookup, then the sources endpoint per visible backend.
+   A backend whose sources call throws has no stream for the episode (that is
+   what the endpoint answers 400 for), so it reads as unavailable. */
+async function probeZxcServers({ type, id: tmdbId, season, episode }) {
+  const refererPath = zxcEmbedPath({ type, tmdbId, season, episode });
+  let titleMeta;
+  try {
+    titleMeta = await zxcTitleMeta({ type, tmdbId, refererPath });
+  } catch (error) {
+    logWarn("zxc", "availability probe could not load title metadata", {
+      message: error?.message,
+    });
+    return {};
+  }
+  // The same assembled meta handleResolveZxc builds: `zxcServerLinks` reads the
+  // episode identity off it for the TV query and re-mints from it, so passing
+  // the bare title lookup would send an episode-less query and report every
+  // backend as empty.
+  const meta = {
+    type,
+    tmdbId,
+    season: season != null ? String(season) : "",
+    episode: episode != null ? String(episode) : "",
+    refererPath,
+    title: titleMeta.title,
+    year: titleMeta.year,
+    date: titleMeta.date,
+    imdbId: titleMeta.imdbId,
+    latestDate: titleMeta.latestDate,
+  };
+  const entries = await Promise.all(
+    VISIBLE_ZXC_SERVERS.map(async (server) => {
+      try {
+        const data = await zxcServerLinks(meta, { server });
+        const links = Array.isArray(data?.links) ? data.links : [];
+        return [server, links.length > 0];
+      } catch (error) {
+        logWarn("zxc", "availability probe found no stream on server", {
+          server,
+          message: error?.message,
+        });
+        return [server, false];
+      }
+    }),
+  );
+  return Object.fromEntries(entries);
+}
+
+async function handleAvailability(body, res) {
+  const type = body.type === "tv" ? "tv" : "movie";
+  const tmdbId = String(body.id || "").trim();
+  if (!/^\d{1,12}$/.test(tmdbId)) {
+    json(res, 400, { ok: false, error: "Invalid TMDB id", code: "bad-id" });
+    return;
+  }
+  const season = Number(body.season) || 1;
+  const episode = Number(body.episode) || 1;
+  const key = availabilityKey({ type, tmdbId, season, episode });
+  const cached = takeAvailability(key);
+  if (cached) {
+    json(res, 200, cached);
+    return;
+  }
+
+  const [rivo, zxc, mirrors] = await Promise.all([
+    probeRivo({ type, id: tmdbId, season, episode }).catch(() => null),
+    probeZxcServers({ type, id: tmdbId, season, episode }).catch(() => ({})),
+    probeDaobanMirrors({ type, id: tmdbId, season, episode }).catch(() => []),
+  ]);
+
+  const payload = {
+    ok: true,
+    title: {
+      type,
+      id: tmdbId,
+      season: type === "tv" ? season : null,
+      episode: type === "tv" ? episode : null,
+    },
+    // true / false / null (unknown — the provider never answered).
+    rivo,
+    zxc,
+    // The full fifteen, in the provider's order, each with its own verdict.
+    mirrors,
+    checkedAt: Date.now(),
+  };
+  setAvailability(key, payload);
+  logInfo("stream", "availability probed", {
+    type,
+    id: tmdbId,
+    rivo,
+    zxc,
+    mirrorsWithSource: mirrors.filter((m) => m.available).length,
+  });
+  json(res, 200, payload);
+}
+
+/* Test seam: drop every cached availability answer. */
+export function clearAvailabilityCache() {
+  availabilityCache.clear();
+}
+
 function handleCapabilities(res) {
   json(res, 200, {
     ok: true,
@@ -3065,6 +3312,9 @@ export default async function handler(req, res) {
         return;
       case "resolvedaoban":
         await handleResolveDaoban(body, res);
+        return;
+      case "availability":
+        await handleAvailability(body, res);
         return;
       case "zxcintro":
         await handleZxcIntro(body, res);
