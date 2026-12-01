@@ -140,9 +140,6 @@ self.addEventListener('fetch', (event) => {
         const fetchPromise = fetch(request)
           .then((res) => {
             if (res && res.ok) {
-              // The put must swallow its own quota failures — a floating
-              // rejection here was one unhandled promise per bad write — and
-              // each write is the moment to trim the bucket back to its cap.
               cache
                 .put(request, res.clone())
                 .then(() => trimCache(IMAGE_CACHE, IMAGE_CACHE_MAX, []))
@@ -151,9 +148,9 @@ self.addEventListener('fetch', (event) => {
             return res;
           })
           .catch(() => cached);
-        // Return cached immediately (stale-while-revalidate)
-        return cached ?? fetchPromise;
-      })
+        const result = cached ?? (await fetchPromise.catch(() => cached));
+        return result || new Response('', { status: 504, statusText: 'Gateway Timeout' });
+      }).catch(() => new Response('', { status: 504, statusText: 'Gateway Timeout' }))
     );
     return;
   }
@@ -237,20 +234,26 @@ self.addEventListener('fetch', (event) => {
   if (request.method === 'GET' && url.pathname.startsWith('/assets/')) {
     event.respondWith(
       (async () => {
-        const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match(event.request);
-        if (cached) return cached;
-        const response = await fetch(event.request);
-        if (response && response.status === 200) {
-          // A cache write must not be able to fail the delivery it was
-          // opportunistically copying.
-          await cache.put(event.request, response.clone()).catch(() => {});
-          await trimCache(CACHE_NAME, SHELL_CACHE_MAX, SHELL_PROTECTED);
-        } else if (response && response.status === 404) {
-          // Only a stale index.html explains a 404 on a hash nobody else requests.
-          await cleanStaleShell();
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          const cached = await cache.match(event.request);
+          if (cached) return cached;
+          const response = await fetch(event.request);
+          if (response && response.status === 200) {
+            await cache.put(event.request, response.clone()).catch(() => {});
+            await trimCache(CACHE_NAME, SHELL_CACHE_MAX, SHELL_PROTECTED);
+          } else if (response && response.status === 404) {
+            await cleanStaleShell();
+          }
+          return response || new Response('', { status: 504, statusText: 'Gateway Timeout' });
+        } catch {
+          try {
+            const cache = await caches.open(CACHE_NAME);
+            const cached = await cache.match(event.request);
+            if (cached) return cached;
+          } catch {}
+          return new Response('', { status: 504, statusText: 'Gateway Timeout' });
         }
-        return response;
       })()
     );
     return;
@@ -276,9 +279,12 @@ self.addEventListener('fetch', (event) => {
           if (response && response.status === 404) {
             await cleanStaleShell();
           }
-          return cached || response;
+          return cached || response || new Response('', { status: 504, statusText: 'Gateway Timeout' });
         })
-        .catch(() => caches.match(event.request))
+        .catch(async () => {
+          const cached = await caches.match(event.request).catch(() => null);
+          return cached || new Response('', { status: 504, statusText: 'Gateway Timeout' });
+        })
     );
     return;
   }
@@ -298,7 +304,7 @@ self.addEventListener('fetch', (event) => {
             .catch(() => {});
         }
         return response;
-      });
-    })
+      }).catch(() => new Response('', { status: 504, statusText: 'Gateway Timeout' }));
+    }).catch(() => new Response('', { status: 504, statusText: 'Gateway Timeout' }))
   );
 });

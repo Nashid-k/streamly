@@ -845,7 +845,11 @@ export default function NativePlayerView({
       setProbingSubServer(null);
       return;
     }
-    if (!buffering && playing) {
+    // A sub-server switch commits when the new stream stops buffering —
+    // whether or not it is playing (a switch made while paused still finishes
+    // loading). Waiting for `playing` left dropdownSwitch latched on a paused
+    // switch, which kept the in-row spinner and suppressed every later loader.
+    if (!buffering) {
       setDropdownSwitch(false);
       setProbingSubServer(null);
     }

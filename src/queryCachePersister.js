@@ -186,17 +186,30 @@ function writeSnapshot(client) {
     return;
   }
 
-  try {
-    storage.setItem(PERSIST_STORAGE_KEY, payload);
-  } catch (error) {
-    // Quota exceeded: drop the heaviest families and try exactly once more.
-    const pruned = prunePersistedClientForQuota({ persistedClient: client, error });
-    if (!pruned) return;
+  // Quota exceeded: drop the heaviest families iteratively until the snapshot
+  // fits (or nothing removable remains), instead of giving up after a single
+  // pass — a single pass left the cache unable to persist anything on a full
+  // catalogue load.
+  let toWrite = client;
+  let serialized = payload;
+  // eslint-disable-next-line no-constant-condition
+  while (true) {
     try {
-      storage.setItem(PERSIST_STORAGE_KEY, JSON.stringify(pruned));
-    } catch (retryError) {
-      logError("queryCache", "Persisted cache still does not fit localStorage.", retryError);
-      return;
+      storage.setItem(PERSIST_STORAGE_KEY, serialized);
+      break;
+    } catch (error) {
+      const pruned = prunePersistedClientForQuota({ persistedClient: toWrite, error });
+      if (!pruned) {
+        logError("queryCache", "Persisted cache still does not fit localStorage.", error);
+        return;
+      }
+      toWrite = pruned;
+      try {
+        serialized = JSON.stringify(pruned);
+      } catch (serializeError) {
+        logError("queryCache", "Could not serialize the pruned query cache; skipping this write.", serializeError);
+        return;
+      }
     }
   }
 
