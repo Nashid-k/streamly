@@ -29,7 +29,7 @@ import {
 } from "../constants/rivoServers";
 import { fetchSkipBoundaries } from "../api/skipBoundarySource";
 import { fetchZxcIntroBounds } from "../api/skipProviderSource";
-import { logDebug } from "../utils/debugLogger";
+import { logDebug, logWarn } from "../utils/debugLogger";
 import { readStoredNumber } from "../utils/storedNumber";
 import { isEpAired } from "../utils/titleDetails";
 import useContainerSize from "../hooks/useContainerSize";
@@ -602,19 +602,25 @@ export default function NativePlayerView({
         if (videoRef.current && !videoRef.current.paused) {
           videoRef.current.pause();
         }
-      } catch {}
+      } catch (err) {
+        logWarn("player", "pause during teardown failed", { message: err?.message });
+      }
       if (hlsRef.current) {
         try {
           hlsRef.current.stopLoad();
           hlsRef.current.destroy();
-        } catch {}
+        } catch (err) {
+          logWarn("player", "hls teardown failed", { message: err?.message });
+        }
         hlsRef.current = null;
       }
       if (videoRef.current) {
         try {
           videoRef.current.removeAttribute("src");
           videoRef.current.load();
-        } catch {}
+        } catch (err) {
+          logWarn("player", "video teardown failed", { message: err?.message });
+        }
       }
     } else if (localPlayerMode === "streamly" && prevMode === "embed") {
       // 3. User switched back to Streamly:
@@ -1141,7 +1147,9 @@ export default function NativePlayerView({
     setResumeOffer({ at });
     try {
       video.pause();
-    } catch {}
+    } catch (err) {
+      logWarn("player", "pause during resume offer failed", { message: err?.message });
+    }
   };
   maybeOfferResumeRef.current = maybeOfferResume;
 

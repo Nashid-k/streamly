@@ -388,7 +388,8 @@
   .np-dialog-row,
   .np-episode-card,
   .player .np-subtitle,
-  .np-panel-surface {
+  .np-panel-surface,
+  .np-cloud {
     transition: none !important;
     -webkit-transition: none !important;
     animation: none !important;
@@ -484,6 +485,10 @@
 @keyframes npTailspin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
+}
+@keyframes npCloudIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
 }
 
 /* ── Glass surfaces: their dark zinc chrome ─────────────────────────────── */
@@ -3885,6 +3890,7 @@
 .np-root .np-cloud-btn-label { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .np-root .np-cloud {
+  animation: npCloudIn var(--zxc-t-fast) var(--zxc-ease) both;
   position: absolute;
   top: calc(max(.6em, env(safe-area-inset-top)) + 42px);
   right: max(1em, env(safe-area-inset-right));
