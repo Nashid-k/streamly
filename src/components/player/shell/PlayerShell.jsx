@@ -616,19 +616,7 @@ export default function PlayerShell({
 
           {/* Player v4 Double-Arc Spinner (.ld) — hidden during initial logo image loader or embed */}
           {!isInitialStage && playerMode !== "embed" ? (
-            <div className="ld" aria-hidden="true">
-              <svg viewBox="0 0 100 100">
-                <defs>
-                  <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" style={{ stopColor: "var(--accent)" }} />
-                    <stop offset="1" stopColor="#fff" />
-                  </linearGradient>
-                </defs>
-                <circle className="lt" cx="50" cy="50" r="40" />
-                <circle className="arc a1" cx="50" cy="50" r="40" pathLength="100" />
-                <circle className="arc a2" cx="50" cy="50" r="28" pathLength="100" />
-              </svg>
-            </div>
+            <div className="ld" aria-hidden="true" />
           ) : null}
 
           {/* Mode selector dropdown - right side, visible above initial loader when not fullscreen */}
