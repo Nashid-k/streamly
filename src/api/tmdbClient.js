@@ -32,7 +32,8 @@ function proxyBase() {
     if (typeof window !== 'undefined' && window.location?.origin) {
       return `${window.location.origin}/api/tmdb`;
     }
-  } catch {
+  } catch (error) {
+    logDebug('tmdb', 'proxyBase: no window available', { message: error?.message });
     // no window — fall through to direct
   }
   return null;
@@ -53,7 +54,8 @@ function getActiveLanguage() {
         }
       }
     }
-  } catch {
+  } catch (error) {
+    logDebug('tmdb', 'getActiveLanguage: failed to read stored language', { message: error?.message });
     // fallback
   }
   return 'en';
@@ -85,7 +87,8 @@ function proxyLooksLikeTmdb(res) {
   let ct = '';
   try {
     ct = res.headers?.get?.('content-type') || '';
-  } catch {
+  } catch (error) {
+    logDebug('tmdb', 'proxyLooksLikeTmdb: failed to read content-type', { message: error?.message });
     ct = '';
   }
   if (ct.includes('text/html')) return false;
@@ -187,7 +190,8 @@ async function fetchTmdb(path, params, query, opts = {}) {
           let ct = '';
           try {
             ct = proxyRes.headers?.get?.('content-type') || 'no content-type';
-          } catch {
+          } catch (error) {
+            logDebug('tmdb', 'fetchTmdb: failed to read proxy content-type', { message: error?.message });
             ct = 'unknown content-type';
           }
           logWarn('tmdb', `Same-origin proxy missing for ${path} (HTTP ${proxyRes.status}, ${ct}) — falling back to direct TMDB.`, { path, status: proxyRes.status });
