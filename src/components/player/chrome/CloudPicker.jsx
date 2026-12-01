@@ -177,13 +177,13 @@ export default function CloudPicker({
                   onClick={async () => {
                     if (busy || effective === false || isProbing) return;
                     if (effective === true) {
+                      // Keep the dropdown open during the switch so the spinner
+                      // stays in this row; it closes once the new stream commits.
                       onPickRivoServer?.(backend.server);
-                      onClose?.();
                       return;
                     }
                     const ok = await onPickRivoServer?.(backend.server);
-                    if (ok) onClose?.();
-                    else setLocalUnavailable((prev) => new Set(prev).add(backend.server));
+                    if (!ok) setLocalUnavailable((prev) => new Set(prev).add(backend.server));
                   }}
                 >
                   <span className="np-cloud-name">{backend.name}</span>
@@ -230,12 +230,10 @@ export default function CloudPicker({
                     if (busy || effective === false || isProbing) return;
                     if (effective === true) {
                       onPickZxcServer?.(backend.server);
-                      onClose?.();
                       return;
                     }
                     const ok = await onPickZxcServer?.(backend.server);
-                    if (ok) onClose?.();
-                    else setLocalUnavailable((prev) => new Set(prev).add(backend.server));
+                    if (!ok) setLocalUnavailable((prev) => new Set(prev).add(backend.server));
                   }}
                 >
                   <span className="np-cloud-name">{backend.name}</span>
@@ -295,8 +293,7 @@ export default function CloudPicker({
                   onClick={async () => {
                     if (busy || effective === false || isProbing) return;
                     const ok = await onPickDaobanServer?.(server.id);
-                    if (ok) onClose?.();
-                    else setLocalUnavailable((prev) => new Set(prev).add(server.id));
+                    if (!ok) setLocalUnavailable((prev) => new Set(prev).add(server.id));
                   }}
                 >
                   <span className="np-cloud-name">{server.name}</span>

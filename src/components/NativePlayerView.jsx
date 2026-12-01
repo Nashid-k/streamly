@@ -754,6 +754,10 @@ export default function NativePlayerView({
      earlier version that dimmed and blurred it during a stall read as a broken
      player (see the note at the spinner). So a stall keeps the light overlay. */
   const [stageWhileLoading, setStageWhileLoading] = useState(true);
+  // True while a sub-server (cloud pill) switch is in flight. Suppresses the
+  // full-screen branded stage AND the centre spinner so the loader stays in
+  // the dropdown row instead.
+  const [dropdownSwitch, setDropdownSwitch] = useState(false);
   // Phase detail for that stage: connecting / checking / starting / buffering.
   // Separate from `switchingNote`, which states the viewer's own intent and
   // outranks progress (a pick keeps saying "Switching to Server 2…").
@@ -793,11 +797,29 @@ export default function NativePlayerView({
   // debounced spinner still owns the warm-stall case, where the picture is
   // worth keeping and only a light ring may appear.
   const showStage =
-    !fatal && (stageWhileLoading || ((spinner || serverSwitchStage) && !hasStartedRef.current));
+    !fatal && !dropdownSwitch && (stageWhileLoading || ((spinner || serverSwitchStage) && !hasStartedRef.current));
   // Why this particular wait is happening. The viewer's own pick ("Switching
   // to Server 2…", "Retrying…", "Reconnecting…") outranks the loader phase,
   // because it explains intent; a cold open has no note and gets the honest
   // phase (connecting / checking / starting / buffering with byte counts).
+  // Close the cloud dropdown and clear the in-row spinner once a sub-server
+  // switch has committed (or failed). Keeps the loader in the dropdown instead
+  // of the centre of the screen.
+  useEffect(() => {
+    if (!dropdownSwitch) return;
+    if (fatal) {
+      setDropdownSwitch(false);
+      setProbingSubServer(null);
+      setCloudOpen(false);
+      return;
+    }
+    if (!buffering && playing) {
+      setDropdownSwitch(false);
+      setProbingSubServer(null);
+      setCloudOpen(false);
+    }
+  }, [dropdownSwitch, buffering, playing, fatal]);
+
   const stageNote = switchingNote || loadingStageMessage(loadingStage) || "Loading…";
 
   const [bufferedSecs, setBufferedSecs] = useState(0);
@@ -1995,11 +2017,15 @@ export default function NativePlayerView({
       } catch {
         ok = false;
       }
-      setProbingSubServer(null);
-      if (!ok) return false;
+      if (!ok) {
+        setProbingSubServer(null);
+        return false;
+      }
     }
+    // Keep the spinner in the dropdown row during the switch (no center stage).
+    setProbingSubServer(`daoban:${id}`);
     setDaobanServer(id);
-    pickServer("daoban-1", { force: true });
+    pickServer("daoban-1", { force: true, dropdown: true });
     return true;
   };
 
@@ -2019,11 +2045,14 @@ export default function NativePlayerView({
       } catch {
         ok = false;
       }
-      setProbingSubServer(null);
-      if (!ok) return false;
+      if (!ok) {
+        setProbingSubServer(null);
+        return false;
+      }
     }
+    setProbingSubServer(`zxc:${server}`);
     setZxcServer(server);
-    pickServer("zxc-andromeda", { force: true });
+    pickServer("zxc-andromeda", { force: true, dropdown: true });
     return true;
   };
 
@@ -2043,15 +2072,18 @@ export default function NativePlayerView({
       } catch {
         ok = false;
       }
-      setProbingSubServer(null);
-      if (!ok) return false;
+      if (!ok) {
+        setProbingSubServer(null);
+        return false;
+      }
     }
+    setProbingSubServer(`rivo:${server}`);
     setRivoServer(server);
-    pickServer("rivo-1", { force: true });
+    pickServer("rivo-1", { force: true, dropdown: true });
     return true;
   };
 
-  const pickServer = (key, { force = false } = {}) => {
+  const pickServer = (key, { force = false, dropdown = false } = {}) => {
     // Same-key pick is a no-op while that server is playing, but after a fatal
     // it is the viewer's retry: let it re-run the resolve instead of dead-ending
     // on a banner that tells them to pick a server.
@@ -2097,9 +2129,16 @@ export default function NativePlayerView({
     setReloadToken((t) => t + 1);
     // A server switch leaves no valid frame behind, so the wait is a cold one
     // and gets the art stage rather than the light overlay.
-    setStageWhileLoading(true);
-    setServerSwitchStage(true);
-    setSwitchingNote(`Switching to ${def?.label || "that server"}…`);
+    if (dropdown) {
+      setStageWhileLoading(false);
+      setServerSwitchStage(false);
+      setSwitchingNote(null);
+      setDropdownSwitch(true);
+    } else {
+      setStageWhileLoading(true);
+      setServerSwitchStage(true);
+      setSwitchingNote(`Switching to ${def?.label || "that server"}…`);
+    }
     setLoadingStage(null);
     setBuffering(true);
     // A switch never offers resume/restart — that prompt is an initial-play
@@ -2695,6 +2734,7 @@ const showSkipOutro = shouldShowSkipOutro({
       backdropUrl={backdropUrl}
       bufferedRanges={bufferedRanges}
       buffering={buffering}
+      dropdownSwitch={dropdownSwitch}
       chooseEpisode={chooseEpisode}
       controlsVisible={controlsVisible}
       cueBoundaries={cueBoundaries}

@@ -62,6 +62,7 @@ export default function PlayerShell({
   backdropUrl,
   bufferedRanges,
   buffering,
+  dropdownSwitch,
   chooseEpisode,
   controlsVisible,
   cueBoundaries,
@@ -355,7 +356,7 @@ export default function PlayerShell({
     };
   }
   const isInitialStage = Boolean((showStage || !everPlayed) && playerMode !== "embed");
-  const isLoading = Boolean((buffering || spinner) && !isInitialStage);
+  const isLoading = Boolean(!dropdownSwitch && (buffering || spinner) && !isInitialStage);
   const isMuted = muted || autoMuted || volume === 0;
   // The buffered bar follows the element's real buffer: the end of the range
   // that contains the playhead, as a fraction of the duration. No containing
@@ -795,7 +796,8 @@ export default function PlayerShell({
           />
           <CloudPicker
             open={
-              cloudOpen && controlsVisible && typeof onPickDaobanServer === "function"
+              (cloudOpen || dropdownSwitch) &&
+              typeof onPickDaobanServer === "function"
             }
             activeSourceKey={activeSourceKey}
             servers={daobanServers}
