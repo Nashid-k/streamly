@@ -28,9 +28,14 @@ function Header() {
   const reduceMotion = osReducedMotion || !!prefReduceMotion;
   const detailBack = useDetailBack();
 
-  // Provider pages have their own brand/hero header and no back affordance
-  // on purpose; the global arrow must not duplicate one there.
+  // Routes with their own in-page back pill or brand hero header omit the
+  // redundant global arrow so a visitor never sees two Back controls.
   const isProviderRoute = /^\/provider(?:\/|$)/.test(location.pathname);
+  const ownsInPageBack =
+    location.pathname.startsWith("/watch") ||
+    /^\/person(?:\/|$)/.test(location.pathname) ||
+    /^\/(explore\/collections|collections)(?:\/|$)/.test(location.pathname);
+  const isSearchRoute = location.pathname === "/search";
 
   const urlQuery = new URLSearchParams(location.search).get("q") || "";
   const [shellQuery, setShellQuery] = useState(urlQuery);
@@ -257,18 +262,17 @@ function Header() {
     };
   }, []);
 
-  const shellSearchOpen = shellFocused || shellHasText;
+  const shellSearchOpen = shellFocused || (!isSearchRoute && shellHasText);
 
   return (
     <header
       className={`header-row${isScrolled ? " scrolled" : ""}${shellSearchOpen ? " shell-search-open" : ""}`}
     >
       <div className="header-brand-cluster">
-        {/* Back arrow on secondary routes; `/watch/*` owns its own 2.0 `.lk`
-            back pill. Provider routes own a brand header with no back affordance. */}
+        {/* Back arrow on secondary routes without an in-page Back affordance. */}
         <AnimatePresence mode="wait" initial={false}>
           {location.pathname !== "/" &&
-            !location.pathname.startsWith("/watch") &&
+            !ownsInPageBack &&
             !isProviderRoute && (
             <motion.button
               key="back-btn"
@@ -338,7 +342,7 @@ function Header() {
       </div>
 
       <label
-        className={`sq glass shell-search${shellHasText ? " has" : ""}${shellLoading ? " loading" : ""}`}
+        className={`sq glass shell-search${!isSearchRoute && shellHasText ? " has" : ""}${shellLoading ? " loading" : ""}`}
         onFocus={() => setShellFocused(true)}
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) setShellFocused(false);

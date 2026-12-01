@@ -1606,7 +1606,7 @@ export default function TitleDetails() {
                             width: 6,
                             height: 6,
                             borderRadius: "50%",
-                            background: active ? "#16a34a" : "var(--accent-primary, #95ff50)",
+                            background: active ? "#059669" : "var(--theme-global-accentA, #ffffff)",
                             display: "inline-block",
                           }}
                           aria-label="Currently airing"
@@ -1618,7 +1618,7 @@ export default function TitleDetails() {
               </div>
             )}
 
-          <div className="relative group/episodes">
+          <div className="ep-carousel-wrap group/episodes">
           <AnimatePresence mode="wait">
           {/* Remount only on season/layout changes. Fetch state is refreshed by
               the layout effect above, so a re-fetch no longer tears down every
@@ -1630,29 +1630,14 @@ export default function TitleDetails() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: DURATION.MED, ease: EASE_OUT }}
-            style={
-              episodeLayout === "carousel"
-                ? {
-                    display: "flex",
-                    flexDirection: "row",
-                    gap: "1.25rem",
-                    overflowX: "auto",
-                    scrollSnapType: "x mandatory",
-                    padding: "0.75rem 0.25rem 2rem",
-                  }
-                : episodeLayout === "grid"
-                  ? {
-                      display: "grid",
-                      gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))",
-                      gap: "1rem",
-                    }
-                  : undefined
-            }
+            onAnimationComplete={() => {
+              if (episodeLayout === "carousel") refreshEpArrows?.();
+            }}
             className={
               episodeLayout === "carousel"
-                ? "episodes-rail-mask scrollbar-hide"
+                ? `ep-carousel scrollbar-hide${epCanLeft ? " has-left" : ""}${!epCanRight ? " at-end" : ""}`
                 : episodeLayout === "grid"
-                  ? "episode-grid hide-scrollbar"
+                  ? "ep-grid hide-scrollbar"
                   : "eps"
             }
           >
@@ -1786,14 +1771,12 @@ export default function TitleDetails() {
                           aria-label={playable ? `Play ${ep.title}` : undefined}
                           onClick={playEpisode}
                           onKeyDown={playEpKeyboard}
-                          className="group flex flex-col gap-3 shrink-0 cursor-pointer"
+                          className={`group ep-card${isEpPlaying ? " is-playing" : ""}`}
                           style={{
                             opacity: !isAired ? 0.45 : 1,
-                            scrollSnapAlign: isCarouselLayout ? "start" : undefined,
-                            ...(isCarouselLayout ? { flex: "0 0 clamp(220px, 62vw, 300px)" } : {}),
                           }}
                         >
-                          <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-black/30 shrink-0 border border-white/10 transition-[transform,border-color] duration-300 group-hover:border-white/35">
+                          <div className="et">
                             {epThumb ? (
                               <img
                                 src={epThumb}
@@ -1801,11 +1784,10 @@ export default function TitleDetails() {
                                 loading={thumbLoading}
                                 fetchPriority={thumbLoadPriority}
                                 decoding="async"
-                                className="w-full h-full object-cover"
                                 style={{ filter: !isAired ? "grayscale(0.85) brightness(0.55)" : undefined }}
                               />
                             ) : (
-                              <div className="absolute inset-0 flex items-center justify-center bg-white/5 text-white/45 font-mono text-xl font-bold">
+                              <div className="w-full h-full flex items-center justify-center bg-white/5 text-white/45 font-mono text-xl font-bold">
                                 {episodeNumberLabel(ep.episodeNumber)}
                               </div>
                             )}
@@ -1820,7 +1802,7 @@ export default function TitleDetails() {
                               aria-pressed={isWatched}
                               aria-label={isWatched ? `Mark ${ep.title} as not watched` : `Mark ${ep.title} as watched`}
                               onClick={(e) => { e.stopPropagation(); toggleEpisodeWatched(ep); }}
-                              className="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white hover:bg-black/75 flex items-center justify-center"
+                              className="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white hover:bg-black/75 flex items-center justify-center z-[4]"
                             >
                               {isWatched ? <Check size={14} /> : <Eye size={14} />}
                             </button>
@@ -1830,8 +1812,21 @@ export default function TitleDetails() {
                               </div>
                             )}
                           </div>
-                          <div className="px-0.5">
-                            <h3 className="eb-title line-clamp-1">{ep.title}</h3>
+                          <div className="eb px-0.5">
+                            <div className="eb-head">
+                              <h3 className="eb-title line-clamp-1">{ep.title}</h3>
+                            </div>
+                            <div className="eb-meta">
+                              {ep.duration && <span>{ep.duration}</span>}
+                              {ep.airDate && (
+                                <span>
+                                  {formatTMDBDate(ep.airDate, { month: "short", day: "numeric", year: "numeric" }, undefined, releasePlatform)}
+                                </span>
+                              )}
+                              {isWatched && (
+                                <span>{watchedTs > 0 ? `${formatTime(watchedTs)} watched` : "Watched"}</span>
+                              )}
+                            </div>
                             <p className="eb-desc">{spoilerFreeMode ? "Episode details hidden (Spoiler-Free Mode)" : ep.description}</p>
                           </div>
                         </motion.div>

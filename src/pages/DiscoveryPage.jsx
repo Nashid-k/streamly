@@ -434,10 +434,15 @@ export default function DiscoveryPage({ mode = "movies" }) {
     return isSeries ? buildAiringRail(data, 120) : buildUpcoming(data, 365);
   }, [railQuery.data, isSeries]);
 
-  const gridItems = useMemo(
-    () => (gridQuery.data?.pages || []).flat(),
-    [gridQuery.data],
-  );
+  const gridItems = useMemo(() => {
+    const flat = (gridQuery.data?.pages || []).flat();
+    const seen = new Set();
+    return flat.filter((item) => {
+      if (!item || seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+  }, [gridQuery.data]);
 
   // ── Banner pool — corresponding titles with backdrop art ──────────────
   const bannerPool = useMemo(

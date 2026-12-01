@@ -620,6 +620,21 @@
 
 ## Recently shipped (newest first)
 
+- **2026-12-01 — Cross-app layout parity, docked filter bar, & Series Episodes full-width fix:**
+  unified fluid `--gutter: clamp(18px, 4vw, 56px)` across `tokens.css`, `primitives.css`,
+  `responsive.css`, `search.css`, and `settings.css` (removing hardcoded 64px / 2rem
+  divergences and `.discovery-grid-section` / `.watchlist-grid-section` double-gutter
+  indentation); updated `--header-inset` / `--header-clearance` (`tokens.css`) and added
+  `.header-row::before` scrolled top gradient (`header.css`) plus contextual `.back-btn`
+  & `/search` pill auto-expand guards (`Header.jsx`); fixed `.discover-filters-dock`
+  wrapping/popovers on scrolled `/movies` & `/series` (`width: max-content`, nowrap bar,
+  upward menu sizing) and deduplicated `gridItems` (`DiscoveryPage.jsx`); removed `.dp .eps-s`
+  `1040px` width cap and added fluid full-width `.ep-carousel`, `.ep-grid`, `.ar` arrow,
+  and neutral cast/progress tokens (`detail.css`, `TitleDetailsPage.jsx`); separated wide
+  card `"TODAY"` metadata below title (`HomeCard.jsx`, `home.css`). Verified in Chromium at
+  `1280x800` & `390x844` (zero overflow, zero console errors) and by `npm run lint` (`0`
+  errors / 140 warnings), `npx vitest run --maxWorkers=4 --testTimeout=15000` (`137/137`
+  files, `1612 passed | 2 skipped`), and `npm run build` (`vite build` exit 0).
 - **2026-12-01 — Full-app 2.0 UI/UX completion & filter popover fix:** fixed
   `DiscoveryPage` Filter/Random popover click-collapse (`discovery-menu--2`
   bounded absolute positioning) and migrated remaining routes and shared

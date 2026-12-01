@@ -90,5 +90,14 @@ describe("Browse & App 2.0 surface", () => {
     expect(settingsUiCss).toContain(".discovery-menu.settings-dropdown");
     expect(providerCss).toMatch(/\.provider-toggle button\.is-active\s*\{[^}]*background:\s*#ffffff;/);
     expect(src("styles/tokens.css")).toMatch(/--btn-bg:\s*rgba\(242,\s*242,\s*242,\s*0\.96\);/);
+    expect(src("styles/tokens.css")).toMatch(/--gutter:\s*clamp\(18px,\s*4vw,\s*56px\)/);
+
+    const detailCss = src("styles/detail.css");
+    expect(detailCss).toMatch(/\.dp \.eps-s\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*none;/);
+    expect(detailCss).toMatch(/\.dp \.cast\s*\{[^}]*list-style:\s*none;/);
+    expect(discoveryCss).toMatch(/\.discover-filters-dock,\s*\.pinned-filters\s*\{[^}]*width:\s*max-content;/);
+    expect(discoveryCss).toMatch(/\.discover-filters-dock \.filter-bar,\s*\.pinned-filters \.filter-bar\s*\{[^}]*flex-wrap:\s*nowrap;/);
+    expect(discoveryCss).toMatch(/\.discovery-grid-section\s*\{[^}]*padding-left:\s*0;[^}]*padding-right:\s*0;/);
+    expect(src("styles/header.css")).toContain(".header-row.scrolled::before");
   });
 });

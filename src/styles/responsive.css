@@ -18,7 +18,7 @@
   }
 
   .main-content {
-    padding: 0 2rem 4rem;
+    padding: 0 var(--gutter, clamp(18px, 4vw, 56px)) calc(104px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -26,7 +26,7 @@
   /* Tablet / iPad Adjustments */
   .main-content,
   .main-content[style] {
-    padding: 56px clamp(1rem, 4vw, 2rem) 5rem !important;
+    padding: var(--header-clearance) var(--gutter, clamp(18px, 4vw, 56px)) calc(104px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   /* Don't add top padding to main-content when it starts with a hero banner,
@@ -35,7 +35,7 @@
   .main-content:has([class*="skeleton-hero"]),
   .main-content.main-content--has-hero,
   .main-content.main-content--has-hero[style] {
-    padding-top: 0 !important;
+    padding: 0 !important;
   }
 
   .details-content-wrapper {
@@ -73,7 +73,7 @@
 
   .main-content,
   .main-content[style] {
-    padding: calc(52px + env(safe-area-inset-top, 0px)) clamp(1rem, 4vw, 2rem) calc(5rem + env(safe-area-inset-bottom, 0px)) !important;
+    padding: var(--header-clearance) var(--gutter, clamp(18px, 4vw, 56px)) calc(104px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   /* Don't add top padding to main-content when it starts with a hero banner,
@@ -82,7 +82,7 @@
   .main-content:has([class*="skeleton-hero"]),
   .main-content.main-content--has-hero,
   .main-content.main-content--has-hero[style] {
-    padding-top: 0 !important;
+    padding: 0 !important;
   }
 
   /* Hero Banner — Full-width edge-to-edge */

@@ -389,7 +389,9 @@ const HomeCard = memo(function HomeCard({
               ) : null}
               {tagLabel ? <em>{tagLabel}</em> : null}
               <b>{movie.title}</b>
-              {wide && progressLabel ? <small className="po-meta">{progressLabel}</small> : null}
+              {wide && progressLabel && (!tagLabel || String(progressLabel).trim().toLowerCase() !== String(tagLabel).trim().toLowerCase()) ? (
+                <small className="po-meta">{progressLabel}</small>
+              ) : null}
               {progressPercent > 0 ? <span className="po-progress" aria-hidden="true" /> : null}
             </div>
             {/* `.movie-title` is only for the search-result highlight: it is

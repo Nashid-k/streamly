@@ -80,7 +80,7 @@
   z-index: 30;
 }
 .discover--standalone {
-  padding-top: calc(env(safe-area-inset-top, 0px) + 84px);
+  padding-top: var(--header-clearance, calc(env(safe-area-inset-top, 0px) + 96px));
 }
 .filter-dropdown {
   position: relative;
@@ -356,6 +356,8 @@
   position: fixed;
   bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--gutter, 18px));
   transform: translate(-50%, 140%) scale(0.92);
   z-index: 45;
   pointer-events: none;
@@ -393,8 +395,13 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     0 18px 42px -10px rgba(0, 0, 0, 0.78);
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  width: max-content;
+  max-width: 100%;
+  overflow: visible;
+  gap: 6px;
 }
 .discover-filters-dock .filter-bar .filter-btn,
 .pinned-filters .filter-bar .filter-btn,
@@ -1359,6 +1366,7 @@ html[data-reduce-motion="true"] .pinned-filters {
 /* ── Discovery shelves & 2.0 grid container ───────────────────────────── */
 .discovery-rails-section {
   padding-top: 20px;
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
 }
 
 .discovery-rail-head {
@@ -1373,8 +1381,8 @@ html[data-reduce-motion="true"] .pinned-filters {
 }
 
 .discovery-grid-section {
-  padding-left: var(--gutter, clamp(18px, 4vw, 56px));
-  padding-right: var(--gutter, clamp(18px, 4vw, 56px));
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .discovery-grid-section .sh-head {
@@ -1559,7 +1567,7 @@ html[data-reduce-motion="true"] .pinned-filters {
 }
 
 .wl-header--standalone {
-  padding: calc(env(safe-area-inset-top, 0px) + 72px) 0 18px;
+  padding: var(--header-clearance, calc(env(safe-area-inset-top, 0px) + 96px)) 0 18px;
 }
 
 .wl-header__hbd {
@@ -1670,11 +1678,12 @@ html[data-reduce-motion="true"] .pinned-filters {
 
 .watchlist-rails-section {
   padding-top: 24px;
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
 }
 
 .watchlist-grid-section {
-  padding-left: var(--gutter, clamp(18px, 4vw, 56px));
-  padding-right: var(--gutter, clamp(18px, 4vw, 56px));
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .watchlist-grid-section .sh-head {

@@ -271,9 +271,15 @@
 }
 
 .dp .chip--accent {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+html[data-theme]:not([data-theme="default"]) .dp .chip--accent {
   background: rgba(var(--accent-primary-rgb), 0.16);
   border-color: rgba(var(--accent-primary-rgb), 0.38);
-  color: var(--accent-primary, #95ff50);
+  color: var(--accent-primary, #ffffff);
 }
 
 .dp .dt {
@@ -325,7 +331,7 @@
 .dp .detail-resume-bar__fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--accent-gradient, linear-gradient(90deg, #95ff50, #5ce21c));
+  background: var(--theme-global-accentA, #ffffff);
 }
 
 .dp .detail-resume-bar__label {
@@ -509,9 +515,13 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--tint, var(--accent-color));
+  color: rgba(255, 255, 255, 0.9);
   font: 600 14px/1.3 var(--font-ui);
   cursor: pointer;
+}
+
+html[data-theme]:not([data-theme="default"]) .dp .ov-more {
+  color: var(--theme-global-accentA, var(--tint, #ffffff));
 }
 
 /* ── Full-width cast rail (canonical 2.0 .cast / .face) ────────────────── */
@@ -540,6 +550,7 @@
   --fl: 16px;
   --fr: 16px;
 
+  list-style: none;
   display: flex;
   gap: 14px;
   overflow-x: auto;
@@ -558,6 +569,7 @@
 }
 
 .dp .cast > li {
+  list-style: none;
   flex: 0 0 108px;
   text-align: center;
   scroll-snap-align: start;
@@ -698,8 +710,149 @@
 /* ── Episodes (.eps-s, .stabs, .eps, .ep, .eps-more) ──────────────────────── */
 
 .dp .eps-s {
-  max-width: 1040px;
+  width: 100%;
+  max-width: none;
   margin-top: 46px;
+}
+
+.dp .ep-carousel-wrap {
+  position: relative;
+}
+
+.dp .ep-carousel {
+  --fl: 0px;
+  --fr: 18px;
+  display: flex;
+  flex-direction: row;
+  gap: clamp(14px, 1.5vw, 20px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 8px 4px 20px;
+  margin: -4px -4px 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+}
+
+.dp .ep-carousel.has-left {
+  --fl: 18px;
+}
+
+.dp .ep-carousel.at-end {
+  --fr: 0px;
+}
+
+.dp .ep-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.dp .ep-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(250px, 22vw, 320px), 1fr));
+  gap: clamp(14px, 1.5vw, 20px);
+  padding-top: 4px;
+}
+
+.dp .ep-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 0.5px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background-color var(--dur-state) var(--ease),
+    border-color var(--dur-state) var(--ease),
+    transform var(--dur-tap) var(--sp);
+}
+
+.dp .ep-carousel > .ep-card {
+  flex: 0 0 clamp(256px, 24vw, 336px);
+  scroll-snap-align: start;
+}
+
+@media (max-width: 639px) {
+  .dp .ep-carousel > .ep-card {
+    flex-basis: clamp(232px, 76vw, 300px);
+  }
+}
+
+.dp .ep-card:hover,
+.dp .ep-card:focus-visible {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(255, 255, 255, 0.22);
+  outline: none;
+}
+
+.dp .ep-card:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.dp .ep-card.is-playing {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.36);
+}
+
+.dp .ep-card:hover .epl,
+.dp .ep-card:focus-within .epl {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.dp .ep-carousel-wrap .ar {
+  position: absolute;
+  top: 36%;
+  z-index: 4;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gl);
+  color: var(--lbl);
+  opacity: 0;
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.45),
+    0 8px 30px rgba(0, 0, 0, 0.24);
+  transition:
+    opacity var(--dur-state) var(--ease),
+    transform var(--dur-reveal) var(--ease),
+    background-color var(--dur-state) var(--ease);
+}
+
+.dp .ep-carousel-wrap .ar.l {
+  left: -8px;
+  transform: translate(-8px, -50%);
+}
+
+.dp .ep-carousel-wrap .ar.r {
+  right: -8px;
+  transform: translate(8px, -50%);
+}
+
+.dp .ep-carousel-wrap:hover .ar,
+.dp .ep-carousel-wrap:focus-within .ar {
+  opacity: 1;
+  transform: translateY(-50%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dp .ep-carousel-wrap:hover .ar:hover {
+    transform: translateY(-50%) scale(1.06);
+  }
+}
+
+@media (hover: none) {
+  .dp .ep-carousel-wrap .ar {
+    display: none;
+  }
 }
 
 .dp .eh {
@@ -850,7 +1003,12 @@
 
 .dp .ep.is-playing {
   background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(var(--accent-primary-rgb), 0.42);
+  border-color: rgba(255, 255, 255, 0.36);
+}
+
+html[data-theme]:not([data-theme="default"]) .dp .ep.is-playing,
+html[data-theme]:not([data-theme="default"]) .dp .ep-card.is-playing {
+  border-color: rgba(var(--accent-primary-rgb), 0.45);
 }
 
 .dp .ep--entering {
@@ -941,7 +1099,7 @@
 
 .dp .et-progress__fill {
   height: 100%;
-  background: var(--accent-gradient, linear-gradient(90deg, #95ff50, #5ce21c));
+  background: var(--theme-global-accentA, #ffffff);
 }
 
 .dp .eb {
@@ -1013,9 +1171,14 @@
 }
 
 .dp .ep-watch-btn.is-watched {
-  background: var(--accent-color, #95ff50);
+  background: #ffffff;
   border-color: transparent;
-  color: #000000;
+  color: #0b0b10;
+}
+
+html[data-theme]:not([data-theme="default"]) .dp .ep-watch-btn.is-watched {
+  background: var(--accent-color, #ffffff);
+  color: var(--on-accent, #0b0b10);
 }
 
 .dp .eps-more {
@@ -1117,8 +1280,8 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent-color, #95ff50);
-  box-shadow: 0 0 10px var(--accent-glow, rgba(149, 255, 80, 0.45));
+  background: var(--theme-global-accentA, #ffffff);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
 }
 
 @keyframes detailBadgeIn {

@@ -161,8 +161,8 @@ body::after {
 /* ── Shared browse-page hierarchy (Streamly 2.0) ───────────────────────── */
 .content-page {
   min-height: 100vh;
-  padding-top: clamp(5.2rem, 7vw, 7rem);
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  padding-top: var(--header-clearance, clamp(5.5rem, 8vw, 7rem));
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
 }
 
 .content-page__inner {
@@ -718,18 +718,12 @@ body::after {
 /* ── Cinejoy search page styles (mirroring search.html) ─────────────────── */
 .search-page {
   min-height: 100vh;
-  /* Bottom pad clears the fixed mobile dock (plus the home-indicator inset), or
-     the last result row is unreachable behind it. */
-  padding: 140px var(--gutter, 24px) calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
+  /* Bottom pad clears #tb + docked chrome. */
+  padding: clamp(92px, 11vh, 124px) var(--gutter, clamp(18px, 4vw, 56px)) calc(104px + env(safe-area-inset-bottom, 0px)) !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  gap: 40px !important;
-}
-@media (min-width: 1024px) {
-  .search-page {
-    padding: 140px var(--gutter, 64px) calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
-  }
+  gap: 36px !important;
 }
 /* .search-page is a centred flex column, so this child has no stretch width.
    Left auto, the toolbar and result grid size themselves off a shrink-to-fit

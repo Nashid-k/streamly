@@ -140,14 +140,14 @@
      pixel count (the watch page used to hardcode 56px). */
   --header-mark-h: 44px;
   --back-btn-h: 40px;
-  --header-inset: calc(env(safe-area-inset-top, 0px) + 12px);
+  --header-inset: calc(env(safe-area-inset-top, 0px) + 14px);
   --header-h: calc(var(--header-inset) + max(var(--header-mark-h), var(--back-btn-h)));
   /* Breathing room between the island and the first content row below it. */
   --header-gap: clamp(0.75rem, 1.8vh, 1.5rem);
-  /* The one number a page top needs: island height + breathing room. */
-  --header-clearance: calc(var(--header-h) + var(--header-gap));
-  --content-gutter: clamp(1rem, 3.2vw, 4rem);
-  --gutter: 24px;
+  /* The one number a page top needs: floating #hd height + breathing room. */
+  --header-clearance: calc(var(--header-h) + clamp(32px, 3.4vw, 46px));
+  --gutter: clamp(18px, 4vw, 56px);
+  --content-gutter: var(--gutter);
   /* Legacy alias — .brand-mark still sizes itself from this. */
   --brand-h: var(--header-mark-h);
 
@@ -454,8 +454,8 @@
    so `--header-h` (and therefore `--header-clearance`) follows on its own. */
 @media (max-width: 768px) {
   :root {
-    --header-mark-h: 36px;
-    --header-inset: calc(env(safe-area-inset-top, 0px) + 8px);
+    --header-mark-h: 38px;
+    --header-inset: calc(env(safe-area-inset-top, 0px) + 14px);
   }
 }
 
@@ -735,11 +735,7 @@ a {
 
 
 
-@media (min-width: 1024px) {
-  :root {
-    --gutter: 64px;
-  }
-}
+/* Gutter scales smoothly via clamp(18px, 4vw, 56px) across all widths. */
 
 /* Route enter/leave is owned by the framer `ROUTE_VARIANTS` in
    src/app/Layout.jsx. The old `body { animation: pageEnter }` duplicated it

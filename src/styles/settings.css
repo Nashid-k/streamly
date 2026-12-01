@@ -276,7 +276,7 @@ html[data-theme]:not([data-theme="default"]) .settings-hero__eyebrow {
 
   .content-page.main-content {
     min-height: 100svh;
-    padding: 5.9rem var(--content-gutter) calc(7.5rem + env(safe-area-inset-bottom, 0px)) !important;
+    padding: var(--header-clearance) var(--gutter, clamp(18px, 4vw, 56px)) calc(104px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .content-page__inner {
@@ -371,7 +371,7 @@ html[data-theme]:not([data-theme="default"]) .settings-hero__eyebrow {
   }
 
   .person-page.main-content {
-    padding: 5.9rem var(--content-gutter) calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: var(--header-clearance) var(--gutter, clamp(18px, 4vw, 56px)) calc(104px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
