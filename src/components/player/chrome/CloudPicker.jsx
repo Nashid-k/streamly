@@ -176,12 +176,8 @@ export default function CloudPicker({
                   className={["np-cloud-row", isOn ? "is-on" : ""].filter(Boolean).join(" ")}
                   onClick={async () => {
                     if (busy || effective === false || isProbing) return;
-                    if (effective === true) {
-                      // Keep the dropdown open during the switch so the spinner
-                      // stays in this row; it closes once the new stream commits.
-                      onPickRivoServer?.(backend.server);
-                      return;
-                    }
+                    // Keep the dropdown open during the switch so the spinner
+                    // stays in this row; it closes once the new stream commits.
                     const ok = await onPickRivoServer?.(backend.server);
                     if (!ok) setLocalUnavailable((prev) => new Set(prev).add(backend.server));
                   }}
@@ -228,10 +224,6 @@ export default function CloudPicker({
                   className={["np-cloud-row", isOn ? "is-on" : ""].filter(Boolean).join(" ")}
                   onClick={async () => {
                     if (busy || effective === false || isProbing) return;
-                    if (effective === true) {
-                      onPickZxcServer?.(backend.server);
-                      return;
-                    }
                     const ok = await onPickZxcServer?.(backend.server);
                     if (!ok) setLocalUnavailable((prev) => new Set(prev).add(backend.server));
                   }}

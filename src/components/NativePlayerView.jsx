@@ -487,6 +487,33 @@ export default function NativePlayerView({
   // reopening the panel is free. `null` renders every row as "checking", which
   // stays pickable: unknown is not a "no".
   const [availability, setAvailability] = useState(null);
+  const [failedSubServers, setFailedSubServers] = useState(() => new Set());
+  // Merge locally-recorded sub-server failures into the availability payload so
+  // the cloud picker's dot turns red immediately after a failed probe.
+  const mergedAvailability = useMemo(() => {
+    if (!availability || failedSubServers.size === 0) return availability;
+    const out = { ...availability };
+    if (out.rivoServers && typeof out.rivoServers === "object") {
+      const rs = { ...out.rivoServers };
+      for (const k of failedSubServers) {
+        if (k.startsWith("rivo:")) rs[k.slice(5)] = false;
+      }
+      out.rivoServers = rs;
+    }
+    if (out.zxc && typeof out.zxc === "object") {
+      const z = { ...out.zxc };
+      for (const k of failedSubServers) {
+        if (k.startsWith("zxc:")) z[k.slice(4)] = false;
+      }
+      out.zxc = z;
+    }
+    if (Array.isArray(out.mirrors)) {
+      out.mirrors = out.mirrors.map((m) =>
+        failedSubServers.has(`daoban:${m?.id}`) ? { ...m, available: false } : m,
+      );
+    }
+    return out;
+  }, [availability, failedSubServers]);
   const availabilityKeyRef = useRef(null);
   const ensureAvailability = useCallback(() => {
     if (!resolveArgs?.id) return;
@@ -823,6 +850,12 @@ export default function NativePlayerView({
       setProbingSubServer(null);
     }
   }, [dropdownSwitch, buffering, playing, fatal]);
+
+  // A new availability payload (new title/episode, or a server re-probe) clears
+  // any locally-recorded sub-server failures so stale verdicts don't linger.
+  useEffect(() => {
+    setFailedSubServers(new Set());
+  }, [availability]);
 
   const stageNote = switchingNote || loadingStageMessage(loadingStage) || "Loading…";
 
@@ -2026,6 +2059,11 @@ export default function NativePlayerView({
     }
     if (!ok) {
       setProbingSubServer(null);
+      setFailedSubServers((prev) => {
+        const next = new Set(prev);
+        next.add(`daoban:${id}`);
+        return next;
+      });
       return false;
     }
     setDaobanServer(id);
@@ -2050,6 +2088,11 @@ export default function NativePlayerView({
     }
     if (!ok) {
       setProbingSubServer(null);
+      setFailedSubServers((prev) => {
+        const next = new Set(prev);
+        next.add(`zxc:${server}`);
+        return next;
+      });
       return false;
     }
     setZxcServer(server);
@@ -2074,6 +2117,11 @@ export default function NativePlayerView({
     }
     if (!ok) {
       setProbingSubServer(null);
+      setFailedSubServers((prev) => {
+        const next = new Set(prev);
+        next.add(`rivo:${server}`);
+        return next;
+      });
       return false;
     }
     setRivoServer(server);
@@ -2718,7 +2766,7 @@ const showSkipOutro = shouldShowSkipOutro({
       rivoServer={rivoServer}
       onPickRivoServer={pickRivoServer}
       probingSubServer={probingSubServer}
-      availability={availability}
+      availability={mergedAvailability}
       onRequestAvailability={ensureAvailability}
       activeSubtitle={activeSubtitle}
       activeUri={activeUri}
