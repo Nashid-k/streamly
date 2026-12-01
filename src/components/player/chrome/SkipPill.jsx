@@ -43,7 +43,7 @@ export default function SkipPill({ label, ariaLabel, title, onClick, progress = 
         zIndex: 5,
         overflow: "hidden",
         pointerEvents: "auto",
-        transition: "background .2s, border-color .2s, transform .2s",
+        transition: "background var(--zxc-t-fast), border-color var(--zxc-t-fast), transform var(--zxc-t-fast)",
       }}
     >
       {/* Background progress fill */}
@@ -54,7 +54,7 @@ export default function SkipPill({ label, ariaLabel, title, onClick, progress = 
           background: "color-mix(in srgb, var(--accent, #8652bb) 14%, transparent)",
           width: `${progress * 100}%`,
           zIndex: 0,
-          transition: "width .2s linear",
+          transition: "width var(--zxc-t-fast) linear",
           pointerEvents: "none",
         }}
       />
@@ -69,7 +69,7 @@ export default function SkipPill({ label, ariaLabel, title, onClick, progress = 
           background: "var(--accent, #8652bb)",
           width: `${progress * 100}%`,
           zIndex: 1,
-          transition: "width .2s linear",
+          transition: "width var(--zxc-t-fast) linear",
           pointerEvents: "none",
         }}
       />
@@ -86,7 +86,7 @@ export default function SkipPill({ label, ariaLabel, title, onClick, progress = 
             fill: "none",
             strokeLinecap: "round",
             strokeLinejoin: "round",
-            transition: "transform .3s var(--ease)",
+            transition: "transform var(--zxc-t-med) var(--zxc-ease)",
           }}
           viewBox="0 0 24 24"
         >

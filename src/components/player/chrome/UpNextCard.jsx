@@ -104,7 +104,7 @@ export default function UpNextCard({ upNext, upNextMs, onPlayNow, onCancel }) {
                 fontSize: "0.95em",
                 border: 0,
                 cursor: "pointer",
-                transition: "transform .2s var(--ease), filter .2s",
+                transition: "transform var(--zxc-t-fast) var(--zxc-ease), filter var(--zxc-t-fast) var(--zxc-ease)",
               }}
             >
               Play now
@@ -125,7 +125,7 @@ export default function UpNextCard({ upNext, upNextMs, onPlayNow, onCancel }) {
                 fontSize: "0.95em",
                 border: 0,
                 cursor: "pointer",
-                transition: "transform .2s var(--ease), filter .2s",
+                transition: "transform var(--zxc-t-fast) var(--zxc-ease), filter var(--zxc-t-fast) var(--zxc-ease)",
               }}
             >
               Cancel

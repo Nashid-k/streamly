@@ -100,6 +100,8 @@ export default function useSubtitles({ videoRef, id, type, imdbId, title, prefs,
           subtitleEnabledRef.current = false;
           setSubtitleEnabled(false);
           setCurrentSubtitle(null);
+          subtitleEngineRef.current?.setCues([]);
+          applySubtitleCue(null);
           // The fetcher logs the precise leg/status to the console; the pane
           // keeps the actionable half on screen.
           setSubtitleError(
@@ -136,6 +138,8 @@ export default function useSubtitles({ videoRef, id, type, imdbId, title, prefs,
         subtitleEnabledRef.current = false;
         setSubtitleEnabled(false);
         setCurrentSubtitle(null);
+        subtitleEngineRef.current?.setCues([]);
+        applySubtitleCue(null);
         setSubtitleError("Subtitle download failed — try another language.");
       }
     }

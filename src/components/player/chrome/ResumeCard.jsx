@@ -125,7 +125,7 @@ export default function ResumeCard({ offer, fmtTime, onResume, onRestart }) {
                   alignItems: "center",
                   justifyContent: "center",
                   gap: "0.5em",
-                  transition: "transform .2s var(--ease), filter .2s",
+                  transition: "transform var(--zxc-t-fast) var(--zxc-ease), filter var(--zxc-t-fast) var(--zxc-ease)",
                 }}
               >
                 <IconPlay size={16} />
@@ -152,7 +152,7 @@ export default function ResumeCard({ offer, fmtTime, onResume, onRestart }) {
                   alignItems: "center",
                   justifyContent: "center",
                   gap: "0.5em",
-                  transition: "background .2s, color .2s, transform .2s",
+                  transition: "background var(--zxc-t-fast), color var(--zxc-t-fast), transform var(--zxc-t-fast)",
                 }}
               >
                 <svg
