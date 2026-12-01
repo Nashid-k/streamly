@@ -1858,7 +1858,7 @@ export default function NativePlayerView({
       });
     }, UP_NEXT_MS);
     return () => clearTimeout(timer);
-  }, [localPlayerMode, type, ended, airedEpisodes, episode, autoplayEnabled]);
+  }, [localPlayerMode, type, ended, airedEpisodes, episode, autoplayEnabled, offerStillWatching, recordAutoAdvance]);
 
   /* Streamly keyboard map. Space/K play-pause, arrows seek/volume, M mute,
      F fullscreen, N/Shift+P next/previous episode, Esc closes the dialog
