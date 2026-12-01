@@ -4,7 +4,7 @@ import slugify from "slugify";
 import ErrorBoundary from "../components/ErrorBoundary";
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Play, Check, Plus, Info } from "lucide-react";
+import { Play, Check, Plus } from "lucide-react";
 import {
   motion,
   AnimatePresence,

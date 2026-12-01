@@ -161,8 +161,6 @@ const ASPECT_STORAGE_KEY = "streamly-native-aspect";
 // One auto-retry per source: a fresh open often fails on the FIRST attempt
 // (cold function, warm-up 429s, a rate-flaky catalogue returning nothing) and
 // succeeds on the retry. Terminal "no-source" answers are not retried.
-const SOURCE_RETRIES = 2;
-const SOURCE_RETRY_BACKOFF_MS = [800, 1600];
 
 const PARSE_TIMEOUT_MS = 75000;
 
@@ -1975,8 +1973,6 @@ export default function NativePlayerView({
     setAutoMuted,
     MAX_CONSECUTIVE_FRAG_FAILURES,
     THROTTLE_BACKOFF_MS,
-    SOURCE_RETRIES,
-    SOURCE_RETRY_BACKOFF_MS,
     PARSE_TIMEOUT_MS,
     MIN_SWITCH_STAGE_MS,
     BUFFER_DEPTH_SECONDS,

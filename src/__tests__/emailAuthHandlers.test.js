@@ -308,7 +308,7 @@ describe("POST /api/verifyEmail", () => {
 
   it("refuses a token whose payload was forged", async () => {
     const token = await tokenFor();
-    const [validPayload, expiry, sig] = token.split(".");
+    const [, expiry, sig] = token.split(".");
     const forged = Buffer.from(
       JSON.stringify({ e: "attacker@evil.com", n: "A", h: "scrypt$16384$8$1$c2FsdA$aGFzaA" }),
       "utf8",

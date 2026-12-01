@@ -29,7 +29,6 @@ const shapeFor = (pathname = "") => {
   return "grid";
 };
 
-const padded = { padding: `${TOP} ${GUTTER} 4rem`, width: "100%" };
 
 function Hero2Skeleton({ scene = "home" }) {
   const isBrowse = scene === "movies" || scene === "series";

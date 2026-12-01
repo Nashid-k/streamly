@@ -70,7 +70,6 @@ export default function CloudPicker({
   busy = false,
   availability = null,
   onPick,
-  onPickServer,
   onPickZxcServer,
   onPickRivoServer,
   onPickDaobanServer,
@@ -115,28 +114,6 @@ export default function CloudPicker({
   const zxcKnown = zxcServers.filter((s) => zxcState(s.server) !== null);
   const zxcAvailable = zxcKnown.filter((s) => zxcState(s.server)).length;
 
-  const renderRow = (source) => {
-    if (!source) return null;
-    const state = rowState(source);
-    return (
-      <button
-        key={source.key}
-        type="button"
-        role="option"
-        aria-selected={false}
-        disabled={busy || state === false}
-        title={availabilityText(state)}
-        className="np-cloud-row"
-        onClick={() => onPickServer?.(source.key)}
-      >
-        <span className="np-cloud-name">{source.label}</span>
-        <span className="np-cloud-meta">
-          <span className="np-cloud-lang">{source.provider}</span>
-          <span className={`np-cloud-dot ${availabilityClass(state)}`} aria-hidden="true" />
-        </span>
-      </button>
-    );
-  };
 
   return (
     <div className="np-cloud" role="listbox" aria-label="Servers and mirrors">

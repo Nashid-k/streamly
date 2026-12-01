@@ -153,8 +153,6 @@ export default function useSourceResolve({
   // other engine hooks do).
   MAX_CONSECUTIVE_FRAG_FAILURES,
   THROTTLE_BACKOFF_MS,
-  SOURCE_RETRIES,
-  SOURCE_RETRY_BACKOFF_MS,
   PARSE_TIMEOUT_MS,
   MIN_SWITCH_STAGE_MS,
   BUFFER_DEPTH_SECONDS,
