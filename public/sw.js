@@ -110,9 +110,14 @@ async function trimCache(name, maxEntries, protectedPaths) {
     const cache = await caches.open(name);
     const keys = await cache.keys();
     // keys() is insertion-ordered on every current engine: oldest first.
+    // Clamp the excess: `slice(0, keys.length - maxEntries)` used a negative
+    // end index whenever the cache was under its cap, and slice counts a
+    // negative end from the tail — so a cache one entry below the cap deleted
+    // all but its newest entry instead of nothing.
+    const excess = Math.max(0, keys.length - maxEntries);
     const victims = keys
       .filter((k) => !protectedPaths.includes(new URL(k.url).pathname))
-      .slice(0, keys.length - maxEntries);
+      .slice(0, excess);
     await Promise.all(victims.map((k) => cache.delete(k)));
   } catch {
     // Housekeeping must never be able to fail the request that scheduled it.

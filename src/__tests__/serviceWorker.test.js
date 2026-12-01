@@ -63,6 +63,8 @@ beforeEach(async () => {
       puts.push(request);
     }),
     addAll: vi.fn(async () => {}),
+    keys: vi.fn(async () => []),
+    delete: vi.fn(async () => true),
   };
   vi.stubGlobal("caches", {
     open: vi.fn(async () => cache),
@@ -156,5 +158,42 @@ describe("service worker fetch routing", () => {
     Object.defineProperty(imageResponse, "type", { value: "basic" });
     fetchMock.mockResolvedValueOnce(imageResponse);
     await expect(run(makeRequest("/assets/other.jpg"))).resolves.toBeUndefined();
+  });
+
+  it("keeps every entry while the cache is under its cap", async () => {
+    const cache = await caches.open("x");
+    // One below SHELL_CACHE_MAX (150). A negative slice end used to wipe all
+    // but the newest entry here.
+    cache.keys.mockResolvedValueOnce(
+      Array.from({ length: 149 }, (_, i) => makeRequest(`/assets/old-${i}.js`)),
+    );
+    const imageResponse = new Response("img", { status: 200 });
+    Object.defineProperty(imageResponse, "type", { value: "basic" });
+    fetchMock.mockResolvedValueOnce(imageResponse);
+
+    await run(makeRequest("/assets/new.jpg"));
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(cache.delete).not.toHaveBeenCalled();
+  });
+
+  it("evicts only the oldest excess entries when over the cap", async () => {
+    const cache = await caches.open("x");
+    cache.keys.mockResolvedValueOnce(
+      Array.from({ length: 152 }, (_, i) => makeRequest(`/assets/old-${i}.js`)),
+    );
+    const imageResponse = new Response("img", { status: 200 });
+    Object.defineProperty(imageResponse, "type", { value: "basic" });
+    fetchMock.mockResolvedValueOnce(imageResponse);
+
+    await run(makeRequest("/assets/new.jpg"));
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(cache.delete).toHaveBeenCalledTimes(2);
+    const deleted = cache.delete.mock.calls.map(([request]) => request.url);
+    expect(deleted).toEqual([
+      `${ORIGIN}/assets/old-0.js`,
+      `${ORIGIN}/assets/old-1.js`,
+    ]);
   });
 });
