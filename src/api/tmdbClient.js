@@ -126,7 +126,10 @@ async function handleResponse(res, path, via, safeUrl, params) {
       : 0;
   logDebug('tmdb', `OK ${path} (via ${via})`, { results: resultCount });
   if (Array.isArray(data?.results) && data.results.length === 0) {
-    logWarn('tmdb', `TMDB returned 0 results for ${path}. Check query params / media type.`, {
+    // Empty result sets are a normal outcome for filtered discover queries,
+    // not a defect — keep this as verbose (dev-only) diagnostics instead of
+    // a production console warning.
+    logDebug('tmdb', `TMDB returned 0 results for ${path}. Check query params / media type.`, {
       path,
       url: safeUrl,
       params,

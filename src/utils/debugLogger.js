@@ -195,7 +195,9 @@ export function logBootDiagnostics(scope = "boot") {
     } else if (!hasTmdbKey) {
       logError(scope, "VITE_TMDB_API_KEY is missing and no fallback is available — TMDB requests will return 401.", null, info);
     } else {
-      logInfo(scope, "App boot diagnostics", info);
+      // Boot diagnostics are routine in production; keep them dev-only to avoid
+      // console noise on every page load.
+      logDebug(scope, "App boot diagnostics", info);
     }
     return info;
   } catch (error) {
