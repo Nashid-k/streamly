@@ -2254,7 +2254,11 @@ const RIVO_REFERER = "https://f.rivo.st/";
    2026-11-19: 1/2/4/7/8/9 empty, 3 and 5 serving most titles, 6 still serving
    some. The fast ids are tried first to stay inside the player's resolve
    deadline; every remaining rostered id is still tried before no-source. */
-const RIVO_FALLBACK_SERVERS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+/* The roster measured 2026-12-01 from the live endpoint: four named backends
+   (1 Oracle, 2 Phoenix, 3 Kraken, 4 Titan), every one of them answering with an
+   HLS source on a film and an episode. Used only when discovery fails — the
+   endpoint itself stays authoritative. */
+const RIVO_FALLBACK_SERVERS = ["1", "2", "3", "4"];
 const RIVO_FAST_SERVERS = ["3", "5", "6"];
 const RIVO_ATTEMPT_TIMEOUT_MS = 10_000;
 const RIVO_FALLBACK_TIMEOUT_MS = 5_000;
@@ -2474,27 +2478,34 @@ async function rivoDiscoverServers() {
         status: upstream.status,
         body: raw.slice(0, 300),
       });
-      return { ok: false, ids: [] };
+      return { ok: false, ids: [], servers: [] };
     }
     let data;
     try {
       data = raw ? JSON.parse(raw) : {};
     } catch {
       logWarn("rivo", "RIVO server roster was not JSON", { body: raw.slice(0, 300) });
-      return { ok: false, ids: [] };
+      return { ok: false, ids: [], servers: [] };
     }
+    const roster = Array.isArray(data?.servers) ? data.servers : [];
     const ids = [
       ...new Set(
-        (Array.isArray(data?.servers) ? data.servers : [])
-          .map((server) => String(server?.id || "").trim())
-          .filter(Boolean),
+        roster.map((server) => String(server?.id || "").trim()).filter(Boolean),
       ),
     ];
+    // The endpoint names each backend (`{id, label}`); the player's cloud picker
+    // shows those names, so they ride back with the ids.
+    const servers = roster
+      .map((server) => ({
+        id: String(server?.id || "").trim(),
+        label: String(server?.label || "").trim(),
+      }))
+      .filter((server) => server.id);
     logInfo("rivo", "RIVO server roster discovered", { count: ids.length, ids });
-    return { ok: true, ids };
+    return { ok: true, ids, servers };
   } catch (error) {
     logWarn("rivo", "RIVO server roster discovery failed", { message: error?.message });
-    return { ok: false, ids: [] };
+    return { ok: false, ids: [], servers: [] };
   }
 }
 
@@ -3115,35 +3126,46 @@ async function probeDaobanMirrors({ type, id, season, episode }) {
   return out;
 }
 
-/* RIVO: the row's own server id first, then the provider's aggregate source —
-   the exact two shapes handleResolveRivo falls back through, minus the playlist
-   work. Returns null when neither attempt reached the provider at all, which the
-   client renders as "unknown" rather than "not available". */
+/* RIVO: one verdict per backend in the provider's own roster (Oracle/Phoenix/
+   Kraken/Titan today). Each backend is asked the same shape handleResolveRivo
+   uses for a named server, so "has this episode" is a real per-backend answer
+   rather than a single boolean for the whole family. Discovery supplies the
+   ids (+ labels); the fallback roster covers the case where it fails. A backend
+   that never answered reads as null ("unknown"), never as a false "no". */
 async function probeRivo({ type: kind, id: tmdbId, season, episode }) {
   const hasSources = (payload) =>
     Boolean(payload?.ok && payload.data && Array.isArray(payload.data.sources) && payload.data.sources.length > 0);
-  let sawResponse = false;
-  const attempts = [{ server: "1" }, {}];
-  for (const attempt of attempts) {
-    try {
-      const payload = await rivoFetchPayload({
-        kind,
-        tmdbId,
-        season,
-        episode,
-        server: attempt.server,
-        timeoutMs: 9000,
-      });
-      if (payload.data) sawResponse = true;
-      if (hasSources(payload)) return true;
-    } catch (error) {
-      logWarn("rivo", "availability probe failed", {
-        server: attempt.server || "aggregate",
-        message: error?.message,
-      });
-    }
-  }
-  return sawResponse ? false : null;
+  const discovery = await rivoDiscoverServers().catch(() => ({ ok: false, ids: [], servers: [] }));
+  const rosterIds =
+    discovery.ok && Array.isArray(discovery.ids) && discovery.ids.length
+      ? discovery.ids
+      : RIVO_FALLBACK_SERVERS;
+  const entries = await Promise.all(
+    rosterIds.map(async (serverId) => {
+      const id = String(serverId || "").trim();
+      if (!id) return null;
+      let sawResponse = false;
+      try {
+        const payload = await rivoFetchPayload({
+          kind,
+          tmdbId,
+          season,
+          episode,
+          server: id,
+          timeoutMs: 9000,
+        });
+        if (payload?.data) sawResponse = true;
+        return [id, hasSources(payload) ? true : sawResponse ? false : null];
+      } catch (error) {
+        logWarn("rivo", "availability probe failed", {
+          server: id,
+          message: error?.message,
+        });
+        return [id, null];
+      }
+    }),
+  );
+  return Object.fromEntries(entries.filter(Boolean));
 }
 
 /* ZXC: one title-metadata lookup, then the sources endpoint per visible backend.
@@ -3210,11 +3232,24 @@ async function handleAvailability(body, res) {
     return;
   }
 
-  const [rivo, zxc, mirrors] = await Promise.all([
-    probeRivo({ type, id: tmdbId, season, episode }).catch(() => null),
+  const [rivoServers, zxc, mirrors] = await Promise.all([
+    probeRivo({ type, id: tmdbId, season, episode }).catch(() => ({})),
     probeZxcServers({ type, id: tmdbId, season, episode }).catch(() => ({})),
     probeDaobanMirrors({ type, id: tmdbId, season, episode }).catch(() => []),
   ]);
+
+  const rivoVerdicts =
+    rivoServers && typeof rivoServers === "object" && !Array.isArray(rivoServers)
+      ? rivoServers
+      : {};
+  // `rivo` stays the one-line summary the Servers menu / pill headline needs:
+  // true if any backend has it, false if any backend answered "no", null when
+  // nothing answered at all. Per-backend verdicts live in `rivoServers`.
+  const rivo = Object.values(rivoVerdicts).some((v) => v === true)
+    ? true
+    : Object.values(rivoVerdicts).some((v) => v === false)
+      ? false
+      : null;
 
   const payload = {
     ok: true,
@@ -3226,6 +3261,8 @@ async function handleAvailability(body, res) {
     },
     // true / false / null (unknown — the provider never answered).
     rivo,
+    // Per-backend verdicts for RIVO's family (Oracle/Phoenix/Kraken/Titan).
+    rivoServers: rivoVerdicts,
     zxc,
     // The full fifteen, in the provider's order, each with its own verdict.
     mirrors,

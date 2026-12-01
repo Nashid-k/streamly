@@ -29,6 +29,7 @@ import { streamResolve } from "../api/streamResolve";
 import { raceSources, preferredSourceKey } from "../api/fastStartEngine";
 import { getDaobanServer } from "./daobanServers";
 import { ZXC_SUBSERVERS, getZxcServer } from "./zxcServers";
+import { getRivoServer, RIVO_SUBSERVERS } from "./rivoServers";
 import { logDebug } from "../utils/debugLogger";
 
 /* Order matters twice over: it is the display number AND the auto-rotation
@@ -145,7 +146,12 @@ export const PLAYER_SOURCES = [
        aggregate source; a real RIVO outage must surface as a no-source on
        Server 1, not as a different provider. The no-pick AUTO_SOURCE path
        keeps its own documented RIVO → Server 2 fallback. */
-    resolve: (a, o) => streamResolve.resolveRivo({ ...a, server: "1" }, o),
+    // Which of RIVO's four backends (Oracle/Phoenix/Kraken/Titan) answers is
+    // chosen in the cloud picker (`constants/rivoServers.js`) — the same pattern
+    // Server 2 uses for ZXC and Server 4 for Daoban. Sent as `server`, so the
+    // named backend is tried first and the provider's own live roster follows.
+    resolve: (a, o) =>
+      streamResolve.resolveRivo({ ...a, server: getRivoServer() || "1" }, o),
   },
 
   /* The ZXC backends, each kept as its OWN row so the Servers menu
@@ -266,6 +272,7 @@ export function sourceByKey(key) {
    chose andromeda" back onto the Server 2 row so the Servers menu highlights
    the row that is actually playing. Null for an unknown/absent name. */
 const ZXC_BACKEND_SERVERS = new Set(ZXC_SUBSERVERS.map((s) => s.server));
+const RIVO_BACKEND_SERVERS = new Set(RIVO_SUBSERVERS.map((s) => s.server));
 
 export function sourceByServer(server) {
   if (!server) return null;
@@ -275,6 +282,9 @@ export function sourceByServer(server) {
      row, because that is the row it was resolved from — the backend itself is
      named by the cloud picker, not by a menu row. */
   if (ZXC_BACKEND_SERVERS.has(server)) return sourceByKey("zxc-andromeda");
+  /* RIVO's four backends (Oracle/Phoenix/Kraken/Titan) all play through the
+     Server 1 row; the backend itself is chosen in the cloud picker. */
+  if (RIVO_BACKEND_SERVERS.has(server)) return sourceByKey("rivo-1");
   return null;
 }
 

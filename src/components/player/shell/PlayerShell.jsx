@@ -44,6 +44,9 @@ export default function PlayerShell({
   zxcServers = [],
   zxcServer = "",
   onPickZxcServer,
+  rivoServers = [],
+  rivoServer = "",
+  onPickRivoServer,
   availability = null,
   onRequestAvailability,
   activeSubtitle,
@@ -212,9 +215,11 @@ export default function PlayerShell({
       ? daobanServer
         ? daobanServers.find((s) => s.id === daobanServer)?.name || "Mirror"
         : "Auto"
-      : activeSourceKey === "zxc-andromeda"
-        ? zxcServers.find((s) => s.server === zxcServer)?.name || "Cloud"
-        : "Cloud";
+      : activeSourceKey === "rivo-1"
+        ? rivoServers.find((s) => s.server === rivoServer)?.name || "Cloud"
+        : activeSourceKey === "zxc-andromeda"
+          ? zxcServers.find((s) => s.server === zxcServer)?.name || "Cloud"
+          : "Cloud";
   const v4Appearance = usePlayerV4Appearance({
     subtitleSize,
     setSubtitleSize,
@@ -803,10 +808,13 @@ export default function PlayerShell({
             open={
               cloudOpen && controlsVisible && typeof onPickDaobanServer === "function"
             }
+            activeSourceKey={activeSourceKey}
             servers={daobanServers}
             selected={daobanServer}
             zxcServers={zxcServers}
             zxcSelected={zxcServer}
+            rivoServers={rivoServers}
+            rivoSelected={rivoServer}
             busy={Boolean(buffering)}
             availability={availability}
             onPick={(id) => {
@@ -820,6 +828,10 @@ export default function PlayerShell({
             onPickZxcServer={(server) => {
               setCloudOpen(false);
               onPickZxcServer?.(server);
+            }}
+            onPickRivoServer={(server) => {
+              setCloudOpen(false);
+              onPickRivoServer?.(server);
             }}
             onClose={() => setCloudOpen(false)}
           />

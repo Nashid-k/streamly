@@ -26,8 +26,6 @@
 // are visible, and any pick dismisses it — the resolve it triggers tears the
 // stream down, and a panel left open over the loading stage would look stuck.
 
-import { PLAYER_SOURCES } from "../../../constants/sources";
-
 const LANG_LABEL = {
   en: "English",
   fr: "French",
@@ -55,23 +53,23 @@ function availabilityText(value) {
   return "Checking…";
 }
 
-const rowByKey = (key) => PLAYER_SOURCES.find((source) => source.key === key);
-/* Server 2 IS the ZXC family section (its backend rows are the picks), and
-   Server 4 IS the Daoban mirror section, so neither appears as a plain row. */
-const SERVER1_ROW = rowByKey("rivo-1");
-const SERVER3_ROW = rowByKey("zxc-orion");
+
 
 export default function CloudPicker({
   open,
+  activeSourceKey = null,
   servers = [],
   selected = "",
   zxcServers = [],
   zxcSelected = "",
+  rivoServers = [],
+  rivoSelected = "",
   busy = false,
   availability = null,
   onPick,
   onPickServer,
   onPickZxcServer,
+  onPickRivoServer,
   onClose,
 }) {
   if (!open) return null;
@@ -82,6 +80,21 @@ export default function CloudPicker({
     return found ? found.available : null;
   };
   const zxcState = (server) => availability?.zxc?.[server] ?? null;
+  const rivoState = (server) => availability?.rivoServers?.[server] ?? null;
+
+  // Which provider family the active row belongs to. The pill is scoped to that
+  // family only — its own sub-servers, never the other rows'. A null/unknown
+  // active key defaults to RIVO, matching the default playing row.
+  const family =
+    activeSourceKey === "daoban-1"
+      ? "daoban"
+      : activeSourceKey === "zxc-andromeda"
+        ? "zxc"
+        : activeSourceKey === "rivo-1" || !activeSourceKey
+          ? "rivo"
+          : activeSourceKey === "zxc-orion"
+            ? "zxc-orion"
+            : null;
   const rowState = (source) => {
     if (!availability) return null;
     if (source.key === "rivo-1") return availability.rivo ?? null;
@@ -127,85 +140,128 @@ export default function CloudPicker({
         </button>
       </div>
       <div className="np-cloud-list">
-        {renderRow(SERVER1_ROW)}
+        {family === "rivo" ? (
+          <>
+            <div className="np-cloud-section">
+              <span>Server 1 · {rivoServers.length} backends</span>
+              {rivoServers.some((s) => rivoState(s.server) !== null) ? (
+                <span className="np-cloud-count">
+                  {rivoServers.filter((s) => rivoState(s.server)).length} of {rivoServers.length} have it
+                </span>
+              ) : null}
+            </div>
+            {rivoServers.map((backend) => {
+              const state = rivoState(backend.server);
+              const isOn = rivoSelected === backend.server;
+              return (
+                <button
+                  key={backend.server}
+                  type="button"
+                  role="option"
+                  aria-selected={isOn}
+                  disabled={busy || state === false}
+                  title={availabilityText(state)}
+                  className={["np-cloud-row", isOn ? "is-on" : ""].filter(Boolean).join(" ")}
+                  onClick={() => onPickRivoServer?.(backend.server)}
+                >
+                  <span className="np-cloud-name">{backend.name}</span>
+                  <span className="np-cloud-meta">
+                    <span className="np-cloud-lang">{backend.tag}</span>
+                    <span className={`np-cloud-dot ${availabilityClass(state)}`} aria-hidden="true" />
+                  </span>
+                </button>
+              );
+            })}
+          </>
+        ) : null}
 
-        <div className="np-cloud-section">
-          <span>Server 2 · {zxcServers.length} backends</span>
-          {zxcKnown.length ? (
-            <span className="np-cloud-count">
-              {zxcAvailable} of {zxcServers.length} have it
-            </span>
-          ) : null}
-        </div>
-        {zxcServers.map((backend) => {
-          const state = zxcState(backend.server);
-          const isOn = zxcSelected === backend.server;
-          return (
+        {family === "zxc" ? (
+          <>
+            <div className="np-cloud-section">
+              <span>Server 2 · {zxcServers.length} backends</span>
+              {zxcKnown.length ? (
+                <span className="np-cloud-count">
+                  {zxcAvailable} of {zxcServers.length} have it
+                </span>
+              ) : null}
+            </div>
+            {zxcServers.map((backend) => {
+              const state = zxcState(backend.server);
+              const isOn = zxcSelected === backend.server;
+              return (
+                <button
+                  key={backend.server}
+                  type="button"
+                  role="option"
+                  aria-selected={isOn}
+                  disabled={busy || state === false}
+                  title={availabilityText(state)}
+                  className={["np-cloud-row", isOn ? "is-on" : ""].filter(Boolean).join(" ")}
+                  onClick={() => onPickZxcServer?.(backend.server)}
+                >
+                  <span className="np-cloud-name">{backend.name}</span>
+                  <span className="np-cloud-meta">
+                    <span className="np-cloud-lang">{backend.tag}</span>
+                    <span className={`np-cloud-dot ${availabilityClass(state)}`} aria-hidden="true" />
+                  </span>
+                </button>
+              );
+            })}
+          </>
+        ) : null}
+
+        {family === "daoban" ? (
+          <>
+            <div className="np-cloud-section">
+              <span>Server 4 · {mirrors.length || servers.length} mirrors</span>
+              {hasMirrorVerdicts ? (
+                <span className="np-cloud-count">
+                  {availableMirrors} of {mirrors.length} have it
+                </span>
+              ) : null}
+            </div>
+
             <button
-              key={backend.server}
               type="button"
               role="option"
-              aria-selected={isOn}
-              disabled={busy || state === false}
-              title={availabilityText(state)}
-              className={["np-cloud-row", isOn ? "is-on" : ""].filter(Boolean).join(" ")}
-              onClick={() => onPickZxcServer?.(backend.server)}
+              aria-selected={selected === ""}
+              disabled={busy}
+              className={["np-cloud-row", selected === "" ? "is-on" : ""].filter(Boolean).join(" ")}
+              onClick={() => onPick("")}
             >
-              <span className="np-cloud-name">{backend.name}</span>
-              <span className="np-cloud-meta">
-                <span className="np-cloud-lang">{backend.tag}</span>
-                <span className={`np-cloud-dot ${availabilityClass(state)}`} aria-hidden="true" />
-              </span>
+              <span className="np-cloud-name">Auto</span>
+              <span className="np-cloud-lang">provider's pick</span>
             </button>
-          );
-        })}
+            {servers.map((server) => {
+              const state = mirrorState(server.id);
+              const disabled = busy || state === false;
+              return (
+                <button
+                  key={server.id}
+                  type="button"
+                  role="option"
+                  aria-selected={selected === server.id}
+                  disabled={disabled}
+                  title={availabilityText(state)}
+                  className={["np-cloud-row", selected === server.id ? "is-on" : ""]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onClick={() => onPick(server.id)}
+                >
+                  <span className="np-cloud-name">{server.name}</span>
+                  <span className="np-cloud-meta">
+                    <span className="np-cloud-lang">{languageLabel(server.language)}</span>
+                    <span className={`np-cloud-dot ${availabilityClass(state)}`} aria-hidden="true" />
+                  </span>
+                </button>
+              );
+            })}
+          </>
+        ) : null}
 
-        {renderRow(SERVER3_ROW)}
-
-        <div className="np-cloud-section">
-          <span>Server 4 · {mirrors.length || servers.length} mirrors</span>
-          {hasMirrorVerdicts ? (
-            <span className="np-cloud-count">
-              {availableMirrors} of {mirrors.length} have it
-            </span>
-          ) : null}
-        </div>
-
-        <button
-          type="button"
-          role="option"
-          aria-selected={selected === ""}
-          disabled={busy}
-          className={["np-cloud-row", selected === "" ? "is-on" : ""].filter(Boolean).join(" ")}
-          onClick={() => onPick("")}
-        >
-          <span className="np-cloud-name">Auto</span>
-          <span className="np-cloud-lang">provider's pick</span>
-        </button>
-        {servers.map((server) => {
-          const state = mirrorState(server.id);
-          const disabled = busy || state === false;
-          return (
-            <button
-              key={server.id}
-              type="button"
-              role="option"
-              aria-selected={selected === server.id}
-              disabled={disabled}
-              title={availabilityText(state)}
-              className={["np-cloud-row", selected === server.id ? "is-on" : ""]
-                .filter(Boolean)
-                .join(" ")}
-              onClick={() => onPick(server.id)}
-            >
-              <span className="np-cloud-name">{server.name}</span>
-              <span className="np-cloud-meta">
-                <span className="np-cloud-lang">{languageLabel(server.language)}</span>
-                <span className={`np-cloud-dot ${availabilityClass(state)}`} aria-hidden="true" />
-              </span>
-            </button>
-          );
-        })}
+        {family === "zxc-orion" || family === null ? (
+          <span className="np-cloud-empty">No sub-servers for this server.</span>
+        ) : null}
       </div>
     </div>
   );

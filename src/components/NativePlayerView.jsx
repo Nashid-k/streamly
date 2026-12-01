@@ -21,6 +21,12 @@ import {
   setZxcServer,
   subscribeZxcServer,
 } from "../constants/zxcServers";
+import {
+  RIVO_SUBSERVERS,
+  getRivoServer,
+  setRivoServer,
+  subscribeRivoServer,
+} from "../constants/rivoServers";
 import { fetchSkipBoundaries } from "../api/skipBoundarySource";
 import { fetchZxcIntroBounds } from "../api/skipProviderSource";
 import { logDebug } from "../utils/debugLogger";
@@ -319,7 +325,7 @@ export default function NativePlayerView({
       fallbackSources: orderedSources,
       resolve: async (a, o) => {
         try {
-          const rivo = await streamResolve.resolveRivo({ ...a, server: "1" }, o);
+          const rivo = await streamResolve.resolveRivo({ ...a, server: getRivoServer() || "1" }, o);
           return { ...rivo, server: rivo.server || "1" };
         } catch (error) {
           if (error?.name === "AbortError") throw error;
@@ -469,6 +475,10 @@ export default function NativePlayerView({
   // the pick here and the row resolves with it as `prefer`.
   const [zxcServer, setZxcServerState] = useState(getZxcServer);
   useEffect(() => subscribeZxcServer(() => setZxcServerState(getZxcServer())), []);
+  // RIVO's four backends (Oracle/Phoenix/Kraken/Titan) live behind Server 1 the
+  // same way ZXC's five live behind Server 2; the cloud pill reads the pick.
+  const [rivoServer, setRivoServerState] = useState(getRivoServer);
+  useEffect(() => subscribeRivoServer(() => setRivoServerState(getRivoServer())), []);
   // Which rows and mirrors can play THIS episode, for the cloud picker. Probed
   // LAZILY — only when the picker is opened — because the probe costs one
   // request per Daoban mirror (15) plus a RIVO and a ZXC call, and a viewer who
@@ -1969,6 +1979,13 @@ export default function NativePlayerView({
     pickServer("zxc-andromeda", { force: true });
   };
 
+  /* Same write path for the RIVO family: the backend changes, the row stays
+     Server 1, so the pick needs `force` to actually re-resolve. */
+  const pickRivoServer = (server) => {
+    setRivoServer(server);
+    pickServer("rivo-1", { force: true });
+  };
+
   const pickServer = (key, { force = false } = {}) => {
     // Same-key pick is a no-op while that server is playing, but after a fatal
     // it is the viewer's retry: let it re-run the resolve instead of dead-ending
@@ -2594,6 +2611,9 @@ const showSkipOutro = shouldShowSkipOutro({
       zxcServers={ZXC_SUBSERVERS}
       zxcServer={zxcServer}
       onPickZxcServer={pickZxcServer}
+      rivoServers={RIVO_SUBSERVERS}
+      rivoServer={rivoServer}
+      onPickRivoServer={pickRivoServer}
       availability={availability}
       onRequestAvailability={ensureAvailability}
       activeSubtitle={activeSubtitle}

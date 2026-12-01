@@ -89,6 +89,10 @@ describe("sourceByServer", () => {
   it("maps a backend server name back onto its row", () => {
     expect(sourceByServer("andromeda")?.key).toBe("zxc-andromeda");
     expect(sourceByServer("orion")?.key).toBe("zxc-orion");
+    // RIVO's four backends all play through the Server 1 row.
+    expect(sourceByServer("2")?.key).toBe("rivo-1");
+    expect(sourceByServer("3")?.key).toBe("rivo-1");
+    expect(sourceByServer("4")?.key).toBe("rivo-1");
     // The rest of the ZXC family plays through the Server 2 row — the backend
     // itself is chosen in the cloud picker, not by a menu row.
     expect(sourceByServer("atlas")?.key).toBe("zxc-andromeda");
