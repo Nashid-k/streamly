@@ -174,8 +174,8 @@ describe("NativePlayerView loading stage", () => {
     const backdrop = stage.querySelector(".np-loading-art");
     expect(backdrop).toBeTruthy();
     expect(backdrop.getAttribute("src")).toBe("https://image.test/backdrop.jpg");
-    // The loader is the small ring under the art — no GIF path exists.
-    expect(stage.querySelector(".np-v4-loader")).toBeTruthy();
+    // No extra spinner on the initial loader — the title art is the cue.
+    expect(stage.querySelector(".np-v4-loader")).toBeNull();
     expect(stage.querySelector('img[src*=".gif"]')).toBeNull();
   });
 
@@ -214,8 +214,8 @@ describe("NativePlayerView loading stage", () => {
     );
     expect(fallback).toBeTruthy();
     expect(fallback).toBeTruthy();
-    // The ring still shows — a black stage never looks frozen.
-    expect(stage.querySelector(".np-v4-loader")).toBeTruthy();
+    // No extra spinner on the initial loader — the title art is the cue.
+    expect(stage.querySelector(".np-v4-loader")).toBeNull();
   });
 });
 
@@ -223,9 +223,9 @@ describe("NativePlayerView loading stage", () => {
    the title art. There is no GIF branch left to pick a different loader for a
    server switch. */
 describe("LoadingStage loader", () => {
-  it("renders the ring spinner and no GIF", () => {
+  it("renders no spinner and no GIF", () => {
     const { container } = render(<LoadingStage title="Fight Club" />);
-    expect(container.querySelector(".np-v4-loader")).toBeTruthy();
+    expect(container.querySelector(".np-v4-loader")).toBeNull();
     expect(container.querySelector('img[src*=".gif"]')).toBeNull();
   });
 });

@@ -275,7 +275,7 @@ describe("manual server pick prefers then falls back fast", () => {
     fireEvent.click(server2);
 
     const stage = await screen.findByRole("status", { name: "Loading video" });
-    expect(stage.querySelector(".np-v4-loader")).toBeTruthy();
+    expect(stage.querySelector(".np-v4-loader")).toBeNull();
     expect(stage.querySelector('img[src*=".gif"]')).toBeNull();
 
     hlsState.deferProbe = false;

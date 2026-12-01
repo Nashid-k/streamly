@@ -147,13 +147,7 @@ export function LoadingStage({ title, backdropUrl, posterUrl, message, frame }) 
               {title}
             </div>
           ) : null}
-          {/* One loader for every wait — the initial cold open, a server
-              switch, and a quality/dub/episode re-mount. The small ring under
-              the title art is the whole loader; SERVER-level waits are not a
-              different kind of wait and must not mount a second, larger one. */}
-          <div style={{ marginTop: 6, display: "flex", justifyContent: "center" }}>
-            <RingSpinner size={44} />
-          </div>
+          {/* The title art/backdrop is the loader cue; no extra spinner on top. */}
         </div>
       ) : null}
       {message ? (
