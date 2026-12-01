@@ -26,6 +26,8 @@
 // are visible, and any pick dismisses it — the resolve it triggers tears the
 // stream down, and a panel left open over the loading stage would look stuck.
 
+import { useState, useEffect } from "react";
+
 const LANG_LABEL = {
   en: "English",
   fr: "French",
@@ -64,14 +66,21 @@ export default function CloudPicker({
   zxcSelected = "",
   rivoServers = [],
   rivoSelected = "",
+  probingSubServer = null,
   busy = false,
   availability = null,
   onPick,
   onPickServer,
   onPickZxcServer,
   onPickRivoServer,
+  onPickDaobanServer,
   onClose,
 }) {
+  const [localUnavailable, setLocalUnavailable] = useState(() => new Set());
+  useEffect(() => {
+    setLocalUnavailable(new Set());
+  }, [availability]);
+
   if (!open) return null;
 
   const mirrors = Array.isArray(availability?.mirrors) ? availability.mirrors : [];
@@ -152,6 +161,9 @@ export default function CloudPicker({
             </div>
             {rivoServers.map((backend) => {
               const state = rivoState(backend.server);
+              const effective =
+                state === false || localUnavailable.has(backend.server) ? false : state;
+              const isProbing = probingSubServer === `rivo:${backend.server}`;
               const isOn = rivoSelected === backend.server;
               return (
                 <button
@@ -159,15 +171,29 @@ export default function CloudPicker({
                   type="button"
                   role="option"
                   aria-selected={isOn}
-                  disabled={busy || state === false}
-                  title={availabilityText(state)}
+                  disabled={busy || effective === false || isProbing}
+                  title={isProbing ? "Checking…" : availabilityText(effective)}
                   className={["np-cloud-row", isOn ? "is-on" : ""].filter(Boolean).join(" ")}
-                  onClick={() => onPickRivoServer?.(backend.server)}
+                  onClick={async () => {
+                    if (busy || effective === false || isProbing) return;
+                    if (effective === true) {
+                      onPickRivoServer?.(backend.server);
+                      onClose?.();
+                      return;
+                    }
+                    const ok = await onPickRivoServer?.(backend.server);
+                    if (ok) onClose?.();
+                    else setLocalUnavailable((prev) => new Set(prev).add(backend.server));
+                  }}
                 >
                   <span className="np-cloud-name">{backend.name}</span>
                   <span className="np-cloud-meta">
                     <span className="np-cloud-lang">{backend.tag}</span>
-                    <span className={`np-cloud-dot ${availabilityClass(state)}`} aria-hidden="true" />
+                    {isProbing ? (
+                      <span className="np-cloud-spinner" aria-hidden="true" />
+                    ) : (
+                      <span className={`np-cloud-dot ${availabilityClass(effective)}`} aria-hidden="true" />
+                    )}
                   </span>
                 </button>
               );
@@ -187,6 +213,9 @@ export default function CloudPicker({
             </div>
             {zxcServers.map((backend) => {
               const state = zxcState(backend.server);
+              const effective =
+                state === false || localUnavailable.has(backend.server) ? false : state;
+              const isProbing = probingSubServer === `zxc:${backend.server}`;
               const isOn = zxcSelected === backend.server;
               return (
                 <button
@@ -194,15 +223,29 @@ export default function CloudPicker({
                   type="button"
                   role="option"
                   aria-selected={isOn}
-                  disabled={busy || state === false}
-                  title={availabilityText(state)}
+                  disabled={busy || effective === false || isProbing}
+                  title={isProbing ? "Checking…" : availabilityText(effective)}
                   className={["np-cloud-row", isOn ? "is-on" : ""].filter(Boolean).join(" ")}
-                  onClick={() => onPickZxcServer?.(backend.server)}
+                  onClick={async () => {
+                    if (busy || effective === false || isProbing) return;
+                    if (effective === true) {
+                      onPickZxcServer?.(backend.server);
+                      onClose?.();
+                      return;
+                    }
+                    const ok = await onPickZxcServer?.(backend.server);
+                    if (ok) onClose?.();
+                    else setLocalUnavailable((prev) => new Set(prev).add(backend.server));
+                  }}
                 >
                   <span className="np-cloud-name">{backend.name}</span>
                   <span className="np-cloud-meta">
                     <span className="np-cloud-lang">{backend.tag}</span>
-                    <span className={`np-cloud-dot ${availabilityClass(state)}`} aria-hidden="true" />
+                    {isProbing ? (
+                      <span className="np-cloud-spinner" aria-hidden="true" />
+                    ) : (
+                      <span className={`np-cloud-dot ${availabilityClass(effective)}`} aria-hidden="true" />
+                    )}
                   </span>
                 </button>
               );
@@ -234,7 +277,10 @@ export default function CloudPicker({
             </button>
             {servers.map((server) => {
               const state = mirrorState(server.id);
-              const disabled = busy || state === false;
+              const effective =
+                state === false || localUnavailable.has(server.id) ? false : state;
+              const isProbing = probingSubServer === `daoban:${server.id}`;
+              const disabled = busy || effective === false || isProbing;
               return (
                 <button
                   key={server.id}
@@ -242,16 +288,25 @@ export default function CloudPicker({
                   role="option"
                   aria-selected={selected === server.id}
                   disabled={disabled}
-                  title={availabilityText(state)}
+                  title={isProbing ? "Checking…" : availabilityText(effective)}
                   className={["np-cloud-row", selected === server.id ? "is-on" : ""]
                     .filter(Boolean)
                     .join(" ")}
-                  onClick={() => onPick(server.id)}
+                  onClick={async () => {
+                    if (busy || effective === false || isProbing) return;
+                    const ok = await onPickDaobanServer?.(server.id);
+                    if (ok) onClose?.();
+                    else setLocalUnavailable((prev) => new Set(prev).add(server.id));
+                  }}
                 >
                   <span className="np-cloud-name">{server.name}</span>
                   <span className="np-cloud-meta">
                     <span className="np-cloud-lang">{languageLabel(server.language)}</span>
-                    <span className={`np-cloud-dot ${availabilityClass(state)}`} aria-hidden="true" />
+                    {isProbing ? (
+                      <span className="np-cloud-spinner" aria-hidden="true" />
+                    ) : (
+                      <span className={`np-cloud-dot ${availabilityClass(effective)}`} aria-hidden="true" />
+                    )}
                   </span>
                 </button>
               );

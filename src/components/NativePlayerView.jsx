@@ -533,6 +533,13 @@ export default function NativePlayerView({
      Promoting it makes the source change observable, which is what the boundary
      scoping below needs in order to trust it. */
   const [activeSourceKey, setActiveSourceKey] = useState(null);
+  // What the cloud pill names/annotates: updates immediately on a manual switch
+  // (so the pill follows the viewer's choice) and on a successful resolve.
+  const [cloudActiveKey, setCloudActiveKey] = useState(null);
+  const [probingSubServer, setProbingSubServer] = useState(null);
+  useEffect(() => {
+    setCloudActiveKey(activeSourceKey);
+  }, [activeSourceKey]);
   // Language codes are named through the shared audioLabels helper (2-letter,
   // 3-letter and regional aliases) so the film-level line and the Audio rows
   // cannot drift apart — see the `languageNameFromCode` call sites below.
@@ -1967,23 +1974,81 @@ export default function NativePlayerView({
      playing from the old mirror. */
   /* The cloud picker's write path: remember the mirror, then re-run the Daoban
      row's resolve. `force` is what makes a same-row pick actually re-resolve. */
-  const pickDaobanServer = (id) => {
+  const hasSource = (resolved) =>
+    Boolean(
+      resolved &&
+        (resolved.source?.url ||
+          (Array.isArray(resolved.variants) && resolved.variants.length > 0)),
+    );
+
+  /* Probe a sub-server before switching: only switch when it actually serves
+     this title. Returns true on success. */
+  const pickDaobanServer = async (id) => {
+    const known = (availability?.mirrors || []).find((m) => m.id === id)?.available;
+    if (known === false) return false;
+    if (known !== true) {
+      setProbingSubServer(`daoban:${id}`);
+      let ok = false;
+      try {
+        const resolved = await streamResolve.resolveDaoban({ ...resolveArgs, server: id });
+        ok = hasSource(resolved);
+      } catch {
+        ok = false;
+      }
+      setProbingSubServer(null);
+      if (!ok) return false;
+    }
     setDaobanServer(id);
     pickServer("daoban-1", { force: true });
+    return true;
   };
 
-  /* Same write path for the ZXC family: the backend changes, the row does not
-     (it is still Server 2), so the pick needs `force` to actually re-resolve. */
-  const pickZxcServer = (server) => {
+  /* Same write path for the ZXC family: probe first, then switch. */
+  const pickZxcServer = async (server) => {
+    const known = availability?.zxc?.[server];
+    if (known === false) return false;
+    if (known !== true) {
+      setProbingSubServer(`zxc:${server}`);
+      let ok = false;
+      try {
+        const resolved = await streamResolve.resolveZxc({
+          ...resolveArgs,
+          prefer: server,
+        });
+        ok = hasSource(resolved);
+      } catch {
+        ok = false;
+      }
+      setProbingSubServer(null);
+      if (!ok) return false;
+    }
     setZxcServer(server);
     pickServer("zxc-andromeda", { force: true });
+    return true;
   };
 
-  /* Same write path for the RIVO family: the backend changes, the row stays
-     Server 1, so the pick needs `force` to actually re-resolve. */
-  const pickRivoServer = (server) => {
+  /* Same write path for the RIVO family: probe first, then switch. */
+  const pickRivoServer = async (server) => {
+    const known = availability?.rivoServers?.[server];
+    if (known === false) return false;
+    if (known !== true) {
+      setProbingSubServer(`rivo:${server}`);
+      let ok = false;
+      try {
+        const resolved = await streamResolve.resolveRivo({
+          ...resolveArgs,
+          server,
+        });
+        ok = hasSource(resolved);
+      } catch {
+        ok = false;
+      }
+      setProbingSubServer(null);
+      if (!ok) return false;
+    }
     setRivoServer(server);
     pickServer("rivo-1", { force: true });
+    return true;
   };
 
   const pickServer = (key, { force = false } = {}) => {
@@ -2015,6 +2080,7 @@ export default function NativePlayerView({
     Promise.resolve(sourceByKey(key)?.resolve(resolveArgs)).catch(() => {});
     requestedServerRef.current = key;
     setRequestedServer(key);
+    setCloudActiveKey(key);
     activeDubRef.current = 0;
     setActiveDub(0);
     setDubTracks([]);
@@ -2604,7 +2670,7 @@ const showSkipOutro = shouldShowSkipOutro({
   return (
     <PlayerShell
       activeDub={activeDub}
-      activeSourceKey={activeSourceKey}
+      activeSourceKey={cloudActiveKey}
       daobanServers={daobanServers}
       daobanServer={daobanServer}
       onPickDaobanServer={pickDaobanServer}
@@ -2614,6 +2680,7 @@ const showSkipOutro = shouldShowSkipOutro({
       rivoServers={RIVO_SUBSERVERS}
       rivoServer={rivoServer}
       onPickRivoServer={pickRivoServer}
+      probingSubServer={probingSubServer}
       availability={availability}
       onRequestAvailability={ensureAvailability}
       activeSubtitle={activeSubtitle}

@@ -47,6 +47,7 @@ export default function PlayerShell({
   rivoServers = [],
   rivoServer = "",
   onPickRivoServer,
+  probingSubServer = null,
   availability = null,
   onRequestAvailability,
   activeSubtitle,
@@ -815,6 +816,7 @@ export default function PlayerShell({
             zxcSelected={zxcServer}
             rivoServers={rivoServers}
             rivoSelected={rivoServer}
+            probingSubServer={probingSubServer}
             busy={Boolean(buffering)}
             availability={availability}
             onPick={(id) => {
@@ -825,14 +827,9 @@ export default function PlayerShell({
               setCloudOpen(false);
               pickServer?.(key);
             }}
-            onPickZxcServer={(server) => {
-              setCloudOpen(false);
-              onPickZxcServer?.(server);
-            }}
-            onPickRivoServer={(server) => {
-              setCloudOpen(false);
-              onPickRivoServer?.(server);
-            }}
+            onPickZxcServer={onPickZxcServer}
+            onPickRivoServer={onPickRivoServer}
+            onPickDaobanServer={onPickDaobanServer}
             onClose={() => setCloudOpen(false)}
           />
 
