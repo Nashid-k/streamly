@@ -993,7 +993,7 @@ export default function Home({ filter = "all", title }) {
       isHeroHoveredRef.current = false;
     }, 6000);
 
-    if (totalFeatured <= 1) return;
+    if (totalFeaturedRef.current <= 1) return;
     if (!e.changedTouches || e.changedTouches.length === 0) return;
     const touch = e.changedTouches[0];
     const dx = touch.clientX - heroTouchStartRef.current.x;
@@ -1005,7 +1005,7 @@ export default function Home({ filter = "all", title }) {
       // `featuredIndex` live (it is stable across the effect deps now).
       goToSlide(nextSlide());
     }
-  }, [featuredIndex, goToSlide]);
+  }, [goToSlide, nextSlide]);
 
   return (
     <div
