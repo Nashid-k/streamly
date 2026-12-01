@@ -179,7 +179,17 @@ export default function CloudPicker({
                     // Keep the dropdown open during the switch so the spinner
                     // stays in this row; it closes once the new stream commits.
                     const ok = await onPickRivoServer?.(backend.server);
-                    if (!ok) setLocalUnavailable((prev) => new Set(prev).add(backend.server));
+                    setLocalUnavailable((prev) => {
+                      if (ok) {
+                        if (!prev.has(backend.server)) return prev;
+                        const next = new Set(prev);
+                        next.delete(backend.server);
+                        return next;
+                      }
+                      const next = new Set(prev);
+                      next.add(backend.server);
+                      return next;
+                    });
                   }}
                 >
                   <span className="np-cloud-name">{backend.name}</span>
@@ -225,7 +235,17 @@ export default function CloudPicker({
                   onClick={async () => {
                     if (busy || effective === false || isProbing) return;
                     const ok = await onPickZxcServer?.(backend.server);
-                    if (!ok) setLocalUnavailable((prev) => new Set(prev).add(backend.server));
+                    setLocalUnavailable((prev) => {
+                      if (ok) {
+                        if (!prev.has(backend.server)) return prev;
+                        const next = new Set(prev);
+                        next.delete(backend.server);
+                        return next;
+                      }
+                      const next = new Set(prev);
+                      next.add(backend.server);
+                      return next;
+                    });
                   }}
                 >
                   <span className="np-cloud-name">{backend.name}</span>
@@ -285,7 +305,17 @@ export default function CloudPicker({
                   onClick={async () => {
                     if (busy || effective === false || isProbing) return;
                     const ok = await onPickDaobanServer?.(server.id);
-                    if (!ok) setLocalUnavailable((prev) => new Set(prev).add(server.id));
+                    setLocalUnavailable((prev) => {
+                      if (ok) {
+                        if (!prev.has(server.id)) return prev;
+                        const next = new Set(prev);
+                        next.delete(server.id);
+                        return next;
+                      }
+                      const next = new Set(prev);
+                      next.add(server.id);
+                      return next;
+                    });
                   }}
                 >
                   <span className="np-cloud-name">{server.name}</span>

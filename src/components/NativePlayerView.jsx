@@ -2066,6 +2066,12 @@ export default function NativePlayerView({
       });
       return false;
     }
+    setFailedSubServers((prev) => {
+      if (!prev.has(`daoban:${id}`)) return prev;
+      const next = new Set(prev);
+      next.delete(`daoban:${id}`);
+      return next;
+    });
     setDaobanServer(id);
     pickServer("daoban-1", { force: true, dropdown: true });
     return true;
@@ -2095,6 +2101,12 @@ export default function NativePlayerView({
       });
       return false;
     }
+    setFailedSubServers((prev) => {
+      if (!prev.has(`zxc:${server}`)) return prev;
+      const next = new Set(prev);
+      next.delete(`zxc:${server}`);
+      return next;
+    });
     setZxcServer(server);
     pickServer("zxc-andromeda", { force: true, dropdown: true });
     return true;
@@ -2124,6 +2136,12 @@ export default function NativePlayerView({
       });
       return false;
     }
+    setFailedSubServers((prev) => {
+      if (!prev.has(`rivo:${server}`)) return prev;
+      const next = new Set(prev);
+      next.delete(`rivo:${server}`);
+      return next;
+    });
     setRivoServer(server);
     pickServer("rivo-1", { force: true, dropdown: true });
     return true;

@@ -623,7 +623,7 @@ export default function PlayerShell({
           />
 
           {/* Player v4 Double-Arc Spinner (.ld) — hidden during initial logo image loader or embed */}
-          {!isInitialStage && playerMode !== "embed" ? (
+          {!isInitialStage && !dropdownSwitch && playerMode !== "embed" ? (
             <div className="ld" aria-hidden="true" />
           ) : null}
 
