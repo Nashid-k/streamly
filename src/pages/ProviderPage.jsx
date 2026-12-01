@@ -98,9 +98,9 @@ export default function ProviderPage() {
   // Set document title
   useEffect(() => {
     if (provider) {
-      document.title = `${provider.name} — Cinejoy`;
+      document.title = `${provider.name} — Streamly`;
     } else {
-      document.title = "Provider Not Found — Cinejoy";
+      document.title = "Provider Not Found — Streamly";
     }
   }, [provider]);
 

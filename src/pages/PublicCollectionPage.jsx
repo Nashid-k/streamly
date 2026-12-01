@@ -4,7 +4,8 @@ import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CloudOff, FolderOpen, RotateCcw } from "lucide-react";
 import AmbientBackground from "../components/AmbientBackground";
-import MovieCard from "../components/MovieCard";
+import HomeCard from "../components/home/HomeCard";
+import MovieCardSkeleton from "../components/MovieCardSkeleton";
 import SEO from "../components/SEO";
 import { useI18n } from "../i18n";
 import { useMyCollections } from "../hooks/useUserData";
@@ -99,28 +100,29 @@ export default function PublicCollectionPage() {
     return (
       <AmbientBackground>
         <SEO title={seoTitle} description={seoDescription} />
-        <div className="mx-auto max-w-6xl px-4 md:px-6 pt-20 pb-8 md:py-12">
-          <Link
-            to="/explore/collections"
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft size={16} />
-            {t("explore.title")}
-          </Link>
-          <div className="mt-6 flex flex-col items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 md:p-5">
-            <div className="flex items-center gap-2 text-sm font-medium text-red-300">
-              <CloudOff size={16} />
-              {t("explore.errorTitle")}
+        <div className="main-content content-page content-page--collection">
+          <div className="content-page__inner">
+            <div>
+              <Link to="/explore/collections" className="lk page-back">
+                <ArrowLeft size={15} />
+                {t("explore.title")}
+              </Link>
             </div>
-            <p className="text-sm text-muted-foreground">{t("explore.errorMessage")}</p>
-            <button
-              type="button"
-              onClick={() => remoteQuery.refetch()}
-              className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium transition-colors hover:bg-white/20"
-            >
-              <RotateCcw size={14} />
-              {t("explore.retry")}
-            </button>
+            <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 md:p-5 backdrop-blur-xl">
+              <div className="flex items-center gap-2 text-sm font-medium text-red-300">
+                <CloudOff size={16} />
+                {t("explore.errorTitle")}
+              </div>
+              <p className="text-sm text-white/65">{t("explore.errorMessage")}</p>
+              <button
+                type="button"
+                onClick={() => remoteQuery.refetch()}
+                className="browse-pill glass"
+              >
+                <RotateCcw size={14} />
+                {t("explore.retry")}
+              </button>
+            </div>
           </div>
         </div>
       </AmbientBackground>
@@ -132,19 +134,22 @@ export default function PublicCollectionPage() {
     return (
       <AmbientBackground>
         <SEO title={seoTitle} description={seoDescription} />
-        <div className="mx-auto max-w-6xl px-4 md:px-6 py-8 md:py-12" aria-busy="true">
-          <Link
-            to="/explore/collections"
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft size={16} />
-            {t("explore.title")}
-          </Link>
-          <div className="mt-6 h-10 w-64 skeleton" aria-hidden="true" />
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="skeleton aspect-[2/3]" aria-hidden="true" />
-            ))}
+        <div className="main-content content-page content-page--collection" aria-busy="true">
+          <div className="content-page__inner">
+            <div>
+              <Link to="/explore/collections" className="lk page-back">
+                <ArrowLeft size={15} />
+                {t("explore.title")}
+              </Link>
+            </div>
+            <div className="h-10 w-64 skeleton rounded-lg" aria-hidden="true" />
+            <div className="home-rails-section content-grid-section">
+              <div className="gr">
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                  <MovieCardSkeleton key={i} />
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </AmbientBackground>
@@ -157,58 +162,66 @@ export default function PublicCollectionPage() {
   return (
     <AmbientBackground>
       <SEO title={seoTitle} description={seoDescription} />
-      <div className="mx-auto max-w-6xl px-4 md:px-6 pt-20 pb-8 md:py-12">
-        <Link
-          to="/explore/collections"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft size={16} />
-          {t("explore.title")}
-        </Link>
-
-        <header className="mt-4 mb-6 flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary">
-            <FolderOpen size={20} />
-          </span>
+      <div className="main-content content-page content-page--collection">
+        <div className="content-page__inner">
           <div>
-            <h1 className="text-2xl md:text-4xl font-bold tracking-tight">
-              {collection.name}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("explore.itemCount", { count: itemCount })}
-            </p>
-            {itemsMissing && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t("explore.someItemsUnavailable")}
-              </p>
-            )}
+            <Link to="/explore/collections" className="lk page-back">
+              <ArrowLeft size={15} />
+              {t("explore.title")}
+            </Link>
           </div>
-        </header>
 
-        {items.length === 0 ? (
-          remoteItemsQuery.isFetching && !local ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4" aria-busy="true">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="skeleton aspect-[2/3]" aria-hidden="true" />
-              ))}
+          <header className="content-page-header" style={{ paddingBottom: "18px" }}>
+            <div className="flex items-start gap-3.5">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.07] mt-1">
+                <FolderOpen size={20} />
+              </span>
+              <div className="content-page-header__copy">
+                <h1 className="ph">{collection.name}</h1>
+                <p className="pp">{t("explore.itemCount", { count: itemCount })}</p>
+                {itemsMissing && (
+                  <p className="mt-1 text-xs text-white/55">
+                    {t("explore.someItemsUnavailable")}
+                  </p>
+                )}
+              </div>
             </div>
+          </header>
+
+          {items.length === 0 ? (
+            remoteItemsQuery.isFetching && !local ? (
+              <div className="home-rails-section content-grid-section" aria-busy="true">
+                <div className="gr">
+                  {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                    <MovieCardSkeleton key={i} />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="pp">{t("explore.empty")}</p>
+            )
           ) : (
-            <p className="text-muted-foreground">{t("explore.empty")}</p>
-          )
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4">
-            {items.map((movie, index) => (
-              <motion.div
-                key={movie.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(index * 0.03, 0.3) }}
-              >
-                <MovieCard movie={movie} />
-              </motion.div>
-            ))}
-          </div>
-        )}
+            <div className="home-rails-section content-grid-section">
+              <div className="gr">
+                {items.map((movie, index) => (
+                  <motion.div
+                    key={movie.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: Math.min(index * 0.03, 0.3) }}
+                  >
+                    <HomeCard
+                      movie={movie}
+                      index={index % 20}
+                      eager={index < 12}
+                      detailToken={`public-col-${publicId}:${index}:${movie.id}`}
+                    />
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </AmbientBackground>
   );

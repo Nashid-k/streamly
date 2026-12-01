@@ -5,7 +5,7 @@ import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { movieService } from "../api/movieService";
 import { motion } from "framer-motion";
-import MovieCard from "../components/MovieCard";
+import HomeCard from "../components/home/HomeCard";
 import MovieCardSkeleton from "../components/MovieCardSkeleton";
 import AmbientBackground from "../components/AmbientBackground";
 import ErrorBoundary from "../components/ErrorBoundary";
@@ -127,10 +127,12 @@ export default function CategoryPage() {
           backTo="/"
           backLabel="Browse"
         />
-        <div className="movie-grid" style={{ marginTop: "1rem" }}>
-          {[...Array(12)].map((_, i) => (
-            <MovieCardSkeleton key={i} lastLine="w40" />
-          ))}
+        <div className="home-rails-section content-grid-section" style={{ marginTop: "1rem" }}>
+          <div className="gr">
+            {[...Array(12)].map((_, i) => (
+              <MovieCardSkeleton key={i} lastLine="w40" />
+            ))}
+          </div>
         </div>
         </div>
       </div>
@@ -194,21 +196,28 @@ export default function CategoryPage() {
         <p className="content-page__notice">No titles are available in this collection yet.</p>
       ) : (
         <ErrorBoundary>
-        <div className="movie-grid" style={{ marginTop: "1rem" }}>
-          {visibleMovies.map((movie, index) => (
-            <motion.div
-              key={movie.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: DURATION.MED,
-                delay: (index % 20) * 0.05,
-                ease: EASE_OUT,
-              }}
-            >
-              <MovieCard movie={movie} />
-            </motion.div>
-          ))}
+        <div className="home-rails-section content-grid-section" style={{ marginTop: "1rem" }}>
+          <div className="gr">
+            {visibleMovies.map((movie, index) => (
+              <motion.div
+                key={movie.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: DURATION.MED,
+                  delay: (index % 20) * 0.05,
+                  ease: EASE_OUT,
+                }}
+              >
+                <HomeCard
+                  movie={movie}
+                  index={index % 20}
+                  eager={index < 12}
+                  detailToken={`category:${index}:${movie.id}`}
+                />
+              </motion.div>
+            ))}
+          </div>
         </div>
         <div ref={categoryEndRef} className="h-px" aria-hidden="true" />
         </ErrorBoundary>

@@ -2,14 +2,16 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import useFeedSentinel from "../hooks/useFeedSentinel";
 import { DURATION, EASE_IN, EASE_OUT, PRESS_SCALE } from "../constants/motion";
 import { useNavigate } from "react-router-dom";
-import { Clock, X, Search, Check, Trash2 } from "lucide-react";
+import { Clock, X, Check, Trash2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MotionLeaf } from "../components/MotionLeaf";
 import EmptyState from "../components/EmptyState";
 import { useAppAuth } from "../context/auth";
 import { useToast } from "../components/Toast.jsx";
 import { useConfirmDialog } from "../components/ConfirmDialog.jsx";
-import MovieCard from "../components/MovieCard.jsx";
+import HomeCard from "../components/home/HomeCard";
+import AmbientBackground from "../components/AmbientBackground";
+import SearchField from "../components/browse/SearchField";
+import PillAction from "../components/browse/PillAction";
 import { progressPct } from "../utils/resumeProgress";
 import ErrorBoundary from "../components/ErrorBoundary";
 import ContentPageHeader from "../components/ContentPageHeader";
@@ -44,10 +46,6 @@ export default function HistoryPage() {
   } = useAppAuth();
   const { toast } = useToast();
   const { confirmDialog, ConfirmDialogRenderer } = useConfirmDialog();
-  // Unconditional and above every early return: the card variants below sit
-  // inside `groupItems.map(...)`, so a per-row MotionLeaf would change the
-  // hook count with the number of history entries.
-  const L = new MotionLeaf();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isSelectMode, setIsSelectMode] = useState(false);
@@ -176,6 +174,13 @@ export default function HistoryPage() {
         description="Every title you've watched, ready to resume."
         noindex
       />
+      <AmbientBackground
+        src={
+          continueWatching[0]?.backdropUrl ||
+          continueWatching[0]?.posterUrl ||
+          continueWatching[0]?.poster
+        }
+      />
       <ConfirmDialogRenderer />
       <div className="content-page__inner">
         <ContentPageHeader
@@ -185,26 +190,15 @@ export default function HistoryPage() {
           count={continueWatching.length}
           actions={continueWatching.length > 0 && (
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <button
-                type="button"
+              <PillAction
+                active={isSelectMode}
                 onClick={() => {
                   setIsSelectMode((v) => !v);
                   setSelectedIds(new Set());
                 }}
-                style={{
-                  background: isSelectMode ? "rgba(var(--accent-primary-rgb), 0.2)" : "rgba(255,255,255,0.06)",
-                  border: isSelectMode ? "1px solid rgba(var(--accent-primary-rgb), 0.4)" : "1px solid rgba(255,255,255,0.1)",
-                  color: isSelectMode ? "var(--accent-primary, #60a5fa)" : "var(--white)",
-                  borderRadius: "var(--radius-full)",
-                  padding: "6px 14px",
-                  fontSize: "0.82rem",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  transition: "background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out)",
-                }}
               >
                 {isSelectMode ? "Cancel" : "Select"}
-              </button>
+              </PillAction>
               <button
                 type="button"
                 className="page-danger-action"
@@ -217,64 +211,12 @@ export default function HistoryPage() {
         />
 
         {continueWatching.length > 0 && (
-          <div style={{ position: "relative", marginBottom: "1.25rem", maxWidth: "340px" }}>
-            <Search
-              size={15}
-              style={{
-                position: "absolute",
-                left: "12px",
-                top: "50%",
-                transform: "translateY(-50%)",
-                color: "rgba(255,255,255,0.4)",
-                pointerEvents: "none",
-              }}
-            />
-            <input
-              type="text"
-              placeholder="Search watch history…"
+          <div style={{ marginBottom: "1.25rem", maxWidth: "360px" }}>
+            <SearchField
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "8px 32px 8px 34px",
-                borderRadius: "var(--radius-full)",
-                background: "rgba(255, 255, 255, 0.05)",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
-                color: "var(--white)",
-                fontSize: "0.82rem",
-                outline: "none",
-                transition: "border-color var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out)",
-              }}
-              onFocus={(e) => {
-                e.target.style.borderColor = "rgba(var(--accent-primary-rgb), 0.5)";
-                e.target.style.background = "rgba(255, 255, 255, 0.08)";
-              }}
-              onBlur={(e) => {
-                e.target.style.borderColor = "rgba(255, 255, 255, 0.1)";
-                e.target.style.background = "rgba(255, 255, 255, 0.05)";
-              }}
+              onChange={setSearchQuery}
+              placeholder="Search watch history…"
             />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                style={{
-                  position: "absolute",
-                  right: "10px",
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "transparent",
-                  border: "none",
-                  color: "rgba(255,255,255,0.5)",
-                  cursor: "pointer",
-                  padding: "2px",
-                  display: "flex",
-                }}
-                aria-label="Clear search"
-              >
-                <X size={14} />
-              </button>
-            )}
           </div>
         )}
 
@@ -314,90 +256,62 @@ export default function HistoryPage() {
               if (groupItems.length === 0) return null;
 
               return (
-                <div key={group} className="history-group">
-                  <h2 className="history-group__title">{group}</h2>
-                  <motion.div
-                    className="movie-grid"
-                    variants={{
-                      show: { transition: { staggerChildren: 0.05 } },
-                    }}
-                    initial="hidden"
-                    animate="show"
-                  >
-                    <AnimatePresence mode="popLayout">
-                      {groupItems.map((movie) => {
-                        const isSelected = selectedIds.has(movie.id);
-                        return (
-                          <motion.div
-                            key={movie.id}
-                            layout
-                            variants={{
-                              hidden: { opacity: 0, scale: 0.9, y: 10 },
-                              show: {
-                                opacity: 1,
-                                scale: 1,
-                                y: 0,
-                                transition: L.Spring.LIFT,
-                              },
-                            }}
-                            initial="hidden"
-                            animate="show"
-                            exit={{
-                              opacity: 0,
-                              scale: 0.9,
-                              transition: { duration: DURATION.FAST, ease: EASE_OUT },
-                            }}
-                            style={{
-                              position: "relative",
-                              cursor: isSelectMode ? "pointer" : "default",
-                              borderRadius: "16px",
-                              outline: isSelectMode && isSelected ? "2px solid var(--accent-primary, #60a5fa)" : "none",
-                              outlineOffset: "3px",
-                              transition: "outline var(--duration-fast) var(--ease-out)",
-                            }}
-                          >
-                            <MovieCard
-                              movie={movie}
-                              showProgress={true}
-                              progressValue={progressPct(movie)}
-                              onToggleSelect={isSelectMode ? () => toggleSelectCard(movie.id) : undefined}
-                            />
-                            {isSelectMode ? (
-                              <div
-                                style={{
-                                  position: "absolute",
-                                  top: "10px",
-                                  left: "10px",
-                                  zIndex: 10,
-                                  width: "24px",
-                                  height: "24px",
-                                  borderRadius: "50%",
-                                  background: isSelected ? "var(--accent-primary, #3b82f6)" : "rgba(0,0,0,0.6)",
-                                  border: isSelected ? "none" : "2px solid rgba(255,255,255,0.7)",
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  boxShadow: "0 2px 8px rgba(0,0,0,0.4)",
-                                  transition: "background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out)",
-                                }}
-                              >
-                                {isSelected && <Check size={14} color="#fff" strokeWidth={3} />}
-                              </div>
-                            ) : (
-                              <motion.button
-                                onClick={(e) => handleRemove(e, movie)}
-                                className="card-remove-button"
-                                title="Remove from History"
-                              >
-                                <X size={16} />
-                              </motion.button>
-                            )}
-                          </motion.div>
-                        );
-                      })}
-                    </AnimatePresence>
-                  </motion.div>
-                </div>
+                <section key={group} className="history-group home-rails-section content-grid-section">
+                  <div className="sh-head">
+                    <h2 className="history-group__title">{group}</h2>
+                  </div>
+                  <div className="gr">
+                    {groupItems.map((movie, idx) => {
+                      const isSelected = selectedIds.has(movie.id);
+                      return (
+                        <div
+                          key={movie.id}
+                          className={`wl-card-wrap${isSelectMode ? " is-selecting" : ""}${
+                            isSelected ? " is-selected" : ""
+                          }`}
+                          style={{ "--i": Math.min(idx % 20, 6) }}
+                        >
+                          <HomeCard
+                            movie={movie}
+                            index={idx % 20}
+                            eager={idx < 12}
+                            showProgress={true}
+                            progressValue={progressPct(movie)}
+                            detailToken={`history:${group}:${idx}:${movie.id}`}
+                            hideActions={isSelectMode}
+                            onCardClick={
+                              isSelectMode ? () => toggleSelectCard(movie.id) : undefined
+                            }
+                          />
+                          {isSelectMode ? (
+                            <button
+                              type="button"
+                              className={`wl-select-check${isSelected ? " is-checked" : ""}`}
+                              aria-label={`${isSelected ? "Deselect" : "Select"} ${movie.title}`}
+                              aria-pressed={isSelected}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleSelectCard(movie.id);
+                              }}
+                            >
+                              {isSelected && <Check size={14} color="#fff" strokeWidth={3} />}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(e) => handleRemove(e, movie)}
+                              className="card-remove-button wl-card-action"
+                              title="Remove from History"
+                              aria-label={`Remove ${movie.title} from history`}
+                            >
+                              <X size={14} />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
               );
             })}
           </div>
@@ -409,45 +323,19 @@ export default function HistoryPage() {
         <AnimatePresence>
           {isSelectMode && (
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
+              className="wl-select-bar glass"
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 30 }}
-              style={{
-                position: "fixed",
-                bottom: "calc(var(--mobile-nav-height, 64px) + 16px)",
-                left: "50%",
-                transform: "translateX(-50%)",
-                zIndex: 100,
-                background: "linear-gradient(120deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04)), rgba(20,20,26,0.58)",
-                backdropFilter: "blur(24px) saturate(160%)",
-                WebkitBackdropFilter: "blur(24px) saturate(160%)",
-                border: "1px solid rgba(255, 255, 255, 0.15)",
-                borderRadius: "var(--radius-full)",
-                padding: "8px 16px",
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                boxShadow: "0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.12)",
-                maxWidth: "92vw",
-              }}
+              exit={{ opacity: 0, y: 20 }}
+              transition={{ duration: DURATION.FAST, ease: EASE_OUT }}
             >
-              <span style={{ fontSize: "0.82rem", fontWeight: 600, color: "var(--white)", whiteSpace: "nowrap" }}>
+              <span className="wl-select-bar__count">
                 {selectedIds.size} selected
               </span>
               <button
                 type="button"
                 onClick={handleSelectAll}
-                style={{
-                  background: "rgba(255,255,255,0.08)",
-                  border: "none",
-                  color: "#e4e4e7",
-                  padding: "5px 12px",
-                  borderRadius: "var(--radius-full)",
-                  fontSize: "0.78rem",
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                }}
+                className="wl-select-bar__btn"
               >
                 {allVisibleSelected ? "Deselect All" : "Select All"}
               </button>
@@ -455,20 +343,7 @@ export default function HistoryPage() {
                 type="button"
                 disabled={selectedIds.size === 0}
                 onClick={handleBatchDelete}
-                style={{
-                  background: selectedIds.size > 0 ? "rgba(239, 68, 68, 0.95)" : "rgba(255,255,255,0.06)",
-                  border: "none",
-                  color: selectedIds.size > 0 ? "var(--white)" : "rgba(255,255,255,0.3)",
-                  padding: "5px 14px",
-                  borderRadius: "var(--radius-full)",
-                  fontSize: "0.78rem",
-                  fontWeight: 600,
-                  cursor: selectedIds.size > 0 ? "pointer" : "default",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  whiteSpace: "nowrap",
-                }}
+                className={`wl-select-bar__delete${selectedIds.size > 0 ? " is-armed" : ""}`}
               >
                 <Trash2 size={13} />
                 Delete ({selectedIds.size})
@@ -479,15 +354,7 @@ export default function HistoryPage() {
                   setIsSelectMode(false);
                   setSelectedIds(new Set());
                 }}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: "rgba(255,255,255,0.5)",
-                  padding: "4px 8px",
-                  fontSize: "0.78rem",
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                }}
+                className="wl-select-bar__done"
               >
                 Done
               </button>

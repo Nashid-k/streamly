@@ -673,6 +673,7 @@ export default function DiscoveryPage({ mode = "movies" }) {
 
   const gridHeading =
     sortParam === "top_rated" ? "Top Rated" : sortParam === "newest" ? "Newest" : "Popular";
+  const showHero = gridLoading || bannerPool.length > 0;
 
   return (
     <div style={{ position: "relative" }}>
@@ -682,7 +683,7 @@ export default function DiscoveryPage({ mode = "movies" }) {
       />
       <AmbientBackground src={ambientSrc} fallback />
 
-      <div className="discovery-page main-content--has-hero relative z-10">
+      <div className={`discovery-page${showHero ? " main-content--has-hero" : ""} relative z-10`}>
         {/* ── Rotating 2.0 Hero Banner — identical shell to Home ────────── */}
         <ErrorBoundary>
           <BrowseBanner
@@ -694,7 +695,7 @@ export default function DiscoveryPage({ mode = "movies" }) {
         </ErrorBoundary>
 
         {/* ── 2.0 Discover Header + Glass Filter Bar ───────────────────── */}
-        <section className="discover" data-discover>
+        <section className={`discover${showHero ? "" : " discover--standalone"}`} data-discover>
           <div className="discover-head">
             <div className="discover-heading">
               <h1 className="discover-title ph">{cfg.title}</h1>

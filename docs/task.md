@@ -430,6 +430,29 @@
       passed + 2 pre-existing skipped (237.55s), `npm run build` exit 0 (2.52s,
       bundle `index-CoeuDFiS.js` / `index-BJi8az3P.css`).
 
+- [x] **Remaining pages, Settings 2.0 frosted UI, and Discovery popover fix (2026-12-01, user-ordered).**
+      Fixed `DiscoveryPage` filter/Random click-collapse (bounded scrollable
+      `position: absolute` `.discovery-menu.discovery-menu--2` popover, `flex: 0 0 auto`
+      pills, right-edge `FilterPill` flip, and `showHero` gating on empty filtered
+      pools); upgraded `SettingsPage`/`SettingsDropdown` (`settings.css` /
+      `settings-ui.css`), `ProviderPage` (`provider.css`), `SearchPage`, `GenrePage`,
+      `CategoryPage`, `HistoryPage` (`.wl-card-wrap`, `SearchField`, `PillAction`,
+      `.wl-select-bar`), `PersonDetailsPage`, `ExploreCollectionsPage`,
+      `PublicCollectionPage`, `NotFoundPage`, `ContentPageHeader`,
+      `DiscoveryRails`, `RouteFallback`, `TitleInfoModal` (`modals.css`),
+      `auth.css`, `search.css`, `ui-kit.css`, and `--btn-bg` in `tokens.css`
+      to Streamly 2.0 frosted liquid glass, crisp white pills, and `.gr`/`HomeCard`
+      grids. Verified live in Chromium across `/movies`, `/settings`, `/search`,
+      `/provider/8`, `/history`, `/explore/collections` (mobile `390x844` + desktop
+      `1280x800`). Gates after final code edit: `npm run lint` exit 0 (140
+      warnings, 0 errors); `npm run build` exit 0 (11.72s, `dist/assets/index-CQ7FdrfB.js`);
+      `npx vitest run --maxWorkers=4 --testTimeout=15000` 131/136 files / 1591
+      passed + 2 skipped (`apiModules.test.js` passed 28/28 in isolation after a
+      10s worker-load timeout; the 11 remaining assertions in `playerAutoServer`,
+      `sources`, `streamHandler`, `warmResolve` came only from uncommitted local
+      working-tree edits in `api/stream.js`, `src/constants/sources.js`, and
+      `src/components/NativePlayerView.jsx`, excluded from the UI commit).
+
 - [ ] **Phase 4: player shell and HUD.** Migrate only presentation to the 2.0
       fade/idle HUD, modal inert chrome, focus trap, ARIA seek bar, and
       `2600ms` idle hide. Keep engine, source resolution, audio/subtitle/quality
@@ -554,6 +577,13 @@
 
 ## Recently shipped (newest first)
 
+- **2026-12-01 — Full-app 2.0 UI/UX completion & filter popover fix:** fixed
+  `DiscoveryPage` Filter/Random popover click-collapse (`discovery-menu--2`
+  bounded absolute positioning) and migrated remaining routes and shared
+  chrome (`Settings`, `Search`, `Genre`, `Category`, `History`, `Person`,
+  `ExploreCollections`, `PublicCollection`, `Provider`, `NotFound`,
+  `TitleInfoModal`, `RouteFallback`, `tokens.css` `--btn-bg` white CTA surface)
+  onto Streamly 2.0 frosted liquid glass and `HomeCard` / `.gr` grids.
 - **2026-11-19 — Phase 2 cold start:** the branded loader now names its phase
   (connecting / checking / starting / buffering with fragment byte counts),
   stops updating once a frame is on screen, and seeds the first HLS rung from

@@ -939,6 +939,48 @@ html[data-detail-transition="A"] .home-rails-section .provider-icon,
   scroll-snap-align: unset;
   animation: homeCardIn var(--dur-content) var(--ease) calc(min(var(--i, 0), 6) * var(--stagger)) both;
 }
+
+.home-rails-section.discovery-rails-inline {
+  padding-top: 8px;
+  padding-bottom: 12px;
+  gap: 28px;
+}
+
+.home-rails-section.content-grid-section {
+  padding: 4px 0 12px;
+  gap: 24px;
+}
+
+.home-rails-section.content-grid-section > :first-child {
+  margin-top: 0;
+}
+
+.home-rails-section.content-grid-section .sh-head {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.discovery-rail__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--dur-state) var(--ease-in-out), border-color var(--dur-state) var(--ease-in-out), color var(--dur-state) var(--ease-in-out);
+}
+
+.discovery-rail__all:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+}
 html[data-detail-transition="A"] .home-rails-section .sh.in .rail > .cw {
   animation: none;
 }

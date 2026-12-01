@@ -171,11 +171,13 @@ const SHAPES = {
           </div>
         </div>
       </div>
-      <GridSkeleton count={6} />
+      <div className="home-rails-section content-grid-section">
+        <GridSkeleton count={6} />
+      </div>
     </div>
   ),
 
-  /* .movie-grid is the exact class the search page's loading state uses. */
+  /* .gr.search-results-grid matches SearchPage's 2.0 loading state. */
   search: () => (
     <div style={{ ...padded }}>
       <div
@@ -196,7 +198,9 @@ const SHAPES = {
           />
         ))}
       </div>
-      <GridSkeleton count={12} grid="movie-grid" />
+      <div className="home-rails-section content-grid-section">
+        <GridSkeleton count={12} grid="gr search-results-grid" />
+      </div>
     </div>
   ),
 
@@ -204,7 +208,9 @@ const SHAPES = {
     <div style={{ ...padded }}>
       <HeadLine />
       <HeadLine width="24%" height="1rem" marginBottom="1.5rem" />
-      <GridSkeleton count={12} />
+      <div className="home-rails-section content-grid-section">
+        <GridSkeleton count={12} />
+      </div>
     </div>
   ),
 
@@ -227,7 +233,7 @@ const SHAPES = {
   ),
 
   collections: () => (
-    <div style={{ ...padded, maxWidth: "1200px", margin: "0 auto" }}>
+    <div style={{ ...padded, maxWidth: "1600px", margin: "0 auto" }}>
       <HeadLine width="min(360px, 70%)" />
       <div
         style={{
@@ -237,14 +243,14 @@ const SHAPES = {
         }}
       >
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="skeleton" style={{ height: "72px" }} />
+          <div key={i} className="skeleton" style={{ height: "78px", borderRadius: "18px" }} />
         ))}
       </div>
     </div>
   ),
 
   collection: () => (
-    <div style={{ ...padded, maxWidth: "1150px", margin: "0 auto" }}>
+    <div style={{ ...padded, maxWidth: "1600px", margin: "0 auto" }}>
       <div
         className="skeleton"
         style={{ width: "120px", height: "32px", borderRadius: "var(--radius-full)", marginBottom: "1.25rem" }}
@@ -253,16 +259,8 @@ const SHAPES = {
         className="skeleton"
         style={{ width: "min(260px, 60%)", height: "2.6rem", marginBottom: "1.75rem" }}
       />
-      <div
-        style={{
-          display: "grid",
-          gap: "0.85rem",
-          gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
-        }}
-      >
-        {Array.from({ length: 10 }, (_, i) => (
-          <div key={i} className="skeleton" style={{ aspectRatio: "2/3" }} />
-        ))}
+      <div className="home-rails-section content-grid-section">
+        <GridSkeleton count={10} />
       </div>
     </div>
   ),

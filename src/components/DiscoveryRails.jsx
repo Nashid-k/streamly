@@ -1,87 +1,45 @@
-import { useMemo, useRef, useEffect, useCallback, memo } from "react";
-import FadeInSection from "./rails/FadeInSection";
-import { useQuery } from "@tanstack/react-query";
+import { useMemo, useEffect, memo } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react";
 import { movieService } from "../api/movieService";
 import ErrorBoundary from "./ErrorBoundary";
-import SectionHeader from "./SectionHeader";
-import MovieCard from "./MovieCard";
-import SkeletonRail from "./SkeletonRail";
-import RailArrow from "./RailArrow";
-import useRailArrows from "../hooks/useRailArrows";
+import HomeCard from "./home/HomeCard";
+import HomeRail from "./home/HomeRail";
+import HomeSkeletonRail from "./home/HomeSkeletonRail";
 import { asArray, EMPTY_ARRAY } from "../utils";
 import { logEmptyData, logError, reportQueryError } from "../utils/debugLogger";
 
 const hasArt = (m) => Boolean(m && (m.posterUrl || m.poster || m.backdropUrl));
-const dedupeKey = (m) => m.tmdbId || m.id;
 
-export const DiscoveryRail = ({ section }) => {
-  const railRef = useRef(null);
-  const { canScrollLeft, canScrollRight, refresh } = useRailArrows(railRef);
-
-  // useCallback so the stable ref never re-renders memoized RailArrow children
-  const scroll = useCallback((dir) => {
-    const el = railRef.current;
-    if (!el) return;
-    const amount = el.clientWidth > 800 ? el.clientWidth * 0.8 : el.clientWidth * 0.9;
-    el.scrollBy({ left: dir === "left" ? -amount : amount, behavior: "smooth" });
-    refresh();
-  }, [refresh]);
-
-  return (
-    <div className="discovery-rail" style={{ position: "relative" }}>
-      <SectionHeader
-        title={section.title}
-        actions={
-          // Only a real destination earns the affordance. Searching for the
-          // rail's own title ("Trending Now") returned noise, not a listing.
-          section.href ? (
-            <Link
-              to={section.href}
-              state={section.linkState}
-              style={{
-                fontSize: "0.75rem",
-                color: "rgba(255,255,255,0.72)",
-                textDecoration: "none",
-                fontWeight: 500,
-                padding: "2px 8px",
-                borderRadius: "4px",
-                whiteSpace: "nowrap",
-              }}
-            >
-              Show all ›
-            </Link>
-          ) : undefined
-        }
+export const DiscoveryRail = ({ section, rowIndex = 0 }) => (
+  <HomeRail
+    rowIndex={rowIndex}
+    title={section.title}
+    movies={section.movies}
+    headerAction={
+      section.href ? (
+        <Link
+          to={section.href}
+          state={section.linkState}
+          className="discovery-rail__all"
+        >
+          <span>Show all</span>
+          <ChevronRight size={14} aria-hidden="true" />
+        </Link>
+      ) : undefined
+    }
+    renderItem={(movie, index, detailToken) => (
+      <HomeCard
+        key={`${section.id}-${movie.id}`}
+        movie={movie}
+        index={index}
+        eager={index < 6}
+        detailToken={detailToken}
       />
-      {canScrollLeft && <RailArrow dir="left" onClick={() => scroll("left")} />}
-      {canScrollRight && <RailArrow dir="right" onClick={() => scroll("right")} />}
-      <div
-        ref={railRef}
-        className="movie-rail"
-        style={{
-          display: "flex",
-          gap: "clamp(0.75rem, 2.5vw, 1.25rem)",
-          WebkitOverflowScrolling: "touch",
-          overscrollBehaviorX: "contain",
-          overflowX: "auto",
-          scrollbarWidth: "none",
-          padding: "0.75rem 0.5rem",
-        }}
-      >
-        {section.movies.map((movie, idx) => (
-          <div
-            key={`${section.id}-${dedupeKey(movie)}-${idx}`}
-            className="movie-rail-item"
-            style={{ flexShrink: 0 }}
-          >
-            <MovieCard movie={movie} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
+    )}
+  />
+);
 
 // Compact banner-style discovery rails for listing pages. Mirrors the
 // authentic streaming pattern: Trend / Airing / Latest / Popular rows on
@@ -193,7 +151,7 @@ const DiscoveryRails = memo(function DiscoveryRails({ limit = 20 } = {}) {
       for (const raw of asArray(list)) {
         const m = hasArt(raw) ? raw : null;
         if (!m) continue;
-        const key = dedupeKey(m);
+        const key = m.tmdbId || m.id;
         if (key && seen.has(key)) continue;
         if (key) seen.add(key);
         out.push(m);
@@ -238,15 +196,13 @@ const DiscoveryRails = memo(function DiscoveryRails({ limit = 20 } = {}) {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+    <div className="home-rails-section discovery-rails-inline">
       {loading
-        ? [1, 2, 3].map((rail) => <SkeletonRail key={rail} />)
-        : sections.map((section) => (
-            <FadeInSection key={section.id}>
-              <ErrorBoundary>
-                <DiscoveryRail section={section} />
-              </ErrorBoundary>
-            </FadeInSection>
+        ? [0, 1, 2].map((rail) => <HomeSkeletonRail key={rail} cards={8} rowIndex={rail} />)
+        : sections.map((section, idx) => (
+            <ErrorBoundary key={section.id}>
+              <DiscoveryRail section={section} rowIndex={idx} />
+            </ErrorBoundary>
           ))}
     </div>
   );

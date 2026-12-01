@@ -13,6 +13,7 @@ export function getRailScrollBehavior({ appReducedMotion = false, systemReducedM
 const HomeRail = memo(function HomeRail({
   title,
   header,
+  headerAction = null,
   movies,
   renderItem,
   className = "",
@@ -126,6 +127,7 @@ const HomeRail = memo(function HomeRail({
     >
       <div className="sh-head">
         {header || <h2>{label}</h2>}
+        {headerAction}
       </div>
       <button
         type="button"

@@ -17,6 +17,7 @@ import { logWarn } from "../../utils/debugLogger";
 import { buildMovieAddedNotification, fireListMilestone } from "../../utils/notificationEngine";
 import { pickImageWidth, sceneHues } from "../../utils/artwork";
 import { hasLoadedMediaUrl, markMediaUrlLoaded } from "../../utils/posterCache";
+import { highlightSegments } from "../../utils/highlightMatch";
 
 const isTouchDevice =
   typeof window !== "undefined" &&
@@ -48,6 +49,8 @@ const HomeCard = memo(function HomeCard({
   eager = false,
   hideActions = false,
   hideListAction = false,
+  cardClassName = "",
+  highlightQuery = "",
   onCardClick,
 }) {
   const { isInList, toggleMyList, myList } = useAppAuth();
@@ -319,7 +322,7 @@ const HomeCard = memo(function HomeCard({
         <>
           <div
             ref={cardRef}
-            className="cd"
+            className={`cd${cardClassName ? ` ${cardClassName}` : ""}`}
             role="button"
             tabIndex={editMode || removing ? -1 : 0}
             aria-disabled={editMode || removing ? true : undefined}
@@ -389,7 +392,16 @@ const HomeCard = memo(function HomeCard({
               {wide && progressLabel ? <small className="po-meta">{progressLabel}</small> : null}
               {progressPercent > 0 ? <span className="po-progress" aria-hidden="true" /> : null}
             </div>
-            <span>{movie.title}</span>
+            {/* `.movie-title` is only for the search-result highlight: it is
+                the selector that tints `<mark>` with the accent (grids.css).
+                Other surfaces keep the plain `.cd > span` typography. */}
+            <span className={highlightQuery ? "movie-title" : undefined}>
+              {highlightQuery
+                ? highlightSegments(movie.title, highlightQuery).map((seg, i) =>
+                    seg.hit ? <mark key={i}>{seg.text}</mark> : seg.text,
+                  )
+                : movie.title}
+            </span>
             <small>{meta}</small>
           </div>
 

@@ -32,7 +32,7 @@ function FilterPill({ label, active = false, children }) {
     if (!open) return undefined;
     if (rootRef.current) {
       const rect = rootRef.current.getBoundingClientRect();
-      setAlignRight(rect.left + 250 > window.innerWidth);
+      setAlignRight(rect.left + 250 > window.innerWidth && rect.right >= 220);
     }
     const onClick = (e) => {
       if (rootRef.current && !rootRef.current.contains(e.target)) {

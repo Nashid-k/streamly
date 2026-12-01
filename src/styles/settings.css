@@ -12,24 +12,23 @@
   height: 28rem;
   transform: translateX(-50%);
   pointer-events: none;
-  background: radial-gradient(ellipse 50% 40% at 50% 0%, var(--accent-glow, rgba(149, 255, 80, 0.13)), transparent 72%);
+  background: radial-gradient(ellipse 50% 40% at 50% 0%, var(--accent-glow, rgba(var(--white-rgb), 0.06)), transparent 72%);
   filter: blur(8px);
 }
 
-/* The flat settings shell: one column, the same max-width as the browse pages,
-   ambient glow behind the hero. No glass card on the page itself. */
+/* Streamly 2.0 Settings shell: generous gutter + bottom clearance above #tb. */
 .settings-shell {
   position: relative;
   z-index: 10;
   width: 100%;
   max-width: 1600px;
   margin: 0 auto;
-  padding: 0 1rem 6rem;
+  padding: 0 var(--gutter, 24px) calc(104px + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 1024px) {
   .settings-shell {
-    padding: 0 2.5rem 6rem;
+    padding: 0 var(--gutter, 24px) calc(110px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -39,34 +38,37 @@
   justify-content: space-between;
   gap: 1.5rem;
   flex-wrap: wrap;
-  padding: 6.5rem 0 1.9rem;
+  padding: clamp(5.2rem, 8vw, 6.4rem) 0 1.7rem;
 }
 
 .settings-hero__eyebrow {
-  margin: 0 0 0.6rem;
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.22em;
+  margin: 0 0 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
+  color: rgba(var(--white-rgb), 0.52);
+}
+
+html[data-theme]:not([data-theme="default"]) .settings-hero__eyebrow {
   color: var(--accent-color);
 }
 
 .settings-hero__title {
   margin: 0;
-  font-size: clamp(2.35rem, 5.2vw, 3.9rem);
+  font-size: clamp(30px, 4vw, 44px);
   font-weight: 800;
-  line-height: 1.03;
+  line-height: 1.06;
   letter-spacing: -0.03em;
   color: var(--white);
-  text-shadow: 0 2px 26px rgba(var(--black-rgb), 0.65);
 }
 
 .settings-hero__desc {
-  margin: 0.8rem 0 0;
+  margin: 0.6rem 0 0;
   max-width: 46ch;
-  font-size: 0.98rem;
-  font-weight: 500;
-  line-height: 1.55;
+  font-size: 0.94rem;
+  font-weight: 450;
+  line-height: 1.5;
   color: rgba(var(--white-rgb), 0.62);
 }
 
@@ -84,17 +86,22 @@
   align-items: center;
   gap: 0.6rem;
   width: min(320px, 100%);
-  padding: 0.72rem 1rem;
-  background: rgba(var(--white-rgb), 0.05);
-  border: 1px solid rgba(var(--white-rgb), 0.1);
+  padding: 0.68rem 1rem;
+  background: rgba(var(--white-rgb), 0.06);
+  border: 1px solid rgba(var(--white-rgb), 0.12);
   border-radius: var(--radius-full);
-  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(var(--white-rgb), 0.1), 0 8px 24px rgba(var(--black-rgb), 0.25);
+  transition: border-color var(--dur-state, 220ms) var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-state, 220ms) var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-state, 220ms) var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .settings-search:focus-within {
-  border-color: rgba(var(--accent-primary-rgb), 0.55);
-  background: rgba(var(--white-rgb), 0.07);
-  box-shadow: var(--focus-ring);
+  border-color: rgba(var(--white-rgb), 0.34);
+  background: rgba(var(--white-rgb), 0.09);
+  box-shadow: inset 0 1px 0 rgba(var(--white-rgb), 0.14), 0 0 0 3px rgba(var(--white-rgb), 0.08);
 }
 
 .settings-search__icon {
@@ -277,13 +284,13 @@
   }
 
   .content-page-header {
-    gap: 1.1rem;
-    padding: 1.2rem;
-    border-radius: 1.2rem;
+    gap: 0.9rem;
+    padding: 0 0 1rem;
+    border-radius: 0;
   }
 
   .content-page-header h1 {
-    font-size: clamp(1.8rem, 8.5vw, 2.3rem) !important;
+    font-size: clamp(26px, 7vw, 34px) !important;
     line-height: 1.06;
   }
 
@@ -364,7 +371,7 @@
   }
 
   .person-page.main-content {
-    padding: 5.9rem var(--content-gutter) calc(7rem + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 5.9rem var(--content-gutter) calc(96px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 

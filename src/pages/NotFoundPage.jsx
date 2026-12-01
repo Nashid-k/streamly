@@ -76,7 +76,7 @@ export default function NotFoundPage() {
             onChange={setQuery}
             placeholder="Search movies & TV shows"
           />
-          <button type="submit" className="btn btn-glass">
+          <button type="submit" className="browse-pill glass">
             Search
           </button>
         </form>

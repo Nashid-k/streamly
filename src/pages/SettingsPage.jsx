@@ -869,7 +869,7 @@ export default function SettingsPage() {
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, y: 8, scale: 0.96 }}
                               transition={{ duration: DURATION.FAST, ease: EASE_OUT }}
-                              className="absolute right-0 top-full mt-2 w-64 rounded-2xl p-2 shadow-2xl z-50 discovery-menu settings-dropdown"
+                              className="absolute right-0 top-full mt-2 w-64 max-h-72 overflow-y-auto rounded-2xl p-2 shadow-2xl z-50 discovery-menu settings-dropdown"
                             >
                               <div role="listbox" aria-label={t("settings.appearance.themePresets")} className="flex flex-col gap-1">
                                 {THEMES.map((t) => {

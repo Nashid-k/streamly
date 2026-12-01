@@ -6,7 +6,7 @@ import useFeedSentinel from "../hooks/useFeedSentinel";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Search, Film, Tv, Flame, Sparkles, Star, Clock, X, RotateCw } from "lucide-react";
 import slugify from "slugify";
-import MovieCard from "../components/MovieCard";
+import HomeCard from "../components/home/HomeCard";
 import MovieCardSkeleton from "../components/MovieCardSkeleton";
 import EmptyState from "../components/EmptyState";
 import SEO from "../components/SEO";
@@ -671,10 +671,12 @@ export default function SearchPage() {
         {/* Content */}
         <ErrorBoundary>
           {loading ? (
-          <div className="movie-grid" style={{ marginTop: "1rem" }}>
-            {[...Array(12)].map((_, i) => (
-              <MovieCardSkeleton key={i} />
-            ))}
+          <div className="home-rails-section content-grid-section" style={{ marginTop: "1rem" }}>
+            <div className="gr search-results-grid">
+              {[...Array(12)].map((_, i) => (
+                <MovieCardSkeleton key={i} />
+              ))}
+            </div>
           </div>
         ) : error ? (
           <EmptyState
@@ -695,10 +697,12 @@ export default function SearchPage() {
             </div>
 
             {trendingQuery.isLoading ? (
-              <div className="search-results-grid movie-grid">
-                {[...Array(10)].map((_, i) => (
-                  <MovieCardSkeleton key={i} />
-                ))}
+              <div className="home-rails-section content-grid-section">
+                <div className="gr search-results-grid">
+                  {[...Array(10)].map((_, i) => (
+                    <MovieCardSkeleton key={i} />
+                  ))}
+                </div>
               </div>
             ) : trendingQuery.isError ? (
               <EmptyState
@@ -718,10 +722,19 @@ export default function SearchPage() {
                 description="Check back soon — trending titles will appear here."
               />
             ) : (
-              <div className="search-results-grid movie-grid">
-                {trendingTitles.map((movie) => (
-                  <MovieCard key={movie.id} movie={movie} />
-                ))}
+              <div className="home-rails-section content-grid-section">
+                <div className="gr search-results-grid">
+                  {trendingTitles.map((movie, idx) => (
+                    <HomeCard
+                      key={movie.id}
+                      movie={movie}
+                      index={idx % 20}
+                      eager={idx < 12}
+                      cardClassName="movie-card"
+                      detailToken={`search-trending:${idx}:${movie.id}`}
+                    />
+                  ))}
+                </div>
               </div>
             )}
           </section>
@@ -812,12 +825,21 @@ export default function SearchPage() {
             aria-label={`${filteredAndSortedList.length} results for "${query}"`}
             onKeyDown={handleResultsKeyDown}
           >
-            <div className="search-results-grid movie-grid">
-              {visibleResults.map((movie) => (
-                <div key={movie.id} data-search-result="">
-                  <MovieCard movie={movie} highlightQuery={query} />
-                </div>
-              ))}
+            <div className="home-rails-section content-grid-section">
+              <div className="gr search-results-grid">
+                {visibleResults.map((movie, idx) => (
+                  <div key={movie.id} data-search-result="">
+                    <HomeCard
+                      movie={movie}
+                      index={idx % 20}
+                      eager={idx < 12}
+                      cardClassName="movie-card"
+                      highlightQuery={query}
+                      detailToken={`search:${idx}:${movie.id}`}
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
             <div ref={searchEndRef} className="h-px" aria-hidden="true" />
           </section>

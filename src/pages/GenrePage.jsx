@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { RotateCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { movieService } from "../api/movieService";
-import MovieCard from "../components/MovieCard";
+import HomeCard from "../components/home/HomeCard";
 import MovieCardSkeleton from "../components/MovieCardSkeleton";
 import DiscoveryRails from "../components/DiscoveryRails";
 import AmbientBackground from "../components/AmbientBackground";
@@ -174,10 +174,12 @@ export default function GenrePage() {
           {/* Content */}
           <ErrorBoundary>
           {loading ? (
-            <div className="movie-grid" style={{ marginTop: "1rem" }}>
-              {[...Array(12)].map((_, i) => (
-                <MovieCardSkeleton key={i} />
-              ))}
+            <div className="home-rails-section content-grid-section" style={{ marginTop: "1rem" }}>
+              <div className="gr">
+                {[...Array(12)].map((_, i) => (
+                  <MovieCardSkeleton key={i} />
+                ))}
+              </div>
             </div>
           ) : error ? (
             <EmptyState
@@ -206,21 +208,28 @@ export default function GenrePage() {
             />
           ) : (
             <>
-              <div className="movie-grid" style={{ marginTop: "1rem" }}>
-                {visibleResults.map((movie, idx) => (
-                  <motion.div
-                    key={movie.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: DURATION.MED,
-                      delay: (idx % 20) * 0.05,
-                      ease: EASE_OUT,
-                    }}
-                  >
-                    <MovieCard movie={movie} />
-                  </motion.div>
-                ))}
+              <div className="home-rails-section content-grid-section" style={{ marginTop: "1rem" }}>
+                <div className="gr">
+                  {visibleResults.map((movie, idx) => (
+                    <motion.div
+                      key={movie.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: DURATION.MED,
+                        delay: (idx % 20) * 0.05,
+                        ease: EASE_OUT,
+                      }}
+                    >
+                      <HomeCard
+                        movie={movie}
+                        index={idx % 20}
+                        eager={idx < 12}
+                        detailToken={`genre:${idx}:${movie.id}`}
+                      />
+                    </motion.div>
+                  ))}
+                </div>
               </div>
               <div ref={genreEndRef} className="h-px" aria-hidden="true" />
             </>

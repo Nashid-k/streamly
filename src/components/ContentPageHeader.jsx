@@ -20,13 +20,13 @@ export default function ContentPageHeader({
   className = "",
 }) {
   const backControl = backTo ? (
-    <Link className="page-back" to={backTo}>
-      <ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" />
+    <Link className="lk page-back" to={backTo}>
+      <ChevronLeft size={17} strokeWidth={1.75} aria-hidden="true" />
       {backLabel}
     </Link>
   ) : onBack ? (
-    <button className="page-back" type="button" onClick={onBack}>
-      <ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" />
+    <button className="lk page-back" type="button" onClick={onBack}>
+      <ChevronLeft size={17} strokeWidth={1.75} aria-hidden="true" />
       {backLabel}
     </button>
   ) : null;
@@ -37,10 +37,10 @@ export default function ContentPageHeader({
         {backControl}
         {eyebrow && <p className="content-page-header__eyebrow">{eyebrow}</p>}
         <div className="content-page-header__title-row">
-          <h1>{title}</h1>
+          <h1 className="ph">{title}</h1>
           {count !== undefined && <span className="page-count">{count}</span>}
         </div>
-        {description && <p className="content-page-header__description">{description}</p>}
+        {description && <p className="content-page-header__description pp">{description}</p>}
       </div>
       {actions && <div className="content-page-header__actions">{actions}</div>}
     </header>
