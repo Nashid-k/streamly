@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from "react";
 import { AnimatePresence } from "framer-motion";
 import {
   ChromeTopBar,
+  CloudPicker,
   SkipPill,
   SubtitleOverlay,
   CenterStack,
@@ -37,6 +38,9 @@ const EMBED_LOAD_TIMEOUT_MS = 20_000;
 export default function PlayerShell({
   activeDub,
   activeSourceKey,
+  daobanServers = [],
+  daobanServer = "",
+  onPickDaobanServer,
   activeSubtitle,
   activeUri,
   aspectRatioIndex,
@@ -192,6 +196,9 @@ export default function PlayerShell({
 }) {
   // Local state for mode dropdown (PlayerShell owns this)
   const [modeDropdownOpen, setModeDropdownOpen] = useState(false);
+  // Daoban's cloud mirror picker. Kept here (not in the engine) because it is
+  // pure chrome: the pick itself goes out through `onPickDaobanServer`.
+  const [cloudOpen, setCloudOpen] = useState(false);
   const v4Appearance = usePlayerV4Appearance({
     subtitleSize,
     setSubtitleSize,
@@ -754,12 +761,40 @@ export default function PlayerShell({
             />
           )}
 
-          {/* Top bar: back + title */}
+          {/* Top bar: back + title (+ the cloud mirror pill while Server 4 plays) */}
           <ChromeTopBar
             visible={controlsVisible}
             title={displayTitle}
             subtitle={displaySubtitle}
             onBack={onExitPlayer}
+            onOpenCloud={
+              activeSourceKey === "daoban-1" && typeof onPickDaobanServer === "function"
+                ? () => setCloudOpen((open) => !open)
+                : undefined
+            }
+            cloudLabel={
+              daobanServer
+                ? daobanServers.find((s) => s.id === daobanServer)?.name || "Mirror"
+                : "Auto"
+            }
+            cloudOpen={cloudOpen}
+            cloudAvailable={daobanServers.length}
+          />
+          <CloudPicker
+            open={
+              cloudOpen &&
+              controlsVisible &&
+              activeSourceKey === "daoban-1" &&
+              typeof onPickDaobanServer === "function"
+            }
+            servers={daobanServers}
+            selected={daobanServer}
+            busy={Boolean(buffering)}
+            onPick={(id) => {
+              setCloudOpen(false);
+              onPickDaobanServer?.(id);
+            }}
+            onClose={() => setCloudOpen(false)}
           />
 
           {/* Skip Intro & Skip Outro pills */}

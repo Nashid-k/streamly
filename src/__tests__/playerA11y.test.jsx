@@ -391,11 +391,14 @@ describe("player Servers menu", () => {
     // (Valstrax, Alatreon). VidSrc, NHD, VidRack, Daedalus, Ursa and Orion were
     // removed after being measured dead for the same reason.
     const rows = [...dialog.querySelectorAll(".np-dialog-row")];
-    expect(rows.length).toBe(3);
+    expect(rows.length).toBe(4);
     const expected = [
       ["Server 1", "Multi audio"],
       ["Server 2", "Original audio"],
       ["Server 3", "Original audio"],
+      // Server 4 fronts Daoban's fifteen mirrors; the individual mirrors are
+      // chosen in the player's cloud pill, not as rows here.
+      ["Server 4", "15 mirrors"],
     ];
     expected.forEach(([label, cap], i) => {
       expect(rows[i].textContent).toContain(label);

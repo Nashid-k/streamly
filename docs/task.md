@@ -496,6 +496,28 @@
       --testTimeout=30000` 137/137 files / 1612 passed + 2 skipped;
       `npm run build` exit 0 (8.09s).
 
+- [x] **Daoban integrated as Server 4 — fifteen mirrors behind one row (2026-12-01, user-ordered).**
+      Reverse-engineered the provider from its shipped player chunk:
+      `GET /api/streams?type=&id=[&season=&episode=][&server=<id>][&fast=1]` on
+      daoban.lol, gated by a `Referer` on the site's own watch URL AND by a
+      browser fingerprint (the API 403s Chrome/curl but answers the Safari UA;
+      the media proxy needs neither and serves `video/mp4` with Range + CORS `*`).
+      Swept all fifteen backends for tv 328722 S1E30: only `vl-primary` (Thames)
+      had it, matching the provider's own `partial:true`. Added
+      `resolvedaoban` to `api/stream.js` (returns the source, the ladder, the
+      subtitles and the WHOLE roster), `streamResolve.resolveDaoban`,
+      `src/constants/daobanServers.js`, the Server 4 catalogue row, a
+      progressive-MP4 attach branch in the resolve engine (hls.js has no
+      manifest to load there), and the cloud pill + mirror picker in the player
+      top bar (`ChromeTopBar`, `CloudPicker`, `.np-cloud*` styles).
+      `server/net.js` gained `null`-valued `extraHeaders` entries that DELETE a
+      default header, which is what lets the Safari UA travel without Chrome
+      client hints. Gates after the final edit: `npm run lint` exit 0 (140
+      warnings, 0 errors); `npx vitest run --testTimeout=30000` 137/138 files /
+      1618 passed + 2 skipped (`detail2Page.test.jsx` is the known full-run
+      flake, 4/4 in isolation); `npm run build` exit 0 (4.12s). NOT visually
+      verified: no browser run of the pill/panel or of MP4 playback.
+
 - [ ] **Phase 4: player shell and HUD.** Migrate only presentation to the 2.0
       fade/idle HUD, modal inert chrome, focus trap, ARIA seek bar, and
       `2600ms` idle hide. Keep engine, source resolution, audio/subtitle/quality

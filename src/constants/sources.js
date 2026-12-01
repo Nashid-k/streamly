@@ -27,6 +27,7 @@
    real resolver went to the network mid-test). */
 import { streamResolve } from "../api/streamResolve";
 import { raceSources, preferredSourceKey } from "../api/fastStartEngine";
+import { getDaobanServer } from "./daobanServers";
 import { logDebug } from "../utils/debugLogger";
 
 /* Order matters twice over: it is the display number AND the auto-rotation
@@ -171,6 +172,18 @@ export const PLAYER_SOURCES = [
     provider: "ZXC Orion",
     server: "orion",
     resolve: (a, o) => streamResolve.resolveZxc({ ...a, prefer: "orion" }, o),
+  },
+  /* Daoban: ONE row over FIFTEEN backends. Which one to ask is chosen from the
+     player's cloud picker (top corner), not from the Servers menu — the menu is
+     for capability differences, and these are mirrors of one catalogue. An
+     empty selection means "let the provider pick", which is its own default. */
+  {
+    key: "daoban-1",
+    label: "Server 4",
+    tag: "Cloud fleet · 15 mirrors · progressive MP4",
+    provider: "Daoban",
+    server: "daoban",
+    resolve: (a, o) => streamResolve.resolveDaoban({ ...a, server: getDaobanServer() }, o),
   },
 ];
 

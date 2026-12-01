@@ -7,6 +7,7 @@ export { default as IconBtn } from "./IconBtn";
 export { default as SkipPill } from "./SkipPill";
 export { default as SubtitleOverlay } from "./SubtitleOverlay";
 export { default as ChromeTopBar } from "./ChromeTopBar";
+export { default as CloudPicker } from "./CloudPicker";
 export { default as CenterStack } from "./CenterStack";
 export { default as TapToUnmutePill } from "./TapToUnmutePill";
 export { default as BottomChrome } from "./BottomChrome";

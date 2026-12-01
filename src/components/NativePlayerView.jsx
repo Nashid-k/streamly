@@ -9,6 +9,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buildAudioTrackList, languageNameFromCode } from "../utils/audioLabels";
 import { prefetchSources, warmResolve } from "../api/warmResolve";
+import {
+  getDaobanServer,
+  getDaobanServers,
+  setDaobanServer,
+  subscribeDaobanServer,
+} from "../constants/daobanServers";
 import { fetchSkipBoundaries } from "../api/skipBoundarySource";
 import { fetchZxcIntroBounds } from "../api/skipProviderSource";
 import { logDebug } from "../utils/debugLogger";
@@ -439,6 +445,20 @@ export default function NativePlayerView({
      = the auto rotation's winner, the default being RIVO). A manual pick
      re-resolves through runSourceOnce's `forceSource` argument. */
   const [requestedServer, setRequestedServer] = useState(null);
+  // Daoban's fifteen mirrors live behind one row; the cloud pill reads these.
+  // The store notifies on BOTH a new selection and a refreshed roster (the
+  // resolver echoes the provider's own list on every answer), so the pill never
+  // shows a stale mirror name.
+  const [daobanServers, setDaobanServers] = useState(getDaobanServers);
+  const [daobanServer, setDaobanServerState] = useState(getDaobanServer);
+  useEffect(
+    () =>
+      subscribeDaobanServer(() => {
+        setDaobanServers([...getDaobanServers()]);
+        setDaobanServerState(getDaobanServer());
+      }),
+    [],
+  );
   const requestedServerRef = useRef(null); // mirror for the async resolve loop
   // The media identity the current run belongs to. A manual server pick is
   // scoped to ONE title/episode; when this changes (a different movie, or the
@@ -1886,11 +1906,22 @@ export default function NativePlayerView({
      reload token re-runs the effect (full teardown → fresh resolve), and the
      dub pin is dropped so no NHD dub URL leaks across servers. The transport
      row highlights this icon while a Servers-menu panel is open. */
-  const pickServer = (key) => {
+  /* `force` re-runs the resolve for a row that is ALREADY selected. Picking a
+     Daoban mirror changes nothing about the row (it is still Server 4), so the
+     same-key no-op guard would swallow the switch and the title would keep
+     playing from the old mirror. */
+  /* The cloud picker's write path: remember the mirror, then re-run the Daoban
+     row's resolve. `force` is what makes a same-row pick actually re-resolve. */
+  const pickDaobanServer = (id) => {
+    setDaobanServer(id);
+    pickServer("daoban-1", { force: true });
+  };
+
+  const pickServer = (key, { force = false } = {}) => {
     // Same-key pick is a no-op while that server is playing, but after a fatal
     // it is the viewer's retry: let it re-run the resolve instead of dead-ending
     // on a banner that tells them to pick a server.
-    if (requestedServerRef.current === key && status !== "error") return;
+    if (!force && requestedServerRef.current === key && status !== "error") return;
     // Invalidate any in-flight quality/dub continuation: it belongs to the old
     // stream and must not commit into this run.
     switchTokenRef.current += 1;
@@ -2505,6 +2536,9 @@ const showSkipOutro = shouldShowSkipOutro({
     <PlayerShell
       activeDub={activeDub}
       activeSourceKey={activeSourceKey}
+      daobanServers={daobanServers}
+      daobanServer={daobanServer}
+      onPickDaobanServer={pickDaobanServer}
       activeSubtitle={activeSubtitle}
       activeUri={activeUri}
       aspectRatioIndex={aspectRatioIndex}

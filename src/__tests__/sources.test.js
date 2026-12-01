@@ -44,7 +44,10 @@ describe("PLAYER_SOURCES", () => {
       provider: "ZXC Orion",
       server: "orion",
     });
-    expect(PLAYER_SOURCES).toHaveLength(3);
+    // Server 4 fronts Daoban's fifteen mirrors (chosen in the player's cloud
+    // pill, not in this menu), so the menu itself stays four rows.
+    expect(sourceByKey("daoban-1")).toMatchObject({ label: "Server 4", server: "daoban" });
+    expect(PLAYER_SOURCES).toHaveLength(4);
   });
 
   it("gives every row a unique provider server name", () => {
@@ -73,6 +76,7 @@ describe("PLAYER_SOURCES", () => {
       "rivo-1",
       "zxc-andromeda",
       "zxc-orion",
+      "daoban-1",
     ]);
     expect(PLAYER_SOURCES[0].tag).toMatch(/multi audio/i);
     expect(

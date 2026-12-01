@@ -31,6 +31,15 @@ export default function PlayerSvgSprite() {
           <path fill="currentColor" stroke="none" d="M3 9.5v5h3.8l5.2 4.5V5L6.8 9.5H3z" />
           <path d="m15.5 9.5 5 5m0-5-5 5" />
         </symbol>
+        {/* Daoban's cloud picker: one provider, fifteen mirrors. Filled so it
+            reads as a status pill rather than another transport control. */}
+        <symbol id="i-cloud" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M7.2 18.5h9.6a4.2 4.2 0 0 0 .5-8.37 5.6 5.6 0 0 0-10.8.72A3.85 3.85 0 0 0 7.2 18.5z"
+          />
+        </symbol>
         <symbol id="i-ep" viewBox="0 0 24 24">
           <path d="M6.5 8V6.5A2.5 2.5 0 0 1 9 4h11a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-1.5" />
           <rect x="1.8" y="8" width="17" height="12" rx="2.5" />

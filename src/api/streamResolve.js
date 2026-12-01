@@ -13,6 +13,7 @@
 // normalizeResolved stay because playback depends on them.
 
 import { estimateBytes, variantLabel } from "../utils/hlsPlaylist.js";
+import { setDaobanServers } from "../constants/daobanServers";
 import { logError, logInfo } from "../utils/debugLogger.js";
 
 const ENDPOINT = "/api/stream";
@@ -296,6 +297,70 @@ export const streamResolve = {
     resolveRivoCache.set(key, { at: Date.now(), promise: run });
     while (resolveRivoCache.size > RIVO_RESOLVE_CACHE_MAX) {
       resolveRivoCache.delete(resolveRivoCache.keys().next().value);
+    }
+    return run;
+  },
+
+  /** Resolve the Daoban row (action "resolvedaoban"). ONE menu row fronts the
+      provider's FIFTEEN backends; `server` names which of them to ask (empty =
+      the provider's own default) and the answer always carries the full roster
+      back as `servers`, which is what the player's cloud picker lists.
+
+      The source is a PROGRESSIVE mp4 (`kind:"mp4"`), not HLS: the provider's
+      own proxy serves it with Range support and CORS `*`, so the browser plays
+      it directly and nothing is relayed. `variants` still carries the ladder
+      (1080p/720p/480p) so the Quality menu can re-pick without a second
+      resolve, and `partial` reports the provider's own honesty flag: it set
+      that when only SOME backends had the episode. */
+  resolveDaoban({ type, id, season, episode, server }, { signal, bypass } = {}) {
+    const kind = type === "tv" ? "tv" : "movie";
+    const key = zxcResolveKey({ type: kind, id, season, episode, server: String(server || "") });
+    if (!bypass) {
+      const hit = resolveCache.get(key);
+      if (hit && Date.now() - hit.at < RESOLVE_TTL_MS) return hit.promise;
+      if (hit) resolveCache.delete(key);
+    }
+
+    const run = (async () => {
+      const body = { action: "resolvedaoban", type: kind, id: String(id || "") };
+      if (kind === "tv") {
+        if (season != null) body.season = String(season);
+        if (episode != null) body.episode = String(episode);
+      }
+      if (server) body.server = String(server);
+      const data = await post(body, { signal });
+      const resolved = this.normalizeResolved(data);
+      resolved.server = data.server;
+      resolved.servers = Array.isArray(data.servers) ? data.servers : [];
+      // The provider echoes its live roster on every answer — adopt it so the
+      // cloud picker lists real mirrors, not a hardcoded copy.
+      setDaobanServers(resolved.servers);
+      resolved.serverName = data.serverName || "";
+      resolved.subtitles = Array.isArray(data.subtitles) ? data.subtitles : [];
+      resolved.partial = Boolean(data.partial);
+      logInfo(
+        "stream",
+        `Resolved ${resolved.variants.length} Daoban variant(s) via ${data.serverName || data.server || "default"}`,
+        {
+          type: kind,
+          id,
+          server: server || null,
+          resolvedServer: data.server ?? null,
+          partial: resolved.partial,
+          variants: resolved.variants.map((v) => v.label),
+          subtitles: resolved.subtitles.length,
+        },
+      );
+      return resolved;
+    })();
+
+    run.catch(() => {
+      const current = resolveCache.get(key);
+      if (current && current.promise === run) resolveCache.delete(key);
+    });
+    resolveCache.set(key, { at: Date.now(), promise: run });
+    while (resolveCache.size > RESOLVE_CACHE_MAX) {
+      resolveCache.delete(resolveCache.keys().next().value);
     }
     return run;
   },

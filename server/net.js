@@ -224,7 +224,15 @@ async function fetchUpstream(url, { as = "text", timeoutMs = 12000, referer, ret
   try {
     const safeUrl = await assertPublicDestination(url);
     const headers = baseHeaders();
-    Object.assign(headers, extraHeaders);
+    // A caller may explicitly DELETE a default header by passing it as null.
+    // That matters for providers that fingerprint the browser: the default set
+    // advertises Chrome client hints, and leaving `sec-ch-ua: "Chromium"…` next
+    // to a Safari user-agent is a contradiction the WAF rejects with 403 (it is
+    // exactly how daoban.lol answered every request until this was allowed).
+    for (const [name, value] of Object.entries(extraHeaders || {})) {
+      if (value === null || value === undefined) delete headers[name];
+      else headers[name] = value;
+    }
     if (referer) {
       headers.referer = referer;
       headers["referrer-policy"] = "strict-origin-when-cross-origin";

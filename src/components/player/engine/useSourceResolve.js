@@ -706,6 +706,81 @@ export default function useSourceResolve({
               }
             }
           }
+          /* ── Progressive MP4 (Daoban) ─────────────────────────────────
+             That provider serves a plain `video/mp4` over a Range-capable,
+             CORS-open proxy: there is no manifest and no ladder, so hls.js has
+             nothing to chew on and attaching it would fail the parse gate.
+             Attach the file to the media element directly and publish the same
+             bookkeeping the HLS path publishes, so the quality menu, the stage
+             and the resume logic keep seeing one consistent state.
+
+             Deliberately narrow: only `kind === "mp4"` takes this branch, so
+             every existing HLS/DASH row walks the code below untouched. */
+          const progressiveUrl =
+            String(liveSource?.kind || "").toLowerCase() === "mp4" ? entryUrl : "";
+          if (progressiveUrl) {
+            try {
+              hlsRef.current?.destroy();
+            } catch {
+              // previous instance already gone
+            }
+            hlsRef.current = null;
+            const video = videoRef.current;
+            if (!video) return false;
+            metaRef.current = {
+              variants: [],
+              sourceKey: def.key,
+              refUrl: liveRefUrl,
+              masterLevels: false,
+              entryUrl: progressiveUrl,
+            };
+            setActiveSourceKey(def.key);
+            clearPreviewCache(def.key);
+            setQualities(buildQualityRows(variants));
+            setDubTracks(dubTracks);
+            setDubOriginalLang(dubOriginalLang);
+            setIsMasterMode(false);
+            setActiveUri(progressiveUrl);
+            autoUriRef.current = progressiveUrl;
+            autoUriHeightRef.current =
+              variants.reduce((m, v) => Math.max(m, Number(v.height) || 0), 0) || null;
+            const onProgressiveError = () => failOver();
+            video.addEventListener("error", onProgressiveError, { once: true });
+            video.src = progressiveUrl;
+            video.load();
+            // Metadata (or a refusal) decides whether this row can play before
+            // the stage is torn down, so a dead mirror still fails over cleanly.
+            await new Promise((resolve) => {
+              let settled = false;
+              const done = () => {
+                if (settled) return;
+                settled = true;
+                video.removeEventListener("loadedmetadata", done);
+                video.removeEventListener("error", done);
+                resolve();
+              };
+              video.addEventListener("loadedmetadata", done, { once: true });
+              video.addEventListener("error", done, { once: true });
+              setTimeout(done, 12000);
+            });
+            if (stale()) return true;
+            if (!video.error && resumeTime != null && Number.isFinite(resumeTime) && resumeTime > 0) {
+              try {
+                video.currentTime = resumeTime;
+              } catch {
+                // a seek on an unbuffered file is best-effort
+              }
+            }
+            Promise.resolve(video.play()).catch(() => {
+              pendingResumeRef.current = true;
+            });
+            setBuffering(false);
+            setStageWhileLoading(false);
+            setStatus("playing");
+            stageLive = false;
+            publishStage({ type: "clear" });
+            return true;
+          }
           try {
             hlsRef.current?.destroy();
           } catch {

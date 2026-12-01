@@ -2813,6 +2813,180 @@ async function handleResolveRivo(body, res) {
 }
 
 
+/* ── Daoban (daoban.lol) — one row, fifteen sub-servers ────────────────────
+   Reverse-engineered 2026-12-01 from the site's shipped player chunk:
+
+     GET /api/streams?type=<tv|movie>&id=<tmdb>[&season=&episode=]
+                     [&server=<id>][&fast=1]
+     → { sources: [{ serverId, serverName, quality, kind:"mp4", codec,
+                     url, subtitles:[{label,lang,url}], languages }],
+         servers: [{ id, name, language, animeOnly?, backup? }],
+         partial: bool }
+
+   Two gates, both measured:
+     · the API answers 403 without a `Referer` on the site's own watch URL,
+     · and it refuses the Chrome/curl user agent — the Safari UA answers 200.
+   Media needs neither: `api.daoban.lol/api/proxy/stream?c=…` serves
+   `video/mp4` with `Accept-Ranges: bytes` and `Access-Control-Allow-Origin: *`,
+   so the browser plays the URL directly and nothing has to be relayed.
+
+   The provider itself is partial — for tv 328722 S1E30 only `vl-primary`
+   (Thames) had the episode and the other fourteen answered an empty list — so
+   the caller always gets the full roster back and can offer it in the player. */
+const DAOBAN_ORIGIN = "https://daoban.lol";
+const DAOBAN_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15";
+
+const DAOBAN_SUBSERVERS = [
+  { id: "vl-primary", name: "Thames", language: "" },
+  { id: "cj-light", name: "Ohio", language: "en" },
+  { id: "cj-sirius", name: "Hudson", language: "en" },
+  { id: "cj-polaris", name: "Trent", language: "en" },
+  { id: "cj-paris", name: "Seine", language: "fr" },
+  { id: "ss-ganga", name: "Ganga", language: "hi" },
+  { id: "ss-yamuna", name: "Yamuna", language: "hi" },
+  { id: "ss-godavari", name: "Godavari", language: "hi" },
+  { id: "ra-sakura", name: "Tama", language: "ja" },
+  { id: "ra-fuji", name: "Kamo", language: "ja" },
+  { id: "vb-everest", name: "Pacific", language: "multi" },
+  { id: "vb-makalu", name: "Atlantic", language: "multi" },
+  { id: "vb-lhotse", name: "Indian Ocean", language: "multi" },
+  { id: "vb-annapurna", name: "Arctic", language: "multi" },
+  { id: "vb-manaslu", name: "Southern", language: "multi" },
+];
+
+export function daobanCatalog() {
+  return DAOBAN_SUBSERVERS.map((s) => ({ ...s }));
+}
+
+function daobanQualityRank(quality) {
+  const m = /^(\d{3,4})p/.exec(String(quality || ""));
+  return m ? Number(m[1]) : 0;
+}
+
+async function handleResolveDaoban(body, res) {
+  const type = body.type === "tv" ? "tv" : "movie";
+  const id = String(body.id || "").trim();
+  if (!/^\d+$/.test(id)) {
+    json(res, 400, { ok: false, error: "Invalid title id", code: "bad-request" });
+    return;
+  }
+  const season = Number(body.season) || 1;
+  const episode = Number(body.episode) || 1;
+  const requested = String(body.server || "").trim();
+  const params = new URLSearchParams({ type, id });
+  if (type === "tv") {
+    params.set("season", String(season));
+    params.set("episode", String(episode));
+  }
+  if (requested) params.set("server", requested);
+  params.set("fast", "1");
+  const referer =
+    `${DAOBAN_ORIGIN}/watch/${type}/${id}` + (type === "tv" ? `/${season}/${episode}` : "");
+
+  let text;
+  try {
+    text = await fetchUpstream(`${DAOBAN_ORIGIN}/api/streams?${params.toString()}`, {
+      referer,
+      timeoutMs: 15000,
+      // The provider fingerprints the browser: a Safari UA must not arrive
+      // next to Chrome client hints, so those defaults are explicitly dropped.
+      extraHeaders: {
+        "user-agent": DAOBAN_UA,
+        accept: "application/json, text/plain, */*",
+        "sec-ch-ua": null,
+        "sec-ch-ua-mobile": null,
+        "sec-ch-ua-platform": null,
+        "sec-fetch-dest": null,
+        "sec-fetch-mode": null,
+        "sec-fetch-site": null,
+        "sec-fetch-user": null,
+      },
+    });
+  } catch (error) {
+    logWarn("stream", "daoban streams request failed", {
+      server: requested || "(default)",
+      message: error?.message,
+    });
+    json(res, 200, {
+      ok: false,
+      code: error?.status === 404 ? "no-source" : "upstream",
+      error: `daoban ${requested || "default"} unreachable`,
+      servers: daobanCatalog(),
+      server: requested,
+      partial: true,
+    });
+    return;
+  }
+
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    json(res, 200, {
+      ok: false,
+      code: "upstream",
+      error: "daoban returned a non-JSON body",
+      servers: daobanCatalog(),
+      server: requested,
+      partial: true,
+    });
+    return;
+  }
+
+  const servers = Array.isArray(data?.servers) && data.servers.length > 0
+    ? data.servers.map((s) => ({
+        id: String(s?.id || ""),
+        name: String(s?.name || s?.id || ""),
+        language: String(s?.language || ""),
+      }))
+    : daobanCatalog();
+
+  const sources = (Array.isArray(data?.sources) ? data.sources : [])
+    .filter((s) => s && typeof s.url === "string" && /^https:\/\//i.test(s.url))
+    .sort((a, b) => daobanQualityRank(b.quality) - daobanQualityRank(a.quality));
+
+  if (sources.length === 0) {
+    json(res, 200, {
+      ok: false,
+      code: "no-source",
+      error: `daoban ${requested || "default"} has no stream for this episode`,
+      servers,
+      server: requested,
+      partial: Boolean(data?.partial),
+    });
+    return;
+  }
+
+  const entry = sources[0];
+  const subtitles = (Array.isArray(entry.subtitles) ? entry.subtitles : [])
+    .filter((s) => s && typeof s.url === "string")
+    .map((s) => ({ label: String(s.label || s.lang || "Subtitle"), lang: String(s.lang || ""), uri: s.url }));
+
+  json(res, 200, {
+    ok: true,
+    // Progressive MP4: the player attaches it to the media element directly.
+    // The proxy answers `Accept-Ranges` and CORS `*`, so no relay is involved.
+    source: { kind: "mp4", url: entry.url, refUrl: referer },
+    variants: [
+      {
+        uri: entry.url,
+        height: daobanQualityRank(entry.quality),
+        quality: String(entry.quality || ""),
+      },
+    ],
+    subtitles,
+    audioTracks: [],
+    // The provider's whole roster travels on every answer so the player can
+    // offer the sub-server picker without a second request.
+    servers,
+    server: String(entry.serverId || requested),
+    serverName: String(entry.serverName || ""),
+    provider: "Daoban",
+    partial: Boolean(data?.partial),
+  });
+}
+
 /* Reports which transports this deployment can actually serve. `zxcNative`
    is true only when ZXC_RELAY_URL is set: the provider WAF refuses our
    datacenter egress, so native resolve only works once a relay on an allowed
@@ -2888,6 +3062,9 @@ export default async function handler(req, res) {
         return;
       case "resolvezxc":
         await handleResolveZxc(body, res);
+        return;
+      case "resolvedaoban":
+        await handleResolveDaoban(body, res);
         return;
       case "zxcintro":
         await handleZxcIntro(body, res);
