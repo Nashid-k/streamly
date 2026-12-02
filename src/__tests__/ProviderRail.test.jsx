@@ -39,6 +39,10 @@ describe("ProviderRail", () => {
 
     const trigger = await screen.findByRole("button", { name: "Movies on Netflix" });
     expect(screen.getByText("Movies on")).toBeInTheDocument();
+    // The mark belongs to the listbox rows only: the head is plain heading
+    // typography, so a provider icon beside it would double the branding.
+    expect(trigger.querySelector("img")).toBeNull();
+    expect(trigger.querySelector(".rail-menu__value").textContent).toBe("Netflix");
 
     fireEvent.click(trigger);
     const options = screen.getAllByRole("option").map((o) => o.textContent);

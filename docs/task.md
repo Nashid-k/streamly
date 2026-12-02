@@ -671,6 +671,20 @@
 
 ## Recently shipped (newest first)
 
+- **2026-12-02 — Rail heads plain: strip pill, drop trigger logo, real skeleton labels:**
+  made the "Because you watched X" and "X on Y" rail heads plain heading typography (label +
+  subject + chevron), removing the pill/border/frosted trigger chip and the active provider mark
+  from the head (marks stay in listbox options only); the value ellipsizes. Hardened `.rail-menu`
+  to `flex-wrap: nowrap` with a non-shrinking label/anchor/value chain so the subject never drops
+  onto a second row on tight heads; kept `--focus-ring` focus visibility and chevron-only affordance.
+  Skeletons now render the real rail label (`sk-menu-pill` → `sk-menu-label`, dropped the obsolete
+  home-rail `sk-h2` override; canonical `.sh.in .sk-h2` kept) so headless rails show named headings,
+  not anonymous shimmer bars — wired real labels into every `HomeSkeletonRail` caller
+  (DiscoveryRails, RouteFallback, PersonDetailsPage, HomeRails). Verified live in Obscura at
+  1280px: one-line head, computed trigger border/bg 0, no trigger logo; the apparent value squeeze
+  was an Obscura text-metric quirk, not app CSS (confirmed on a bare local page). Gates: `npm run
+  lint` (0 errors / 151 warnings), full `npx vitest run --maxWorkers=4` (141 files, 1637 passed |
+  2 skipped), `npm run build` (2.26s).
 - **2026-12-01 — Deep UI/UX glitch, View Transition, contrast & 2.0 skeleton pass:**
   scoped `streamly-poster` morph name to phase B (`motion-themes.css`, `useDetailView.jsx`)
   with active transition skip guard; preserved hero height on scrolled 0-result filters

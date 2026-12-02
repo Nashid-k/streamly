@@ -198,7 +198,14 @@ const DiscoveryRails = memo(function DiscoveryRails({ limit = 20 } = {}) {
   return (
     <div className="home-rails-section discovery-rails-inline">
       {loading
-        ? [0, 1, 2].map((rail) => <HomeSkeletonRail key={rail} cards={8} rowIndex={rail} />)
+        ? [0, 1, 2].map((rail) => (
+            <HomeSkeletonRail
+              key={rail}
+              cards={8}
+              label={["Trending Now", "Airing This Week", "Latest Releases"][rail]}
+              rowIndex={rail}
+            />
+          ))
         : sections.map((section, idx) => (
             <ErrorBoundary key={section.id}>
               <DiscoveryRail section={section} rowIndex={idx} />

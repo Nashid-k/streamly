@@ -594,8 +594,10 @@ html[data-detail-transition="A"] .home-rails-section .provider-icon,
 .home-rails-section .rail-menu {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  /* One heading line: the value ellipsizes (trigger) instead of dropping the
+     subject onto a second row when the head gets tight. */
+  flex-wrap: nowrap;
+  gap: 6px;
   min-width: 0;
 }
 .home-rails-section .rail-menu__label {
@@ -619,76 +621,37 @@ html[data-detail-transition="A"] .home-rails-section .provider-icon,
 .home-rails-section .rail-menu__trigger {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
+  gap: 6px;
+  min-width: 0;
   margin: 0;
-  padding: 5px 12px 5px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.09);
-  border: 0.5px solid rgba(255, 255, 255, 0.22);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.34),
-    0 6px 20px rgba(0, 0, 0, 0.22);
-  font: 600 16px/1.2 var(--font-display, Inter, sans-serif);
-  letter-spacing: -0.02em;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: 700 24px/1.2 var(--font-display, Inter, sans-serif);
+  letter-spacing: -0.03em;
   color: var(--lbl);
-  max-width: min(74vw, 380px);
-  transition:
-    transform var(--dur-tap) var(--sp),
-    background-color var(--dur-state) var(--ease),
-    border-color var(--dur-state) var(--ease),
-    box-shadow var(--dur-state) var(--ease);
+  max-width: min(70vw, 640px);
 }
-.home-rails-section .rail-menu__trigger--with-logo {
-  padding-left: 7px;
-  max-width: none;
+.home-rails-section .rail-menu__trigger:hover .rail-menu__value,
+.home-rails-section .rail-menu__trigger:focus-visible .rail-menu__value {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
-.home-rails-section .rail-menu__trigger:hover,
 .home-rails-section .rail-menu__trigger:focus-visible {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.34);
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.44),
-    0 10px 26px rgba(0, 0, 0, 0.3);
-  transform: scale(1.02);
-}
-.home-rails-section .rail-menu__trigger[aria-expanded="true"] {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.4);
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.48),
-    0 12px 30px rgba(0, 0, 0, 0.36);
-}
-.home-rails-section .rail-menu__trigger:active {
-  transform: scale(0.97);
-}
-.home-rails-section .rail-menu__trigger-logo {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  object-fit: cover;
-  flex: none;
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.34),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 4px;
 }
 .home-rails-section .rail-menu[data-updating="true"] .rail-menu__trigger {
   opacity: 0.78;
 }
 .home-rails-section .rail-menu__value {
-  font-weight: 600;
+  min-width: 0;
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
-  overflow: visible;
-  text-overflow: clip;
-}
-.home-rails-section .rail-menu__trigger--inline .rail-menu__value {
-  overflow: visible;
-  text-overflow: clip;
-}
-.home-rails-section .rail-menu__trigger:not(.rail-menu__trigger--inline) .rail-menu__value {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1536,27 +1499,12 @@ html[data-detail-transition="A"] .home-rails-section .sh.in .rail > .cw {
   min-height: 36px;
   margin: 0 0 14px;
 }
-.home-rails-section .home-rail--skeleton .sk-h2 {
-  display: block;
-  width: 196px;
-  height: 24px;
-  border-radius: 8px;
-  margin: 0;
-}
-.home-rails-section .home-rail--skeleton .rail-menu--skeleton {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.home-rails-section .home-rail--skeleton .sk-h2--prefix {
-  width: 132px;
-  height: 24px;
-}
-.home-rails-section .home-rail--skeleton .sk-menu-pill {
+.home-rails-section .home-rail--skeleton .sk-menu-label {
   display: inline-block;
   width: 136px;
-  height: 36px;
-  border-radius: 999px;
+  height: 24px;
+  border-radius: 8px;
+  align-self: center;
 }
 .home-rails-section .home-rail--skeleton .sk-edit-pill {
   display: inline-block;
@@ -1677,8 +1625,8 @@ html[data-detail-transition="A"] .home-rails-section .sh.in .rail > .cw {
   .home-rails-section .sh-head h2,
   .home-rails-section .sh > h2,
   .home-rails-section .home-rail-head h2,
-  .home-rails-section .rail-menu__label { font-size: 21px; }
-  .home-rails-section .rail-menu__trigger { font-size: 15px; min-height: 34px; }
+  .home-rails-section .rail-menu__label,
+  .home-rails-section .rail-menu__trigger { font-size: 21px; }
   .home-rails-section .provider-icon-grid {
     gap: 10px;
     padding: 12px;

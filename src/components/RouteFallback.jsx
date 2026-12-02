@@ -103,7 +103,7 @@ function DiscoverSkeleton({ scene }) {
         </div>
       </section>
       <div className="home-rails-section discovery-rails-section">
-        <HomeSkeletonRail cards={6} scene={scene} wide rowIndex={0} />
+        <HomeSkeletonRail cards={6} scene={scene} label="Trending Now" wide rowIndex={0} />
       </div>
       <div className="home-rails-section discovery-rails-section" style={{ paddingTop: 0 }} data-sk-scene={scene}>
         <GridSkeleton count={12} grid="gr discovery-gr" showInfo />
@@ -117,9 +117,9 @@ const SHAPES = {
     <div className="home-page main-content main-content--has-hero main">
       <Hero2Skeleton scene="home" />
       <div className="home-rails-section">
-        <HomeSkeletonRail scene="provider" cards={12} rowIndex={0} />
-        <HomeSkeletonRail scene="continue" cards={6} wide rowIndex={1} />
-        <HomeSkeletonRail scene="home" cards={8} rowIndex={2} />
+        <HomeSkeletonRail scene="provider" cards={12} label="Browse by Provider" rowIndex={0} />
+        <HomeSkeletonRail scene="continue" cards={6} label="Continue Watching" wide rowIndex={1} />
+        <HomeSkeletonRail scene="home" cards={8} label="Trending Movies" rowIndex={2} />
       </div>
     </div>
   ),
@@ -171,7 +171,7 @@ const SHAPES = {
           </div>
         </div>
         <div className="home-rails-section content-grid-section">
-          <HomeSkeletonRail cards={4} scene="person" rowIndex={0} />
+          <HomeSkeletonRail cards={4} scene="person" label="Known For" rowIndex={0} />
         </div>
         <div className="home-rails-section content-grid-section">
           <GridSkeleton count={8} showInfo />

@@ -24,18 +24,18 @@ const HomeSkeletonRail = memo(function HomeSkeletonRail({
       {effectiveHead === "menu" ? (
         <div className="sh-head">
           <div className="rail-menu rail-menu--inline rail-menu--skeleton">
-            <span className="sk sk-h2 sk-h2--prefix" />
-            <span className="sk sk-menu-pill" />
+            <h2 className="rail-menu__label">{label}</h2>
+            <span className="sk sk-menu-label" aria-hidden="true" />
           </div>
         </div>
       ) : effectiveHead === "action" ? (
         <div className="sh-head home-rail-head">
-          <h2 className="sk sk-h2" />
+          <h2>{label}</h2>
           <span className="sk sk-edit-pill" />
         </div>
       ) : (
         <div className="sh-head">
-          <h2 className="sk sk-h2" />
+          <h2>{label}</h2>
         </div>
       )}
       <span className="ar l glass sk-ar" />

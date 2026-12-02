@@ -6,9 +6,9 @@ import { Check, ChevronDown } from "lucide-react";
    selectable: "Because you watched <title> ▾" (watch history) and
    "Movies on <provider> ▾" / "TV Series on <provider> ▾" (streaming service).
 
-   When options carry a `logo`, both the frosted trigger pill and every listbox
-   option display that brand mark beside the full service name so the "X"
-   subject is immediately recognizable and never clips inside a cramped header. */
+   The trigger is plain heading typography, not a control chip: label + subject
+   + chevron read as one line, and the chevron alone signals the picker.
+   Provider marks live only in the listbox options, never beside the heading. */
 function RailMenu({
   label,
   valueLabel,
@@ -114,12 +114,9 @@ function RailMenu({
   const options = (items || []).filter(Boolean);
   if (!valueLabel) return null;
 
-  const activeOption = options.find((option) => option.id === activeId) || null;
   const fullLabel = `${label} ${valueLabel}`.trim();
   const hasLogos = options.some((option) => Boolean(option.logo));
-  const triggerClass = `rail-menu__trigger${inlineLabel ? " rail-menu__trigger--inline" : ""}${
-    activeOption?.logo ? " rail-menu__trigger--with-logo" : ""
-  }`;
+  const triggerClass = `rail-menu__trigger${inlineLabel ? " rail-menu__trigger--inline" : ""}`;
 
   // No options to choose between (no watch history yet): render the value as
   // plain text instead of dropping the whole head — the row still needs its
@@ -152,19 +149,6 @@ function RailMenu({
           onClick={() => setOpen((o) => !o)}
           onKeyDown={handleTriggerKeyDown}
         >
-          {activeOption?.logo ? (
-            <img
-              className="rail-menu__trigger-logo"
-              src={activeOption.logo}
-              alt=""
-              aria-hidden="true"
-              decoding="async"
-              draggable="false"
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-              }}
-            />
-          ) : null}
           <span className="rail-menu__value">{valueLabel}</span>
           <ChevronDown
             size={16}

@@ -112,7 +112,7 @@ export default function PersonDetails() {
           </div>
 
           <div className="home-rails-section content-grid-section">
-            <HomeSkeletonRail cards={4} label="Loading Known For" scene="person" />
+            <HomeSkeletonRail cards={4} label="Known For" scene="person" />
           </div>
 
           <section className="home-rails-section content-grid-section">
