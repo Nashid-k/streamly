@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 0 var(--gutter, clamp(18px, 4vw, 56px));
+  padding: 0 var(--gutter, clamp(20px, 4.5vw, 76px));
   margin-bottom: 28px;
 }
 .provider-hero__logo {
@@ -50,7 +50,7 @@
 .provider-toggle-row {
   position: relative;
   z-index: 2;
-  padding: 0 var(--gutter, clamp(18px, 4vw, 56px));
+  padding: 0 var(--gutter, clamp(20px, 4.5vw, 76px));
   margin-bottom: 24px;
   animation: providerReveal var(--dur-content) var(--ease) calc(var(--stagger) * 2) backwards;
 }
@@ -111,7 +111,7 @@ html[data-theme]:not([data-theme="default"]) .provider-toggle button.is-active {
 .provider-empty {
   position: relative;
   z-index: 2;
-  padding: 80px var(--gutter, clamp(18px, 4vw, 56px));
+  padding: clamp(64px, 6vw, 96px) var(--gutter, clamp(20px, 4.5vw, 76px));
   text-align: center;
   color: var(--text-muted, rgba(255, 255, 255, 0.6));
   font-size: 15px;

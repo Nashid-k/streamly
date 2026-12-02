@@ -301,7 +301,7 @@ html[data-poster-morph="true"][data-detail-transition="B"] .detail-transition-ov
   inset: 0;
   z-index: calc(var(--z-sticky) - 1);
   overflow: hidden;
-  background: #050505;
+  background: var(--stage-bottom);
   pointer-events: none;
 }
 

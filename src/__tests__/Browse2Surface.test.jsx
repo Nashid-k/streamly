@@ -90,7 +90,7 @@ describe("Browse & App 2.0 surface", () => {
     expect(settingsUiCss).toContain(".discovery-menu.settings-dropdown");
     expect(providerCss).toMatch(/\.provider-toggle button\.is-active\s*\{[^}]*background:\s*#ffffff;/);
     expect(src("styles/tokens.css")).toMatch(/--btn-bg:\s*rgba\(242,\s*242,\s*242,\s*0\.96\);/);
-    expect(src("styles/tokens.css")).toMatch(/--gutter:\s*clamp\(18px,\s*4vw,\s*56px\)/);
+    expect(src("styles/tokens.css")).toMatch(/--gutter:\s*clamp\(20px,\s*4\.5vw,\s*76px\)/);
 
     const detailCss = src("styles/detail.css");
     expect(detailCss).toMatch(/\.dp \.eps-s\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*none;/);

@@ -34,7 +34,7 @@ export default function Loader({ variant = "page", size }) {
     <div
       style={{
         width: "100%",
-        padding: "6rem clamp(18px, 4vw, 56px) 3rem",
+        padding: "clamp(5rem, 8vw, 7rem) clamp(1.25rem, 4.5vw, 4.75rem) clamp(2rem, 5vw, 3.5rem)",
         display: "grid",
         gap: "18px",
       }}

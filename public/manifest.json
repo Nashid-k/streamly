@@ -4,8 +4,8 @@
   "description": "Stream movies & TV shows from multiple platforms",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#0d1a14",
+  "theme_color": "#0d1a14",
   "orientation": "portrait-primary",
   "icons": [
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }

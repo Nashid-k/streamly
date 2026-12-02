@@ -1235,8 +1235,8 @@ describe("canonical 2.0 responsive metrics", () => {
     expect(detailCss).not.toContain("@media (max-width: 720px)");
     expect(detailCss).toContain("width: min(100%, 240px)");
     expect(detailCss).toContain("grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr)");
-    expect(detailCss).toContain("gap: 36px");
-    expect(detailCss).toContain("margin-top: 44px");
+    expect(detailCss).toContain("gap: clamp(36px, 3.4vw, 52px)");
+    expect(detailCss).toContain("margin-top: clamp(48px, 5vw, 64px)");
   });
 
   it("keeps 2.0 action pills intrinsic under the legacy phone cascade", () => {

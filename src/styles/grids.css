@@ -849,7 +849,7 @@
 /* Watch-only shading over the banner art (the home banner keeps its own single
    overlay). Home's `.hero-overlay--apple` is bottom-weighted, but this page's
    title column starts just under the header, so the type needs a bed at the TOP
-   as well. Five stacked gradients, all in the app's #050505: a FLOOR that reaches
+   as well. Five stacked gradients, all in the app's stage floor: a FLOOR that reaches
    fully opaque before the art box ends, a bottom fade for the content, a top fade
    that carries the header island, soft left/right vignettes so the logo and the
    meta row always have something to sit on, and a corner anchor. Stops are
@@ -862,7 +862,7 @@
    backdrop at 50% opacity. Translucent shade over an already-masked image
    therefore composited as "sharp art, then murky blur, then page", and at the
    seam you could still make out the picture. An OPAQUE floor means the bottom
-   13% of the box resolves to flat #050505, which is the page colour underneath,
+   13% of the box resolves to flat var(--stage-bottom), which is the page colour underneath,
    so the art now ends on its own colour instead of on another picture. */
 .details-hero__shade {
   position: absolute;
@@ -878,36 +878,36 @@
       to top,
       var(--stage-bottom) 0%,
       var(--stage-bottom) 6%,
-      rgba(6, 17, 13, 0.9) 12%,
-      rgba(6, 17, 13, 0.78) 18%,
-      rgba(6, 17, 13, 0.55) 25%,
-      rgba(6, 17, 13, 0.3) 33%,
-      rgba(6, 17, 13, 0.12) 40%,
+      rgba(var(--stage-bottom-rgb), 0.9) 12%,
+      rgba(var(--stage-bottom-rgb), 0.78) 18%,
+      rgba(var(--stage-bottom-rgb), 0.55) 25%,
+      rgba(var(--stage-bottom-rgb), 0.3) 33%,
+      rgba(var(--stage-bottom-rgb), 0.12) 40%,
       transparent 48%
     ),
     /* Content fade — the softer shoulder above the floor. */
     linear-gradient(
       to top,
-      rgba(6, 17, 13, 0.95) 0%,
-      rgba(6, 17, 13, 0.62) 20%,
-      rgba(6, 17, 13, 0.22) 45%,
+      rgba(var(--stage-bottom-rgb), 0.95) 0%,
+      rgba(var(--stage-bottom-rgb), 0.62) 20%,
+      rgba(var(--stage-bottom-rgb), 0.22) 45%,
       transparent 66%
     ),
     linear-gradient(
       to bottom,
-      rgba(6, 17, 13, 0.72) 0%,
-      rgba(6, 17, 13, 0.3) 14%,
+      rgba(var(--stage-bottom-rgb), 0.72) 0%,
+      rgba(var(--stage-bottom-rgb), 0.3) 14%,
       transparent 32%
     ),
     radial-gradient(
       120% 95% at 0% 50%,
-      rgba(6, 17, 13, 0.58) 0%,
-      rgba(6, 17, 13, 0.2) 38%,
+      rgba(var(--stage-bottom-rgb), 0.58) 0%,
+      rgba(var(--stage-bottom-rgb), 0.2) 38%,
       transparent 62%
     ),
     radial-gradient(
       90% 95% at 100% 50%,
-      rgba(6, 17, 13, 0.45) 0%,
+      rgba(var(--stage-bottom-rgb), 0.45) 0%,
       transparent 52%
     );
   /* The single knob for how dark the banner art gets (1 = as authored, 0.6 =

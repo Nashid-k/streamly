@@ -8,7 +8,7 @@ import HomeSkeletonRail from "./home/HomeSkeletonRail";
    `streamly_2.0.html` (.hero.sk-hero, HomeSkeletonRail, MovieDetailsSkeleton,
    .ph.sk.sk-ph + .gr). */
 
-const GUTTER = "clamp(18px, 4vw, 56px)";
+const GUTTER = "clamp(20px, 4.5vw, 76px)";
 const TOP = "var(--header-clearance, 6rem)";
 const HERO_DOT_COUNT = 5;
 

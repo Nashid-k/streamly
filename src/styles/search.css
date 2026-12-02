@@ -4,7 +4,7 @@
 .hero-dots {
   position: absolute;
   bottom: 120px;
-  right: var(--gutter, clamp(18px, 4vw, 56px));
+  right: var(--gutter, clamp(20px, 4.5vw, 76px));
   display: flex;
   gap: 8px;
   z-index: 10;
@@ -718,7 +718,7 @@ body::after {
 .search-page {
   min-height: 100vh;
   /* Bottom pad clears #tb + docked chrome. */
-  padding: clamp(92px, 11vh, 124px) var(--gutter, clamp(18px, 4vw, 56px)) calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: clamp(92px, 11vh, 124px) var(--gutter, clamp(20px, 4.5vw, 76px)) calc(104px + env(safe-area-inset-bottom, 0px)) !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;

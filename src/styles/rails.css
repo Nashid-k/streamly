@@ -100,13 +100,13 @@ textarea:focus-visible {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 var(--gutter, clamp(18px, 4vw, 56px));
+  padding: 0 var(--gutter, clamp(20px, 4.5vw, 76px));
   margin-bottom: 14px;
 }
 /* The track must use the SAME gutter as the head above it. */
 .movie-rail-wrapper .movie-rail {
-  padding-left: var(--gutter, clamp(18px, 4vw, 56px));
-  padding-right: var(--gutter, clamp(18px, 4vw, 56px));
+  padding-left: var(--gutter, clamp(20px, 4.5vw, 76px));
+  padding-right: var(--gutter, clamp(20px, 4.5vw, 76px));
 }
 .rail-head__main {
   min-width: 0;

@@ -78,8 +78,13 @@
      Cinejoy paints a deep green-black stage rather than a neutral black. The
      outer frame stays --bg-color; the app stage is a vertical wash between
      these two so the page has a horizon instead of a flat fill. */
-  --stage-top: #081410;
-  --stage-bottom: #06110d;
+  --stage-top: #13231c;
+  --stage-bottom: #0d1a14;
+  /* Channel source for stage-matched scrims and floors. Keep these in sync
+     with the hex values above so overlays melt into the page instead of
+     re-darkening it. */
+  --stage-top-rgb: 19, 35, 28;
+  --stage-bottom-rgb: 13, 26, 20;
   --stage-gradient: linear-gradient(180deg, var(--stage-top) 0%, var(--stage-bottom) 100%);
   /* ── Semantic colours (Phase 0) ──────────────────────────────
      Named for what they MEAN, not what they look like, so a theme can retarget
@@ -88,7 +93,7 @@
   --rating: #fbbf24;
   --progress: var(--accent-color);
   --live: #ff5050;
-  --spoiler: rgba(6, 17, 13, 0.94);
+  --spoiler: rgba(var(--stage-bottom-rgb), 0.94);
   --danger: #f87171;
   --text-primary: #ffffff;
   --text-secondary: #a1a1aa;
@@ -146,7 +151,7 @@
   --header-gap: clamp(0.75rem, 1.8vh, 1.5rem);
   /* The one number a page top needs: floating #hd height + breathing room. */
   --header-clearance: calc(var(--header-h) + clamp(32px, 3.4vw, 46px));
-  --gutter: clamp(18px, 4vw, 56px);
+  --gutter: clamp(20px, 4.5vw, 76px);
   --content-gutter: var(--gutter);
   /* Legacy alias — .brand-mark still sizes itself from this. */
   --brand-h: var(--header-mark-h);
@@ -167,9 +172,9 @@
   /* Rail rhythm. The Home feed used to hardcode a 40px column gap and a -40px
      pull-up on the first row in JSX/CSS; both are fluid here so a 390px phone
      and a 1920px monitor get their own breathing room. */
-  --rail-stack-gap: clamp(1.5rem, 2.6vw, 2.5rem);
+  --rail-stack-gap: clamp(2rem, 3.2vw, 3rem);
   --rail-hero-tuck: clamp(-2.5rem, -2vw, -0.75rem);
-  --rail-lead-pad: clamp(0.5rem, 1.2vw, 1.25rem);
+  --rail-lead-pad: clamp(1rem, 1.8vw, 1.75rem);
 
   /* ── Border Radius ─────────────────────────────────────── */
   --radius-sm: 6px;
@@ -563,10 +568,10 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(55% 45% at 10% 5%, rgba(149, 255, 80, 0.13), transparent 62%),
-    radial-gradient(45% 40% at 90% 8%, rgba(92, 226, 28, 0.11), transparent 60%),
-    radial-gradient(60% 50% at 78% 95%, rgba(96, 165, 250, 0.09), transparent 62%),
-    radial-gradient(40% 35% at 25% 88%, rgba(167, 139, 250, 0.07), transparent 60%),
+    radial-gradient(55% 45% at 10% 5%, rgba(149, 255, 80, 0.18), transparent 62%),
+    radial-gradient(45% 40% at 90% 8%, rgba(92, 226, 28, 0.15), transparent 60%),
+    radial-gradient(60% 50% at 78% 95%, rgba(96, 165, 250, 0.13), transparent 62%),
+    radial-gradient(40% 35% at 25% 88%, rgba(167, 139, 250, 0.1), transparent 60%),
     var(--stage-gradient);
 }
 
@@ -689,7 +694,7 @@ a {
   left: 0;
   right: 0;
   height: 92px;
-  background: linear-gradient(180deg, rgba(5, 5, 5, 0.55) 0%, rgba(5, 5, 5, 0.18) 62%, transparent 100%);
+  background: linear-gradient(180deg, rgba(var(--stage-bottom-rgb), 0.42) 0%, rgba(var(--stage-bottom-rgb), 0.14) 62%, transparent 100%);
   z-index: 99;
   pointer-events: none;
 }
@@ -735,7 +740,7 @@ a {
 
 
 
-/* Gutter scales smoothly via clamp(18px, 4vw, 56px) across all widths. */
+/* Gutter scales smoothly via clamp(20px, 4.5vw, 76px) across all widths. */
 
 /* Route enter/leave is owned by the framer `ROUTE_VARIANTS` in
    src/app/Layout.jsx. The old `body { animation: pageEnter }` duplicated it

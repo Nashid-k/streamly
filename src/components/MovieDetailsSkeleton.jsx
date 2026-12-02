@@ -15,7 +15,7 @@ function MovieDetailsSkeleton({
   posterUrl = null,
   backdropUrl = null,
   title = "",
-  episodeViewStyle = "list",
+  episodeViewStyle = "carousel",
 }) {
   const hdThumbs = usePreferenceValue("hdThumbs");
   const resolvedId = session?.movieId ?? session?.sourceId ?? titleId ?? "";
@@ -29,9 +29,9 @@ function MovieDetailsSkeleton({
         : idStr.startsWith("tv-") || idStr.startsWith("tmdb-tv-");
 
   const epMode =
-    episodeViewStyle === "carousel" || episodeViewStyle === "grid"
+    episodeViewStyle === "list" || episodeViewStyle === "grid"
       ? episodeViewStyle
-      : "list";
+      : "carousel";
 
   const resolvedPosterPath = posterUrl || session?.posterUrl || "";
   const resolvedBackdropPath = backdropUrl || session?.backdropUrl || "";

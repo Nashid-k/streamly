@@ -4,7 +4,7 @@
 
 /* ── Row section & Row head (Cinejoy parity) ────────────────────────── */
 .row-section {
-  padding: 28px 0;
+  padding: clamp(28px, 3vw, 44px) 0;
   position: relative;
 }
 .track {
@@ -46,7 +46,7 @@
 }
 @media (min-width: 1024px) {
   .row-head {
-    padding: 0 var(--gutter, clamp(18px, 4vw, 56px));
+    padding: 0 var(--gutter, clamp(20px, 4.5vw, 76px));
   }
 }
 
@@ -92,7 +92,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
-  padding: 0 var(--gutter, clamp(18px, 4vw, 56px));
+  padding: 0 var(--gutter, clamp(20px, 4.5vw, 76px));
 }
 .discover-heading {
   display: flex;
@@ -632,7 +632,7 @@ html[data-reduce-motion="true"] .pinned-filters {
   position: relative;
   z-index: 20;
   margin-top: auto;
-  padding: 2rem var(--gutter, clamp(18px, 4vw, 56px)) calc(104px + env(safe-area-inset-bottom, 0px));
+  padding: clamp(2.5rem, 4vw, 4rem) var(--gutter, clamp(20px, 4.5vw, 76px)) calc(112px + env(safe-area-inset-bottom, 0px));
 }
 
 
@@ -852,7 +852,7 @@ html[data-reduce-motion="true"] .pinned-filters {
   max-height: none !important;
   display: flex;
   align-items: flex-end;
-  padding: clamp(104px, 12vh, 132px) var(--gutter, clamp(18px, 4vw, 56px)) clamp(38px, 5vw, 56px) !important;
+  padding: clamp(104px, 12vh, 132px) var(--gutter, clamp(20px, 4.5vw, 76px)) clamp(38px, 5vw, 56px) !important;
   border-radius: 0;
   box-shadow: none !important;
   overflow: hidden;
@@ -1101,7 +1101,7 @@ html[data-reduce-motion="true"] .pinned-filters {
 
 .hero.hero-container.hero-container--browse .dots.glass {
   position: absolute;
-  right: var(--gutter, clamp(18px, 4vw, 56px));
+  right: var(--gutter, clamp(20px, 4.5vw, 76px));
   bottom: clamp(38px, 5vw, 56px);
   z-index: 3;
   display: flex !important;
@@ -1194,7 +1194,7 @@ html[data-reduce-motion="true"] .pinned-filters {
 
 .hero.sk-hero.hero-container.hero-container--browse .dots.glass.sk-dots {
   position: absolute !important;
-  right: var(--gutter, clamp(18px, 4vw, 56px)) !important;
+  right: var(--gutter, clamp(20px, 4.5vw, 76px)) !important;
   bottom: clamp(38px, 5vw, 56px) !important;
   left: auto !important;
   transform: none !important;
@@ -1307,7 +1307,7 @@ html[data-reduce-motion="true"] .pinned-filters {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 14px var(--gutter, clamp(18px, 4vw, 56px)) 0;
+  padding: 14px var(--gutter, clamp(20px, 4.5vw, 76px)) 0;
   animation: browseHeroRise var(--dur-content, 640ms) var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) calc(var(--stagger, 55ms) * 2) backwards;
 }
 
@@ -1617,7 +1617,7 @@ html[data-reduce-motion="true"] .pinned-filters {
 }
 
 .wl-section {
-  padding: 26px var(--gutter, clamp(18px, 4vw, 56px)) 8px;
+  padding: 26px var(--gutter, clamp(20px, 4.5vw, 76px)) 8px;
 }
 
 .wl-section--compact {

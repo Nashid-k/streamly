@@ -262,19 +262,13 @@ export default function TitleDetails() {
       alive = false;
     };
   }, []);
-  // Read once on mount; the effect below handles later preference changes.
-  const [hasExplicitEpisodeStyle] = useState(() => {
-    try {
-      const saved = localStorage.getItem("setting-episodeViewStyle");
-      return saved === '"grid"' || saved === '"carousel"' || saved === '"list"';
-    } catch {
-      return false;
-    }
-  });
+  // Carousel is the app default (DEFAULT_PREFERENCES.episodeViewStyle). This
+  // local state only mirrors the saved preference; the effect below handles
+  // later changes from Settings.
   const [episodeLayout, setEpisodeLayout] = useState(() => (
-    hasExplicitEpisodeStyle && (episodeViewStyle === "grid" || episodeViewStyle === "list" || episodeViewStyle === "carousel")
+    episodeViewStyle === "grid" || episodeViewStyle === "list" || episodeViewStyle === "carousel"
       ? episodeViewStyle
-      : "list"
+      : "carousel"
   ));
   const prevEpisodeStyleRef = useRef(episodeViewStyle);
   useEffect(() => {
@@ -1149,7 +1143,7 @@ export default function TitleDetails() {
   const movieOverview = movie.description || movie.longDescription || movie.overview || "";
 
   return (
-    <div ref={pageRef} className="min-h-screen bg-[#050505] text-white page-fade-bottom">
+    <div ref={pageRef} className="min-h-screen bg-transparent text-white page-fade-bottom">
       <SEO
         title={movie.title}
         description={movie.description}

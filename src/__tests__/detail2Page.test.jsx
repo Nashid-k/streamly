@@ -88,6 +88,7 @@ describe("Streamly 2.0 TitleDetailsPage & MovieDetailsSkeleton", () => {
     expect(container.querySelector(".dh > .po.sk.detail-transition-poster")).toBeInTheDocument();
     expect(container.querySelector(".sk-facts")).toBeInTheDocument();
     expect(container.querySelector(".sk-eps")).toBeInTheDocument();
+    expect(container.querySelector(".sk-eps .ep-carousel")).toBeInTheDocument();
 
     rerender(<MovieDetailsSkeleton titleId="tv-1396" />);
     expect(container.querySelector(".sk-eps")).toBeInTheDocument();
@@ -98,7 +99,23 @@ describe("Streamly 2.0 TitleDetailsPage & MovieDetailsSkeleton", () => {
     expect(container.querySelector(".sk-eps")).toBeNull();
   });
 
-  it("renders 2.0 .dp header, facts panel, season tabs, and caps episodes at EP_LIMIT = 8", async () => {
+  it("defaults to carousel episodes and renders every episode when no preference is saved", async () => {
+    const { container } = renderWithProviders(
+      <Routes>
+        <Route path="/watch/:id" element={<TitleDetailsPage />} />
+      </Routes>,
+      { route: "/watch/tv-555" },
+    );
+
+    expect(await screen.findByRole("heading", { name: "Severance" })).toBeInTheDocument();
+    expect(await screen.findByText("Episode Title 1", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(container.querySelector(".dp .ep-carousel")).toBeInTheDocument();
+    expect(container.querySelector(".dp .eps")).toBeNull();
+    expect(container.querySelectorAll(".dp .ep-card")).toHaveLength(12);
+  });
+
+  it("renders 2.0 .dp header, facts panel, season tabs, and caps list episodes at EP_LIMIT = 8", async () => {
+    localStorage.setItem("setting-episodeViewStyle", JSON.stringify("list"));
     const { container } = renderWithProviders(
       <Routes>
         <Route path="/watch/:id" element={<TitleDetailsPage />} />
