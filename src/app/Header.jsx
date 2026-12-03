@@ -7,7 +7,7 @@ import { DURATION_2, EASE_2 } from "../constants/motion";
 import { useI18n } from "../i18n/index.jsx";
 import { useAppAuth } from "../context/auth";
 import { usePreferenceValue } from "../context/preferences";
-import { useDetailBack } from "../hooks/useDetailView";
+import { useDetailBack, useDetailTransition } from "../hooks/useDetailView";
 import AccountMenu from "./AccountMenu";
 import NotificationCenter from "../components/NotificationCenter";
 import BrandWordmark from "../components/BrandWordmark";
@@ -27,6 +27,12 @@ function Header() {
   const prefReduceMotion = usePreferenceValue("reduceMotion", false);
   const reduceMotion = osReducedMotion || !!prefReduceMotion;
   const detailBack = useDetailBack();
+  /* While a poster View Transition owns the screen the header is pinned inside a
+     hidden snapshot (motion-themes.css), so its brand-bar `layout` projection
+     can only cost work: Framer re-measures document scroll inside the
+     synchronous A→B→C commit (400ms of measureScroll self time in the
+     2026-12-03 profile). Normal navigation keeps the 2.0 layout glide. */
+  const detailTransition = useDetailTransition();
 
   // Routes with their own in-page back pill or brand hero header omit the
   // redundant global arrow so a visitor never sees two Back controls.
@@ -300,7 +306,7 @@ function Header() {
         </AnimatePresence>
 
         <motion.div
-          layout
+          layout={!detailTransition.bypass}
           transition={reduceMotion ? { duration: 0 } : { duration: DURATION_2.STATE, ease: EASE_2.UI }}
           className="app-brand-link-wrap"
         >

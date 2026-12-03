@@ -547,6 +547,44 @@
       flake, 4/4 in isolation); `npm run build` exit 0 (4.12s). NOT visually
       verified: no browser run of the pill/panel or of MP4 playback.
 
+- [x] **Deployed performance-profile repairs (2026-12-03, user-ordered).** Pro-
+      file: cold CLS 0.6185, scroll avg frame 120ms / 11 long tasks, detail
+      A→B→C `measureScroll` 400ms + `getPropertyValue` 195ms, 52 cold TMDB
+      calls, 278KB logo.
+      1. CLS: `HomePage` wrapped its three hero states in `AnimatePresence
+         mode="popLayout"`; the exiting skeleton hero stayed in normal flow while
+         the live hero mounted below it (two `.hero` nodes, 756px), then the exit
+         completed and the page jumped back — the whole 0.527 shift. The hero is
+         now an atomic single-slot conditional (no `exit`), and both states keep
+         `min-height: min(84vh,760px)`. Guard: `nonPlayerCompositor.test.js`
+         "ONE slot".
+      2. `useDetailView.jsx` `detailBHoldMs()` no longer calls
+         `getComputedStyle` inside the View Transition; the
+         `--detail-b-duration` token is read at most once per page load off the
+         commit path, with `DETAIL_B_HOLD_MS` as the fallback.
+      3. `useRailArrows.js` caches the `.sh`/`.ar` nodes per rail and writes
+         `--fl`/`--fr`/`at-start`/`at-end`/`disabled` only when a measured value
+         changes. New `railArrows.test.jsx` pins "zero writes for an unchanged
+         measure".
+      4. `Header.jsx` brand-bar `layout` projection (the
+         `measureScroll ← updateScroll ← willUpdate` stack) is disabled while a
+         poster View Transition owns the screen — the header sits in a hidden
+         snapshot there. Normal navigation keeps the 2.0 layout glide.
+      5. Cold-load burst: the home regional/new-release gate was a `600px 0px`
+         margin on a sentinel that starts under the hero, so it fired on frame
+         one; it is now `0px 0px -40% 0px` (requires scroll). Brand lockup is a
+         323x240 WebP (271.6KB → 25.7KB) with intrinsic `width`/`height`, and
+         `/brand/(.*)` is immutable in `vercel.json`.
+      Verified with `scratch/verify-perf.mjs` (same harness both sides):
+      deployed pre-fix 2 hero nodes / CLS 0.6115-0.6185 / 52 TMDB requests /
+      271.6KB PNG; local post-fix 1 hero node at every sample / CLS 0 / 0
+      `getPropertyValue` samples / 25.7KB WebP. Gates: `npm run lint` exit 0
+      (0 errors; no warnings in the edited files),
+      `npm run test -- --maxWorkers=4 --testTimeout=15000` 142/142 files /
+      1640 passed + 2 skipped (303.63s), `npm run build` exit 0 (16.71s,
+      `index-B2Jbffcs.js`). Not re-measured: CSS bundle size (398KB) and the
+      TMDB response count after deploy.
+
 - [ ] **Phase 4: player shell and HUD.** Migrate only presentation to the 2.0
       fade/idle HUD, modal inert chrome, focus trap, ARIA seek bar, and
       `2600ms` idle hide. Keep engine, source resolution, audio/subtitle/quality

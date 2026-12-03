@@ -287,14 +287,32 @@ function nextFrame() {
   return new Promise((resolve) => window.requestAnimationFrame(() => resolve()));
 }
 
+/* The 2.0 B dwell is a frozen constant (640 + 55*6 + 120 = 1090ms) and the
+   `--detail-b-duration` token in tokens.css carries the same number. Reading the
+   token back with getComputedStyle on every transition forced a style
+   recalculation in the middle of each A→B→C commit (194ms of getPropertyValue
+   self time in the 2026-12-03 profile). The token is read at most once per
+   page load, off the commit path, and the constant is the fallback; motion.test
+   guards that the token and DETAIL_B_HOLD_MS cannot drift apart. */
+let detailBHoldCache = 0;
 function detailBHoldMs(isReverse = false) {
-  if (typeof window === "undefined") return DETAIL_B_HOLD_MS;
-  const token = getComputedStyle(document.documentElement)
-    .getPropertyValue("--detail-b-duration")
-    .trim();
-  const parsed = parseFloat(token) || DETAIL_B_HOLD_MS;
-  if (isReverse) return Math.min(parsed, 80);
-  return parsed;
+  if (!detailBHoldCache) {
+    let parsed = 0;
+    if (
+      typeof document !== "undefined" &&
+      typeof window !== "undefined" &&
+      typeof window.getComputedStyle === "function"
+    ) {
+      parsed = parseFloat(
+        window
+          .getComputedStyle(document.documentElement)
+          .getPropertyValue("--detail-b-duration"),
+      );
+    }
+    detailBHoldCache = parsed > 0 ? parsed : DETAIL_B_HOLD_MS;
+  }
+  if (isReverse) return Math.min(detailBHoldCache, 80);
+  return detailBHoldCache;
 }
 
 async function waitForDetailDwell(id, bStartedAt = performance.now()) {

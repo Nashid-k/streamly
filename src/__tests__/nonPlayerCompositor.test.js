@@ -89,10 +89,30 @@ describe("non-player compositor budget", () => {
 
     expect(content).toMatch(/initial=\{\{ opacity: 0 \}\}/);
     expect(content).toMatch(/animate=\{\{ opacity: 1 \}\}/);
-    expect(content).toMatch(/exit=\{\{ opacity: 0 \}\}/);
+    /* No `exit`: the hero states are an atomic single-slot swap (see the CLS
+       guard below), so an exit variant would only reintroduce a second hero
+       node in flow. The skeleton carries its own `homeSkeletonIn` in CSS. */
+    expect(content).not.toMatch(/\bexit=/);
     expect(content).not.toMatch(/\by:\s*(?:18|0)\b/);
     expect(read("src/styles/home.css")).toContain("animation: homeHeroRise var(--dur-content) var(--ease) backwards");
     expect(read("src/styles/home.css")).toContain(".hx > :nth-child(5) { animation-delay: 240ms; }");
+  });
+
+  it("swaps the Home hero as ONE slot, never two heroes stacked in flow", () => {
+    /* CLS 0.53 on the 2026-12-03 cold-load profile: AnimatePresence
+       mode="popLayout" kept the exiting skeleton hero in normal flow while the
+       live hero mounted below it, so the page sat a full hero-height too low
+       until the exit finished. The three hero states must stay a plain
+       conditional, and the skeleton/live hero must keep identical geometry. */
+    const home = read("src/pages/HomePage.jsx");
+    expect(home).not.toMatch(/<AnimatePresence[\s\S]{0,200}?popLayout/);
+    expect(home).toContain('className="hero sk-hero skeleton-hero"');
+    expect(read("src/styles/home.css")).toMatch(
+      /\.home-page > \.hero \{[\s\S]*?min-height: min\(84vh, 760px\) !important;/
+    );
+    expect(read("src/styles/home.css")).toMatch(
+      /\.home-page > \.hero\.sk-hero \{[\s\S]*?min-height: min\(84vh, 760px\) !important;/
+    );
   });
 
   it("keeps poster artwork visible beneath the hover affordance without filter rasterisation", () => {

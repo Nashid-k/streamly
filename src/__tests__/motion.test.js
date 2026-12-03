@@ -315,8 +315,12 @@ describe("motion tokens", () => {
       expect(railArrow).toContain('className="ar l glass"');
       expect(railArrow).toContain('className="ar r glass"');
       expect(railHook).toContain("syncEdges");
-      expect(railHook).toContain('section.classList.toggle("at-start", atStart)');
-      expect(railHook).toContain('section.classList.toggle("at-end", atEnd)');
+      /* The edge classes must still come from the hook; the optional chain keeps
+         the guard on the cached `edges.section` node the 2026-12-03 scroll
+         profile required (no per-frame closest/querySelector). */
+      expect(railHook).toMatch(/section\??\.classList\.toggle\("at-start", atStart\)/);
+      expect(railHook).toMatch(/section\??\.classList\.toggle\("at-end", atEnd\)/);
+      expect(railHook).toContain("edgesRef.current");
       expect(railsCss).toContain("calc(min(var(--i), 6) * var(--stagger))");
       expect(railsCss).toContain("--fl: 0px;");
       expect(railsCss).toContain("mask-image: linear-gradient(90deg, transparent, #000 var(--fl)");

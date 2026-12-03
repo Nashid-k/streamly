@@ -5,11 +5,7 @@ import ErrorBoundary from "../components/ErrorBoundary";
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Play, Check, Plus } from "lucide-react";
-import {
-  motion,
-  AnimatePresence,
-  useReducedMotion,
-} from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useAppAuth } from "../context/auth";
 import { useQuery } from "@tanstack/react-query";
 import { movieService } from "../api/movieService";
@@ -108,9 +104,13 @@ export default function Home({ filter = "all", title }) {
   //
   // These three are ~38 catalogue requests between them (4 languages x pages,
   // plus 10 detail calls), and everything they build renders BELOW the hero.
-  // They wait for the rail section to come within 600px of the viewport, so a
-  // cold load no longer pays for them before the viewer has scrolled anywhere.
-  const [railsSentinelRef, railsNear] = useNearViewport("600px 0px");
+  // The gate is deliberately NOT a positive prefetch margin: the sentinel is the
+  // rails section, which starts right under the `min(84vh,760px)` hero, so any
+  // margin that reaches past it fires on the first frame and the whole sweep
+  // lands in the cold-load burst (52 TMDB calls measured 2026-12-03). Shrinking
+  // the observer's bottom edge means the viewer has to start scrolling before
+  // these queries are allowed to run.
+  const [railsSentinelRef, railsNear] = useNearViewport("0px 0px -40% 0px");
   const { data: regionalUpcomingData, error: regionalUpcomingError } = useQuery({
     queryKey: ["upcoming-regional"],
     queryFn: () => movieService.getRegionalUpcoming(90),
@@ -1014,13 +1014,18 @@ export default function Home({ filter = "all", title }) {
     >
       <AmbientBackground src={ambientSrc} fallback />
       <SEO title={title || "Discover Movies & TV Shows"} />
-      <AnimatePresence mode="popLayout" initial={!restoredFromDetail}>
+      {/* ONE hero slot. The three states below are mutually exclusive on
+          purpose: `AnimatePresence mode="popLayout"` kept the exiting skeleton
+          hero in normal flow while the live hero mounted below it, so the whole
+          page sat one hero-height (756px) too low until the exit finished and
+          then jumped back — the 0.53 CLS shift in the 2026-12-03 profile. The
+          skeleton and the live hero share the same `min(84vh,760px)` geometry,
+          so an atomic swap changes no box. */}
         {loading && !activeFeaturedMovie ? (
           <motion.section
             key="skeleton-hero"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
             transition={restoredFromDetail ? { duration: 0 } : { duration: DURATION_2.REVEAL, ease: EASE_2.UI }}
             className="hero sk-hero skeleton-hero"
             data-sk-scene="home"
@@ -1064,7 +1069,6 @@ export default function Home({ filter = "all", title }) {
               aria-label={`Featured ${activeFeaturedMovie.title}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
               transition={restoredFromDetail ? { duration: 0 } : { duration: DURATION_2.REVEAL, ease: EASE_2.UI }}
               onTouchStart={handleHeroTouchStart}
               onTouchEnd={handleHeroTouchEnd}
@@ -1283,7 +1287,6 @@ export default function Home({ filter = "all", title }) {
             </div>
           </motion.section>
         )}
-      </AnimatePresence>
 
       <HomeRails
         loading={loading}
