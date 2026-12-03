@@ -112,31 +112,53 @@ function clearStrayViewTransitionNames() {
     });
 }
 
+/* Keep exactly one node on the shared name. Only three surfaces can carry the
+   CSS-declared name (phase B's skeleton poster and phase C's detail poster), so
+   the computed-style probe runs on those few nodes; every other candidate — the
+   home grid can hold 60+ `[data-detail-token]` cards — is checked through its
+   inline style only. The previous version ran getComputedStyle on every
+   candidate inside the View Transition commit, forcing a style recalculation
+   per card (the remaining `getPropertyValue` self time in the 2026-12-03
+   profile). */
 function enforceSinglePosterMorphName(preferred = null) {
   if (typeof document === "undefined" || typeof window === "undefined") return;
-  const nodes = Array.from(
-    document.querySelectorAll(".dp .dh > .po, .details-hero__art img.hero-bg, .detail-transition-poster, [data-detail-token], [data-vt]"),
-  );
-  let kept = false;
-  if (preferred && nodes.includes(preferred)) {
-    kept = true;
-  }
-  nodes.forEach((node) => {
+  /* A caller-provided target owns the name only while it is still in the
+     document; a stale reference must not stop the live poster from claiming it. */
+  let kept = Boolean(preferred && preferred.isConnected);
+  const clearExtra = (node) => {
     if (node === preferred) return;
-    let computedName = "";
-    try {
-      computedName = window.getComputedStyle(node).viewTransitionName;
-    } catch {
-      computedName = node.style?.viewTransitionName || "";
+    if (!kept) {
+      kept = true;
+      return;
     }
-    if (computedName === POSTER_MORPH_NAME || node.style?.viewTransitionName === POSTER_MORPH_NAME) {
-      if (!kept) {
-        kept = true;
-      } else {
-        node.style.viewTransitionName = "none";
-      }
+    node.style.viewTransitionName = "none";
+  };
+
+  document.querySelectorAll("[data-detail-token], [data-vt]").forEach((node) => {
+    if (node !== preferred && node.style?.viewTransitionName === POSTER_MORPH_NAME) {
+      clearExtra(node);
     }
   });
+
+  document
+    .querySelectorAll(
+      ".detail-transition-overlay .detail-transition-poster, .dp .dh > .po, .details-hero__art img.hero-bg",
+    )
+    .forEach((node) => {
+      if (node === preferred) return;
+      let computedName = "";
+      try {
+        computedName = window.getComputedStyle(node).viewTransitionName;
+      } catch {
+        computedName = node.style?.viewTransitionName || "";
+      }
+      if (
+        computedName === POSTER_MORPH_NAME ||
+        node.style?.viewTransitionName === POSTER_MORPH_NAME
+      ) {
+        clearExtra(node);
+      }
+    });
 }
 
 function clearCardTiltState(el) {
