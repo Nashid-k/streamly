@@ -235,8 +235,11 @@
 }
 
 /* Touch targets: the glyphs stay 36px so the capsule keeps its 2.0 weight, but
-   on touch screens the tappable box grows to 44px around them (iOS HIG / MD3).
-   The pseudo-element belongs to the button, so clicks and focus stay native. */
+   on touch screens the tappable box grows to 44px tall (iOS HIG / MD3). The
+   pseudo-element belongs to the button, so clicks and focus stay native.
+   Width is left alone inside the capsule: those buttons sit on a 36px pitch, so
+   44px-wide overlays would overlap and the later sibling would steal taps from
+   its neighbour. The brand link stands alone, so it gets the full 44px box. */
 @media (pointer: coarse) {
   .nav-icon-btn::after,
   .app-brand-link::after {
@@ -244,11 +247,12 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: max(100%, 44px);
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
     border-radius: var(--radius-full);
   }
+  .nav-icon-btn::after { width: 100%; }
+  .app-brand-link::after { width: max(100%, 44px); }
 }
 .nav-icon-btn--avatar {
   mix-blend-mode: normal;
