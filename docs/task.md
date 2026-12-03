@@ -561,7 +561,13 @@
       2. `useDetailView.jsx` `detailBHoldMs()` no longer calls
          `getComputedStyle` inside the View Transition; the
          `--detail-b-duration` token is read at most once per page load off the
-         commit path, with `DETAIL_B_HOLD_MS` as the fallback.
+         commit path, with `DETAIL_B_HOLD_MS` as the fallback. Same commit path:
+         `enforceSinglePosterMorphName()` probed `getComputedStyle().
+         viewTransitionName` on every `[data-detail-token]` card (60+ on Home);
+         only phase B's `.detail-transition-poster` and phase C's
+         `.dp .dh > .po` / `.details-hero__art img.hero-bg` can carry the
+         CSS-declared name, so the probe now runs on those few nodes and every
+         other candidate is checked through its inline style.
       3. `useRailArrows.js` caches the `.sh`/`.ar` nodes per rail and writes
          `--fl`/`--fr`/`at-start`/`at-end`/`disabled` only when a measured value
          changes. New `railArrows.test.jsx` pins "zero writes for an unchanged
@@ -575,15 +581,29 @@
          one; it is now `0px 0px -40% 0px` (requires scroll). Brand lockup is a
          323x240 WebP (271.6KB → 25.7KB) with intrinsic `width`/`height`, and
          `/brand/(.*)` is immutable in `vercel.json`.
-      Verified with `scratch/verify-perf.mjs` (same harness both sides):
-      deployed pre-fix 2 hero nodes / CLS 0.6115-0.6185 / 52 TMDB requests /
-      271.6KB PNG; local post-fix 1 hero node at every sample / CLS 0 / 0
-      `getPropertyValue` samples / 25.7KB WebP. Gates: `npm run lint` exit 0
-      (0 errors; no warnings in the edited files),
+      Verified with `scratch/verify-perf.mjs` on the deployed origin, pre-fix and
+      post-deploy: cold CLS 0.6115-0.6185 → **0** (zero layout-shift entries),
+      `document.querySelectorAll('.hero')` 2 → 1 at every 50ms sample with the
+      rails section pinned at y=756, cold `/api/tmdb` requests 52 → **6**, brand
+      lockup 271.6KB → 25.3KB served `image/webp` `max-age=31536000, immutable`.
+      Scroll frame timings were too noisy to attribute at n=1 (the same old build
+      measured 48.3ms and 23.9ms average on consecutive runs), so the rail fix
+      is pinned by a deterministic A/B (`scratch/write-count.mjs`, same machine,
+      fixed 6-step page sweep + one full rail sweep): page sweep wrote `--fl`
+      25→7, `--fr` 25→7, class toggles 56→20, arrow `disabled` 50→14; a full
+      horizontal rail sweep 52→7 style writes and 8→1 toggles. Detail-route CPU
+      (`verify-perf.mjs` profiling the post-click window): `measureScroll`
+      400.3ms → **0**; the remaining `getPropertyValue` samples are Framer's own
+      `readValueFromInstance`/`getSnapshotBeforeUpdate` reads and measured
+      61-116ms across identical runs, so no number is claimed for it. Detail
+      long tasks 862ms → 669ms. Gates:
+      `npm run lint` exit 0 (0 errors; no warnings in the edited files),
       `npm run test -- --maxWorkers=4 --testTimeout=15000` 142/142 files /
       1640 passed + 2 skipped (303.63s), `npm run build` exit 0 (16.71s,
-      `index-B2Jbffcs.js`). Not re-measured: CSS bundle size (398KB) and the
-      TMDB response count after deploy.
+      `index-B2Jbffcs.js`); the follow-up `enforceSinglePosterMorphName` commit
+      re-ran the two detail suites (13/13) and `npm run build` exit 0 (9.23s)
+      before deploying as `index-DmfB3kEF.js`. Not addressed: the 398KB CSS
+      bundle audit (a real but separate body of work).
 
 - [ ] **Phase 4: player shell and HUD.** Migrate only presentation to the 2.0
       fade/idle HUD, modal inert chrome, focus trap, ARIA seek bar, and
