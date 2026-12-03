@@ -809,6 +809,7 @@
   max-height: var(--hdmax, 60em);
 }
 .hero .rm {
+  position: relative;
   margin-top: 8px;
   padding: 0;
   border: 0;
@@ -824,6 +825,12 @@
 }
 .hero .rm:active {
   transform: scale(0.96);
+}
+/* 14px type is under the 24px minimum target; widen the hit area only. */
+.hero .rm::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
 }
 .hero .rm[hidden] {
   display: none;
@@ -953,3 +960,10 @@
 }
 
 
+
+/* Pause infinite ambient/hero/motion animations while the tab is hidden. */
+html.streamly-paused .ambient-liquid__blob,
+html.streamly-paused .motion-backdrop__layer,
+html.streamly-paused .hbd {
+  animation-play-state: paused !important;
+}

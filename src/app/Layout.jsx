@@ -74,6 +74,17 @@ function Layout({ children }) {
     prevPathRef.current = location.pathname;
   }, [location.pathname]);
 
+  /* Pause ambient/hero/motion animations when the tab is hidden so a background
+     tab never burns CPU/GPU on infinite drift loops. Restored on visibility. */
+  useEffect(() => {
+    const sync = () => {
+      document.documentElement.classList.toggle("streamly-paused", document.hidden);
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
+
   useEffect(() => {
     const main = mainRef.current;
     const active = document.activeElement;

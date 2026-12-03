@@ -150,6 +150,14 @@
   backdrop-filter: blur(18px) saturate(1.5);
   -webkit-backdrop-filter: blur(18px) saturate(1.5);
 }
+/* 38px tall is under the 44px target; widen the hit area vertically only. */
+.filter-btn::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+  border-radius: inherit;
+}
+
 .filter-btn.glass::after {
   content: "";
   position: absolute;
@@ -887,11 +895,12 @@ html[data-reduce-motion="true"] .pinned-filters {
   inset: 0;
   background-size: cover;
   background-position: center 22%;
-  opacity: 0;
+  /* Paint at full opacity for LCP; see home.css .hbd-art. */
+  opacity: 1;
   filter: none !important;
-  transition: opacity var(--dur-content, 640ms) var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: none;
   animation: browseHeroKenBurns var(--hero-ken-burns-duration, 32s) var(--ease-in-out, cubic-bezier(0.4, 0, 0.2, 1)) infinite alternate;
-  will-change: opacity, transform;
+  will-change: transform;
 }
 
 .hero.hero-container.hero-container--browse .hbd[data-art-ready="true"] .hbd-art {
@@ -1320,6 +1329,7 @@ html[data-reduce-motion="true"] .pinned-filters {
 }
 
 .dp-chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1345,6 +1355,13 @@ html[data-reduce-motion="true"] .pinned-filters {
 
 .dp-chip:active {
   transform: scale(0.95);
+}
+/* 30px tall is under the 44px target; widen the hit area vertically only. */
+.dp-chip::before {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+  border-radius: inherit;
 }
 
 .dp-chip__x {

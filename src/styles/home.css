@@ -77,8 +77,12 @@
   background-size: cover;
   background-position: inherit;
   background-repeat: no-repeat;
-  opacity: 0;
-  transition: opacity var(--dur-content) var(--ease);
+  /* Paint at full opacity so the LCP candidate is eligible as soon as the
+     backdrop image lands, instead of waiting for the art-ready state update
+     plus an opacity transition. The cross-fade is preserved by the parent
+     .hbd backdrop. */
+  opacity: 1;
+  transition: none;
   pointer-events: none;
 }
 
