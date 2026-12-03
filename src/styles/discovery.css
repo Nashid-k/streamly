@@ -1020,6 +1020,7 @@ html[data-reduce-motion="true"] .pinned-filters {
 }
 
 .hero.hero-container.hero-container--browse .rm {
+  position: relative;
   margin: 6px 0 0;
   padding: 2px 0;
   background: none;
@@ -1029,6 +1030,13 @@ html[data-reduce-motion="true"] .pinned-filters {
   color: rgba(255, 255, 255, 0.55);
   cursor: pointer;
   transition: color var(--dur-state, 220ms) var(--ease-in-out, cubic-bezier(0.4, 0, 0.2, 1));
+}
+
+/* 18px of type is under the 24px minimum target; widen the hit area only. */
+.hero.hero-container.hero-container--browse .rm::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
 }
 
 .hero.hero-container.hero-container--browse .rm:hover {

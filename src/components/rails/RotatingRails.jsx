@@ -53,10 +53,19 @@ function RotatingRailRow({ domain, dayKey }) {
   }, [isError, error, dayKey, domain.key]);
 
   const movies = useMemo(() => asArray(data).slice(0, MAX_TITLES), [data]);
+  const reserved = !nearViewport || isLoading;
 
   return (
-    <div ref={sentinelRef}>
-      {nearViewport && isLoading ? (
+    /* The skeleton is not only a loading state: it reserves this row's height
+       while the row is still below the fold. Without it every un-fetched row
+       collapses to a zero-height sentinel, all ten stack at the feed's tail and
+       the 1400px viewport gate opens for all of them at once — ten discover
+       requests and ~120 cards mounting during the hero's first paint. */
+    <div
+      ref={sentinelRef}
+      className={reserved ? "rail-gate rail-gate--reserved" : "rail-gate"}
+    >
+      {reserved ? (
         <HomeSkeletonRail cards={8} label={domain.label} scene="discover" />
       ) : movies.length >= MIN_TITLES ? (
         <ErrorBoundary>

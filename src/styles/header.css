@@ -62,6 +62,7 @@
 }
 
 .app-brand-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   pointer-events: auto;
@@ -231,6 +232,23 @@
 }
 .nav-icon-btn--active {
   color: var(--ui-tint) !important;
+}
+
+/* Touch targets: the glyphs stay 36px so the capsule keeps its 2.0 weight, but
+   on touch screens the tappable box grows to 44px around them (iOS HIG / MD3).
+   The pseudo-element belongs to the button, so clicks and focus stay native. */
+@media (pointer: coarse) {
+  .nav-icon-btn::after,
+  .app-brand-link::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+    border-radius: var(--radius-full);
+  }
 }
 .nav-icon-btn--avatar {
   mix-blend-mode: normal;

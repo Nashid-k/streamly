@@ -125,22 +125,28 @@ export default function HeroTitleLogo({ movie, fetchPriority = "auto" }) {
   }, [logoUrl, fetchPriority, onLogoError]);
 
   if (logoUrl && canSwap) {
+    /* The wordmark is still the page's heading: a logo-only hero used to ship
+       no <h1> at all, so assistive tech and crawlers saw the title only as an
+       image alt. `.hero-title--logo` keeps the heading box flush with the
+       image (line-height 0) so the hero geometry is unchanged. */
     return (
-      <img
-        ref={logoImgRef}
-        src={logoUrl}
-        alt={movie.title}
-        className="hero-logo-img"
-        loading="eager"
-        decoding="async"
-        fetchPriority={fetchPriority}
-        onLoad={() => {
-          markMediaUrlLoaded(logoUrl);
-          setLogoImgLoaded(true);
-        }}
-        onError={onLogoError}
-        style={{ opacity: logoImgLoaded ? 1 : 0 }}
-      />
+      <h1 className="hero-title hero-title--logo">
+        <img
+          ref={logoImgRef}
+          src={logoUrl}
+          alt={movie.title}
+          className="hero-logo-img"
+          loading="eager"
+          decoding="async"
+          fetchPriority={fetchPriority}
+          onLoad={() => {
+            markMediaUrlLoaded(logoUrl);
+            setLogoImgLoaded(true);
+          }}
+          onError={onLogoError}
+          style={{ opacity: logoImgLoaded ? 1 : 0 }}
+        />
+      </h1>
     );
   }
 

@@ -167,6 +167,12 @@ html[data-detail-transition="A"] .home-rails-section .provider-icon,
   letter-spacing: -0.045em;
 }
 
+.home-page > .hero .hh .hero-title--logo {
+  display: block;
+  line-height: 0;
+  margin: 0;
+}
+
 .home-page > .hero .hh .hero-title,
 .home-page > .hero .hh .hero-title--text,
 .home-page > .hero .hh .hero-logo-img {
@@ -210,6 +216,7 @@ html[data-detail-transition="A"] .home-rails-section .provider-icon,
 }
 
 .home-page > .hero .rm {
+  position: relative;
   margin-top: 8px;
   padding: 0;
   border: 0;
@@ -220,6 +227,13 @@ html[data-detail-transition="A"] .home-rails-section .provider-icon,
   transition:
     transform var(--dur-tap) var(--ease),
     opacity var(--dur-state) var(--ease);
+}
+/* 14px type leaves an 18px-tall target; extend the hit area vertically without
+   moving the line (WCAG 2.5.8 target size). */
+.home-page > .hero .rm::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
 }
 .home-page > .hero .rm:hover { transform: translateY(-1px); }
 .home-page > .hero .rm:active { transform: scale(0.96); }
@@ -1487,6 +1501,16 @@ html[data-detail-transition="A"] .home-rails-section .sh.in .rail > .cw {
 .home-rails-section .provider-empty__retry:active { transform: scale(0.96); }
 
 /* ── Rail skeletons ─────────────────────────────────────────────────────── */
+
+/* A rotating rail that has not reached the viewport yet keeps its row's height
+   so the sentinels below stay stacked at their real offsets (see
+   RotatingRails.jsx). Off-screen rows skip layout/paint entirely; `auto` makes
+   the intrinsic size fall back to the row's last rendered height after the
+   first swap. */
+.rail-gate--reserved {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 398px;
+}
 
 .home-rails-section .home-rail--skeleton {
   animation: homeSkeletonLine var(--dur-content) var(--ease) calc(min(var(--row-i, 0), 5) * 45ms) backwards;

@@ -776,6 +776,12 @@
   line-height: inherit;
   letter-spacing: inherit;
 }
+/* Logo-only hero: the <h1> wraps the wordmark image, so it must not add a line
+   box or margin around it. */
+.hero .hh .hero-title--logo {
+  display: block;
+  line-height: 0;
+}
 .hero-container--browse .hh {
   font-size: clamp(36px, 5vw, 64px);
 }
