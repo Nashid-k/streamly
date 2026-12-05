@@ -9,11 +9,13 @@ function createMediaHarness() {
     videoWidth: { configurable: true, value: 1920 },
     videoHeight: { configurable: true, value: 1080 },
   });
-  const drawImage = vi.fn();
-  const clearRect = vi.fn();
-  const canvas = document.createElement("canvas");
-  vi.spyOn(canvas, "getContext").mockReturnValue({ drawImage, clearRect });
-  return { videoRef: { current: video }, canvas, drawImage, clearRect };
+  const innerDraw = vi.fn();
+  const outerDraw = vi.fn();
+  const innerCanvas = document.createElement("canvas");
+  const outerCanvas = document.createElement("canvas");
+  vi.spyOn(innerCanvas, "getContext").mockReturnValue({ drawImage: innerDraw, clearRect: vi.fn() });
+  vi.spyOn(outerCanvas, "getContext").mockReturnValue({ drawImage: outerDraw, clearRect: vi.fn() });
+  return { videoRef: { current: video }, innerCanvas, outerCanvas, innerDraw, outerDraw };
 }
 
 describe("useAmbientMode", () => {
@@ -34,34 +36,43 @@ describe("useAmbientMode", () => {
     expect(localStorage.getItem("streamly_player_ambient_mode")).toBe("0");
   });
 
-  it("draws a small frame while enabled and stops after disabling", () => {
-    const { videoRef, canvas, drawImage } = createMediaHarness();
+  it("samples inner and outer canvases at small resolutions and stops after disabling", () => {
+    const harness = createMediaHarness();
     localStorage.setItem("streamly_player_ambient_mode", "1");
-    const { result } = renderHook(() => useAmbientMode(videoRef, "streamly"));
-    result.current.canvasRef.current = canvas;
+    const { result } = renderHook(() => useAmbientMode(harness.videoRef, "streamly"));
+    result.current.canvasRef.current = harness.innerCanvas;
+    result.current.outerCanvasRef.current = harness.outerCanvas;
 
-    // Re-run the effect after the canvas ref is attached, as React does when
-    // the canvas is mounted in PlayerShell.
+    // Re-run the effect after both canvas refs are attached, as in PlayerShell.
     act(() => result.current.toggle());
     act(() => result.current.toggle());
 
-    expect(drawImage).toHaveBeenCalledWith(videoRef.current, 0, 0, 64, 36);
-    expect(canvas.width).toBe(64);
-    expect(canvas.height).toBe(36);
-    const drawsBeforeDisable = drawImage.mock.calls.length;
+    expect(harness.innerDraw).toHaveBeenCalledWith(harness.videoRef.current, 0, 0, 64, 36);
+    expect(harness.outerDraw).toHaveBeenCalledWith(harness.videoRef.current, 0, 0, 24, 14);
+    expect(harness.innerCanvas.width).toBe(64);
+    expect(harness.innerCanvas.height).toBe(36);
+    expect(harness.outerCanvas.width).toBe(24);
+    expect(harness.outerCanvas.height).toBe(14);
+
+    const innerCalls = harness.innerDraw.mock.calls.length;
+    const outerCalls = harness.outerDraw.mock.calls.length;
     act(() => result.current.toggle());
-    fireEvent(videoRef.current, new Event("seeked"));
-    expect(drawImage).toHaveBeenCalledTimes(drawsBeforeDisable);
+    fireEvent(harness.videoRef.current, new Event("seeked"));
+    expect(harness.innerDraw).toHaveBeenCalledTimes(innerCalls);
+    expect(harness.outerDraw).toHaveBeenCalledTimes(outerCalls);
   });
 
   it("does not sample cross-origin embed playback", () => {
-    const { videoRef, canvas, drawImage } = createMediaHarness();
+    const harness = createMediaHarness();
     localStorage.setItem("streamly_player_ambient_mode", "1");
-    const { result } = renderHook(() => useAmbientMode(videoRef, "embed"));
-    result.current.canvasRef.current = canvas;
+    const { result } = renderHook(() => useAmbientMode(harness.videoRef, "embed"));
+    result.current.canvasRef.current = harness.innerCanvas;
+    result.current.outerCanvasRef.current = harness.outerCanvas;
 
     expect(result.current.enabled).toBe(true);
-    expect(drawImage).not.toHaveBeenCalled();
-    expect(canvas.getContext).not.toHaveBeenCalled();
+    expect(harness.innerDraw).not.toHaveBeenCalled();
+    expect(harness.outerDraw).not.toHaveBeenCalled();
+    expect(harness.innerCanvas.getContext).not.toHaveBeenCalled();
+    expect(harness.outerCanvas.getContext).not.toHaveBeenCalled();
   });
 });
