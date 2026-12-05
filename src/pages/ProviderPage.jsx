@@ -137,6 +137,43 @@ export default function ProviderPage() {
     }
   }, [moviesQuery.error, seriesQuery.error, provider]);
 
+  // Each provider page is a collection of real catalogue shelves, not one
+  // result set artificially split into "first 12" and "the rest". Keep the
+  // secondary shelves lazy so only the selected media tab pays for them.
+  const topRatedQuery = useQuery({
+    queryKey: ["discover", tab, "top_rated", provider?.id],
+    queryFn: () =>
+      movieService.getDiscover({
+        mediaType: tab === "series" ? "tv" : "movie",
+        providerId: provider?.id,
+        sortBy: "top_rated",
+      }),
+    enabled: Boolean(provider?.id),
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const latestQuery = useQuery({
+    queryKey: ["discover", tab, "newest", provider?.id],
+    queryFn: () =>
+      movieService.getDiscover({
+        mediaType: tab === "series" ? "tv" : "movie",
+        providerId: provider?.id,
+        sortBy: "newest",
+      }),
+    enabled: Boolean(provider?.id),
+    staleTime: 10 * 60 * 1000,
+  });
+
+  useEffect(() => {
+    const mediaType = tab === "series" ? "tv" : "movie";
+    if (topRatedQuery.error && provider) {
+      reportQueryError("ProviderPage", ["discover", mediaType, "top_rated", provider.id], topRatedQuery.error);
+    }
+    if (latestQuery.error && provider) {
+      reportQueryError("ProviderPage", ["discover", mediaType, "newest", provider.id], latestQuery.error);
+    }
+  }, [topRatedQuery.error, latestQuery.error, provider, tab]);
+
   // Resolve movies (live API data || curated catalog)
   const movies = useMemo(() => {
     if (moviesQuery.data && moviesQuery.data.length > 0) return moviesQuery.data;
@@ -156,9 +193,18 @@ export default function ProviderPage() {
   }, [seriesQuery.data, provider?.id]);
 
   const activeItems = tab === "movies" ? movies : series;
-  const leadItems = activeItems.slice(0, 12);
-  const moreItems = activeItems.slice(12);
-  const isLoading = (tab === "movies" ? moviesQuery.isLoading : seriesQuery.isLoading) && activeItems.length === 0;
+  const topRatedItems = topRatedQuery.data || [];
+  const latestItems = latestQuery.data || [];
+  const isLoading =
+    ((tab === "movies" ? moviesQuery.isLoading : seriesQuery.isLoading) && activeItems.length === 0) ||
+    topRatedQuery.isLoading ||
+    latestQuery.isLoading;
+
+  const activeFeeds = [
+    { key: "popular", title: `Popular on ${provider?.name}`, items: activeItems, wide: true },
+    { key: "top-rated", title: `Top Rated on ${provider?.name}`, items: topRatedItems, wide: false },
+    { key: "latest", title: `Latest Releases on ${provider?.name}`, items: latestItems, wide: false },
+  ].filter((feed) => feed.items.length > 0);
 
   // Pick ambient backdrop
   const ambientSrc = useMemo(() => {
@@ -228,13 +274,14 @@ export default function ProviderPage() {
           </div>
         </div>
 
-        {/* Canonical 2.0 rails: wide lead shelf + poster continuation shelf. */}
+        {/* Provider-specific shelves are separate live TMDB queries. */}
         {isLoading ? (
           <section className="home-rails-section provider-rails-section" aria-label={`Loading ${provider.name} titles`}>
-            <HomeSkeletonRail cards={8} label={`Trending on ${provider.name}`} scene="provider-rail" rowIndex={0} wide />
-            <HomeSkeletonRail cards={8} label={`More on ${provider.name}`} scene="provider-rail" rowIndex={1} />
+            <HomeSkeletonRail cards={8} label={`Popular on ${provider.name}`} scene="provider-rail" rowIndex={0} wide />
+            <HomeSkeletonRail cards={8} label={`Top Rated on ${provider.name}`} scene="provider-rail" rowIndex={1} />
+            <HomeSkeletonRail cards={8} label={`Latest Releases on ${provider.name}`} scene="provider-rail" rowIndex={2} />
           </section>
-        ) : activeItems.length === 0 ? (
+        ) : activeFeeds.length === 0 ? (
           <div className="provider-empty">
             <Film className="icon" size={48} />
             <p style={{ margin: "0 0 12px" }}>No {tab === "movies" ? "movies" : "series"} available for {provider.name} yet.</p>
@@ -261,36 +308,24 @@ export default function ProviderPage() {
           </div>
         ) : (
           <section className="home-rails-section provider-rails-section" aria-label={`${provider.name} ${tab}`}>
-            <HomeRail
-              rowIndex={0}
-              title={`Trending on ${provider.name}`}
-              movies={leadItems}
-              className="home-rails-lead"
-              renderItem={(movie, index, detailToken) => (
-                <HomeCard
-                  key={movie.id}
-                  movie={movie}
-                  index={index}
-                  detailToken={detailToken}
-                  wide
-                />
-              )}
-            />
-            {moreItems.length > 0 && (
+            {activeFeeds.map((feed, index) => (
               <HomeRail
-                rowIndex={1}
-                title={`More on ${provider.name}`}
-                movies={moreItems}
-                renderItem={(movie, index, detailToken) => (
+                key={feed.key}
+                rowIndex={index}
+                title={feed.title}
+                movies={feed.items}
+                className={feed.wide ? "home-rails-lead" : ""}
+                renderItem={(movie, itemIndex, detailToken) => (
                   <HomeCard
                     key={movie.id}
                     movie={movie}
-                    index={index}
+                    index={itemIndex}
                     detailToken={detailToken}
+                    wide={feed.wide}
                   />
                 )}
               />
-            )}
+            ))}
           </section>
         )}
       </div>
