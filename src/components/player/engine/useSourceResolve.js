@@ -42,12 +42,15 @@ const AUTO_UPGRADE_HEADROOM = 2.2;
    sustained bandwidth the walker cannot guarantee from one buffered fragment. */
 const AUTO_UPGRADE_CEILING_HEIGHT = 1080;
 const SOURCE_RESOLVE_TIMEOUT_MS = 7_000;
-/* RIVO's Server 1 may walk the provider's own roster before it finds a live
-   sibling (Server 5 is commonly the last and slowest to answer). Cutting that
-   off at the generic 7s budget turned a real source into a false server
-   failover. Keep the old netmirror exception too. */
-const SLOW_SOURCE_RESOLVE_TIMEOUT_MS = 10_000;
-function sourceResolveTimeout(key) {
+/* RIVO's resolver walks the live backend roster server-side. Its bounded
+   worst-case budget is 52s (requested backend + roster discovery + sibling
+   attempts + aggregate fallback), and the Vercel function is capped at 60s.
+   A 10s client watchdog aborted the request before that server-side walk could
+   finish, making healthy sibling backends unreachable from the player. Keep
+   the client watchdog just above the resolver budget; the outer startup
+   deadline below still bounds the complete cold open. */
+const SLOW_SOURCE_RESOLVE_TIMEOUT_MS = 54_000;
+export function sourceResolveTimeout(key) {
   return key === "netmirror-1" || key === "rivo-1"
     ? SLOW_SOURCE_RESOLVE_TIMEOUT_MS
     : SOURCE_RESOLVE_TIMEOUT_MS;
@@ -200,10 +203,11 @@ export default function useSourceResolve({
       stageState = next;
       setLoadingStage(next);
     };
-    // One cold-start budget covers all four visible servers. Per-hop
-    // watchdogs consume only the remaining budget; expiry reaches the normal
-    // error state instead of leaving a spinner behind an aborted run.
-    const sourceDeadlineAt = Date.now() + 40000;
+    // One cold-start budget covers the full RIVO live-roster walk (up to
+    // 52s server-side) plus a short playlist-parse window. Per-hop watchdogs
+    // consume only the remaining budget; expiry reaches the normal error state
+    // instead of leaving a spinner behind an aborted run.
+    const sourceDeadlineAt = Date.now() + 58000;
     // EPISODE SWITCH = COLD OPEN. hasStartedRef stays true from the previous
     // episode, so without dropping it the spinner effect classifies this wait
     // as a warm stall and shows only the light ring - the viewer never sees
