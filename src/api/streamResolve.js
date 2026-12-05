@@ -19,10 +19,13 @@ import { logError, logInfo } from "../utils/debugLogger.js";
 const ENDPOINT = "/api/stream";
 
 class StreamUnavailableError extends Error {
-  constructor(message, code) {
+  constructor(message, code, payload = null) {
     super(message);
     this.name = "StreamUnavailableError";
     this.code = code || "unavailable";
+    // Keep structured provider metadata on failed resolves too. Some providers
+    // return a refreshed mirror roster alongside a no-source result.
+    this.payload = payload;
   }
 }
 
