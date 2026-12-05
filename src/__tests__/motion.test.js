@@ -359,10 +359,11 @@ describe("motion tokens", () => {
       expect(providerPage).toContain('import HomeCard from "../components/home/HomeCard";');
       expect(providerPage).toContain('import HomeSkeletonRail from "../components/home/HomeSkeletonRail";');
       expect(providerPage).toContain('className="home-rails-section provider-rails-section"');
-      expect(providerPage).toContain('className="home-rails-lead"');
-      expect(providerPage).toMatch(/<HomeCard[\s\S]{0,240}wide/);
-      expect(providerPage).toContain("const leadItems = activeItems.slice(0, 12);");
-      expect(providerPage).toContain("const moreItems = activeItems.slice(12);");
+      expect(providerPage).toContain('className={feed.wide ? "home-rails-lead" : ""}');
+      expect(providerPage).toMatch(/<HomeCard[\s\S]{0,240}wide=\{feed\.wide\}/);
+      expect(providerPage).toContain('key: "popular"');
+      expect(providerPage).toContain('key: "top-rated"');
+      expect(providerPage).toContain('key: "latest"');
       expect(providerPage).not.toContain("provider-back-btn");
       expect(providerPage).not.toContain("provider-grid");
       expect(providerPage).not.toContain("skeleton-grid");
