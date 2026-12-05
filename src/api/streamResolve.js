@@ -62,7 +62,11 @@ async function post(body, { signal } = {}) {
 
   const json = await response.json().catch(() => ({}));
   if (!json.ok) {
-    throw new StreamUnavailableError(json.error || `Request failed (${response.status}).`, json.code);
+    throw new StreamUnavailableError(
+      json.error || `Request failed (${response.status}).`,
+      json.code,
+      json,
+    );
   }
   return json;
 }
