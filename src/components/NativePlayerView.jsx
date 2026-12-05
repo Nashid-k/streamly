@@ -2940,6 +2940,7 @@ const showSkipOutro = shouldShowSkipOutro({
       upNextMs={UP_NEXT_MS}
       videoRef={videoRef}
       ambientCanvasRef={ambientMode.canvasRef}
+      ambientOuterCanvasRef={ambientMode.outerCanvasRef}
       ambientEnabled={ambientMode.enabled}
       onToggleAmbient={ambientMode.toggle}
       volHover={volHover}
