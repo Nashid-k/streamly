@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { logWarn } from "../../../utils/debugLogger";
 
 const STORAGE_KEY = "streamly_player_ambient_mode";
-const CANVAS_WIDTH = 64;
-const CANVAS_HEIGHT = 36;
-const FALLBACK_INTERVAL_MS = 90;
+const INNER_SIZE = { width: 64, height: 36 };
+const OUTER_SIZE = { width: 24, height: 14 };
+const SAMPLE_INTERVAL_MS = 84; // ~12 samples/s; the blur is compositor work.
 
 function readPreference() {
   try {
@@ -18,54 +18,61 @@ function readPreference() {
 }
 
 /**
- * Paints a tiny copy of the current video into a canvas behind the video
- * element. The canvas is CSS-blurred by the shell; frames are never read back
- * or processed on the CPU.
+ * Samples two tiny copies of the native video for a layered Ambilight bloom.
+ * Pixels are never read back: canvas downscaling is the colour reduction step,
+ * and CSS performs the soft inner/outer blur on the compositor.
  */
 export default function useAmbientMode(videoRef, playerMode = "streamly") {
   const canvasRef = useRef(null);
+  const outerCanvasRef = useRef(null);
   const [enabled, setEnabled] = useState(readPreference);
 
   const toggle = useCallback(() => {
-    const next = !enabled;
-    setEnabled(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
-    } catch (error) {
-      logWarn("player", "ambient preference could not be saved", {
-        message: error?.message,
-      });
-    }
-  }, [enabled]);
+    setEnabled((current) => {
+      const next = !current;
+      try {
+        localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
+      } catch (error) {
+        logWarn("player", "ambient preference could not be saved", {
+          message: error?.message,
+        });
+      }
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (!enabled || playerMode === "embed") return undefined;
 
     const video = videoRef.current;
-    const canvas = canvasRef.current;
-    if (!video || !canvas) return undefined;
+    const innerCanvas = canvasRef.current;
+    const outerCanvas = outerCanvasRef.current;
+    if (!video || !innerCanvas || !outerCanvas) return undefined;
 
-    canvas.width = CANVAS_WIDTH;
-    canvas.height = CANVAS_HEIGHT;
+    innerCanvas.width = INNER_SIZE.width;
+    innerCanvas.height = INNER_SIZE.height;
+    outerCanvas.width = OUTER_SIZE.width;
+    outerCanvas.height = OUTER_SIZE.height;
 
-    let context;
+    let innerContext;
+    let outerContext;
     try {
-      context = canvas.getContext("2d", { alpha: false, desynchronized: true });
+      innerContext = innerCanvas.getContext("2d", { alpha: false, desynchronized: true });
+      outerContext = outerCanvas.getContext("2d", { alpha: false, desynchronized: true });
     } catch (error) {
-      logWarn("player", "ambient canvas context unavailable", {
-        message: error?.message,
-      });
+      logWarn("player", "ambient canvas context unavailable", { message: error?.message });
       return undefined;
     }
-    if (!context) {
+    if (!innerContext || !outerContext) {
       logWarn("player", "ambient canvas context unavailable");
       return undefined;
     }
 
     let stopped = false;
+    let inViewport = true;
     let videoFrameId = null;
     let animationFrameId = null;
-    let lastFallbackDraw = 0;
+    let lastDraw = -Infinity;
 
     const cancelScheduledFrame = () => {
       if (videoFrameId !== null && typeof video.cancelVideoFrameCallback === "function") {
@@ -78,75 +85,115 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
       }
     };
 
-    const drawFrame = () => {
-      if (stopped || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
-        return;
-      }
+    const drawFrame = (force = false, timestamp = performance.now()) => {
+      if (
+        stopped ||
+        document.hidden ||
+        !inViewport ||
+        video.readyState < 2 ||
+        !video.videoWidth ||
+        !video.videoHeight ||
+        (!force && timestamp - lastDraw < SAMPLE_INTERVAL_MS)
+      ) return;
+
       try {
-        context.drawImage(video, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        innerContext.drawImage(video, 0, 0, INNER_SIZE.width, INNER_SIZE.height);
+        outerContext.drawImage(video, 0, 0, OUTER_SIZE.width, OUTER_SIZE.height);
+        lastDraw = timestamp;
       } catch (error) {
-        logWarn("player", "ambient frame could not be drawn", {
-          message: error?.message,
-        });
+        // Cross-origin/DRM media can refuse canvas draws. Playback remains
+        // untouched; the decorative effect simply keeps its last good frame.
+        logWarn("player", "ambient frame could not be drawn", { message: error?.message });
       }
     };
 
     const scheduleNextFrame = () => {
-      if (stopped || video.paused || video.ended || videoFrameId !== null || animationFrameId !== null) return;
+      if (
+        stopped ||
+        document.hidden ||
+        !inViewport ||
+        video.paused ||
+        video.ended ||
+        videoFrameId !== null ||
+        animationFrameId !== null
+      ) return;
+
       if (typeof video.requestVideoFrameCallback === "function") {
-        videoFrameId = video.requestVideoFrameCallback(() => {
+        videoFrameId = video.requestVideoFrameCallback((now) => {
           videoFrameId = null;
-          drawFrame();
+          drawFrame(false, now);
           scheduleNextFrame();
         });
         return;
       }
+
       animationFrameId = requestAnimationFrame((timestamp) => {
         animationFrameId = null;
-        if (timestamp - lastFallbackDraw >= FALLBACK_INTERVAL_MS) {
-          drawFrame();
-          lastFallbackDraw = timestamp;
-        }
+        drawFrame(false, timestamp);
         scheduleNextFrame();
       });
     };
 
     const onPlaybackStart = () => {
-      drawFrame();
+      drawFrame(true);
       scheduleNextFrame();
     };
     const onPause = () => {
-      drawFrame();
+      drawFrame(true);
       cancelScheduledFrame();
     };
     const onMediaReset = () => {
       cancelScheduledFrame();
-      context.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      innerContext.clearRect(0, 0, INNER_SIZE.width, INNER_SIZE.height);
+      outerContext.clearRect(0, 0, OUTER_SIZE.width, OUTER_SIZE.height);
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        cancelScheduledFrame();
+      } else {
+        drawFrame(true);
+        scheduleNextFrame();
+      }
     };
 
+    const observer = typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(([entry]) => {
+          inViewport = Boolean(entry?.isIntersecting);
+          if (inViewport) {
+            drawFrame(true);
+            scheduleNextFrame();
+          } else {
+            cancelScheduledFrame();
+          }
+        }, { threshold: 0 })
+      : null;
+
+    observer?.observe(video);
     video.addEventListener("playing", onPlaybackStart);
     video.addEventListener("play", onPlaybackStart);
     video.addEventListener("loadeddata", onPlaybackStart);
-    video.addEventListener("seeked", drawFrame);
+    video.addEventListener("seeked", () => drawFrame(true));
     video.addEventListener("pause", onPause);
     video.addEventListener("ended", onPause);
     video.addEventListener("emptied", onMediaReset);
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
-    drawFrame();
+    drawFrame(true);
     scheduleNextFrame();
 
     return () => {
       stopped = true;
       cancelScheduledFrame();
+      observer?.disconnect();
       video.removeEventListener("playing", onPlaybackStart);
       video.removeEventListener("play", onPlaybackStart);
       video.removeEventListener("loadeddata", onPlaybackStart);
-      video.removeEventListener("seeked", drawFrame);
       video.removeEventListener("pause", onPause);
       video.removeEventListener("ended", onPause);
       video.removeEventListener("emptied", onMediaReset);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [enabled, playerMode, videoRef]);
 
-  return { enabled, toggle, canvasRef };
+  return { enabled, toggle, canvasRef, outerCanvasRef };
 }
