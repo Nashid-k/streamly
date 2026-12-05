@@ -66,17 +66,28 @@ function notify() {
 
 export function setDaobanServer(id) {
   const next = String(id || "");
+  // A picker can outlive a roster refresh. Never send a mirror id the current
+  // provider catalogue no longer advertises; an empty id means provider Auto.
+  if (next && !catalog.some((server) => server.id === next)) return;
   if (next === selectedId) return;
   selectedId = next;
   notify();
 }
 
-/* Adopt the roster the resolver just echoed. Keeps the order the provider
-   reports (its leading backend first) and drops anything malformed. */
+/* Adopt the roster the resolver just echoed. Keeps provider order, drops
+   malformed/duplicate ids, and clears a selected mirror that has disappeared.
+   An empty/invalid roster is ignored so a transient empty response cannot wipe
+   a previously useful picker catalogue. */
 export function setDaobanServers(servers) {
   if (!Array.isArray(servers) || servers.length === 0) return;
+  const seen = new Set();
   const next = servers
-    .filter((s) => s && typeof s.id === "string" && s.id)
+    .filter((s) => s && typeof s.id === "string" && s.id.trim())
+    .filter((s) => {
+      if (seen.has(s.id)) return false;
+      seen.add(s.id);
+      return true;
+    })
     .map((s) => ({
       id: s.id,
       name: String(s.name || s.id),
@@ -84,6 +95,9 @@ export function setDaobanServers(servers) {
     }));
   if (next.length === 0) return;
   catalog = next;
+  if (selectedId && !next.some((server) => server.id === selectedId)) {
+    selectedId = "";
+  }
   notify();
 }
 
