@@ -203,6 +203,9 @@ export default function PlayerShell({
   embedUrl,
   embedRef,
   onToggleMode,
+  ambientCanvasRef,
+  ambientEnabled,
+  onToggleAmbient,
 }) {
   // Local state for mode dropdown (PlayerShell owns this)
   const [modeDropdownOpen, setModeDropdownOpen] = useState(false);
@@ -446,6 +449,13 @@ export default function PlayerShell({
           onClick={playerMode === "embed" ? undefined : onVideoClick}
           style={{ position: "absolute", inset: 0, background: "var(--black)" }}
         >
+          {ambientEnabled && playerMode !== "embed" ? (
+            <canvas
+              ref={ambientCanvasRef}
+              className="np-ambient-canvas"
+              aria-hidden="true"
+            />
+          ) : null}
           <video
             ref={videoRef}
             playsInline
@@ -1027,6 +1037,8 @@ export default function PlayerShell({
               setBuffering={setBuffering}
               setResumeOffer={setResumeOffer}
               v4Appearance={v4Appearance}
+              ambientEnabled={ambientEnabled}
+              onToggleAmbient={onToggleAmbient}
             />
           </PlayerPanel>
           )}
