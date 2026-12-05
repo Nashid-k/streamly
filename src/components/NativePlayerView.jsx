@@ -33,6 +33,7 @@ import { logDebug, logWarn } from "../utils/debugLogger";
 import { readStoredNumber } from "../utils/storedNumber";
 import { isEpAired } from "../utils/titleDetails";
 import useContainerSize from "../hooks/useContainerSize";
+import useAmbientMode from "./player/hooks/useAmbientMode";
 import {
   hudMetrics,
   ASPECT_RATIOS,
@@ -220,6 +221,7 @@ export default function NativePlayerView({
   const embedRef = useRef(null);
   // Local state for player mode (used when NativePlayerView owns the mode)
   const [localPlayerMode, setLocalPlayerMode] = useState(playerMode);
+  const ambientMode = useAmbientMode(videoRef, localPlayerMode);
 
   useEffect(() => {
     setLocalPlayerMode(playerMode);
@@ -2937,6 +2939,9 @@ const showSkipOutro = shouldShowSkipOutro({
       upNext={upNext}
       upNextMs={UP_NEXT_MS}
       videoRef={videoRef}
+      ambientCanvasRef={ambientMode.canvasRef}
+      ambientEnabled={ambientMode.enabled}
+      onToggleAmbient={ambientMode.toggle}
       volHover={volHover}
       volume={volume}
       watchedEpisodes={watchedEpisodes}
