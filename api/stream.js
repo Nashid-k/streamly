@@ -2245,21 +2245,17 @@ const RIVO_SOURCE_BASE = "https://f.rivo.st/api/source";
 const RIVO_SERVERS_URL = "https://f.rivo.st/api/servers?v=7";
 const RIVO_REFERER = "https://f.rivo.st/";
 
-/* RIVO numbers its own backends 1-9, but the live roster belongs to the
-   provider: `/api/servers?v=7` is what its own player reads before walking a
-   title. Server 1/library can go empty while a different sibling serves, and
-   new ids can appear without changing our menu row. Discover the roster for
-   every miss, then try only ids the provider still advertises. The static list
-   is a transport-failure fallback, not the source of truth. Measured live on
-   2026-11-19: 1/2/4/7/8/9 empty, 3 and 5 serving most titles, 6 still serving
-   some. The fast ids are tried first to stay inside the player's resolve
-   deadline; every remaining rostered id is still tried before no-source. */
-/* The roster measured 2026-12-01 from the live endpoint: four named backends
-   (1 Oracle, 2 Phoenix, 3 Kraken, 4 Titan), every one of them answering with an
-   HLS source on a film and an episode. Used only when discovery fails — the
-   endpoint itself stays authoritative. */
+/* RIVO's server roster is dynamic. Discover it for every library miss
+   and only try ids the provider currently advertises. The static list is used
+   solely when roster discovery itself fails; it is not evidence that those
+   backends are currently healthy.
+
+   The previous "fast" order (3/5/6) came from a November measurement and was
+   stale against the December 1 roster (1-4: Oracle, Phoenix, Kraken, Titan).
+   Keeping that old priority caused the fallback walk to contradict the
+   provider's current ordering and delayed healthy backends. We now preserve the
+   live roster order after the requested backend, without a stale fast-id list. */
 const RIVO_FALLBACK_SERVERS = ["1", "2", "3", "4"];
-const RIVO_FAST_SERVERS = ["3", "5", "6"];
 const RIVO_ATTEMPT_TIMEOUT_MS = 10_000;
 const RIVO_FALLBACK_TIMEOUT_MS = 5_000;
 const RIVO_SERVERS_TIMEOUT_MS = 4_000;
@@ -2671,11 +2667,9 @@ async function handleResolveRivo(body, res) {
         candidates.push(value);
       }
     };
-    // Try last-known-good ids first (3/5/6 were the live servers on
-    // 2026-11-19), then every other id the provider advertises.
-    for (const id of RIVO_FAST_SERVERS) {
-      if (rosterIds.includes(id)) addCandidate(id);
-    }
+    // Preserve the provider's current roster order after the requested
+    // backend. Never prepend a stale hand-maintained "fast" list: server ids
+    // rotate, and the live roster is the authority for both membership/order.
     for (const id of rosterIds) addCandidate(id);
 
     for (const candidate of candidates) {
