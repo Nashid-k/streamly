@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, fireEvent, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import useAmbientMode from "../components/player/hooks/useAmbientMode";
 
@@ -48,6 +48,10 @@ describe("useAmbientMode", () => {
     expect(drawImage).toHaveBeenCalledWith(videoRef.current, 0, 0, 64, 36);
     expect(canvas.width).toBe(64);
     expect(canvas.height).toBe(36);
+    const drawsBeforeDisable = drawImage.mock.calls.length;
+    act(() => result.current.toggle());
+    fireEvent(videoRef.current, new Event("seeked"));
+    expect(drawImage).toHaveBeenCalledTimes(drawsBeforeDisable);
   });
 
   it("does not sample cross-origin embed playback", () => {
