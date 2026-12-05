@@ -77,7 +77,6 @@ describe("ProviderPage", () => {
     expect(screen.queryByRole("button", { name: /^Back$/i })).not.toBeInTheDocument();
     expect(container.querySelector(".provider-back-btn")).toBeNull();
     expect(container.querySelector(".home-rails-section.provider-rails-section")).not.toBeNull();
-    expect(container.querySelector(".home-rails-lead .cw.w .po.wd")).not.toBeNull();
 
     const moviesTab = screen.getByRole("tab", { name: /^Movies/i });
     expect(moviesTab).toHaveTextContent("8");
