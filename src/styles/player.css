@@ -1881,17 +1881,38 @@
 .np-root.menu .dim {
   opacity: .4;
 }
+/* Two-pass Ambilight: a broad, low-frequency bloom plus a tighter inner
+   halo. Both are sampled from the same live frame and stay behind the video. */
 .np-root .stage .np-ambient-canvas {
   position: absolute;
   z-index: 0;
-  inset: -2%;
-  width: 104%;
-  height: 104%;
+  display: block;
   pointer-events: none;
-  opacity: 0.82;
-  filter: blur(42px) saturate(1.45);
-  transform: scale(1.08);
+  max-width: none;
+  max-height: none;
   transform-origin: center;
+  mix-blend-mode: screen;
+}
+.np-root .stage .np-ambient-canvas--outer {
+  inset: -15%;
+  width: 130%;
+  height: 130%;
+  opacity: 0.62;
+  filter: blur(68px) saturate(1.9) brightness(1.02);
+  transform: scale(1.04);
+}
+.np-root .stage .np-ambient-canvas--inner {
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  opacity: 0.68;
+  filter: blur(30px) saturate(1.65) brightness(1.01);
+  transform: scale(1.02);
+}
+@media (prefers-reduced-motion: reduce) {
+  .np-root .stage .np-ambient-canvas {
+    transition: none !important;
+  }
 }
 .np-root .stage video {
   position: absolute;
