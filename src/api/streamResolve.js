@@ -348,12 +348,21 @@ export const streamResolve = {
         if (episode != null) body.episode = String(episode);
       }
       if (server) body.server = String(server);
-      const data = await post(body, { signal });
+      let data;
+      try {
+        data = await post(body, { signal });
+      } catch (error) {
+        // A no-source response can still contain the provider's current roster.
+        // Adopt it before rethrowing so the picker can offer working mirrors.
+        if (Array.isArray(error?.payload?.servers)) {
+          setDaobanServers(error.payload.servers);
+        }
+        throw error;
+      }
       const resolved = this.normalizeResolved(data);
       resolved.server = data.server;
       resolved.servers = Array.isArray(data.servers) ? data.servers : [];
-      // The provider echoes its live roster on every answer — adopt it so the
-      // cloud picker lists real mirrors, not a hardcoded copy.
+      // The provider echoes its live roster on successful answers too.
       setDaobanServers(resolved.servers);
       resolved.serverName = data.serverName || "";
       resolved.subtitles = Array.isArray(data.subtitles) ? data.subtitles : [];
