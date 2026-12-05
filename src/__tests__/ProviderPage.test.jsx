@@ -103,13 +103,15 @@ describe("ProviderPage", () => {
     const lead = container.querySelector(".home-rails-lead");
     expect(lead).not.toBeNull();
     expect(lead.querySelectorAll(".cw.w .po.wd").length).toBeGreaterThan(0);
-    expect(lead.querySelector("[data-detail-token^='Trending on Netflix:']")).not.toBeNull();
+    expect(lead.querySelector("[data-detail-token^='Popular on Netflix:']")).not.toBeNull();
 
     const rails = container.querySelectorAll(".provider-rails-section > .home-rail");
     expect(rails).toHaveLength(3);
     expect(rails[0]).toHaveClass("home-rails-lead");
     expect(rails[1]).toHaveTextContent("Top Rated on Netflix");
     expect(rails[2]).toHaveTextContent("Latest Releases on Netflix");
+    expect(movieService.getDiscover).toHaveBeenCalledWith(expect.objectContaining({ mediaType: "movie", providerId: 8, sortBy: "top_rated" }));
+    expect(movieService.getDiscover).toHaveBeenCalledWith(expect.objectContaining({ mediaType: "movie", providerId: 8, sortBy: "newest" }));
     expect(container.querySelector(".provider-grid, .skeleton-grid")).toBeNull();
   });
 
