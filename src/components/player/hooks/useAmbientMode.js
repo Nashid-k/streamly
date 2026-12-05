@@ -92,7 +92,7 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     };
 
     const scheduleNextFrame = () => {
-      if (stopped || video.paused || video.ended) return;
+      if (stopped || video.paused || video.ended || videoFrameId !== null || animationFrameId !== null) return;
       if (typeof video.requestVideoFrameCallback === "function") {
         videoFrameId = video.requestVideoFrameCallback(() => {
           videoFrameId = null;
