@@ -204,6 +204,7 @@ export default function PlayerShell({
   embedRef,
   onToggleMode,
   ambientCanvasRef,
+  ambientOuterCanvasRef,
   ambientEnabled,
   onToggleAmbient,
 }) {
@@ -450,11 +451,18 @@ export default function PlayerShell({
           style={{ position: "absolute", inset: 0, background: "var(--black)" }}
         >
           {ambientEnabled && playerMode !== "embed" ? (
-            <canvas
-              ref={ambientCanvasRef}
-              className="np-ambient-canvas"
-              aria-hidden="true"
-            />
+            <>
+              <canvas
+                ref={ambientOuterCanvasRef}
+                className="np-ambient-canvas np-ambient-canvas--outer"
+                aria-hidden="true"
+              />
+              <canvas
+                ref={ambientCanvasRef}
+                className="np-ambient-canvas np-ambient-canvas--inner"
+                aria-hidden="true"
+              />
+            </>
           ) : null}
           <video
             ref={videoRef}
