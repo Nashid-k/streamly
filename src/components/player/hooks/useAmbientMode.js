@@ -142,6 +142,7 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
       drawFrame(true);
       cancelScheduledFrame();
     };
+    const onSeeked = () => drawFrame(true);
     const onMediaReset = () => {
       cancelScheduledFrame();
       innerContext.clearRect(0, 0, INNER_SIZE.width, INNER_SIZE.height);
@@ -172,7 +173,7 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     video.addEventListener("playing", onPlaybackStart);
     video.addEventListener("play", onPlaybackStart);
     video.addEventListener("loadeddata", onPlaybackStart);
-    video.addEventListener("seeked", () => drawFrame(true));
+    video.addEventListener("seeked", onSeeked);
     video.addEventListener("pause", onPause);
     video.addEventListener("ended", onPause);
     video.addEventListener("emptied", onMediaReset);
@@ -188,6 +189,7 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
       video.removeEventListener("playing", onPlaybackStart);
       video.removeEventListener("play", onPlaybackStart);
       video.removeEventListener("loadeddata", onPlaybackStart);
+      video.removeEventListener("seeked", onSeeked);
       video.removeEventListener("pause", onPause);
       video.removeEventListener("ended", onPause);
       video.removeEventListener("emptied", onMediaReset);
