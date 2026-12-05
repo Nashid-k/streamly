@@ -105,6 +105,14 @@
 - **Gates (2026-11-18):** `npm run lint` 0 errors, `npm run test` 126/127 passed (1517 passed / 2 skipped + `playerAudioSwitchStage.test.jsx` 8/8 green in isolation = 127/127, 1518 passed), `npm run build` exit 0.
 
 ## Open work queue (top-down)
+- [ ] **Player ambient mode (in progress).** Add an opt-in, video-reactive
+      blurred canvas behind the native video, controlled from Appearance
+      settings. Keep sampling off when disabled, paused, or in embed mode;
+      persist the preference locally; add hook and UI regression tests. Read
+      the canonical local `streamly_2.0.html` before final visual tuning (the
+      untracked artifact is not available through the connected repository).
+      Verify lint, tests and production build before marking complete.
+
 
 - [x] **RIVO upstream re-sync (2026-11-19).** Matched the shipped player's
       `/api/servers?v=7` roster walk + aggregate fallback; added Server 3/5/6
