@@ -129,12 +129,15 @@ VITE_SITE_URL=https://your-project.vercel.app
    (`id: movie-<n>/tv-<n>`, `posterUrl/backdropUrl`, `imdbRating`,
    `isSeries`), then lives in the **React Query** cache
    (`src/queryClient.js`).
-4. **Playback:** titles play through the native player, which pulls real HLS
-   ladders from the serverless sources (VidSrc, VidCore, NHD, VIDSTUCK); the
-   CineSrc fallback was removed with its mint service. VIDSTUCK contributes
-   **four** Servers-menu rows — Andromeda, Centaurus (dubs), Atlas, Milky Way —
-   and its DASH backends are transcoded to HLS fMP4 server-side. Viewers
-   re-order servers in Settings → Server Order.
+4. **Playback:** titles play through the native player and the same-origin
+   /api/stream resolver. The current server catalogue exposes four selectable
+   rows: **Server 1 (RIVO)** for HLS and source-provided alternate audio,
+   **Server 2 (ZXC)** for its provider family, **Server 3 (ZXC Orion)**, and
+   **Server 4 (Daoban)** for progressive MP4 with byte-range playback. The
+   RIVO, ZXC and Daoban families also expose provider-specific sub-server or
+   mirror pickers. Availability and capabilities are title/episode dependent;
+   quality and audio labels are descriptive rather than guarantees. Viewers
+   can re-order the four rows in Settings → Server Order.
 5. **Personal state:** `localStorage` first — `aios_my_list`,
    `aios_my_collections` (named folders), `aios_continue_watching`,
    `aios_search_history`, `setting-*` preference
@@ -159,9 +162,9 @@ api/
 ├── verifyEmail.js       ← POST: create the account from a valid token
 ├── login.js             ← POST: email + password → session + sync token
 ├── sync.js              ← cloud sync (HMAC-signed, MongoDB, merge policy)
-├── stream.js       ← native-stream resolver + relay (VidSrc + VidCore +
-│                           NHD + VIDSTUCK, single-URL Range-chunked segment
-│                           proxy, SSRF guard, DASH→HLS fMP4 transcoding)
+├── stream.js       ← native-stream resolver + relay (RIVO, ZXC and Daoban
+│                           provider adapters, Range-aware media transport,
+│                           SSRF guard, supported DASH→HLS fMP4 conversion)
 ├── publicCollections.js ← publish / read public collections
 ├── groq.js              ← optional AI helper endpoint
 └── lib/                 ← db.js, passwords.js, verifyToken.js, mailer.js, users.js,
