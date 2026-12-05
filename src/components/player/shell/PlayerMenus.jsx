@@ -140,6 +140,8 @@ export default function PlayerMenus({
   setResumeOffer,
   // v4 Appearance bundle
   v4Appearance,
+  ambientEnabled = false,
+  onToggleAmbient,
 }) {
   const committedServer =
     activeSourceKey && activeSourceKey !== AUTO_SOURCE.key ? activeSourceKey : null;
@@ -508,7 +510,22 @@ export default function PlayerMenus({
     const iconSize = v4Appearance?.iconSize || 1;
     return (
       <div className="np-pbody">
-        <div className="np-lbl first">Control icon size</div>
+        <div className="np-lbl first">Ambient mode</div>
+        <button
+          type="button"
+          className={["np-pick", "row", ambientEnabled ? "sel" : ""].filter(Boolean).join(" ")}
+          aria-pressed={ambientEnabled}
+          onClick={() => {
+            onToggleAmbient?.();
+            poke();
+          }}
+        >
+          <span>Video-reactive glow</span>
+          <b>{ambientEnabled ? "On" : "Off"}</b>
+        </button>
+        <p className="np-note">Extends the video's colours into the space around the picture.</p>
+
+        <div className="np-lbl">Control icon size</div>
         {/* A former `.np-vol-slider` here inherited the volume control's
             collapsed state (width 0, opacity 0) and was unusable. A plain v4
             `.range` is what the pane wants. */}
