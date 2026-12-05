@@ -70,6 +70,9 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
 
     let stopped = false;
     let inViewport = true;
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let videoFrameId = null;
     let animationFrameId = null;
     let lastDraw = -Infinity;
@@ -88,6 +91,7 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     const drawFrame = (force = false, timestamp = performance.now()) => {
       if (
         stopped ||
+        prefersReducedMotion ||
         document.hidden ||
         !inViewport ||
         video.readyState < 2 ||
