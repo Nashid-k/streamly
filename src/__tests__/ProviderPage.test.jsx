@@ -89,7 +89,7 @@ describe("ProviderPage", () => {
     expect(screen.getByRole("heading", { name: "Amazon Prime Video" })).toBeInTheDocument();
   });
 
-  it("splits a large provider catalog into a wide lead rail and continuation rail", async () => {
+  it("renders separate live Popular, Top Rated and Latest Releases provider rails", async () => {
     movieService.getDiscover.mockImplementation(({ mediaType }) =>
       Promise.resolve(mediaType === "movie" ? makeTitles(15) : []),
     );
@@ -105,11 +105,11 @@ describe("ProviderPage", () => {
     expect(lead.querySelectorAll(".cw.w .po.wd").length).toBeGreaterThan(0);
     expect(lead.querySelector("[data-detail-token^='Trending on Netflix:']")).not.toBeNull();
 
-    const more = container.querySelector(
-      ".home-rails-section > .home-rail:not(.home-rails-lead):not(.home-rail--skeleton)",
-    );
-    expect(more).not.toBeNull();
-    expect(more.querySelectorAll(".cw").length).toBeGreaterThan(0);
+    const rails = container.querySelectorAll(".provider-rails-section > .home-rail");
+    expect(rails).toHaveLength(3);
+    expect(rails[0]).toHaveClass("home-rails-lead");
+    expect(rails[1]).toHaveTextContent("Top Rated on Netflix");
+    expect(rails[2]).toHaveTextContent("Latest Releases on Netflix");
     expect(container.querySelector(".provider-grid, .skeleton-grid")).toBeNull();
   });
 
@@ -121,7 +121,7 @@ describe("ProviderPage", () => {
       const { container } = renderProviderPage("/provider/8");
 
       const skeletons = container.querySelectorAll(".home-rail--skeleton");
-      expect(skeletons).toHaveLength(2);
+      expect(skeletons).toHaveLength(3);
       expect(skeletons[0]).toHaveAttribute("data-wide", "true");
       expect(skeletons[1]).not.toHaveAttribute("data-wide");
     } finally {
