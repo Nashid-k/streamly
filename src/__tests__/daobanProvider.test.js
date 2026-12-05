@@ -170,4 +170,36 @@ describe("daoban sub-server store", () => {
     setDaobanServer("");
     expect(seen).toEqual(["ss-ganga"]);
   });
+
+  it("resets a selected mirror when a refreshed roster removes it", () => {
+    const seen = [];
+    const off = subscribeDaobanServer((id) => seen.push(id));
+    setDaobanServer("ss-ganga");
+    setDaobanServers([{ id: "new-mirror", name: "New mirror", language: "en" }]);
+    expect(getDaobanServer()).toBe("");
+    expect(seen).toEqual(["ss-ganga", ""]);
+    off();
+  });
+
+  it("ignores selections that are not in the current provider roster", () => {
+    setDaobanServer("not-in-roster");
+    expect(getDaobanServer()).toBe("");
+    setDaobanServers([{ id: "new-mirror", name: "New mirror", language: "en" }]);
+    setDaobanServer("ss-ganga");
+    expect(getDaobanServer()).toBe("");
+    setDaobanServer("new-mirror");
+    expect(getDaobanServer()).toBe("new-mirror");
+  });
+
+  it("drops duplicate mirror ids while preserving provider order", () => {
+    setDaobanServers([
+      { id: "mirror-a", name: "A" },
+      { id: "mirror-a", name: "Duplicate A" },
+      { id: "mirror-b", name: "B" },
+    ]);
+    expect(getDaobanServers()).toEqual([
+      { id: "mirror-a", name: "A", language: "" },
+      { id: "mirror-b", name: "B", language: "" },
+    ]);
+  });
 });

@@ -859,3 +859,12 @@
 - [x] **Touch-target overlap fix (2026-12-03).** The 44px pseudo-elements on adjacent 36px header icons overlapped by 8px and the later sibling stole taps. Verified in touch-emulated Edge: notification's right edge returned the settings button instead. Capsule icons now grow vertically only (36×44), the standalone brand link keeps the full 44×44 box. Gates: `npm run build` exit 0; CSS-only change, no new JS tests. Deployed and re-checked in touch-emulated Edge.
 
 - [x] **Ambient jank, hero LCP and tap-target follow-up (2026-12-03).** Ambient: pause infinite ambient/hero/motion animations while the tab is hidden via a `streamly-paused` class on `<html>` toggled by a `visibilitychange` listener in `Layout.jsx` (CSS `animation-play-state: paused` on `.ambient-liquid__blob`, `.motion-backdrop__layer`, `.hbd`). Hero LCP: `.hbd-art` now paints at full opacity (was gated behind `opacity: 0` until `data-art-ready`, which delayed LCP eligibility) on home and browse, with the transition removed; the cross-fade stays on the parent backdrop. Tap targets: `.hero .rm` (generic hero) gained the 24px-tall hit strip it was missing, `.filter-btn` gained a vertical-only 44px hit area, `.dp-chip` gained a vertical-only 44px hit area. Gates: `npm run lint` (src) 0 errors, `npm run test` (targeted: motion, nonPlayerCompositor, AmbientBackground, HeroTitleLogo, layoutRouteKey) green, `npm run build` exit 0.
+
+
+- [ ] **Provider roster resilience (2026-12-06, in progress).** Keep the
+      Daoban mirror picker aligned with the provider's latest roster, reject
+      stale mirror selections, and consume roster metadata returned alongside
+      no-source responses. Added regression coverage for roster invalidation,
+      duplicate ids and failed-resolve metadata; updated the frontend README's
+      provider/server catalogue. Verification pending: lint, full Vitest suite,
+      and production build.
