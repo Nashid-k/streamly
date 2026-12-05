@@ -244,3 +244,15 @@ npm run build
 
 The player suite is the contract for the move; if a slice needs a test edited,
 the slice changed behaviour and must be re-examined before it is committed.
+
+
+## Ambient mode (2026-12-06)
+
+The native player can optionally paint a low-resolution copy of the current
+video behind the fitted video frame. `useAmbientMode` owns the canvas sampling
+loop and the local `streamly_player_ambient_mode` preference; the shell only
+attaches the canvas and exposes the Appearance toggle. Sampling is inactive
+when the preference is off or the player is in embed mode, pauses with the
+media element, and uses `requestVideoFrameCallback` with a throttled animation
+frame fallback. The canvas is deliberately small and CSS-blurred so it does
+not require full-resolution frame processing or React renders per video frame.
