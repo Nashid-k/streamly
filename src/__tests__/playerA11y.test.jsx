@@ -326,9 +326,9 @@ describe("episode rail chrome", () => {
 describe("player Playback settings page", () => {
   const openPlayback = () => {
     mount();
-    // gear → Settings → Playback settings
+    // gear → Settings → Playback controls
     fireEvent.click(screen.getByRole("button", { name: /^settings$/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Playback settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Playback controls" }));
     return screen.getByRole("dialog", { name: "Playback settings" });
   };
 
