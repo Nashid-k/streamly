@@ -1033,18 +1033,6 @@ export default function SettingsPage() {
                     />
                   </SettingRow>
 
-                  {/* Trailers */}
-                  <SettingRow
-                    title={t("settings.appearance.trailers")}
-                    description={t("settings.appearance.trailersDesc")}
-                  >
-                    <Toggle
-                      label={t("settings.appearance.trailers")}
-                      checked={trailers}
-                      onChange={(val) => setPreference("trailers", val)}
-                    />
-                  </SettingRow>
-
                   {/* Spoiler-Free Mode */}
                   <SettingRow
                     title={t("settings.appearance.spoilerFreeMode")}
@@ -1112,17 +1100,6 @@ export default function SettingsPage() {
                     />
                   </SettingRow>
 
-                  {/* Hover Previews — the seek-bar frame card (useScrubber). */}
-                  <SettingRow
-                    title={t("settings.appearance.hoverPreviews")}
-                    description={t("settings.appearance.hoverPreviewsDesc")}
-                  >
-                    <Toggle
-                      label={t("settings.appearance.hoverPreviews")}
-                      checked={hoverPreviews}
-                      onChange={(val) => setPreference("hoverPreviews", val)}
-                    />
-                  </SettingRow>
                 </div>
                 </div>
                 </div>
@@ -1206,7 +1183,30 @@ export default function SettingsPage() {
                         }}
                       />
                     </div>
+                  {/* Hover Previews — the seek-bar frame card (useScrubber). */}
+                  <SettingRow
+                    title={t("settings.appearance.hoverPreviews")}
+                    description={t("settings.appearance.hoverPreviewsDesc")}
+                  >
+                    <Toggle
+                      label={t("settings.appearance.hoverPreviews")}
+                      checked={hoverPreviews}
+                      onChange={(val) => setPreference("hoverPreviews", val)}
+                    />
+                  </SettingRow>
                   </div>
+
+                  {/* Trailers */}
+                  <SettingRow
+                    title={t("settings.appearance.trailers")}
+                    description={t("settings.appearance.trailersDesc")}
+                  >
+                    <Toggle
+                      label={t("settings.appearance.trailers")}
+                      checked={trailers}
+                      onChange={(val) => setPreference("trailers", val)}
+                    />
+                  </SettingRow>
 
                   {/* Mute Trailer Audio */}
                   </div>
