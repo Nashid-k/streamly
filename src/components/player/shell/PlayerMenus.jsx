@@ -250,6 +250,7 @@ export default function PlayerMenus({
           <span>Player appearance</span>
           <svg className="ic chv"><use href="#i-chev" /></svg>
         </button>
+        <div className="np-lbl">Captions</div>
         <button type="button" className="np-menu-row row" onClick={() => setPanel("captions")}>
           <span>Subtitle appearance</span>
           <svg className="ic chv"><use href="#i-chev" /></svg>
