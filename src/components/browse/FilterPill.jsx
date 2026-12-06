@@ -107,13 +107,13 @@ function FilterPill({ label, active = false, children }) {
 
   return (
     <div ref={rootRef} className="relative filter-dropdown min-w-0 md:flex-none">
-      <motion.button
+      <button
         ref={triggerRef}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Filter by ${label}`}
-        whileTap={reduceMotion ? undefined : { scale: PRESS_SCALE.CONTROL }}
+
         onClick={() => setOpen((o) => !o)}
         onPointerMove={handlePointerMove}
         className={`filter-btn glass group${active ? " is-active" : ""}`}
@@ -125,17 +125,14 @@ function FilterPill({ label, active = false, children }) {
           className="icon"
           aria-hidden="true"
         />
-      </motion.button>
+      </button>
       {open && (
         <div
           ref={menuRef}
           role="listbox"
           aria-label={label}
           className={`discovery-menu discovery-menu--2${placement.alignRight ? " discovery-menu--right" : ""}${placement.openUp ? " discovery-menu--up" : ""}`}
-          style={{
-            "--menu-shift-x": `${placement.shiftX}px`,
-            "--menu-max-h": `${placement.maxHeight}px`,
-          }}
+
         >
           {children({ close: closeMenu })}
         </div>

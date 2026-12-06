@@ -10,15 +10,15 @@ function PillAction({ accent, onClick, children, ariaLabel, active }) {
   const reduceMotion = useReducedMotion();
   const cls = accent || active ? ACCENT_PILL : GHOST_PILL;
   return (
-    <motion.button
+    <button
       type="button"
       aria-label={ariaLabel}
-      whileTap={reduceMotion ? undefined : { scale: PRESS_SCALE.CONTROL }}
+
       onClick={onClick}
       className={cls}
     >
       {children}
-    </motion.button>
+    </button>
   );
 }
 

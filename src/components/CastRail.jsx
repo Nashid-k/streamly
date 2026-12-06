@@ -67,9 +67,9 @@ const CastRail = memo(function CastRail({ cast }) {
             label="Cast"
           />
         )}
-        <motion.ul
+        <ul
           ref={railRef}
-          variants={castContainerVariants}
+
           initial="hidden"
           animate="show"
           onScroll={updateArrows}
@@ -109,7 +109,7 @@ const CastRail = memo(function CastRail({ cast }) {
                           if (sibling) sibling.style.display = "grid";
                         }}
                       />
-                      <span className="face-fallback" aria-hidden="true" style={{ display: "none" }}>
+                      <span className="face-fallback" aria-hidden="true">
                         {monogram}
                       </span>
                     </>
@@ -124,7 +124,7 @@ const CastRail = memo(function CastRail({ cast }) {
               </>
             );
             return (
-              <motion.li key={m.id || m.name} variants={castItemVariants}>
+              <li key={m.id || m.name}>
                 {m.id ? (
                   <Link
                     to={`/person/${m.id}/${slugify(m.name, { lower: true, strict: true })}`}
@@ -135,10 +135,10 @@ const CastRail = memo(function CastRail({ cast }) {
                 ) : (
                   person
                 )}
-              </motion.li>
+              </li>
             );
           })}
-        </motion.ul>
+        </ul>
         {canRight && (
           <RailArrow
             dir="right"

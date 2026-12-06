@@ -1,0 +1,258 @@
+/*
+ * tvOS 27.2 Liquid Glass Material Hierarchy
+ *
+ * Note: Browser backdrop-filter + layered specular gradients approximate Apple's
+ * real-time refractive Liquid Glass shader pipeline. Glass is applied selectively
+ * to navigation, system overlays (Control Center), and focused interactive controls,
+ * never to the entire screen or ordinary content tiles.
+ */
+
+/* Floating System Overlays (Control Center, Profile Switcher, Media HUD) */
+.liquid-glass-surface {
+  position: relative;
+  background: linear-gradient(
+    148deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(48, 50, 60, 0.56) 38%,
+    rgba(28, 30, 38, 0.68) 100%
+  );
+  backdrop-filter: var(--tvos-glass-blur-heavy);
+  -webkit-backdrop-filter: var(--tvos-glass-blur-heavy);
+  border: 1px solid var(--tvos-glass-border);
+  box-shadow: var(--tvos-glass-inner-glow), var(--tvos-shadow-overlay);
+}
+
+/* Specular rim refraction highlight */
+.liquid-glass-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.08) 38%,
+    rgba(255, 255, 255, 0.04) 68%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Liquid Glass Pill Control (Top Shelf Play / More Info, Sidebar Pills) */
+.liquid-glass-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: var(--tvos-glass-blur);
+  -webkit-backdrop-filter: var(--tvos-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 8px 24px rgba(0, 0, 0, 0.32);
+  color: var(--tvos-text-primary);
+  border-radius: 999px;
+  transition:
+    transform var(--tvos-transition-focus) var(--tvos-spring-focus),
+    background-color var(--tvos-transition-focus) ease,
+    color var(--tvos-transition-focus) ease,
+    box-shadow var(--tvos-transition-focus) ease;
+}
+
+.liquid-glass-pill[data-focus-state="focused"] {
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--tvos-text-dark);
+  border-color: rgba(255, 255, 255, 0.95);
+  transform: scale(var(--tvos-focus-scale-pill)) translateZ(0);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.52),
+    0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.liquid-glass-pill[data-focus-state="pressed"] {
+  transform: scale(1.01) translateZ(0);
+  transition-duration: 90ms;
+}
+
+/* Segmented Navigation Tab inside a Liquid Glass Pill Container */
+.liquid-glass-nav-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.76);
+  transition:
+    transform var(--tvos-transition-focus) var(--tvos-spring-focus),
+    background-color var(--tvos-transition-focus) ease,
+    border-color var(--tvos-transition-focus) ease,
+    color var(--tvos-transition-focus) ease,
+    box-shadow var(--tvos-transition-focus) ease;
+}
+
+.liquid-glass-nav-tab[data-selected="true"],
+.liquid-glass-nav-tab[data-focus-state="selected"] {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(255, 255, 255, 0.98);
+  color: var(--tvos-text-dark);
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.liquid-glass-nav-tab[data-focus-state="focused"]:not([data-selected="true"]) {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: var(--tvos-text-primary);
+  transform: scale(1.03) translateZ(0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 8px 20px rgba(0, 0, 0, 0.26);
+}
+
+.liquid-glass-nav-tab[data-selected="true"][data-focus-state="focused"] {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: var(--tvos-text-dark);
+  transform: scale(1.04) translateZ(0);
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.44),
+    0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.liquid-glass-nav-tab[data-focus-state="pressed"] {
+  transform: scale(0.98) translateZ(0);
+  transition-duration: 90ms;
+}
+
+/* Liquid Glass Sidebar (Apple TV, Apple Music, Podcasts) */
+.liquid-glass-sidebar {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(24, 26, 32, 0.54) 100%
+  );
+  backdrop-filter: var(--tvos-glass-blur);
+  -webkit-backdrop-filter: var(--tvos-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 24px 52px rgba(0, 0, 0, 0.45);
+  border-radius: 30px;
+}
+
+/* Standard System Material (Subtle translucent cards inside Control Center / Settings) */
+.system-material-tile {
+  position: relative;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: var(--tvos-text-primary);
+  border-radius: 20px;
+  transition:
+    transform var(--tvos-transition-focus) var(--tvos-spring-focus),
+    background-color var(--tvos-transition-focus) ease,
+    border-color var(--tvos-transition-focus) ease,
+    color var(--tvos-transition-focus) ease,
+    box-shadow var(--tvos-transition-focus) ease;
+}
+
+.system-material-tile[data-focus-state="focused"] {
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--tvos-text-dark);
+  border-color: rgba(255, 255, 255, 0.98);
+  transform: scale(1.025) translateZ(0);
+  box-shadow: var(--tvos-shadow-focused);
+}
+
+.system-material-tile[data-focus-state="pressed"] {
+  transform: scale(0.99) translateZ(0);
+  transition-duration: 90ms;
+}
+
+.system-material-tile[data-focus-state="selected"] {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+/* Control Center icon well adapts cleanly on dark resting vs white focused tiles */
+.cc-icon-well {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  transition:
+    background-color var(--tvos-transition-focus) ease,
+    color var(--tvos-transition-focus) ease;
+}
+
+.cc-icon-well[data-active="true"] {
+  background: var(--tvos-accent-blue);
+  color: #ffffff;
+}
+
+.system-material-tile[data-focus-state="focused"] .cc-icon-well:not([data-active="true"]) {
+  background: rgba(18, 20, 26, 0.12);
+  color: var(--tvos-text-dark);
+}
+
+/* Control Center quick-switch profile avatar chip */
+.cc-avatar-chip {
+  transition:
+    transform var(--tvos-transition-focus) var(--tvos-spring-focus),
+    box-shadow var(--tvos-transition-focus) ease;
+}
+
+.cc-avatar-chip[data-focus-state="focused"] {
+  transform: scale(1.16) translateZ(0);
+  box-shadow: 0 0 0 2.5px #ffffff, 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.cc-avatar-chip[data-focus-state="pressed"] {
+  transform: scale(1.02) translateZ(0);
+  transition-duration: 90ms;
+}
+
+/* tvOS 27 Refractive Liquid Glass Clock & Widget Surface */
+.liquid-glass-clock {
+  position: relative;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.08) 48%,
+    rgba(20, 24, 34, 0.28) 100%
+  );
+  backdrop-filter: blur(36px) saturate(1.8);
+  -webkit-backdrop-filter: blur(36px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 42px rgba(0, 0, 0, 0.36);
+  color: rgba(255, 255, 255, 0.96);
+}
+
+.liquid-glass-clock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.12) 40%,
+    rgba(255, 255, 255, 0.05) 70%,
+    rgba(255, 255, 255, 0.32) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}

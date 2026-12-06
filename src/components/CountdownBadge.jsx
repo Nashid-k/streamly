@@ -70,11 +70,11 @@ export default function CountdownBadge({ releaseDate, platform, compact = false 
   const pulse = urgency === "imminent" && !reduceMotion;
 
   return (
-    <motion.div
+    <div
       className={`content-badge${compact ? "" : " content-badge--md"} content-badge--${tone}`}
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.3, ease: EASE_OUT }}
+
+
+
       title={`Releases ${countdown.text}`}
     >
       {pulse && (
@@ -88,6 +88,6 @@ export default function CountdownBadge({ releaseDate, platform, compact = false 
         <Clock size={compact ? 8 : 10} />
       )}
       {countdown.text}
-    </motion.div>
+    </div>
   );
 }

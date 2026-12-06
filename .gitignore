@@ -56,3 +56,7 @@ skills-lock.json
 
 streamly-update/
 .vitest/
+
+# Local reference artifacts — never commit (AppleTV-27/dist bundles a demo TMDB key)
+AppleTV-27/
+scratch/

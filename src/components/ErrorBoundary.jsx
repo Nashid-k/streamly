@@ -40,50 +40,26 @@ export default class ErrorBoundary extends React.Component {
       if (isChunkLoadError(this.state.error)) {
         return (
           <div
-            style={{
-              padding: "4rem",
-              textAlign: "center",
-              minHeight: "80vh",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "1.5rem",
-            }}
+
           >
             {/* Spinner */}
             <div
-              style={{
-                width: "48px",
-                height: "48px",
-                border: "3px solid rgba(var(--white-rgb), 0.16)",
-                borderTopColor: "var(--theme-global-accentA, var(--white))",
-                borderRadius: "50%",
-                animation: "spin 0.8s linear infinite",
-              }}
+
             />
             <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
             <h1
-              style={{ color: "var(--white)", fontSize: "1.5rem", fontWeight: 700, margin: 0 }}
+
             >
               Updating Application
             </h1>
-            <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", margin: 0 }}>
+            <p>
               Fetching the latest version…
             </p>
             {/* Escape hatch when the loop-guard suppressed auto-recovery
                 (or a previous reload failed): wipe caches + reload. */}
             <button
               onClick={() => clearRuntimeCaches().finally(() => window.location.reload())}
-              style={{
-                background: "transparent",
-                color: "var(--text-secondary)",
-                border: "1px solid rgba(255,255,255,0.2)",
-                padding: "0.6rem 1.4rem",
-                borderRadius: "8px",
-                cursor: "pointer",
-                fontWeight: "bold",
-              }}
+
             >
               Reload App
             </button>
@@ -93,44 +69,24 @@ export default class ErrorBoundary extends React.Component {
 
       return (
         <div
-          style={{
-            padding: "4rem",
-            textAlign: "center",
-            minHeight: "80vh",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
+
         >
           <h1
-            style={{
-              color: "#ef4444",
-              marginBottom: "1rem",
-              fontSize: "2.5rem",
-            }}
+
           >
             Something went wrong
           </h1>
-          <p style={{ color: "var(--text-secondary)", marginBottom: "2rem" }}>
+          <p>
             Don&rsquo;t worry &mdash; this isn&rsquo;t your fault. Try again, or head
             back home. If it keeps happening, reloading the app usually clears it.
           </p>
-          <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", justifyContent: "center" }}>
+          <div>
             <button
               onClick={() => {
                 this.setState({ hasError: false });
                 window.location.href = "/";
               }}
-              style={{
-                background: "var(--btn-bg, rgba(242,242,242,0.96))",
-                color: "var(--btn-ink, var(--black))",
-                border: "none",
-                padding: "0.8rem 1.5rem",
-                borderRadius: "8px",
-                cursor: "pointer",
-                fontWeight: "bold",
-              }}
+
             >
               Return to Home
             </button>
@@ -138,15 +94,7 @@ export default class ErrorBoundary extends React.Component {
                 (e.g. a stale chunk after a deploy): wipe caches + reload. */}
             <button
               onClick={() => clearRuntimeCaches().finally(() => window.location.reload())}
-              style={{
-                background: "transparent",
-                color: "var(--text-secondary)",
-                border: "1px solid rgba(255,255,255,0.2)",
-                padding: "0.8rem 1.5rem",
-                borderRadius: "8px",
-                cursor: "pointer",
-                fontWeight: "bold",
-              }}
+
             >
               Reload App
             </button>

@@ -52,7 +52,7 @@ export default function GlobalShortcuts() {
     {
       key: "Arrows",
       desc: "Navigate Dropdowns",
-      icon: <ArrowLeft size={16} style={{ transform: "rotate(180deg)" }} />,
+      icon: <ArrowLeft size={16} />,
     },
   ];
 
@@ -68,63 +68,32 @@ export default function GlobalShortcuts() {
   const L = new MotionLeaf();
 
   return (
-    <AnimatePresence>
+    <>
       {isOpen && (
         <MotionFade
           className="modal-overlay"
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: "var(--z-modal-top)",
-            background: "rgba(0,0,0,0.85)",
-            backdropFilter: "blur(8px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
+
           onClick={() => setIsOpen(false)}
         >
-          <motion.div
+          <div
             ref={panelRef}
             role="dialog"
             aria-modal="true"
             aria-label="Keyboard Shortcuts"
             tabIndex={-1}
-            initial={L.Modal.panel.initial}
-            animate={L.Modal.panel.animate}
-            exit={L.Modal.panelExit}
-            transition={L.Modal.panel.transition}
+
+
+
+
             onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "90%",
-              maxWidth: "450px",
-              background: "rgba(24,24,27,0.95)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              borderRadius: "20px",
-              padding: "clamp(1.25rem, 2.5vw, 1.85rem)",
-              maxHeight: "min(90vh, 560px)",
-              overflowY: "auto",
-              boxShadow: "0 25px 50px -12px rgba(0,0,0,0.5)",
-            }}
+
             className="modal-container shortcuts-panel"
           >
             <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                marginBottom: "1.5rem",
-              }}
+
             >
               <h2
-                style={{
-                  margin: 0,
-                  fontSize: "1.3rem",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "10px",
-                  color: "var(--white)",
-                }}
+
               >
                 <Keyboard size={20} color="var(--accent-secondary, #5ce21c)" />
                 Keyboard Shortcuts
@@ -132,15 +101,7 @@ export default function GlobalShortcuts() {
               <button
                 onClick={() => setIsOpen(false)}
                 aria-label="Close keyboard shortcuts"
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: "var(--text-secondary)",
-                  cursor: "pointer",
-                  display: "flex",
-                  padding: "4px",
-                  borderRadius: "50%",
-                }}
+
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = "rgba(255,255,255,0.1)";
                   e.currentTarget.style.color = "var(--white)";
@@ -155,50 +116,24 @@ export default function GlobalShortcuts() {
             </div>
 
             <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "0.8rem",
-              }}
+
             >
               {shortcuts.map((s, i) => (
                 <div
                   key={i}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "0.75rem 1rem",
-                    background: "rgba(0,0,0,0.4)",
-                    borderRadius: "12px",
-                    border: "1px solid rgba(255,255,255,0.05)",
-                  }}
+
                 >
                   <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "12px",
-                      color: "#d4d4d8",
-                      fontSize: "0.95rem",
-                    }}
+
                   >
-                    <div style={{ opacity: 0.7 }}>{s.icon}</div>
+                    <div>{s.icon}</div>
                     {s.desc}
                   </div>
-                  <div style={{ display: "flex", gap: "4px" }}>
+                  <div>
                     {s.key.split(" + ").map((k, j) => (
                       <span
                         key={j}
-                        style={{
-                          background: "rgba(255,255,255,0.1)",
-                          padding: "4px 10px",
-                          borderRadius: "6px",
-                          fontSize: "0.8rem",
-                          fontWeight: 600,
-                          color: "var(--white)",
-                          letterSpacing: "0.05em",
-                        }}
+
                       >
                         {k}
                       </span>
@@ -209,18 +144,13 @@ export default function GlobalShortcuts() {
             </div>
 
             <p
-              style={{
-                margin: "1.5rem 0 0",
-                textAlign: "center",
-                fontSize: "0.8rem",
-                color: "var(--text-muted)",
-              }}
+
             >
               Press Esc to close
             </p>
-          </motion.div>
+          </div>
         </MotionFade>
       )}
-    </AnimatePresence>
+    </>
   );
 }

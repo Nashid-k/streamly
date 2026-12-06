@@ -28,18 +28,14 @@ export default function CenterStack({
   return (
     <>
       {/* Cold start / server switch stage */}
-      <AnimatePresence>
+      <>
         {showStage && (
-          <motion.div
+          <div
             key="np-stage"
             role="status"
             aria-label="Loading video"
             aria-live="polite"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={M.FADE.transition}
-            style={{ position: "absolute", inset: 0, zIndex: 3 }}
+            className="np-stage"
           >
             <LoadingStage
               title={displayTitle}
@@ -48,53 +44,32 @@ export default function CenterStack({
               message={stageNote}
               frame={switchFrame}
             />
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* End state: replay button */}
-      <AnimatePresence>
+      <>
         {ended && (
-          <motion.button
+          <button
             key="np-replay"
             type="button"
             className="np-replay"
             onClick={onReplay}
             aria-label="Watch again"
             title="Watch again"
-            initial={{ opacity: 0, scale: 0.7 }}
-            animate={{ opacity: 1, scale: [0.7, 1.08, 1] }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{
-              opacity: { duration: DURATION.FAST, ease: EASE_OUT },
-              scale: M.SPRING.PRESS,
-            }}
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: PRESS_SCALE.CONTROL }}
-            style={{
-              position: "absolute",
-              inset: 0,
-              margin: "auto",
-              width: 86,
-              height: 86,
-              borderRadius: "50%",
-              border: "none",
-              background: "var(--accent, #8652bb)",
-              backdropFilter: GLASS_BLUR,
-              WebkitBackdropFilter: GLASS_BLUR,
-              color: ACCENT_FG,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              boxShadow: `${ACCENT_GLOW}, 0 22px 54px rgba(0,0,0,0.5)`,
-              zIndex: 3,
-            }}
+
+
+
+
+
+
+
           >
             <IconReplay size={42} />
-          </motion.button>
+          </button>
         )}
-      </AnimatePresence>
+      </>
     </>
   );
 }

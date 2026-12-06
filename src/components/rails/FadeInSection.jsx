@@ -19,7 +19,7 @@ const FadeInSection = React.memo(function FadeInSection({
     <div
       ref={ref}
       className={`fade-in-section sh rv${isVisible ? " is-visible in" : ""}${className ? ` ${className}` : ""}`}
-      style={{ ...style, transitionDelay: `${delay}s` }}
+
     >
       {children}
     </div>

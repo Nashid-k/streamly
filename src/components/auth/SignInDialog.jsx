@@ -56,7 +56,7 @@ function SignInDialog({ initialMode = "signin", reason = "", onClose }) {
 
   /**
    * Dismiss, handing focus straight back to whatever opened the dialog. Called
-   * here rather than left to the unmount cleanup because <AnimatePresence> keeps
+   * here rather than left to the unmount cleanup because <> keeps
    * this component mounted for the exit fade: waiting for unmount left focus
    * inside a dialog that was already invisible.
    */
@@ -163,17 +163,17 @@ function SignInDialog({ initialMode = "signin", reason = "", onClose }) {
             if (e.target === e.currentTarget && !busy) requestClose();
           }}
     >
-          <motion.div
+          <div
             ref={panelRef}
             className="auth-dialog"
             role="dialog"
             aria-modal="true"
             aria-label={heading}
             tabIndex={-1}
-            initial={L.Modal.panel.initial}
-            animate={L.Modal.panel.animate}
-            exit={L.Modal.panelExit}
-            transition={L.Modal.panel.transition}
+
+
+
+
             onClick={(e) => e.stopPropagation()}
           >
             <div className="auth-dialog__header">
@@ -313,7 +313,7 @@ function SignInDialog({ initialMode = "signin", reason = "", onClose }) {
                 </form>
               </>
             )}
-          </motion.div>
+          </div>
     </MotionFade>,
     document.body,
   );

@@ -10,11 +10,11 @@ export default function MovieCardSkeleton({
   return (
     <div
       className={`skeleton-moviecard cw sk-cw${showInfo ? " show-info" : ""}`}
-      style={{ ...style, "--i": staggerIndex }}
+
       aria-hidden="true"
     >
       <div className="cd">
-        <div className="skeleton sk-poster po sk" style={posterStyle}>
+        <div className="skeleton sk-poster po sk">
           <span className="sk sk-badge" />
           <span className="sk sk-pname" />
         </div>

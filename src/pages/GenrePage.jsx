@@ -106,7 +106,7 @@ export default function GenrePage() {
   const visibleResults = filteredAndSortedList.slice(0, visibleCount);
 
   return (
-    <div style={{ position: "relative" }}>
+    <div>
       <SEO
         title={`${genre || "Genre"} Movies & TV Shows`}
         description={`Browse the best ${genre} movies and TV shows streaming now on Streamly.`}
@@ -116,15 +116,7 @@ export default function GenrePage() {
         src={results[0]?.backdropUrl || results[0]?.posterUrl || results[0]?.poster}
       />
       <div
-        style={{
-          position: "absolute",
-          top: "10vh",
-          left: 0,
-          width: "100%",
-          height: "30vh",
-          background: "linear-gradient(to bottom, transparent, var(--black))",
-          zIndex: -1,
-        }}
+
       />
 
       <div className="main-content content-page content-page--genre">
@@ -174,7 +166,7 @@ export default function GenrePage() {
           {/* Content */}
           <ErrorBoundary>
           {loading ? (
-            <div className="home-rails-section content-grid-section" style={{ marginTop: "1rem" }}>
+            <div className="home-rails-section content-grid-section">
               <div className="gr">
                 {[...Array(12)].map((_, i) => (
                   <MovieCardSkeleton key={i} />
@@ -208,18 +200,14 @@ export default function GenrePage() {
             />
           ) : (
             <>
-              <div className="home-rails-section content-grid-section" style={{ marginTop: "1rem" }}>
+              <div className="home-rails-section content-grid-section">
                 <div className="gr">
                   {visibleResults.map((movie, idx) => (
-                    <motion.div
+                    <div
                       key={movie.id}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        duration: DURATION.MED,
-                        delay: (idx % 20) * 0.05,
-                        ease: EASE_OUT,
-                      }}
+
+
+
                     >
                       <HomeCard
                         movie={movie}
@@ -227,7 +215,7 @@ export default function GenrePage() {
                         eager={idx < 12}
                         detailToken={`genre:${idx}:${movie.id}`}
                       />
-                    </motion.div>
+                    </div>
                   ))}
                 </div>
               </div>

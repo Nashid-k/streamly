@@ -77,17 +77,17 @@ const menuTabbables = (root) =>
 function PanePage({ initialOffset, transition, children, bodyRef }) {
   const isPresent = useIsPresent();
   return (
-    <motion.div
+    <div
       className="np-page pane in"
-      initial={initialOffset}
-      animate={{ opacity: 1, x: 0 }}
-      transition={transition}
+
+
+
       inert={!isPresent}
     >
       <div className="np-pi pi" ref={bodyRef}>
         {children}
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -269,22 +269,14 @@ export default function PlayerPanel({
   };
 
   return (
-    <AnimatePresence>
+    <>
       {panel ? (
-        <motion.aside
-          initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.95 }}
-          transition={
-            reduceMotion
-              ? { duration: 0 }
-              : {
-                  opacity: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
-                  y: SPRING.LIFT,
-                  scale: SPRING.LIFT,
-                }
-          }
-          style={{ transformOrigin: "bottom right" }}
+        <aside
+
+
+
+
+
           ref={panelRef}
           id="sheet"
           role="dialog"
@@ -315,39 +307,39 @@ export default function PlayerPanel({
             onTouchMove={handleDragTouchMove}
             onTouchEnd={handleDragTouchEnd}
           >
-            <AnimatePresence initial={false}>
+            <>
               {isSub ? (
-                <motion.button
+                <button
                   key="bk-btn"
                   type="button"
                   className="btn bk"
                   id="bk"
                   aria-label={backLabel}
                   onClick={backAction}
-                  initial={reduceMotion ? false : { width: 0, opacity: 0, x: -6 }}
-                  animate={{ width: 44, opacity: 1, x: 0 }}
-                  exit={reduceMotion ? false : { width: 0, opacity: 0, x: -6 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  style={{ overflow: "hidden" }}
+
+
+
+
+
                 >
                   <svg className="ic"><use href="#i-back" /></svg>
-                </motion.button>
+                </button>
               ) : null}
-            </AnimatePresence>
+            </>
 
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.h2
+            <>
+              <h2
                 key={panel}
                 className="np-subtitle"
                 id="st"
-                initial={reduceMotion ? false : { opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduceMotion ? false : { opacity: 0, y: -5 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+
+
+
+
               >
                 {TITLES[panel] || "Settings"}
-              </motion.h2>
-            </AnimatePresence>
+              </h2>
+            </>
 
             <div id="xs" className="xs">
               {isEpisodes && seasonsAvailable?.length > 1 && onChangeSeason ? (
@@ -380,18 +372,7 @@ export default function PlayerPanel({
               id="x"
               aria-label="Close panel"
               onClick={onClose}
-              style={{
-                position: "absolute",
-                width: 1,
-                height: 1,
-                padding: 0,
-                margin: -1,
-                overflow: "hidden",
-                clip: "rect(0, 0, 0, 0)",
-                whiteSpace: "nowrap",
-                border: 0,
-                pointerEvents: "none",
-              }}
+
             >
               <svg className="ic"><use href="#i-x" /></svg>
             </button>
@@ -414,21 +395,14 @@ export default function PlayerPanel({
                       x: direction > 0 ? 36 : direction < 0 ? -36 : 0,
                     }
               }
-              transition={
-                reduceMotion
-                  ? { duration: 0 }
-                  : {
-                      x: SPRING.LIFT,
-                      opacity: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
-                    }
-              }
+
               bodyRef={paneBodyRef}
             >
               {children}
             </PanePage>
           </div>
-        </motion.aside>
+        </aside>
       ) : null}
-    </AnimatePresence>
+    </>
   );
 }

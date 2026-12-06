@@ -73,11 +73,11 @@ export default function VerifyEmailPage() {
   if (status === "idle") {
     return (
       <main className="verify-page">
-        <motion.section
+        <section
           className="verify-card"
-          initial={L.Modal.panel.initial}
-          animate={L.Modal.panel.animate}
-          transition={L.Modal.panel.transition}
+
+
+
         >
           <MailCheck size={30} className="verify-card__icon" aria-hidden="true" />
           <h1 className="verify-card__title">
@@ -99,7 +99,7 @@ export default function VerifyEmailPage() {
               </Link>
             )}
           </div>
-        </motion.section>
+        </section>
       </main>
     );
   }
@@ -107,13 +107,13 @@ export default function VerifyEmailPage() {
   return (
     <main className="verify-page">
       <SEO title="Verify Email" noindex />
-      <motion.section
+      <section
         className="verify-card"
         role="status"
         aria-live="polite"
-        initial={L.Modal.panel.initial}
-        animate={L.Modal.panel.animate}
-        transition={L.Modal.panel.transition}
+
+
+
       >
         {status === "working" && (
           <>
@@ -153,7 +153,7 @@ export default function VerifyEmailPage() {
             </div>
           </>
         )}
-      </motion.section>
+      </section>
     </main>
   );
 }

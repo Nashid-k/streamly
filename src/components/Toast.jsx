@@ -83,88 +83,40 @@ function ToastItem({ toast, onDismiss }) {
   const { t } = useI18n();
 
   return (
-    <motion.div
+    <div
       layout
-      initial={{ opacity: 0, y: 24, scale: 0.92, filter: "blur(8px)" }}
-      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-      exit={{ opacity: 0, y: -12, scale: 0.95, filter: "blur(4px)", transition: { duration: DURATION.FAST, ease: EASE_OUT } }}
-      transition={SPRING.TOAST}
+
+
+
+
       onClick={() => onDismiss(toast.id)}
       role="alert"
       aria-live="polite"
       className={`toast-item toast-${toast.type || "info"}`}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "10px",
-        padding: "10px 14px",
-        borderRadius: "12px",
-        background: colors.bg,
-        backdropFilter: "blur(24px) saturate(180%)",
-        WebkitBackdropFilter: "blur(24px) saturate(180%)",
-        border: `1px solid ${colors.border}`,
-        boxShadow: `0 8px 32px rgba(0,0,0,0.4), 0 0 24px ${colors.glow}`,
-        minWidth: "200px",
-        maxWidth: "340px",
-        cursor: "pointer",
-        userSelect: "none",
-        position: "relative",
-        overflow: "hidden",
-      }}
+
     >
       {/* Subtle left accent bar */}
       <div
-        style={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: "2px",
-          background: colors.icon,
-          borderRadius: "12px 0 0 12px",
-        }}
+
       />
 
       <div
-        style={{
-          width: "26px",
-          height: "26px",
-          borderRadius: "8px",
-          background: colors.iconBg,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-          color: colors.icon,
-          marginLeft: "2px",
-        }}
+
       >
         {ICONS[toast.type] || ICONS.info}
       </div>
 
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div>
         {toast.title && (
           <div
-            style={{
-              fontWeight: 600,
-              fontSize: "0.78rem",
-              color: "#f4f4f5",
-              marginBottom: toast.message ? "1px" : 0,
-              letterSpacing: "-0.01em",
-            }}
+
           >
             {toast.title}
           </div>
         )}
         {toast.message && (
           <div
-            style={{
-              fontSize: "0.75rem",
-              /* --text-muted (AA on the toast surface), not the old var(--text-muted)
-                 (≈3.5:1) — the message is the payload, it has to be readable. */
-              color: "var(--text-muted)",
-              lineHeight: 1.3,
-            }}
+
           >
             {toast.message}
           </div>
@@ -178,28 +130,13 @@ function ToastItem({ toast, onDismiss }) {
         }}
         className="toast-close"
         aria-label={t("common.close")}
-        style={{
-          background: "transparent",
-          border: "none",
-          /* --text-muted, not faint: a close control someone can barely see
-             still has to be findable. */
-          color: "var(--text-muted)",
-          cursor: "pointer",
-          padding: "6px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: "6px",
-          flexShrink: 0,
-          /* The duration-band vocabulary, not a raw 0.15s. */
-          transition: "color var(--duration-fast) var(--ease-out)",
-        }}
+
         onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-secondary)")}
         onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
       >
         <X size={12} />
       </button>
-    </motion.div>
+    </div>
   );
 }
 
@@ -258,25 +195,15 @@ export function ToastProvider({ children }) {
       {children}
       <div
         className="toast-container"
-        style={{
-          position: "fixed",
-          bottom: "24px",
-          right: "24px",
-          zIndex: "var(--z-toast)",
-          display: "flex",
-          flexDirection: "column-reverse",
-          gap: "8px",
-          alignItems: "flex-end",
-          pointerEvents: "none",
-        }}
+
       >
-        <AnimatePresence mode="popLayout">
+        <>
           {toasts.map((t) => (
-            <motion.div layout key={t.id} style={{ pointerEvents: "auto" }}>
+            <div layout key={t.id}>
               <ToastItem toast={t} onDismiss={dismiss} />
-            </motion.div>
+            </div>
           ))}
-        </AnimatePresence>
+        </>
       </div>
     </ToastContext.Provider>
   );

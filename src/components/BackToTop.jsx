@@ -47,42 +47,23 @@ export default function BackToTop() {
   }, [isPlayerActive]);
 
   return (
-    <AnimatePresence>
+    <>
       {visible && (
-        <motion.button
-          initial={{ opacity: 0, scale: 0.7, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.7, y: 20 }}
-          transition={L.Spring.LIFT}
-          whileHover={{ scale: 1.1, y: -3 }}
-          whileTap={{ scale: PRESS_SCALE.ICON }}
+        <button
+
+
+
+
+
+
           onClick={() => window.scrollTo({ top: 0, behavior: scrollBehavior })}
           aria-label="Back to top"
           className="back-to-top-btn"
-          style={{
-            position: "fixed",
-            bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)",
-            right: "1.5rem",
-            /* One rung below --z-sticky, where the header and the mobile bottom
-               nav sit, so the button never paints over either — expressed as an
-               offset from the ladder instead of a magic 998. */
-            zIndex: "calc(var(--z-sticky) - 2)",
-            width: "44px",
-            height: "44px",
-            borderRadius: "50%",
-            background: "var(--header-fill, rgba(12, 10, 20, 0.85))",
-            border: "1px solid rgba(255,255,255,0.2)",
-            color: "var(--white)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.35)",
-          }}
+
         >
           <ChevronUp size={20} />
-        </motion.button>
+        </button>
       )}
-    </AnimatePresence>
+    </>
   );
 }

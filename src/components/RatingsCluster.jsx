@@ -66,17 +66,12 @@ export default function RatingsCluster({
         <span
           title="IMDb Rating"
           className={itemClassName || undefined}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "6px",
-            whiteSpace: "nowrap",
-          }}
+
         >
           <img
             src={IMDB_LOGO}
             alt="IMDb"
-            style={{ height: `${imdbH}px`, objectFit: "contain" }}
+
           />
           <span className={boldText}>{real.imdb.toFixed(1)}</span>
         </span>
@@ -85,17 +80,12 @@ export default function RatingsCluster({
         <span
           title="Rotten Tomatoes"
           className={itemClassName || undefined}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "6px",
-            whiteSpace: "nowrap",
-          }}
+
         >
           <img
             src={RT_LOGO}
             alt="Rotten Tomatoes"
-            style={{ height: `${rtH}px`, objectFit: "contain" }}
+
           />
           <span className={boldText}>{Math.round(real.rt)}%</span>
         </span>
@@ -104,12 +94,7 @@ export default function RatingsCluster({
         <span
           title="TMDB Community Score"
           className={itemClassName || undefined}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "6px",
-            whiteSpace: "nowrap",
-          }}
+
         >
           <Popcorn
             size={popcornSize}
@@ -127,19 +112,7 @@ export default function RatingsCluster({
           aria-label="Refresh ratings"
           title="Refresh ratings"
           className="ratings-refresh"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: "22px",
-            height: "22px",
-            borderRadius: "50%",
-            background: "rgba(255,255,255,0.08)",
-            border: "1px solid rgba(255,255,255,0.12)",
-            color: "var(--text-secondary)",
-            cursor: "pointer",
-            transition: "color var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out)",
-          }}
+
         >
           <RefreshCw size={11} strokeWidth={2.25} />
         </button>

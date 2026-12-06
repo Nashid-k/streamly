@@ -1,0 +1,63 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #050507;
+  color: var(--tvos-text-primary);
+  font-family: var(--tvos-font-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tv-focusable,
+button {
+  cursor: pointer;
+}
+
+/* Fullscreen Edge-to-Edge Device Stage (100vw x 100vh, zero letterboxing) */
+.tvos-viewport {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #050507;
+  overflow: hidden;
+}
+
+.tvos-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #0b0c10;
+}
+
+/* Subtle ambient home wallpaper behind Dock/Grid */
+.tvos-home-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 110% 80% at 50% 0%, rgba(44, 62, 102, 0.42) 0%, transparent 65%),
+    radial-gradient(ellipse 90% 70% at 85% 95%, rgba(62, 42, 88, 0.34) 0%, transparent 60%),
+    linear-gradient(180deg, #10141e 0%, #0b0d13 52%, #07080c 100%);
+  pointer-events: none;
+}
+
+/* Scrollbar hiding for horizontal/vertical rails */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

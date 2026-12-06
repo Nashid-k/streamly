@@ -136,14 +136,14 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
     <MotionFade
       key="ratings"
       className="fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-md px-4 sm:px-6"
-      style={{ zIndex: "var(--z-modal)" }}
+
       onClick={onClose}
     >
-      <motion.div
-        initial={L.Modal.panel.initial}
-        animate={L.Modal.panel.animate}
-        exit={L.Modal.panelExit}
-        transition={L.Modal.panel.transition}
+      <div
+
+
+
+
         ref={panelRef}
         role="dialog"
         aria-modal="true"
@@ -156,7 +156,7 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
         <div className="relative flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06]">
-              <Star size={16} style={{ color: "var(--rating)" }} aria-hidden="true" />
+              <Star size={16} aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <h3 id="ratings-title" className="truncate text-base font-bold text-white">
@@ -180,14 +180,14 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
           <span className="text-xs font-semibold uppercase tracking-wider text-white/40">Legend</span>
           {RATING_LEGEND.map((l) => (
             <span key={l.label} className="inline-flex items-center gap-1.5 text-xs text-white/60">
-              <span className="inline-block h-3 w-3 rounded-[4px]" style={{ background: l.color }} aria-hidden="true" />
+              <span className="inline-block h-3 w-3 rounded-[4px]" aria-hidden="true" />
               {l.label}
             </span>
           ))}
           <span className="inline-flex items-center gap-1.5 text-xs text-white/60">
             <span
               className="inline-block h-3 w-3 rounded-[4px] border border-white/10"
-              style={{ background: NO_RATING_COLOR }}
+
               aria-hidden="true"
             />
             No rating
@@ -202,10 +202,7 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
                 className="inline-grid"
                 role="status"
                 aria-label="Loading episode ratings"
-                style={{
-                  gridTemplateColumns: "52px repeat(10, 44px)",
-                  gap: 4,
-                }}
+
               >
                 <div className="flex items-end justify-end pb-1 text-xs font-bold uppercase text-white/30">
                   S\E
@@ -214,19 +211,19 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
                   <div
                     key={`skh-${i}`}
                     className="sk rounded-[4px] mx-auto mb-1"
-                    style={{ width: 18, height: 12 }}
+
                   />
                 ))}
                 {Array.from({ length: 4 }, (_, r) => (
                   <React.Fragment key={`skr-${r}`}>
                     <div className="flex items-center justify-end pr-2">
-                      <div className="sk rounded-[4px]" style={{ width: 22, height: 14 }} />
+                      <div className="sk rounded-[4px]" />
                     </div>
                     {Array.from({ length: 10 }, (_, c) => (
                       <div
                         key={`skc-${r}-${c}`}
                         className="sk rounded-[5px]"
-                        style={{ height: cellSize }}
+
                       />
                     ))}
                   </React.Fragment>
@@ -237,10 +234,7 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
                 className="inline-grid"
                 role="img"
                 aria-label={`Episode rating heatmap for ${movie.title}`}
-                style={{
-                  gridTemplateColumns: `52px repeat(${gridCols}, ${cellSize})`,
-                  gap: 4,
-                }}
+
               >
                 <div className="flex items-end justify-end pb-1 text-xs font-bold uppercase text-white/30">
                   S\E
@@ -258,7 +252,7 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
                   <React.Fragment key={row.seasonNumber}>
                     <div
                       className="sticky left-0 z-10 flex items-center justify-end pr-2 text-xs font-bold text-white/70"
-                      style={{ background: "rgba(12,12,14,0.95)" }}
+
                     >
                       S{row.seasonNumber}
                     </div>
@@ -266,7 +260,7 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
                     {row.failed ? (
                       <div
                         className="flex items-center justify-start gap-2 text-xs text-white/50"
-                        style={{ gridColumn: `span ${gridCols}` }}
+
                       >
                         <span>Couldn&apos;t load Season {row.seasonNumber}.</span>
                         <button
@@ -292,11 +286,7 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
                                 : undefined
                             }
                             className="rounded-[5px] border transition-transform duration-150 hover:scale-110 hover:ring-1 hover:ring-white/40"
-                            style={{
-                              height: cellSize,
-                              background: color || NO_RATING_COLOR,
-                              borderColor: color ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.08)",
-                            }}
+
                           />
                         );
                       })
@@ -305,7 +295,7 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
                         <div
                           key={`sk-${row.seasonNumber}-${i}`}
                           className="sk rounded-[5px]"
-                          style={{ height: cellSize }}
+
                         />
                       ))
                     )}
@@ -315,7 +305,7 @@ const RatingsTable = ({ movie, seasons = [], onClose }) => {
             )}
           </div>
         </div>
-      </motion.div>
+      </div>
     </MotionFade>
   );
 };

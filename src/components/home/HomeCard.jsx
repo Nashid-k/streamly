@@ -316,7 +316,7 @@ const HomeCard = memo(function HomeCard({
       ref={virtualRef}
       className={`cw home-card${wide ? " w" : ""}${editMode ? " editing" : ""}${removing ? " removing" : ""}${badgeLabel ? " has-badge" : ""}`}
       role={cardRole}
-      style={{ "--i": Math.min(index, 5) }}
+
     >
       {isVisible && (
         <>
@@ -356,11 +356,7 @@ const HomeCard = memo(function HomeCard({
               data-initial={(movie.title || "?").trim().charAt(0).toUpperCase()}
               data-loaded={isLoaded && !hasImageError ? "true" : undefined}
               data-failed={!posterSrc || hasImageError ? "true" : undefined}
-              style={{
-                "--a": hueA,
-                "--b": hueB,
-                ...(progressPercent > 0 ? { "--progress": `${progressPercent}%` } : {}),
-              }}
+
             >
               {posterSrc && !hasImageError ? (
                 <img
@@ -384,7 +380,7 @@ const HomeCard = memo(function HomeCard({
                     setHasImageError(true);
                     setIsLoaded(false);
                   }}
-                  style={{ opacity: isLoaded ? 1 : 0 }}
+
                 />
               ) : null}
               {tagLabel ? <em>{tagLabel}</em> : null}

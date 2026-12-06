@@ -51,8 +51,8 @@ function ServerOrderList({ list, onReorder, onMoveKeyboard }) {
           value={srv}
           dragListener={false}
           dragControls={dragControls}
-          whileDrag={{ scale: 1.02 }}
-          transition={L.Spring.SHEET}
+
+
           className="order-item"
           role="listitem"
           aria-posinset={idx + 1}

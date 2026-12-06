@@ -25,6 +25,7 @@
    Behaviour is frozen from the inline version — this is a move, not a rewrite. */
 
 import Hls from "hls.js";
+import { probeSourcePlayable } from "../../../api/nativeHlsLoader";
 import { logWarn } from "../../../utils/debugLogger";
 import { buildQualityRows } from "../nativePlayerHelpers";
 

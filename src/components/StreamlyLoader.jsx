@@ -6,7 +6,7 @@ export function StreamlyLoader({ size = 18, label = "Loading", className = "" })
   return (
     <span
       className={`streamly-loader ${className}`.trim()}
-      style={{ width: size, height: size }}
+
       {...(labelled
         ? { role: "status", "aria-label": label }
         : { "aria-hidden": true })}

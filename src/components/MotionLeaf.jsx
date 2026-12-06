@@ -81,14 +81,14 @@ export function MotionFade({ children, ...rest }) {
   // Same combined gate as MotionLeaf — see its docstring.
   const reduceMotion = osReduced || !!prefReduceMotion;
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={reduceMotion ? { duration: 0 } : FADE.transition}
+    <div
+
+
+
+
       {...rest}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

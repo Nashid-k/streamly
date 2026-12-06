@@ -737,6 +737,76 @@
 
 ## Recently shipped (newest first)
 
+- **2026-12-06 — Player chrome completion pass (every surface, not just the deck):**
+  the TVOS migration had stopped at the transport bar and stripped the inline
+  styling from several chrome components, leaving 159 rendered classes with no
+  CSS at all. Restored the functional props the strip removed (`SubtitleOverlay`
+  font family/colour/size, seek-preview thumbnail image + dimensions, up-next
+  countdown duration, skip-pill fill/track widths, episode circular progress
+  `--epp-rot`, theme swatch colours) and added the missing class hooks on the
+  resume/up-next/skip markup. New chrome layer in `appletv-player.css`: sheet
+  frame + header + fit viewport (`np-menu`, `hd`, `bk`, `xs`, `np-sbtn`,
+  `np-subact`, `np-vp`, `pane`, `np-pi`), root tiles and labels, DialogRow/Pick
+  rows (fixing the `.np-opt-title` used as a section-label rule, which rendered
+  every source row as an uppercase micro-label), notes/links/rules, switches,
+  segmented controls, range+marks, theme swatches, custom colour, episode list
+  (badge, watched check, conic progress), cloud picker (head/rows/dots/spinner),
+  skip pill fill, resume prompt (scrim/badge/title/actions), up-next bar, fatal
+  banner, icon button + HD badge, page/title swap animations, and the subtitle
+  stack (`capw` lift, `data-cb` shadow/box/outline, style preview). Fixed the
+  `.np-subtitle` collision where the sheet's `<h2>` was being positioned as a
+  fixed caption, `.dim` always dimming the video (now only `.menu`), the seek
+  tooltip stuck at the left edge (`--hp` clamp), `.seek.pressed` drag state,
+  open-panel button state, and the loader's centre art (a title logo forced into
+  a 2:3 card — now contained, no border/shadow, over the full-bleed backdrop).
+  Gates: `npm run lint` exit 0 (380 warnings, 0 errors); six player suites
+  (`playerA11y`, `playerPanelMenu`, `playerSubtitles`, `playerDesktopTransport`,
+  `playerSwitchResume`, `playerUi`) 61/61 passed; `npm run build` exit 0
+  (1.08s). Visual proof in a 1280x720 harness for the settings sheet, cloud
+  picker, resume card, up-next, loader, episodes, captions and quality panes.
+  The full suite still cannot pass in this tree (deleted `src/styles/*`, the
+  three pre-existing `nativePlayerView` loader expectations).
+
+- **2026-12-06 — Player chrome pinned, loader backdrop full-bleed:** the TVOS
+  skin kept `.top`/`.bot` in normal flow inside `.ui`
+  (`justify-content: space-between`), so the always-rendered empty `.osd` div
+  pushed the top bar (back, title, cloud/provider picker) into the middle of the
+  player; `.top`/`.bot` are now absolute top/bottom and `.osd`/`.dt` are fixed
+  overlays outside the flex flow. The centre `.big` play button now exists only
+  for `paused:not(.loading):not(.np-initial-stage):not(.idle)` (new
+  `.np-initial-stage` root class from `PlayerShell`), and the skip pill / mode
+  dropdown / resume / up-next cards hide while idle or during the cold-start
+  stage. The cold-start scrim was crushing the backdrop to near-black so only
+  the 2:3 poster card read; art brightness is now `.68` and the scrim is
+  lighter, so the backdrop fills the player behind the poster. Gates:
+  `npm run lint` exit 0 (398 warnings, 0 errors); `npm run build` exit 0
+  (1.15s); harness screenshots at 1280x720 confirm the pinned top bar, hidden
+  play/skip during load, and the full-bleed backdrop. The full suite still can't
+  pass in this tree (pre-existing TVOS migration failures).
+
+- **2026-12-06 — ZXC details GET tokenized; tv 84773 plays again:** the provider
+  rotated its contract (mint `/backend/boobs` → `/backend/zzzzz`, every
+  obfuscated param name, sealed-token body key `fuck` → `pussy`) AND moved the
+  title-details GET behind the mint: a bare `GET /backend/tmdb/details/{t}/{id}`
+  now answers `400 {"error":"missing params"}`, which surfaced as "Could not
+  load title details for tmdb 84773" on every ZXC row. `zxcTitleMeta` now mints
+  under path `details` (string id, numeric season/episode) and replays
+  `language` + path/ts/token (+ the TV season/episode pair), concurrently with
+  the playback-server prefetch. Refreshed the contract seed and taught discovery
+  to resolve variable-keyed `.set(<alias>, <var>)` calls, so `latestDateParam`
+  survives a rotation. Live proof: tv `84773` S1E1 resolves on Andromeda
+  (3.4s cold / 1.3s warm), its marker playlist replays as a 314,449-byte media
+  playlist, `prefer:"orion"` falls through to Andromeda on an Orion 429, movie
+  `27205` resolves, RIVO Oracle and Daoban `vl-primary` also serve `84773`, and
+  `zxcintro` returns 1399 S1E1 intro/credits bounds. `fetchLiveZxcContract()`
+  derives a contract identical to the seed (zero diff). Gates:
+  `npm run lint` exit 0 (398 warnings, 0 errors); the eight ZXC/stream suites
+  `112/112` passed; `npm run build` exit 0 (1.67s). The FULL suite cannot pass
+  in this working tree: 19 files / 115 tests fail on the uncommitted TVOS UI
+  migration (`src/styles/*` deleted — 24 files — while old tests still read
+  `tokens.css` and pre-migration page contents). Those failures pre-date this
+  change, which touches only `api/stream.js`, the eight ZXC suites and docs.
+
 - **2026-12-02 — Rail heads plain: strip pill, drop trigger logo, real skeleton labels:**
   made the "Because you watched X" and "X on Y" rail heads plain heading typography (label +
   subject + chevron), removing the pill/border/frosted trigger chip and the active provider mark
@@ -860,6 +930,28 @@
 
 - [x] **Ambient jank, hero LCP and tap-target follow-up (2026-12-03).** Ambient: pause infinite ambient/hero/motion animations while the tab is hidden via a `streamly-paused` class on `<html>` toggled by a `visibilitychange` listener in `Layout.jsx` (CSS `animation-play-state: paused` on `.ambient-liquid__blob`, `.motion-backdrop__layer`, `.hbd`). Hero LCP: `.hbd-art` now paints at full opacity (was gated behind `opacity: 0` until `data-art-ready`, which delayed LCP eligibility) on home and browse, with the transition removed; the cross-fade stays on the parent backdrop. Tap targets: `.hero .rm` (generic hero) gained the 24px-tall hit strip it was missing, `.filter-btn` gained a vertical-only 44px hit area, `.dp-chip` gained a vertical-only 44px hit area. Gates: `npm run lint` (src) 0 errors, `npm run test` (targeted: motion, nonPlayerCompositor, AmbientBackground, HeroTitleLogo, layoutRouteKey) green, `npm run build` exit 0.
 
+
+- [x] **TVOS player controls, app springs, and dynamic banner (2026-12-06).**
+      Player: the full-screen `.np-stage-loading` status layer was swallowing
+      every click while a source resolved or a server switched — it is now
+      `pointer-events: none`, and `.bot`/`.top` sit above the stage (z 36/37), so
+      play/pause, ff/rw, seek and progress-bar jumps work during load and after a
+      switch. The switch frame no longer inherits the old 72px circular
+      `border-radius` (now `0`), so the backdrop/screen-grab is full-bleed instead
+      of a small card. `ChromeTopBar` gets the title only; the description line is
+      no longer appended. Apps: Provider/Settings/Music now mount as
+      `.tvos-app-transition` overlays with the AppleTV-27 640ms spring-in from the
+      dock and 460ms spring-out (HomePage previously navigated away, so no open or
+      close animation existed; Music unmounted instantly). Shortcuts: `c` opens /
+      closes Control Center, `/` opens search, Escape backs out of an app/overlay,
+      `p` stops now-playing, `f` toggles fullscreen. Banner: TVOS TMDB reads now go
+      through the app's `src/api/tmdbClient.js` (same-origin `/api/tmdb` proxy) —
+      the `api.tmdb.org` host and hardcoded key in `src/tvos/services/tmdb.ts` are
+      gone — and the hero falls back to live `/trending/all/week` art instead of a
+      fixed branded card, so it rotates and follows the focused dock provider.
+      Gates: `npm run lint` 0 errors (382 warnings), player suites 65/65,
+      `npm run build` exit 0. Locally TMDB itself is unreachable (dev proxy 502),
+      so live catalog/banner data was not observable in this environment.
 
 - [ ] **Provider roster resilience (2026-12-06, in progress).** Keep the
       Daoban mirror picker aligned with the provider's latest roster, reject

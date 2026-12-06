@@ -125,7 +125,7 @@ const HomeRail = memo(function HomeRail({
     <section
       ref={sectionRef}
       className={`sh rv home-rail${inView ? " in" : ""}${className ? ` ${className}` : ""}`}
-      style={{ "--row-i": Math.min(rowIndex, 5) }}
+
       aria-label={ariaLabel || label}
     >
       <div className="sh-head">

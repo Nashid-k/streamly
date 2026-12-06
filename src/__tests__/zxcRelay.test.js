@@ -78,9 +78,17 @@ afterEach(() => {
 describe("ZXC relay routing (server/net.js fetchUpstream)", () => {
   it("routes provider text fetches through the relay when ZXC_RELAY_URL is set", async () => {
     process.env.ZXC_RELAY_URL = RELAY_URL;
-    const fetchMock = vi.fn(async () =>
-      relayEnvelope(JSON.stringify({ title: "T", release_date: "2020-01-01", imdb_id: "tt0000001" })),
-    );
+    const fetchMock = vi.fn(async (input) => {
+      // The details GET is tokenized, so its mint travels through the relay too;
+      // answer it with a token envelope and everything else with details.
+      const target = String(new URL(String(input)).searchParams.get("url") || "");
+      if (target.includes(zxcContractSeed().mintPath)) {
+        return relayEnvelope(JSON.stringify({ token: "tok", ts: "1700000000" }));
+      }
+      return relayEnvelope(
+        JSON.stringify({ title: "T", release_date: "2020-01-01", imdb_id: "tt0000001" }),
+      );
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     await callZxc({ type: "tv", season: 1, episode: 1, server: "orion" });
@@ -123,11 +131,16 @@ describe("ZXC relay routing (server/net.js fetchUpstream)", () => {
   });
 
   it("hits the provider directly when no relay is configured", async () => {
-    const fetchMock = vi.fn(async (url) =>
-      String(url).includes(zxcContractSeed().detailsPath)
-        ? new Response(JSON.stringify({ title: "T", release_date: "2020-01-01" }), { status: 200 })
-        : new Response("nope", { status: 502 }),
-    );
+    const fetchMock = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.includes(zxcContractSeed().mintPath)) {
+        return new Response(JSON.stringify({ token: "tok", ts: "1700000000" }), { status: 200 });
+      }
+      if (target.includes(zxcContractSeed().detailsPath)) {
+        return new Response(JSON.stringify({ title: "T", release_date: "2020-01-01" }), { status: 200 });
+      }
+      return new Response("nope", { status: 502 });
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     await callZxc({ type: "tv", season: 1, episode: 1, server: "atlas" });

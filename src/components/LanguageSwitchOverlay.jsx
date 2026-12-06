@@ -89,25 +89,25 @@ export default function LanguageSwitchOverlay({ active, onDone }) {
   }, [active, onDone]);
 
   return (
-    <motion.div
+    <div
       className="language-switch-overlay"
       role="status"
       aria-live="polite"
       aria-busy="true"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: DURATION.FAST, ease: EASE_OUT }}
+
+
+
     >
       <BrandWordmark className="language-switch-overlay__wordmark logo-legible" />
       <div
         className="streamly-skel-bar"
         aria-hidden="true"
-        style={{ width: "min(200px, 56vw)", height: "6px" }}
+
       />
       <p className="language-switch-overlay__label">Switching language…</p>
       <p className="language-switch-overlay__hint">
         Loading titles in your new language. This only takes a moment.
       </p>
-    </motion.div>
+    </div>
   );
 }

@@ -3,7 +3,7 @@
 // play, pause, back, rew, fwd, vol, mute, ep, pip, subs, gear, fs, fsx, chev, sun, x, check
 export default function PlayerSvgSprite() {
   return (
-    <svg width="0" height="0" style={{ position: "absolute", display: "none" }} aria-hidden="true">
+    <svg width="0" height="0" aria-hidden="true">
       <defs>
         <symbol id="i-play" viewBox="0 0 24 24">
           <path fill="currentColor" stroke="none" d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" />

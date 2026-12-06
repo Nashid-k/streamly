@@ -20,7 +20,7 @@ function AccountMenu({ open, onClose, triggerRef, position }) {
       triggerRef={triggerRef}
       className="head-menu"
       align="left"
-      style={position ? { position: "fixed", top: position.top, left: position.left } : undefined}
+
       role="menu"
     >
       {user && (

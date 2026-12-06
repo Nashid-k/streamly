@@ -1,0 +1,235 @@
+/*
+ * tvOS Focus & Selection System + Layered Parallax App Icons
+ *
+ * Implements Apple's 5 focus visual states:
+ *   1. default   - resting state
+ *   2. focused   - elevated, scaled, parallaxed, specular illumination
+ *   3. selected  - active/checked item when not currently focused
+ *   4. pressed   - tactile click compression on Enter / Select
+ *   5. receded   - dimmed / lowered prominence (e.g. Dock when Top Shelf hero is focused)
+ */
+
+.tv-focusable {
+  outline: none;
+  user-select: none;
+  will-change: transform, opacity;
+}
+
+/* Layered App Icon Container (5:3 aspect, 400x240 @1x reference) */
+.tv-app-icon-tile {
+  position: relative;
+  width: var(--tvos-icon-width);
+  height: var(--tvos-icon-height);
+  border-radius: var(--tvos-icon-radius);
+  transform-style: preserve-3d;
+  perspective: 900px;
+  transition:
+    transform var(--tvos-transition-focus) var(--tvos-spring-focus),
+    filter var(--tvos-transition-focus) ease,
+    opacity 280ms ease;
+}
+
+.tv-app-icon-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--tvos-icon-radius);
+  overflow: hidden;
+  box-shadow: var(--tvos-shadow-resting);
+  transition:
+    transform var(--tvos-transition-parallax) ease-out,
+    box-shadow var(--tvos-transition-focus) var(--tvos-spring-focus);
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+}
+
+/* Glass rim edge on icons (tvOS 26/27 Liquid Glass refinement) */
+.tv-app-icon-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+  z-index: 10;
+  transition: border-color var(--tvos-transition-focus) ease;
+}
+
+/* Specular illumination sweep when focused */
+.tv-app-icon-specular {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 28%),
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.1) 34%,
+    rgba(255, 255, 255, 0) 68%
+  );
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9;
+  transition: opacity var(--tvos-transition-focus) ease;
+}
+
+/* Parallax layers inside the icon */
+.tv-icon-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: transform var(--tvos-transition-parallax) ease-out;
+}
+
+.tv-icon-layer--bg {
+  z-index: 1;
+}
+
+.tv-icon-layer--mid {
+  z-index: 2;
+  transform: translate3d(
+    calc(var(--parallax-x, 0px) * 0.45),
+    calc(var(--parallax-y, 0px) * 0.45),
+    0
+  );
+}
+
+.tv-icon-layer--depth {
+  z-index: 3;
+  transform: translate3d(
+    calc(var(--parallax-x, 0px) * 0.8),
+    calc(var(--parallax-y, 0px) * 0.8),
+    0
+  );
+}
+
+.tv-icon-layer--fg {
+  z-index: 4;
+  transform: translate3d(
+    calc(var(--parallax-x, 0px) * 1.25),
+    calc(var(--parallax-y, 0px) * 1.25),
+    0
+  ) scale(1);
+}
+
+/* State 2: Focused */
+.tv-app-icon-tile[data-focus-state="focused"] {
+  transform: scale(var(--tvos-focus-scale-icon)) translateY(-6px) translateZ(0);
+  z-index: 20;
+}
+
+.tv-app-icon-tile[data-focus-state="focused"] .tv-app-icon-frame {
+  box-shadow: var(--tvos-shadow-focused);
+}
+
+.tv-app-icon-tile[data-focus-state="focused"] .tv-app-icon-frame::after {
+  border-color: rgba(255, 255, 255, 0.56);
+}
+
+.tv-app-icon-tile[data-focus-state="focused"] .tv-app-icon-specular {
+  opacity: 1;
+}
+
+.tv-app-icon-tile[data-focus-state="focused"] .tv-icon-layer--fg {
+  transform: translate3d(
+    calc(var(--parallax-x, 0px) * 1.35),
+    calc(var(--parallax-y, 0px) * 1.35),
+    0
+  ) scale(1.035);
+}
+
+/* State 4: Pressed */
+.tv-app-icon-tile[data-focus-state="pressed"] {
+  transform: scale(1.02) translateY(-1px) translateZ(0);
+  transition-duration: 90ms;
+}
+
+/* State 5: Receded (e.g. Dock when Top Shelf hero has focus) */
+.tv-app-icon-tile[data-focus-state="receded"] {
+  opacity: 0.48;
+  filter: brightness(0.76);
+}
+
+/* App label under icon — only visible when focused or in grid */
+.tv-app-icon-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -36px;
+  text-align: center;
+  font-family: var(--tvos-font-text);
+  font-size: calc(20px * var(--tvos-text-scale, 1));
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--tvos-text-primary);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 200ms ease, transform 200ms var(--tvos-spring-focus);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.tv-app-icon-tile[data-focus-state="focused"] .tv-app-icon-label,
+.tv-app-icon-tile[data-focus-state="pressed"] .tv-app-icon-label {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Generic Poster / Media Card Focus */
+.tv-media-card {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  transition:
+    transform var(--tvos-transition-focus) var(--tvos-spring-focus),
+    box-shadow var(--tvos-transition-focus) ease;
+  box-shadow: var(--tvos-shadow-resting);
+}
+
+.tv-media-card[data-focus-state="focused"] {
+  transform: scale(var(--tvos-focus-scale-card)) translateZ(0);
+  box-shadow: var(--tvos-shadow-focused);
+  z-index: 15;
+}
+
+.tv-media-card[data-focus-state="focused"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2.5px solid rgba(255, 255, 255, 0.88);
+  pointer-events: none;
+}
+
+.tv-media-card[data-focus-state="pressed"] {
+  transform: scale(1.01) translateZ(0);
+  transition-duration: 90ms;
+}
+
+/* Poster art inside labeled cards (e.g. More Like This) */
+.tv-card-art {
+  position: relative;
+  box-shadow: var(--tvos-shadow-resting);
+  transition:
+    transform var(--tvos-transition-focus) var(--tvos-spring-focus),
+    box-shadow var(--tvos-transition-focus) ease;
+}
+
+.tv-focusable[data-focus-state="focused"] .tv-card-art {
+  transform: scale(var(--tvos-focus-scale-card)) translateZ(0);
+  box-shadow: var(--tvos-shadow-focused);
+}
+
+.tv-focusable[data-focus-state="focused"] .tv-card-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2.5px solid rgba(255, 255, 255, 0.88);
+  pointer-events: none;
+}
+
+.tv-focusable[data-focus-state="pressed"] .tv-card-art {
+  transform: scale(1.01) translateZ(0);
+  transition-duration: 90ms;
+}

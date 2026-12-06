@@ -37,7 +37,7 @@ export default function DialogRow({ selected, onClick, title, sub, disabled, ico
       {hasChevron ? (
         <span className="np-opt-val">
           {sub ? <span>{sub}</span> : null}
-          <svg className="ic chv" style={{ width: "1.2em", height: "1.2em" }}><use href="#i-chev" /></svg>
+          <svg className="ic chv"><use href="#i-chev" /></svg>
         </span>
       ) : (
         <svg className="ic ck"><use href="#i-check" /></svg>

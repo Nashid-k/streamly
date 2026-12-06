@@ -119,17 +119,17 @@ export default function SettingsDropdown({
         <ChevronDown className={`w-4 h-4 text-white/50 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
-      <AnimatePresence>
+      <>
         {open && (
-          <motion.div
+          <div
             ref={menuRef}
             role="listbox"
             aria-label={ariaLabel || label}
             onKeyDown={handleMenuKeyDown}
-            initial={{ opacity: 0, y: openUp ? 6 : -6, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: openUp ? 6 : -6, scale: 0.96 }}
-            transition={{ duration: DURATION.FAST, ease: EASE_OUT }}
+
+
+
+
             className={`absolute right-0 ${openUp ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top"} ${menuWidth} max-h-60 overflow-y-auto rounded-2xl p-2 shadow-2xl z-50 flex flex-col gap-1 discovery-menu settings-dropdown`}
           >
             {options.map((opt) => {
@@ -155,9 +155,9 @@ export default function SettingsDropdown({
                 </button>
               );
             })}
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
     </div>
   );
 }

@@ -401,9 +401,13 @@ test). The warm-resolve token (details page) is minted through the same auto pat
 and is consumed only for the no-pick case (any explicit pick resolves its own
 server live).
 
-**A cold resolve runs the token mint CONCURRENTLY with the metadata lookup.** The
-critical path is `max(mint, /backend/tmdb/details) → /backend_/sources → MPD`, not
-the four sequential round trips it used to be: the mint depends only on
+**A cold resolve runs the playback-token mint CONCURRENTLY with the metadata
+lookup.** Since the 2026-12-06 contract the details GET is itself tokenized:
+`zxcTitleMeta` mints under path `details` and replays `ts`/`token` plus the path
+marker (and the TV season/episode pair) on `GET /backend/tmdb/details/{t}/{id}`.
+That details mint runs in parallel with the first playback server's prefetched
+mint, so the critical path is `max(prefetch(server), mint(details) → details) →
+/backend/servers → MPD`. The playback mint depends only on
 type/id/server/season/episode and never on the metadata, so `handleResolveZxc`
 starts the first server's mint BEFORE awaiting `zxcTitleMeta` and hands the
 settled token to `zxcServerLinks` (via an optional `prefetchedToken`) so the
@@ -559,8 +563,10 @@ so the server-side `resolvezxc` resolver works and native playback is restored.
 native playback needs a relay on an allowed IP.** The provider put
 `/backend*` behind a Cloudflare WAF rule that answers **`403` (a hard "Attention
 Required!" block, not a JS challenge)** to datacenter IPs. Verified live: the
-same `GET /backend/tmdb/details/movie/27205?language=en-US` returns `200` from a
-residential IP but `403`/`502` from the Vercel function (`region: bom1`), from
+same request (`POST /backend/zzzzz` with path `details`, then
+`GET /backend/tmdb/details/movie/27205?<path>=details&<ts>=…&<token>=…`; a bare
+GET now answers `400 "missing params"`) returns `200` from a residential IP but
+`403`/`502` from the Vercel function (`region: bom1`), from
 our own Cloudflare worker (`streamly-proxy….workers.dev`, which already sends a
 Chrome UA + `Accept-Language` + `Referer`), and from every datacenter CORS proxy
 — while `/`, `/player/*` and `/embed/*` still answer `200` from Vercel. (Path

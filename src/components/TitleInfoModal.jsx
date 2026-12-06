@@ -164,19 +164,19 @@ export default function TitleInfoModal({ movie, onClose, onSelectMovie }) {
       // No AnimatePresence wraps this portal, so the backdrop's close is driven
       // by state, not by an exit prop. MotionFade's own transition still
       // supplies the reduced-motion cut.
-      animate={{ opacity: isClosing ? 0 : 1 }}
+
       onClick={handleClose}
       role="dialog"
       aria-modal="true"
       aria-label={`${movie.title} info`}
       data-testid="title-info-modal"
     >
-      <motion.div
+      <div
         ref={cardRef}
         className="title-info-card"
-        initial={L.Modal.panel.initial}
-        animate={isClosing ? L.Modal.panelExit : L.Modal.panel.animate}
-        transition={L.Modal.panel.transition}
+
+
+
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── Backdrop header ── */}
@@ -357,7 +357,7 @@ export default function TitleInfoModal({ movie, onClose, onSelectMovie }) {
             </section>
           )}
         </div>
-      </motion.div>
+      </div>
     </MotionFade>,
     document.body
   );

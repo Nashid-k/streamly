@@ -144,7 +144,7 @@ export default function HeroTitleLogo({ movie, fetchPriority = "auto" }) {
             setLogoImgLoaded(true);
           }}
           onError={onLogoError}
-          style={{ opacity: logoImgLoaded ? 1 : 0 }}
+
         />
       </h1>
     );

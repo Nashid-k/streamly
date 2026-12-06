@@ -47,19 +47,19 @@ function MovieDetailsSkeleton({
   return (
     <article
       className="dp sk-detail"
-      style={{ "--a": hueA, "--b": hueB }}
+
       data-has-backdrop={hasBackdrop ? "true" : "false"}
       aria-hidden="true"
     >
       <div
         className="bdp"
         data-art-ready={backdropOptimized ? "true" : undefined}
-        style={{ "--a": hueA, "--b": hueB }}
+
       >
         {backdropOptimized ? (
           <div
             className="bdp-art"
-            style={{ backgroundImage: `url(${backdropOptimized})` }}
+
           />
         ) : null}
       </div>
@@ -70,7 +70,7 @@ function MovieDetailsSkeleton({
           className="po sk detail-transition-poster"
           data-initial={initialChar}
           data-loaded={posterOptimized ? "true" : undefined}
-          style={{ "--a": hueA, "--b": hueB }}
+
         >
           {!posterOptimized ? (
             <>
@@ -142,7 +142,7 @@ function MovieDetailsSkeleton({
         <section className="eps-s sk-eps">
           <div className="eh">
             <div className="eh-title">
-              <div className="sk sk-h3" style={{ marginBottom: 0 }} />
+              <div className="sk sk-h3" />
               <span className="sk sk-epcount" />
             </div>
             <div className="eh-actions">
@@ -187,7 +187,7 @@ function MovieDetailsSkeleton({
       <div className="sk-detail-rails home-rails-section dp-shelves">
         <div className="sh in">
           <div className="sh-head">
-            <div className="sk sk-h3" style={{ marginBottom: 0 }} />
+            <div className="sk sk-h3" />
           </div>
           <div className="rail sk-rail-cards">
             {Array.from({ length: 7 }, (_, i) => (

@@ -38,11 +38,11 @@ export default function NotFoundPage() {
         description="The page you were looking for doesn't exist or has moved."
         noindex
       />
-      <motion.div
+      <div
         className="not-found__inner"
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: DURATION.MED, ease: EASE_OUT }}
+
+
+
       >
         <div className="not-found__code" aria-hidden="true">
           404
@@ -80,7 +80,7 @@ export default function NotFoundPage() {
             Search
           </button>
         </form>
-      </motion.div>
+      </div>
     </div>
   );
 }

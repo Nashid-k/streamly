@@ -23,12 +23,12 @@ export default function EmptyState({
   const IconComponent = customIcon ? null : ICONS[icon] || Search;
 
   return (
-    <motion.div
+    <div
       className="empty-state"
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: DURATION.MED, ease: EASE_OUT }}
-      style={compact ? { padding: "3rem 1rem" } : undefined}
+
+
+
+
     >
       <div className="empty-state-icon">
         {customIcon ? (
@@ -44,6 +44,6 @@ export default function EmptyState({
       {title && <h2 className="empty-state-title">{title}</h2>}
       {description && <p className="empty-state-desc">{description}</p>}
       {actions && <div className="empty-state-actions">{actions}</div>}
-    </motion.div>
+    </div>
   );
 }

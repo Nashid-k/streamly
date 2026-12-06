@@ -127,7 +127,7 @@ export default function CategoryPage() {
           backTo="/"
           backLabel="Browse"
         />
-        <div className="home-rails-section content-grid-section" style={{ marginTop: "1rem" }}>
+        <div className="home-rails-section content-grid-section">
           <div className="gr">
             {[...Array(12)].map((_, i) => (
               <MovieCardSkeleton key={i} lastLine="w40" />
@@ -159,7 +159,7 @@ export default function CategoryPage() {
               type="button"
               className="btn-primary"
               onClick={() => navigate("/")}
-              style={{ padding: "0.65rem 1.5rem", borderRadius: "var(--radius-full)", cursor: "pointer" }}
+
             >
               Explore Trending Titles
             </button>
@@ -196,18 +196,14 @@ export default function CategoryPage() {
         <p className="content-page__notice">No titles are available in this collection yet.</p>
       ) : (
         <ErrorBoundary>
-        <div className="home-rails-section content-grid-section" style={{ marginTop: "1rem" }}>
+        <div className="home-rails-section content-grid-section">
           <div className="gr">
             {visibleMovies.map((movie, index) => (
-              <motion.div
+              <div
                 key={movie.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: DURATION.MED,
-                  delay: (index % 20) * 0.05,
-                  ease: EASE_OUT,
-                }}
+
+
+
               >
                 <HomeCard
                   movie={movie}
@@ -215,7 +211,7 @@ export default function CategoryPage() {
                   eager={index < 12}
                   detailToken={`category:${index}:${movie.id}`}
                 />
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>

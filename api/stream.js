@@ -104,6 +104,14 @@ const MAX_REQUEST_BODY_BYTES = 512 * 1024;
                     title details". That is why the details path is contract data
                     now (ZXC_DETAILS_PATH): its own heal fires first, then the
                     mint's.
+        2026-12-01  fleet moved to vidstuck.cc: mint `/backend/boobs`, sources
+                    `/backend/servers`, details `/backend/tmdb/details`, roster
+                    andromeda/orion/milkyway/atlas/berkas (see task.md).
+        2026-12-06  mint -> `/backend/zzzzz` and EVERY obfuscated param name
+                    rotated; the sealed-token body key `fuck` -> `pussy`; and
+                    the details GET became TOKENIZED (a bare GET answers 400
+                    "missing params", which surfaced as "Could not load title
+                    details" on every ZXC row).
 
       `meow` was never an endpoint at all: it is one of their SERVER names
       ("Ursa", `path=meow`). A 404 here fails the mint, so every ZXC row
@@ -196,7 +204,7 @@ const ZXC_ORIGIN = "https://vidstuck.cc";
 // value from the provider's shipped chunk; the block below is pinned by the
 // contract tests. Do not hand-edit inside the markers — update the seed through
 // the contract tests.
-const ZXC_MINT_PATH = "/backend/boobs";
+const ZXC_MINT_PATH = "/backend/zzzzz";
 /* The title-details GET prefix, read off the shipped `useTmdbDetails` hook —
    upstream renames it alongside the mint. */
 const ZXC_DETAILS_PATH = "/backend/tmdb/details";
@@ -204,24 +212,27 @@ const ZXC_DETAILS_PATH = "/backend/tmdb/details";
    shipped player chunk (`let lH="…",lj="…",…`; previously a `FIELD_MAP`
    export) — renaming any of them makes the request fail closed. */
 const ZXC_PARAM = {
-  tmdbId: "a7f39c821d604e5b9157b",
-  mediaType: "c1306d28147a35632e816b",
-  path: "6b491e28392e7561a9384c",
-  season: "d8427b5c82f957c3613e85b",
-  episode: "91c6ea5d1f785c92346b713d",
-  ts: "61d9a5274c8e3b2f8291e6",
-  token: "c492f7a183d0e36c538a716d",
-  title: "5e28c9147a0de29f3674b392a1",
-  year: "b731e6c94f87f8341c306e",
-  date: "e1649139e5814b3027",
+  tmdbId: "f82a6d193c74e5b1082f",
+  mediaType: "a48e2c719d536b10f827",
+  path: "9d62b4e8173a5c20f961",
+  season: "b42e9d718c536a20f861",
+  episode: "7c31f5a829e604b17d62",
+  ts: "a93d7e521c846b20f615",
+  token: "e64b1a839d725c40f218",
+  title: "c51f8a629d304e7b1526",
+  year: "d87a2c419e635b08f174",
+  date: "6f19a3d825e74b10c642",
 };
-const ZXC_IMDB_PARAM = "f35a814265e871c4933a725f";
-const ZXC_LATEST_DATE_PARAM = "e95416ad739e5814b3027";
+/* The sources query still carries the IMDb id, as a literal `.set(...)` key in
+   the shipped chunk (re-read 2026-12-06). The details response exposes
+   `imdb_id`, which the player keeps for ratings/subtitles and replays here. */
+const ZXC_IMDB_PARAM = "e25a8c419d736b02f154";
+const ZXC_LATEST_DATE_PARAM = "c73b5e918a264d70f142";
 /* The frontend token is no longer an obfuscated FIELD_MAP entry nor a salted
    sha512: the mint body carries it under this LITERAL key, sealed with
    `AES.encrypt(JSON.stringify(payload), ZXC_LINK_KEY)` — the same passphrase
    the links themselves are sealed with. */
-const ZXC_FTOKEN_PARAM = "fuck";
+const ZXC_FTOKEN_PARAM = "pussy";
 // <zxc-contract:end>
 
 /* The AES passphrase the provider seals every link with. It has NEVER changed
@@ -523,6 +534,8 @@ export function deriveZxcContractFromChunks(chunks) {
   const HEX_RUN_RE = /(?:[A-Za-z_$][\w$]*="[0-9a-fA-F]{12,48}"\s*,\s*)+[A-Za-z_$][\w$]*="[0-9a-fA-F]{12,48}"/g;
   const HEX_PAIR_RE = /([A-Za-z_$][\w$]*)\s*=\s*"([0-9a-fA-F]{12,48})"/g;
   const SET_RE = /\.set\(\s*"([0-9a-f]{16,40})"\s*,\s*(\w+)\s*\)/g;
+  // `.set(<aliasVar>, <valueVar>)` — the key travels as a minified variable.
+  const SET_ALIAS_RE = /\.set\(\s*([A-Za-z_$][\w$]*)\s*,\s*(\w+)\s*\)/g;
 
   // CURRENT bundle shape: the params live in a `FIELD_MAP` object export and
   // are accessed as `X.FIELD_MAP.id` etc., so the alias-based heuristic below
@@ -608,6 +621,20 @@ export function deriveZxcContractFromChunks(chunks) {
         const field = fieldOfVar[m[2]];
         if (field === "imdbId") imdbParam = m[1];
         else if (field === "latestDate") latestDateParam = m[1];
+      }
+      // A `.set(<alias>, <var>)` call carries its key as a minified VARIABLE on
+      // the CURRENT chunk (`f&&h.set(l4,f)` for latestDate). SET_RE only reads
+      // literal keys, so resolve the alias through the same hex run the body
+      // pairs use; without this, discovery reports latestDateParam "" and a
+      // real rotation would drop the episode-freshness field the provider needs.
+      if (!imdbParam || !latestDateParam) {
+        for (const m of win.matchAll(SET_ALIAS_RE)) {
+          const field = fieldOfVar[m[2]];
+          const param = strOfAlias[m[1]];
+          if (!field || !param) continue;
+          if (field === "imdbId" && !imdbParam) imdbParam = param;
+          else if (field === "latestDate" && !latestDateParam) latestDateParam = param;
+        }
       }
 
       const params = {
@@ -1195,23 +1222,39 @@ function encryptZxcLink(plaintext, passphrase) {
    normalises a series' `name` into `title`, so the old movie-only concern does
    not apply here. For TV, `last_air_date` is also carried as `latestDate`
    because the shipped client sends it and episode freshness depends on it. */
-async function zxcTitleMeta({ type, tmdbId, refererPath }) {
+async function zxcTitleMeta({ type, tmdbId, season, episode, refererPath }) {
   const cacheKey = zxcTitleMetaKey({ type, tmdbId });
   const cached = titleMetaCache.get(cacheKey);
   if (cached && Date.now() - cached.at < ZXC_TITLE_TTL_MS) return cached.meta;
-  /* The details URL is contract data: the path IS renamed alongside the mint
-     (2026-11-05: `/backend/tmdb/details` -> `/backend/imdb/details`). It runs
-     BEFORE a resolve's mint, so a stale path 404s one round trip earlier than
-     the mint-side heal could ever fire — every row died at "Could not load
-     title details" while the contract still read fine on paper. Same shape as
-     zxcMint: attempt, heal on a rename-shaped failure, retry once — and only
-     when the path actually moved (the capture-the-old-value wording mirrors
-     zxcMint's `attemptedContract` reasoning). */
+  /* The details GET is TOKENIZED as of the 2026-12-06 contract: an un-tokenized
+     request answers 400 `{"error":"missing params"}`. The caller must mint
+     under path `details` first and replay `ts`/`token` plus the path marker
+     (and, for TV, the season/episode pair) exactly like the provider's own
+     `useTmdbDetails` hook. That mint shares ZXC_MINT_PATH, so a rename or a
+     param rotation is healed by zxcMint BEFORE the GET is attempted — the
+     "Could not load title details" outage of 2026-12-06 was this endpoint
+     moving to the tokenized shape while this function still sent a bare GET.
+     The details PATH is still contract data; a rename-shaped GET failure
+     re-discovers once and retries (the 2026-11-05 shape). */
   let attemptedPath = null;
   const attempt = async () => {
     const detailsPath = zxcContract.detailsPath || ZXC_DETAILS_PATH;
     attemptedPath = detailsPath;
-    const text = await fetchUpstream(`${ZXC_ORIGIN}${detailsPath}/${type}/${tmdbId}?language=en-US`, {
+    // path="details" is the provider's own marker, not a server name: the mint
+    // seals it into the frontend token, and the GET replays the same marker.
+    const tokenInfo = await zxcMint({ type, tmdbId, server: "details", season, episode, refererPath });
+    const { params } = tokenInfo.contract || zxcContract;
+    const query = new URLSearchParams({
+      language: "en-US",
+      [params.path]: "details",
+      [params.ts]: String(tokenInfo.ts),
+      [params.token]: tokenInfo.token,
+    });
+    if (type === "tv") {
+      query.set(params.season, String(season || 1));
+      query.set(params.episode, String(episode || 1));
+    }
+    const text = await fetchUpstream(`${ZXC_ORIGIN}${detailsPath}/${type}/${tmdbId}?${query.toString()}`, {
       referer: `${ZXC_ORIGIN}${refererPath}`,
       extraHeaders: zxcHeaders(refererPath, { json: true }),
     });
@@ -2000,7 +2043,7 @@ async function handleResolveZxc(body, res) {
 
   let titleMeta;
   try {
-    titleMeta = await zxcTitleMeta({ type, tmdbId, refererPath });
+    titleMeta = await zxcTitleMeta({ type, tmdbId, season, episode, refererPath });
   } catch (error) {
     // A failed TMDB lookup is OUR upstream failing, not the title being
     // unstreamable. `upstream` (not `no-source`) so the player can say so
@@ -3169,7 +3212,7 @@ async function probeZxcServers({ type, id: tmdbId, season, episode }) {
   const refererPath = zxcEmbedPath({ type, tmdbId, season, episode });
   let titleMeta;
   try {
-    titleMeta = await zxcTitleMeta({ type, tmdbId, refererPath });
+    titleMeta = await zxcTitleMeta({ type, tmdbId, season, episode, refererPath });
   } catch (error) {
     logWarn("zxc", "availability probe could not load title metadata", {
       message: error?.message,

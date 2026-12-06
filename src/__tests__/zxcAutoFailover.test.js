@@ -103,7 +103,10 @@ beforeEach(() => {
         } catch {
           body = {};
         }
-        mintedServers.push(body[SERVER_PARAM]);
+        // The tokenized details GET mints under path "details"; that is a
+        // metadata round trip, not a playback row, so keep the rotation log
+        // about playback servers only.
+        if (body[SERVER_PARAM] !== "details") mintedServers.push(body[SERVER_PARAM]);
         return json({ token: "tok", ts: "1700000000" });
       }
       if (url.includes("/backend/servers/")) {

@@ -41,7 +41,7 @@ const { default: handler, clearZxcMpdCache, clearZxcTitleMetaCache, clearZxcReso
 
 /* The current mint path. If upstream renames it again, the failure is a 404 HTML
    page on every row; update this constant and ZXC_MINT_PATH together. */
-const MINT_PATH = "/backend/boobs";
+const MINT_PATH = "/backend/zzzzz";
 /* The current sources endpoint (the `/backend_/sources/{server}` name is
    retired). */
 const SOURCES_PATH = "/backend/servers/";
@@ -393,12 +393,14 @@ describe("ZXC MPD cache", () => {
     }));
   });
 
-  it("does one mint+sources per resolve and caches the MPD across resolves", async () => {
-    // The DASH path reuses the links the resolve already fetched, so a resolve
-    // pays mint+sources ONCE instead of twice.
+  it("does one mint per token path plus one sources call, and caches the MPD across resolves", async () => {
+    // Two mints since the 2026-12-06 contract: the details GET is tokenized too,
+    // so every resolve mints once for path "details" and once for the playback
+    // server. The DASH path still reuses the links the resolve already fetched,
+    // so sources is fetched ONCE.
     const r1 = await resolve({ server: "orion" });
     expect(r1.ok).toBe(true);
-    expect(requests.filter((u) => u.includes(MINT_PATH)).length).toBe(1);
+    expect(requests.filter((u) => u.includes(MINT_PATH)).length).toBe(2);
     expect(requests.filter((u) => u.includes(SOURCES_PATH)).length).toBe(1);
     expect(requests.filter((u) => u.includes(DASH_URL)).length).toBe(1);
 
@@ -443,11 +445,12 @@ describe("ZXC MPD cache", () => {
     const r1 = await resolve({ server: "orion" });
     expect(r1.ok).toBe(true);
     expect(r1.audioTracks.length).toBe(2);
-    // ONE mint (the sources lookup) and ONE MPD fetch (the base manifest).
+    // TWO mints (the tokenized details GET + the sources lookup; title metadata
+    // is cached from the resolve) and ONE MPD fetch (the base manifest).
     // The old per-dub verification added another mint+fetch for EACH dub, the
     // request amplification that got the ip throttled and cascaded into TV
     // metadata 429s. Dubs now ride the advertised list unverified.
-    expect(requests.filter((u) => u.includes(MINT_PATH)).length).toBe(1);
+    expect(requests.filter((u) => u.includes(MINT_PATH)).length).toBe(2);
     expect(requests.filter((u) => u.includes(SOURCES_PATH)).length).toBe(1);
     expect(requests.filter((u) => u.includes(DASH_URL)).length).toBe(1);
 

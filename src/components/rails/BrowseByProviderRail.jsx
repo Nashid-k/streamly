@@ -29,7 +29,7 @@ const BrowseByProviderRail = memo(function BrowseByProviderRail({ rowIndex = 0 }
   return (
     <section
       className="sh rv home-rail provider-browse in"
-      style={{ "--row-i": Math.min(rowIndex, 5) }}
+
       aria-label="Browse by Provider"
     >
       <div className="sh-head">
@@ -62,7 +62,7 @@ const BrowseByProviderRail = memo(function BrowseByProviderRail({ rowIndex = 0 }
           <Link
             key={provider.id}
             className="provider-icon"
-            style={{ "--i": Math.min(index, 6) }}
+
             data-initial={provider.name.charAt(0)}
             to={`/provider/${provider.id}`}
             aria-label={provider.name}

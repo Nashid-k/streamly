@@ -329,13 +329,7 @@ const MovieCard = memo(function MovieCard({
          render gap, so an idle populated page paints ~a dozen cards instead of
          135. contain-intrinsic-size (with `auto`) keeps scroll geometry stable
          while skipped and reuses the last real size once one exists. */
-      style={{
-        width: "100%",
-        height: "100%",
-        minHeight: "200px",
-        contentVisibility: "auto",
-        containIntrinsicSize: "auto 320px",
-      }}
+
     >
       {isVisible ? (
         <div
@@ -364,10 +358,7 @@ const MovieCard = memo(function MovieCard({
           onPointerOver={handlePointerOver}
           onPointerOut={handlePointerOut}
           onPointerLeave={handlePointerLeave}
-          style={{
-            cursor: "pointer",
-            position: "relative",
-          }}
+
         >
           {/* ── Poster wrapper ───────────────────────────────── */}
           <div
@@ -375,16 +366,13 @@ const MovieCard = memo(function MovieCard({
             className="poster-wrapper po"
             data-detail-source={movie.id}
             data-detail-token={detailToken}
-            style={{
-              overflow: "hidden",
-              position: "relative",
-            }}
+
           >
             {/* Placeholder blur-up / skeleton while loading */}
             {!isLoaded && (
               <div
                 className="skeleton"
-                style={{ position: "absolute", inset: 0, zIndex: 0 }}
+
               >
                 {posterTinySrc && (
                   <img
@@ -400,12 +388,7 @@ const MovieCard = memo(function MovieCard({
                        `blur`), so this layer is a plain <img>: no filter, no
                        scale transform, nothing to re-rasterise per scroll
                        frame across 15 cards a rail. */
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                      opacity: 0.85,
-                    }}
+
                   />
                 )}
               </div>
@@ -488,33 +471,12 @@ const MovieCard = memo(function MovieCard({
                   setHasImageError(true);
                   setIsLoaded(false);
                 }}
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  zIndex: 1,
-                  opacity: isLoaded ? 1 : 0,
-                  transition: "opacity var(--duration-fast) var(--ease-out)",
-                }}
+
               />
             ) : (
               <div
                 aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  zIndex: 2,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: "linear-gradient(160deg, #18181b, #0a0a0c)",
-                  color: "rgba(255,255,255,0.22)",
-                  fontSize: "2.4rem",
-                  fontWeight: 800,
-                  letterSpacing: "-0.03em",
-                }}
+
               >
                 {(movie.title || "?").trim().charAt(0).toUpperCase()}
               </div>
@@ -526,13 +488,7 @@ const MovieCard = memo(function MovieCard({
                 curtain choreography in styles/grids.css. */}
             <div
               className="card-veil"
-              style={{
-                position: "absolute",
-                inset: 0,
-                zIndex: 2,
-                background: "rgba(0, 0, 0, 0.28)",
-                pointerEvents: "none",
-              }}
+
             />
 
             {/* Canonical 2.0 quick play. The button itself carries the legacy
@@ -547,7 +503,7 @@ const MovieCard = memo(function MovieCard({
                 size={22}
                 fill="currentColor"
                 stroke="none"
-                style={{ marginLeft: "2px" }}
+
                 aria-hidden="true"
               />
             </button>
@@ -561,20 +517,7 @@ const MovieCard = memo(function MovieCard({
                  `duration-300 ease-tv`. Their band stops at the rating/year
                  line; ours adds the title. Play lives in the centred disc
                  above this layer — the band itself carries no controls. */
-              style={{
-                position: "absolute",
-                inset: "auto 0 0 0",
-                background:
-                  "linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0.4) 55%, transparent)",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "flex-end",
-                padding: compact ? "0.6rem" : "0.75rem",
-                paddingTop: compact ? "1.6rem" : "2.5rem",
-                gap: "4px",
-                textAlign: "left",
-                zIndex: 5,
-              }}
+
             >
               {/* Hover title — the card's name, one line, ellipsis-clipped */}
               <div className="curtain-title">
@@ -587,24 +530,11 @@ const MovieCard = memo(function MovieCard({
                   control on the card; the band carries none. */}
               <div
                 className="curtain-meta"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  fontSize: "13px",
-                  fontWeight: 600,
-                  color: "rgba(255,255,255,0.9)",
-                  whiteSpace: "nowrap",
-                }}
+
               >
                 {rating > 0 && (
                   <span
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "3px",
-                      color: "#fcd34d",
-                    }}
+
                     title="IMDb"
                   >
                     <Star size={14} fill="currentColor" stroke="none" />
@@ -612,7 +542,7 @@ const MovieCard = memo(function MovieCard({
                   </span>
                 )}
                 {rating > 0 && (movie.releaseYear || movie.year) && (
-                  <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.5)" }}>
+                  <span aria-hidden="true">
                     ·
                   </span>
                 )}
@@ -629,23 +559,10 @@ const MovieCard = memo(function MovieCard({
             {/* Progress bar — always on top of curtain */}
             {showProgress && (
               <div
-                style={{
-                  position: "absolute",
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  height: "4px",
-                  background: "rgba(255,255,255,0.15)",
-                  zIndex: 6,
-                }}
+
               >
                 <div
-                  style={{
-                    height: "100%",
-                    background: "var(--accent-gradient)",
-                    width: `${progressValue}%`,
-                    borderRadius: "0 2px 2px 0",
-                  }}
+
                 />
               </div>
             )}

@@ -198,7 +198,8 @@ describe("ZXC dub list — the original track", () => {
     // The provider's own player lists `data.dubs` as-is; a dub that is dead
     // fails at play time. Verifying each dub here used to cost N extra
     // mint+servers+MPD round trips, so the ip got throttled and a live row was
-    // dropped on a transient 429. One base resolve must stay one of each.
+    // dropped on a transient 429. One base resolve must stay constant: two
+    // mints (the tokenized details GET + the sources lookup), one sources call.
     dubs = [
       { lanCode: "en", type: "0", lanName: "Original Audio", original: true },
       { lanCode: "fr", type: "0", lanName: "French dub" },
@@ -207,7 +208,7 @@ describe("ZXC dub list — the original track", () => {
     ];
     const labels = await resolveDubs();
     expect(labels).toEqual(["French dub", "Hindi dub", "Tamil dub"]);
-    expect(calls.mint).toBe(1);
+    expect(calls.mint).toBe(2);
     expect(calls.servers).toBe(1);
     expect(calls.mpd).toBe(1);
   });

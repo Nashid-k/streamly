@@ -171,7 +171,7 @@ export default function PublicCollectionPage() {
             </Link>
           </div>
 
-          <header className="content-page-header" style={{ paddingBottom: "18px" }}>
+          <header className="content-page-header">
             <div className="flex items-start gap-3.5">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.07] mt-1">
                 <FolderOpen size={20} />
@@ -204,11 +204,11 @@ export default function PublicCollectionPage() {
             <div className="home-rails-section content-grid-section">
               <div className="gr">
                 {items.map((movie, index) => (
-                  <motion.div
+                  <div
                     key={movie.id}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: Math.min(index * 0.03, 0.3) }}
+
+
+
                   >
                     <HomeCard
                       movie={movie}
@@ -216,7 +216,7 @@ export default function PublicCollectionPage() {
                       eager={index < 12}
                       detailToken={`public-col-${publicId}:${index}:${movie.id}`}
                     />
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             </div>

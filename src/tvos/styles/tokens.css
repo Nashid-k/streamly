@@ -1,0 +1,63 @@
+:root {
+  /* Fullscreen Device-Responsive Safe Areas (scales cleanly from 1280x720 to 3840x2160) */
+  --tvos-safe-horizontal: clamp(28px, 4.16vw, 80px);
+  --tvos-safe-vertical: clamp(22px, 5vh, 60px);
+
+  /* Typography — San Francisco family with system sans-serif fallback */
+  --tvos-font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
+  --tvos-font-text: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
+
+  /* Text Hierarchy */
+  --tvos-text-primary: rgba(255, 255, 255, 0.96);
+  --tvos-text-secondary: rgba(255, 255, 255, 0.72);
+  --tvos-text-tertiary: rgba(255, 255, 255, 0.48);
+  --tvos-text-dark: rgba(18, 18, 22, 0.94);
+
+  /* System Accents */
+  --tvos-accent-blue: #0a84ff;
+  --tvos-accent-pink: #ff375f;
+  --tvos-accent-purple: #bf5af2;
+  --tvos-accent-green: #30d158;
+  --tvos-accent-orange: #ff9f0a;
+
+  /* Responsive 6-column App Icon Dimensions (exact 5:3 ratio matching 400x240 @1x) */
+  --tvos-icon-gap: clamp(18px, 2.25vw, 44px);
+  --tvos-icon-width: calc((100vw - (2 * var(--tvos-safe-horizontal)) - (5 * var(--tvos-icon-gap))) / 6);
+  --tvos-icon-height: calc(var(--tvos-icon-width) * 0.6);
+  --tvos-icon-radius: clamp(14px, 1.15vw, 24px);
+
+  /* Focus & Apple Spring Motion */
+  --tvos-focus-scale-icon: 1.09;
+  --tvos-focus-scale-card: 1.055;
+  --tvos-focus-scale-pill: 1.06;
+  --tvos-spring-focus: cubic-bezier(0.22, 1, 0.36, 1);
+  --tvos-spring-open: cubic-bezier(0.16, 1, 0.3, 1);
+  --tvos-spring-close: cubic-bezier(0.32, 0, 0.24, 1);
+  --tvos-transition-focus: 360ms;
+  --tvos-transition-overlay: 520ms;
+  --tvos-transition-parallax: 200ms;
+
+  /* Liquid Glass Material Tokens */
+  --tvos-glass-bg: rgba(42, 44, 52, 0.46);
+  --tvos-glass-bg-elevated: rgba(58, 60, 70, 0.58);
+  --tvos-glass-bg-focused: rgba(255, 255, 255, 0.88);
+  --tvos-glass-bg-control: rgba(30, 32, 38, 0.62);
+  --tvos-glass-border: rgba(255, 255, 255, 0.22);
+  --tvos-glass-border-specular: rgba(255, 255, 255, 0.48);
+  --tvos-glass-inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --tvos-glass-blur: blur(36px) saturate(185%);
+  --tvos-glass-blur-heavy: blur(54px) saturate(200%);
+
+  /* Elevation Shadows */
+  --tvos-shadow-resting: 0 10px 26px rgba(0, 0, 0, 0.36);
+  --tvos-shadow-focused: 0 28px 58px rgba(0, 0, 0, 0.62), 0 8px 20px rgba(0, 0, 0, 0.38);
+  --tvos-shadow-overlay: 0 36px 84px rgba(0, 0, 0, 0.68);
+}
+
+[data-larger-text="true"] {
+  --tvos-text-scale: 1.14;
+}
+
+[data-larger-text="false"] {
+  --tvos-text-scale: 1;
+}

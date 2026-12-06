@@ -77,7 +77,7 @@ export default function ExploreCollectionsPage() {
               {t("nav.myList") || "My List"}
             </Link>
           </div>
-          <header className="content-page-header" style={{ paddingBottom: "18px" }}>
+          <header className="content-page-header">
             <div className="content-page-header__copy">
               <h1 className="ph">{t("explore.title")}</h1>
               <p className="pp">{t("explore.subtitle")}</p>
@@ -117,16 +117,16 @@ export default function ExploreCollectionsPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {merged.map((collection, index) => (
-                <motion.div
+                <div
                   key={collection.publicId}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min(index * 0.04, 0.3) }}
+
+
+
                 >
                   <Link
                     to={`/collections/${collection.publicId}`}
                     className="flex items-center gap-3.5 rounded-[18px] border border-white/10 bg-white/[0.045] p-4 backdrop-blur-xl transition-colors duration-300 hover:bg-white/[0.09] hover:border-white/20"
-                    style={{ boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)" }}
+
                   >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.07]">
                       <FolderOpen size={18} />
@@ -142,7 +142,7 @@ export default function ExploreCollectionsPage() {
                       </span>
                     </span>
                   </Link>
-                </motion.div>
+                </div>
               ))}
             </div>
           )}

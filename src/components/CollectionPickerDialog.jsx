@@ -65,14 +65,14 @@ function CollectionPickerDialog({ open, movie, collections, onToggle, onCreateWi
   // modal-container would.
   const L = new MotionLeaf();
   return createPortal(
-    <AnimatePresence>
+    <>
       {open && movie && (
         <MotionFade
           className="collection-dialog-backdrop"
           role="presentation"
           onClick={onClose}
         >
-          <motion.div
+          <div
             ref={panelRef}
             tabIndex={-1}
             className="collection-dialog collection-dialog--wide"
@@ -80,10 +80,10 @@ function CollectionPickerDialog({ open, movie, collections, onToggle, onCreateWi
             aria-modal="true"
             aria-label={`Add "${movie.title}" to a collection`}
             onClick={(e) => e.stopPropagation()}
-            initial={L.Modal.panel.initial}
-            animate={L.Modal.panel.animate}
-            exit={L.Modal.panelExit}
-            transition={L.Modal.panel.transition}
+
+
+
+
           >
         <div className="collection-dialog__header">
           <h2 className="collection-dialog__title">Add to collection</h2>
@@ -177,12 +177,7 @@ function CollectionPickerDialog({ open, movie, collections, onToggle, onCreateWi
               {createRefused && (
                 <p
                   role="alert"
-                  style={{
-                    margin: 0,
-                    fontSize: "0.78rem",
-                    lineHeight: 1.4,
-                    color: "var(--error-color, #f87171)",
-                  }}
+
                 >
                   {t("authEmail.gateCollections")}
                 </p>
@@ -202,10 +197,10 @@ function CollectionPickerDialog({ open, movie, collections, onToggle, onCreateWi
             </button>
           )}
         </form>
-          </motion.div>
+          </div>
       </MotionFade>
       )}
-    </AnimatePresence>,
+    </>,
     document.body
   );
 }

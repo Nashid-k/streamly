@@ -386,13 +386,7 @@ export default function PlayerShell({
 
   return (
     <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
+
     >
       <div
         ref={screenRef}
@@ -413,33 +407,14 @@ export default function PlayerShell({
           resumeOffer ? "resume-offer" : "",
           stillWatching ? "still-watching" : "",
           isLoading ? "loading" : "",
+          isInitialStage ? "np-initial-stage" : "",
           !controlsVisible && playing ? "idle" : "",
           panel ? "menu" : "",
           isMuted ? "is-muted" : "",
           isFullscreen ? "is-fs" : "",
           ended && upNext ? "nxt-on" : "",
         ].filter(Boolean).join(" ")}
-        style={{
-          position: "relative",
-          width: "100%",
-          height: "100%",
-          background: "var(--black)",
-          overflow: "hidden",
-          userSelect: "none",
-          WebkitUserSelect: "none",
-          touchAction: "manipulation",
-          "--np-safe-top": SAFE_TOP,
-          "--np-safe-bottom": SAFE_BOTTOM,
-          "--accent": v4Appearance.accent,
-          "--np-accent": v4Appearance.accent,
-          "--accent-rgb": v4Appearance.accentRgb,
-          "--np-accent-rgb": v4Appearance.accentRgb,
-          "--is": v4Appearance.iconSize,
-          "--cz": v4Appearance.cz,
-          "--cc": v4Appearance.subColor,
-          "--ease": "cubic-bezier(.22, 1, .36, 1)",
-          "--spring": "cubic-bezier(.34, 1.4, .5, 1)",
-        }}
+
         data-cb={v4Appearance.subBgStyle}
       >
         <PlayerSvgSprite />
@@ -448,7 +423,7 @@ export default function PlayerShell({
         <div
           className="stage"
           onClick={playerMode === "embed" ? undefined : onVideoClick}
-          style={{ position: "absolute", inset: 0, background: "var(--black)" }}
+
         >
           {ambientEnabled && playerMode !== "embed" ? (
             <>
@@ -472,17 +447,7 @@ export default function PlayerShell({
             onTouchMove={handleGestureMove}
             onTouchEnd={handleVideoTouchEnd}
             onTouchCancel={handleHoldEnd}
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: "contain",
-              display: playerMode === "embed" ? "none" : "block",
-              ...aspectVideoStyle(aspectRatioIndex),
-              touchAction: "manipulation",
-              WebkitUserSelect: "none",
-            }}
+
           />
           {playerMode === "embed" ? (
             embedUrl ? (
@@ -498,42 +463,26 @@ export default function PlayerShell({
                     setEmbedTimedOut(false);
                     setEmbedLoaded(true);
                   }}
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    border: "none",
-                    display: "block",
-                    zIndex: 1,
-                  }}
+
                   allow="autoplay *; fullscreen *; picture-in-picture *; encrypted-media *"
                   allowFullScreen
                   referrerPolicy="origin"
                 />
                 {!embedLoaded && !embedTimedOut && (
                   <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      background: "#070a08",
-                      zIndex: 2,
-                    }}
+
                   >
-                    <div className="ld np-v4-loader" aria-hidden="true" style={{ width: 44, height: 44 }}>
+                    <div className="ld np-v4-loader" aria-hidden="true">
                       <svg viewBox="0 0 100 100">
                         <defs>
                           <linearGradient id="lg-embed" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0" style={{ stopColor: "var(--accent, #8652bb)" }} />
+                            <stop offset="0" />
                             <stop offset="1" stopColor="#fff" />
                           </linearGradient>
                         </defs>
                         <circle className="lt" cx="50" cy="50" r="40" />
-                        <circle className="arc a1" cx="50" cy="50" r="40" pathLength="100" style={{ stroke: "url(#lg-embed)" }} />
-                        <circle className="arc a2" cx="50" cy="50" r="28" pathLength="100" style={{ stroke: "url(#lg-embed)" }} />
+                        <circle className="arc a1" cx="50" cy="50" r="40" pathLength="100" />
+                        <circle className="arc a2" cx="50" cy="50" r="28" pathLength="100" />
                       </svg>
                     </div>
                   </div>
@@ -541,15 +490,7 @@ export default function PlayerShell({
               </>
             ) : (
               <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "rgba(255,255,255,0.7)",
-                  fontSize: 15,
-                }}
+
               >
                 This title has no playable embed.
               </div>
@@ -561,9 +502,7 @@ export default function PlayerShell({
         <div
           className="ui"
           id="ui"
-          style={{
-            pointerEvents: playerMode === "embed" ? "none" : undefined,
-          }}
+
           onTouchStart={(e) => {
             if (e.target.closest?.(CHROME_TARGET_GUARD)) {
               return;
@@ -623,7 +562,7 @@ export default function PlayerShell({
             id="dim"
             aria-hidden="true"
             onClick={panel && playerMode !== "embed" ? () => { setPanel(null); poke(); } : undefined}
-            style={{ pointerEvents: panel && playerMode !== "embed" ? "auto" : "none" }}
+
           />
 
           {/* Double-tap radial edge flash ripples matching player v4 */}
@@ -651,16 +590,16 @@ export default function PlayerShell({
               {modeDropdownOpen && (
                 <div
                   className="np-mode-menu-wrap"
-                  style={{ pointerEvents: "auto" }}
+
                   onClick={() => setModeDropdownOpen(false)}
                   aria-hidden="true"
                 />
               )}
-              <div className="np-mode-dropdown-wrap" style={{ pointerEvents: "auto" }}>
+              <div className="np-mode-dropdown-wrap">
                 <button
                   type="button"
                   className="np-mode-select"
-                  style={{ pointerEvents: "auto" }}
+
                   onMouseDown={(e) => e.stopPropagation()}
                   onTouchStart={(e) => e.stopPropagation()}
                   onClick={(e) => {
@@ -677,7 +616,7 @@ export default function PlayerShell({
                   </svg>
                 </button>
                 {modeDropdownOpen && (
-                  <div className="np-mode-menu" style={{ pointerEvents: "auto" }} role="listbox" aria-label="Player mode">
+                  <div className="np-mode-menu" role="listbox" aria-label="Player mode">
                     <button
                       type="button"
                       role="option"
@@ -754,7 +693,7 @@ export default function PlayerShell({
             className={["osd", playerMode !== "embed" && ((hud && hud.kind !== "play" && hud.kind !== "pause") || hold2x) ? "show" : "", playerMode !== "embed" && hud?.kind === "seek" ? "osd-seek" : ""].filter(Boolean).join(" ")}
             id="osd"
             aria-live="polite"
-            style={{ left: hud?.kind === "seek" ? (hud.value < 0 ? "22%" : "78%") : "50%" }}
+
           >
             {hud?.kind === "volume" && (
               <>
@@ -801,7 +740,7 @@ export default function PlayerShell({
           <ChromeTopBar
             visible={controlsVisible}
             title={displayTitle}
-            subtitle={displaySubtitle}
+            subtitle={undefined}
             onBack={onExitPlayer}
             onOpenCloud={
               typeof onPickDaobanServer === "function"
@@ -849,7 +788,7 @@ export default function PlayerShell({
           />
 
           {/* Skip Intro & Skip Outro pills */}
-          <AnimatePresence>
+          <>
             {playerMode !== "embed" && showSkipIntro && !sheetOpen && (
               <SkipPill
                 key="np-skip"
@@ -860,8 +799,8 @@ export default function PlayerShell({
                 progress={skipIntroProgress}
               />
             )}
-          </AnimatePresence>
-          <AnimatePresence>
+          </>
+          <>
             {playerMode !== "embed" && showSkipOutro && !sheetOpen && !showSkipIntro && (
               <SkipPill
                 key="np-skip-outro"
@@ -872,7 +811,7 @@ export default function PlayerShell({
                 progress={skipOutroProgress}
               />
             )}
-          </AnimatePresence>
+          </>
 
           {/* Center stack: cold stage art during initial load / server switch & replay */}
           {playerMode !== "embed" && (
@@ -1052,7 +991,7 @@ export default function PlayerShell({
           )}
 
           {/* Streamly Still Watching prompt (native only) */}
-          <AnimatePresence>
+          <>
             {playerMode !== "embed" && stillWatching && (
               <StillWatching
                 key="still-watching"
@@ -1060,14 +999,14 @@ export default function PlayerShell({
                 onExit={onStillWatchingExit}
               />
             )}
-          </AnimatePresence>
+          </>
         </div>
 
         {/* Fatal banner outside sheet. Embed mode gets its own message: the
             native banner names a native source and its "Try again" re-runs the
             native resolve, so it must never sit on top of the iframe. */}
         {(!panel || playerMode === "embed") && (
-          <AnimatePresence>
+          <>
             {playerMode === "embed" ? (
               embedTimedOut ? (
                 <FatalBanner
@@ -1083,7 +1022,7 @@ export default function PlayerShell({
                 onBack={onExitPlayer}
               />
             ) : null}
-          </AnimatePresence>
+          </>
         )}
       </div>
     </div>

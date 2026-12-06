@@ -493,7 +493,7 @@ export default function PlayerMenus({
         ))}
 
         {showEpisodesButton ? (
-          <div className="row" style={{ marginTop: "1em" }}>
+          <div className="row">
             <span>Autoplay next episode</span>
             <button
               type="button"
@@ -541,7 +541,7 @@ export default function PlayerMenus({
           step={0.1}
           value={iconSize}
           aria-label="Control icon size"
-          style={{ "--p": `${((iconSize - 0.5) / 1.7) * 100}%` }}
+
           onChange={(e) => {
             v4Appearance?.setIconSize?.(parseFloat(e.target.value));
             poke();
@@ -623,13 +623,9 @@ export default function PlayerMenus({
         <div
           className="cap pv"
           data-cb={subBgStyle}
-          style={{
-            "--cz": activeCz,
-            "--cc": subColor,
-            color: subColor,
-          }}
+
         >
-          <div className="cl" style={{ color: subColor }}>Subtitle preview text</div>
+          <div className="cl">Subtitle preview text</div>
         </div>
 
         <div className="lbl np-lbl first">Size</div>
@@ -683,7 +679,7 @@ export default function PlayerMenus({
                   poke();
                 }}
               >
-                <i className="dotc" style={{ background: val }} />
+                <i className="dotc" />
                 {name}
               </button>
             );

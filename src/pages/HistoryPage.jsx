@@ -189,7 +189,7 @@ export default function HistoryPage() {
           description="Pick up where you left off, without hunting for it."
           count={continueWatching.length}
           actions={continueWatching.length > 0 && (
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div>
               <PillAction
                 active={isSelectMode}
                 onClick={() => {
@@ -211,7 +211,7 @@ export default function HistoryPage() {
         />
 
         {continueWatching.length > 0 && (
-          <div style={{ marginBottom: "1.25rem", maxWidth: "360px" }}>
+          <div>
             <SearchField
               value={searchQuery}
               onChange={setSearchQuery}
@@ -223,24 +223,24 @@ export default function HistoryPage() {
         {continueWatching.length === 0 ? (
           <EmptyState
             icon={
-              <motion.div
-                animate={{ rotate: [0, -10, 10, -5, 5, 0] }}
-                transition={{ duration: DURATION.SLOW, delay: 0.3, ease: EASE_IN }}
+              <div
+
+
               >
                 <Clock size={36} strokeWidth={1.5} color="#52525b" />
-              </motion.div>
+              </div>
             }
             title="No watch history yet"
             description="Titles you watch will automatically appear here so you can pick up right where you left off."
             actions={
-              <motion.button
+              <button
                 onClick={() => navigate("/")}
                 className="btn btn-primary"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: PRESS_SCALE.CONTROL }}
+
+
               >
                 Discover Content
-              </motion.button>
+              </button>
             }
           />
         ) : filteredHistory.length === 0 ? (
@@ -269,7 +269,7 @@ export default function HistoryPage() {
                           className={`wl-card-wrap${isSelectMode ? " is-selecting" : ""}${
                             isSelected ? " is-selected" : ""
                           }`}
-                          style={{ "--i": Math.min(idx % 20, 6) }}
+
                         >
                           <HomeCard
                             movie={movie}
@@ -320,14 +320,14 @@ export default function HistoryPage() {
         )}
 
         {/* Floating Bulk Action Bar */}
-        <AnimatePresence>
+        <>
           {isSelectMode && (
-            <motion.div
+            <div
               className="wl-select-bar glass"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 20 }}
-              transition={{ duration: DURATION.FAST, ease: EASE_OUT }}
+
+
+
+
             >
               <span className="wl-select-bar__count">
                 {selectedIds.size} selected
@@ -358,9 +358,9 @@ export default function HistoryPage() {
               >
                 Done
               </button>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+        </>
       </div>
     </div>
   );

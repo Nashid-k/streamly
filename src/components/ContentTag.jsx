@@ -33,15 +33,15 @@ export default function ContentTag({ label, tone = "new", reason, dot = true, si
   const toneClass = TONE_CLASS[tone] || TONE_CLASS.neutral;
 
   return (
-    <motion.span
+    <span
       className={`content-badge${size === "sm" ? "" : " content-badge--md"} ${toneClass}`}
-      initial={reduceMotion ? false : { opacity: 0, scale: 0.85 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: DURATION.MED, ease: EASE_OUT }}
+
+
+
       title={reason || undefined}
     >
       {dot && <span className="content-badge__dot" aria-hidden="true" />}
       {label}
-    </motion.span>
+    </span>
   );
 }

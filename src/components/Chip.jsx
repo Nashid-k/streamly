@@ -16,16 +16,16 @@ export default function Chip({
   const reduceMotion = useReducedMotion();
   const sizeClass = size === "sm" ? "chip--sm" : "";
   return (
-    <motion.button
+    <button
       type="button"
       onClick={onClick}
-      whileHover={reduceMotion ? undefined : { scale: 1.05 }}
-      whileTap={reduceMotion ? undefined : { scale: PRESS_SCALE.CONTROL }}
+
+
       aria-pressed={active}
       className={`chip${active ? " chip--active" : ""} ${sizeClass} ${className}`}
       {...props}
     >
       {children}
-    </motion.button>
+    </button>
   );
 }

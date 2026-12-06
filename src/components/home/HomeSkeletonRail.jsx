@@ -17,7 +17,7 @@ const HomeSkeletonRail = memo(function HomeSkeletonRail({
       className="sh in home-rail home-rail--skeleton"
       data-sk-scene={scene}
       data-wide={wide ? "true" : undefined}
-      style={{ "--row-i": Math.min(rowIndex, 5) }}
+
       aria-label={label}
       aria-hidden="true"
     >
@@ -42,7 +42,7 @@ const HomeSkeletonRail = memo(function HomeSkeletonRail({
       <span className="ar r glass sk-ar" />
       <div className={isProviderDock ? "rail provider-icon-grid" : "rail"}>
         {Array.from({ length: cards }, (_, index) => (
-          <div className="cw sk-cw" key={index} style={{ "--i": Math.min(index, 5) }}>
+          <div className="cw sk-cw" key={index}>
             <div className="cd">
               <div className="po sk">
                 {isContinue ? <span className="sk-progress-track" /> : null}

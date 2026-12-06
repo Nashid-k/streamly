@@ -339,7 +339,7 @@ export default function BrowseBanner({ pool = [], loading = false, mediaType = n
 
   return (
     <>
-      <motion.section
+      <section
         ref={heroSectionRef}
         key="browse-hero"
         className={`hero hero-container hero-container--browse${swapping ? " sw" : ""}`}
@@ -347,10 +347,10 @@ export default function BrowseBanner({ pool = [], loading = false, mediaType = n
         data-hero-index={heroIndex}
         role="region"
         aria-label={`Featured ${active.title}`}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={restoredFromDetail ? { duration: 0 } : { duration: DURATION_2.REVEAL, ease: EASE_2.UI }}
+
+
+
+
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         onMouseEnter={() => {
@@ -372,17 +372,13 @@ export default function BrowseBanner({ pool = [], loading = false, mediaType = n
           className="hbd"
           data-art-ready={heroArtReady ? "true" : undefined}
           data-vt={heroToken || undefined}
-          style={{
-            "--a": hueA,
-            "--b": hueB,
-            "--hero-art": heroArtUrl ? `url("${heroArtUrl}")` : "none",
-          }}
+
           aria-hidden="true"
         >
           {heroArtUrl ? (
             <span
               className="hbd-art"
-              style={{ backgroundImage: `url("${heroArtUrl}")` }}
+
             />
           ) : null}
         </div>
@@ -531,7 +527,7 @@ export default function BrowseBanner({ pool = [], loading = false, mediaType = n
             </p>
           </>
         )}
-      </motion.section>
+      </section>
       {modalHost}
     </>
   );

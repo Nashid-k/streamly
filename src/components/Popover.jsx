@@ -93,26 +93,22 @@ export default function Popover({
   }, [isOpen, triggerRef]);
 
   return (
-    <AnimatePresence>
+    <>
       {isOpen && (
-        <motion.div
+        <div
           ref={ref}
           role={role || undefined}
           className={`glass-popover ${scrollable ? "glass-popover--scrollable" : ""} ${className}`}
-          initial={{ opacity: 0, y: 15, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 10, scale: 0.95 }}
-          transition={L.Spring.POPOVER}
-          style={{
-            right: align === "right" ? 0 : undefined,
-            left: align === "left" ? 0 : undefined,
-            ...overrideStyle,
-          }}
+
+
+
+
+
           {...props}
         >
           {children}
-        </motion.div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   );
 }

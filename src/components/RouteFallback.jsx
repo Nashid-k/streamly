@@ -68,7 +68,7 @@ function Hero2Skeleton({ scene = "home" }) {
 
 function GridSkeleton({ count = 12, grid = "gr discovery-grid", showInfo = false, style }) {
   return (
-    <div className={grid} style={style}>
+    <div className={grid}>
       {Array.from({ length: count }, (_, i) => (
         <MovieCardSkeleton key={i} index={i} showInfo={showInfo} />
       ))}
@@ -80,7 +80,7 @@ function HeadLine({ width = "min(46%, 380px)", height = "2.4rem", marginBottom =
   return (
     <div
       className="sk"
-      style={{ width, height, marginBottom, borderRadius: "10px" }}
+
     />
   );
 }
@@ -92,12 +92,12 @@ function DiscoverSkeleton({ scene }) {
       <section className="discover">
         <div className="discover-head">
           <div className="discover-heading">
-            <div className="sk" style={{ width: "clamp(140px, 24vw, 220px)", height: "clamp(30px, 4vw, 44px)", borderRadius: "10px" }} />
-            <div className="sk" style={{ width: "clamp(200px, 34vw, 320px)", height: "14px", borderRadius: "7px", marginTop: "6px" }} />
+            <div className="sk" />
+            <div className="sk" />
           </div>
           <div className="filter-bar">
             {[94, 82, 82, 74, 96, 88].map((w, i) => (
-              <div key={i} className="sk" style={{ width: `${w}px`, height: "38px", borderRadius: "999px" }} />
+              <div key={i} className="sk" />
             ))}
           </div>
         </div>
@@ -105,7 +105,7 @@ function DiscoverSkeleton({ scene }) {
       <div className="home-rails-section discovery-rails-section">
         <HomeSkeletonRail cards={6} scene={scene} label="Trending Now" wide rowIndex={0} />
       </div>
-      <div className="home-rails-section discovery-rails-section" style={{ paddingTop: 0 }} data-sk-scene={scene}>
+      <div className="home-rails-section discovery-rails-section" data-sk-scene={scene}>
         <GridSkeleton count={12} grid="gr discovery-gr" showInfo />
       </div>
     </div>
@@ -136,36 +136,25 @@ const SHAPES = {
     <div className="main-content content-page person-page person-page--loading">
       <div className="content-page__inner">
         <div>
-          <div className="sk" style={{ width: "86px", height: "36px", borderRadius: "999px" }} />
+          <div className="sk" />
         </div>
         <div
-          style={{
-            display: "flex",
-            gap: "clamp(1.25rem, 4vw, 3rem)",
-            flexWrap: "wrap",
-            marginBottom: "clamp(1rem, 3vw, 2rem)",
-          }}
+
         >
           <div
             className="sk"
-            style={{
-              width: "min(220px, 30vw)",
-              minWidth: "140px",
-              aspectRatio: "2/3",
-              borderRadius: "18px",
-              flexShrink: 0,
-            }}
+
           />
-          <div style={{ flex: 1, minWidth: "240px", paddingTop: "0.5rem" }}>
-            <div className="sk" style={{ width: "min(48%, 340px)", height: "clamp(34px, 5vw, 48px)", borderRadius: "12px", marginBottom: "1rem" }} />
-            <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginBottom: "1.6rem" }}>
+          <div>
+            <div className="sk" />
+            <div>
               {[86, 124, 144].map((w, i) => (
-                <div key={i} className="sk" style={{ width: `${w}px`, height: "32px", borderRadius: "999px" }} />
+                <div key={i} className="sk" />
               ))}
             </div>
-            <div style={{ display: "grid", gap: "0.65rem", maxWidth: "560px" }}>
+            <div>
               {[100, 90, 72].map((w, i) => (
-                <div key={i} className="sk" style={{ width: `${w}%`, height: "14px", borderRadius: "7px" }} />
+                <div key={i} className="sk" />
               ))}
             </div>
           </div>
@@ -182,22 +171,18 @@ const SHAPES = {
 
   /* .gr.search-results-grid matches SearchPage's 2.0 loading state. */
   search: () => (
-    <div className="main-content content-page search-page" style={{ width: "100%" }}>
-      <div className="content-page__inner" style={{ alignItems: "center", gap: "1.5rem" }}>
+    <div className="main-content content-page search-page">
+      <div className="content-page__inner">
         <div
           className="sk"
-          style={{
-            width: "min(560px, 100%)",
-            height: "56px",
-            borderRadius: "999px",
-          }}
+
         />
-        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", justifyContent: "center" }}>
+        <div>
           {[76, 86, 94, 78].map((w, i) => (
-            <div key={i} className="sk" style={{ width: `${w}px`, height: "34px", borderRadius: "999px" }} />
+            <div key={i} className="sk" />
           ))}
         </div>
-        <div className="home-rails-section content-grid-section" style={{ width: "100%" }}>
+        <div className="home-rails-section content-grid-section">
           <GridSkeleton count={12} grid="gr search-results-grid" showInfo />
         </div>
       </div>
@@ -205,7 +190,7 @@ const SHAPES = {
   ),
 
   grid: () => (
-    <div className="main-content content-page" style={{ width: "100%" }}>
+    <div className="main-content content-page">
       <div className="content-page__inner">
         <div className="content-page-header">
           <div className="content-page-header__copy">
@@ -230,7 +215,7 @@ const SHAPES = {
           </div>
           <div className="filter-bar">
             {[94, 78, 108, 128].map((w, i) => (
-              <div key={i} className="sk" style={{ width: `${w}px`, height: "38px", borderRadius: "999px" }} />
+              <div key={i} className="sk" />
             ))}
           </div>
         </div>
@@ -242,7 +227,7 @@ const SHAPES = {
   ),
 
   collections: () => (
-    <div className="main-content content-page" style={{ width: "100%" }}>
+    <div className="main-content content-page">
       <div className="content-page__inner">
         <div className="content-page-header">
           <div className="content-page-header__copy">
@@ -252,7 +237,7 @@ const SHAPES = {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="sk" style={{ height: "78px", borderRadius: "18px" }} />
+            <div key={i} className="sk" />
           ))}
         </div>
       </div>
@@ -260,9 +245,9 @@ const SHAPES = {
   ),
 
   collection: () => (
-    <div className="main-content content-page content-page--collection" style={{ width: "100%" }}>
+    <div className="main-content content-page content-page--collection">
       <div className="content-page__inner">
-        <div className="sk" style={{ width: "120px", height: "36px", borderRadius: "999px" }} />
+        <div className="sk" />
         <div className="content-page-header">
           <div className="content-page-header__copy">
             <HeadLine width="min(260px, 60%)" height="clamp(30px, 4vw, 44px)" marginBottom="0.5rem" />
@@ -277,7 +262,7 @@ const SHAPES = {
   ),
 
   settings: () => (
-    <div className="main-content content-page settings-page" style={{ width: "100%" }}>
+    <div className="main-content content-page settings-page">
       <div className="content-page__inner">
         <div className="content-page-header">
           <div className="content-page-header__copy">
@@ -287,35 +272,31 @@ const SHAPES = {
         </div>
         <div className="settings-layout">
           <aside className="settings-rail" aria-hidden="true">
-            <div className="settings-nav" style={{ gap: "0.45rem" }}>
+            <div className="settings-nav">
               {[0, 1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="sk" style={{ width: "100%", minWidth: "96px", height: "38px", borderRadius: "13px" }} />
+                <div key={i} className="sk" />
               ))}
             </div>
           </aside>
-          <div className="settings-sections" style={{ display: "grid", gap: "1.25rem" }}>
+          <div className="settings-sections">
             {[0, 1].map((panel) => (
-              <div key={panel} className="settings-panel" style={{ display: "grid", gap: "1.25rem" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}>
-                  <div className="sk" style={{ width: "38px", height: "38px", borderRadius: "12px", flexShrink: 0 }} />
-                  <div style={{ display: "grid", gap: "0.45rem", flex: 1, maxWidth: "320px" }}>
-                    <div className="sk" style={{ width: "48%", height: "18px", borderRadius: "7px" }} />
-                    <div className="sk" style={{ width: "84%", height: "12px", borderRadius: "6px" }} />
+              <div key={panel} className="settings-panel">
+                <div>
+                  <div className="sk" />
+                  <div>
+                    <div className="sk" />
+                    <div className="sk" />
                   </div>
                 </div>
                 {[0, 1, 2].map((i) => (
-                  <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem" }}>
-                    <div style={{ display: "grid", gap: "0.4rem", flex: 1, maxWidth: "420px" }}>
-                      <div className="sk" style={{ width: "52%", height: "14px", borderRadius: "6px" }} />
-                      <div className="sk" style={{ width: "78%", height: "11px", borderRadius: "5px" }} />
+                  <div key={i}>
+                    <div>
+                      <div className="sk" />
+                      <div className="sk" />
                     </div>
                     <div
                       className="sk"
-                      style={{
-                        width: i === 0 ? "140px" : "44px",
-                        height: i === 0 ? "36px" : "24px",
-                        borderRadius: "999px",
-                      }}
+
                     />
                   </div>
                 ))}
@@ -331,14 +312,14 @@ const SHAPES = {
 export default function RouteFallback({ pathname = "" }) {
   const shape = SHAPES[shapeFor(pathname)] || SHAPES.grid;
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: DURATION.FAST, ease: EASE_OUT }}
-      style={{ width: "100%" }}
+    <div
+
+
+
+
       aria-busy="true"
     >
       {shape()}
-    </motion.div>
+    </div>
   );
 }

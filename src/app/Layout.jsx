@@ -1,28 +1,14 @@
 import { useEffect, useRef } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLocation, useNavigationType } from "react-router-dom";
 import BackToTop from "../components/BackToTop";
 import Footer from "../components/Footer";
 import OfflineBanner from "../components/OfflineBanner";
 import Header from "./Header";
 import MobileBottomNav from "./MobileBottomNav";
-import Snowfall from "../components/Snowfall";
-import FallingLeaves from "../components/FallingLeaves";
-import SpringBlossoms from "../components/SpringBlossoms";
-import SummerGlow from "../components/SummerGlow";
-import MotionBackdrop from "../components/MotionBackdrop";
 import { useScrollRestoration } from "../hooks/useScrollRestoration";
-import { useDetailPopGuard, useDetailTransition } from "../hooks/useDetailView";
-import MovieDetailsSkeleton from "../components/MovieDetailsSkeleton";
+import { useDetailPopGuard } from "../hooks/useDetailView";
 import { usePreferenceValue } from "../context/preferences";
 import { NAV_ITEMS } from "../constants/navigation";
-import {
-  getRouteVariant,
-  REDUCED_ROUTE_TRANSITION,
-  REDUCED_ROUTE_VARIANTS,
-  ROUTE_TRANSITIONS,
-  ROUTE_VARIANTS,
-} from "../constants/routeMotion";
 
 /* Depth ladder for direction: the dock tabs and utility screens share one
    rail level; genre/category/collection screens sit a step deeper and the
@@ -54,25 +40,8 @@ function routeDirection(prevPath, nextPath, navigationType) {
 function Layout({ children }) {
   useScrollRestoration();
   const location = useLocation();
-  const osReduced = useReducedMotion();
-  const prefReduceMotion = usePreferenceValue("reduceMotion", false);
-  const reduceMotion = osReduced || !!prefReduceMotion;
-  const detailTransition = useDetailTransition();
   useDetailPopGuard();
   const mainRef = useRef(null);
-  /* Previous path is committed in an effect so THIS render still sees it —
-     writing during render would erase it before direction is computed. */
-  const prevPathRef = useRef(null);
-  const navigationType = useNavigationType();
-  // Reading (never writing) the previous-path ref during render is the
-  // render-sees-what-was-committed trick: the effect below is its only writer,
-  // so this read is deterministic and cannot tear.
-  // eslint-disable-next-line react/refs
-  const dir = routeDirection(prevPathRef.current, location.pathname, navigationType);
-
-  useEffect(() => {
-    prevPathRef.current = location.pathname;
-  }, [location.pathname]);
 
   /* Pause ambient/hero/motion animations when the tab is hidden so a background
      tab never burns CPU/GPU on infinite drift loops. Restored on visibility. */
@@ -106,89 +75,44 @@ function Layout({ children }) {
      state (live search, browse filters, settings tabs): the mounted page must
      survive it, so it animates nothing. */
   const routeKey = location.pathname;
-  const variant = getRouteVariant(location.pathname);
-
-  /* `mode="popLayout"` is load-bearing for scroll correctness, not a taste
-     choice. With `sync` both pages stay in normal flow for the whole
-     transition — the tall page being left keeps the document stretched, the
-     pending page sits BELOW it in scroll coordinates, and the exit animation
-     races `useScrollRestoration`'s scroll-to-top: the viewer sees the new page
-     arrive at the bottom and travel up as the old page collapses. `popLayout`
-     lifts the exiting page out of flow (its pixels stay put while it fades
-     under the entering page), so the document is the entering page alone from
-     commit onwards and the scroll reset lands invisibly on it. `wait` was
-     also rejected: it delays the enter behind the full exit and still clamps
-     the scroll at commit. The `custom` directions both planes share come from
-     `routeDirection`; AnimatePresence forwards it to the exiting page. */
-  /* During A→B→C / C→B→A the View Transition owns the screen. Framer Motion
-     must resolve instantly or the route plane would animate under the
-     snapshots and double-expose every handoff. */
-  const instantRoute = reduceMotion || detailTransition.bypass;
-  const variants = instantRoute ? REDUCED_ROUTE_VARIANTS[variant] : ROUTE_VARIANTS[variant];
-  const enterTransition = instantRoute ? REDUCED_ROUTE_TRANSITION : ROUTE_TRANSITIONS[variant];
+  const isTvosRoute =
+    routeKey === "/" ||
+    routeKey === "/search" ||
+    routeKey === "/settings" ||
+    routeKey === "/discover" ||
+    routeKey === "/series" ||
+    routeKey === "/movies" ||
+    routeKey === "/watchlist" ||
+    routeKey === "/history" ||
+    routeKey.startsWith("/provider") ||
+    routeKey.startsWith("/watch") ||
+    routeKey.startsWith("/category") ||
+    routeKey.startsWith("/genre") ||
+    routeKey.startsWith("/person");
 
   return (
-    <div className="app-container">
-      <a className="skip-link" href="#main-content">
-        Skip to content
-      </a>
-      <Header />
-      <MotionBackdrop />
-      <Snowfall />
-      <FallingLeaves />
-      <SpringBlossoms />
-      <SummerGlow />
-      <OfflineBanner />
-
-      {detailTransition.overlay && (
-        <div className="detail-transition-overlay" aria-hidden="true">
-          <MovieDetailsSkeleton
-            session={detailTransition.session}
-            hasBackdrop={detailTransition.session?.hasBackdrop}
-          />
-        </div>
+    <div className={isTvosRoute ? "tvos-viewport" : "app-container"}>
+      {!isTvosRoute && (
+        <>
+          <a className="skip-link" href="#main-content">
+            Skip to content
+          </a>
+          <Header />
+        </>
       )}
+      {!isTvosRoute && <OfflineBanner />}
 
-      <main className="app-main" id="main-content" tabIndex={-1} ref={mainRef}>
-        <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-          <motion.div
-            key={routeKey}
-            custom={dir}
-            variants={variants}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            transition={enterTransition}
-            style={{
-              flex: 1,
-              minHeight: "100%",
-              overflowX: "clip",
-            }}
-            onAnimationStart={() => {
-              if (typeof window !== 'undefined') {
-                window.__streamlyRouteAnimating = true;
-              }
-              if (mainRef.current) {
-                mainRef.current.dataset.routeAnimating = "true";
-              }
-            }}
-            onAnimationComplete={() => {
-              if (typeof window !== 'undefined') {
-                window.__streamlyRouteAnimating = false;
-              }
-              if (mainRef.current) {
-                delete mainRef.current.dataset.routeAnimating;
-              }
-            }}
-          >
-            {children}
-          </motion.div>
-        </AnimatePresence>
+      <main className={isTvosRoute ? "tvos-stage" : "app-main"} id="main-content" tabIndex={-1} ref={mainRef}>
+        {isTvosRoute ? children : <div key={routeKey}>{children}</div>}
       </main>
 
-      <BackToTop />
-      <Footer />
-      <MobileBottomNav />
+      {!isTvosRoute && (
+        <>
+          <BackToTop />
+          <Footer />
+          <MobileBottomNav />
+        </>
+      )}
     </div>
   );
 }

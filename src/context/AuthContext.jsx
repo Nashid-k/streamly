@@ -692,7 +692,7 @@ function discardLocalLibrary() {
             AnimatePresence is kept around it so the dismiss still fades out
             instead of vanishing — the rest of the app cross-fades every route
             change, and a modal that blinks out is felt. */}
-        <AnimatePresence>
+        <>
           {signIn.open && (
             <SignInDialog
               key={`${signIn.mode}:${signIn.reason}`}
@@ -701,7 +701,7 @@ function discardLocalLibrary() {
               onClose={closeSignIn}
             />
           )}
-        </AnimatePresence>
+        </>
       </SyncStatusContext.Provider>
     </AppContext.Provider>
   );

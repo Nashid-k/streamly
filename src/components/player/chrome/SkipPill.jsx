@@ -10,89 +10,28 @@ import { SPRING, PRESS_SCALE } from "../../../constants/motion";
 
 export default function SkipPill({ label, ariaLabel, title, onClick, progress = 0 }) {
   const reduceMotion = useReducedMotion();
+  const pct = `${Math.max(0, Math.min(1, Number(progress) || 0)) * 100}%`;
 
   return (
-    <motion.button
+    <button
       type="button"
       className="np-skip-intro skip-pill"
       onClick={onClick}
       aria-label={ariaLabel ?? label}
       title={title ?? ariaLabel ?? label}
-      initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.94 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96 }}
-      transition={SPRING.LIFT}
-      whileHover={{ y: -1 }}
-      whileTap={{ scale: PRESS_SCALE.CONTROL }}
-      style={{
-        position: "absolute",
-        right: "max(1.2em, env(safe-area-inset-right))",
-        bottom: "calc(6.4em + env(safe-area-inset-bottom) + (var(--is, 1) - 1) * 1.4em)",
-        display: "flex",
-        alignItems: "center",
-        gap: ".55em",
-        padding: ".55em 1.15em",
-        background: "#0d1219",
-        border: "1px solid rgba(var(--white-rgb), 0.09)",
-        borderRadius: "1em",
-        boxShadow: "0 .5em 1.4em rgba(var(--black-rgb), 0.47)",
-        color: "var(--white)",
-        fontWeight: 600,
-        fontSize: "min(15px, 2.3cqw + 5px)",
-        cursor: "pointer",
-        zIndex: 5,
-        overflow: "hidden",
-        pointerEvents: "auto",
-        transition: "background var(--zxc-t-fast), border-color var(--zxc-t-fast), transform var(--zxc-t-fast)",
-      }}
     >
       {/* Background progress fill */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: "color-mix(in srgb, var(--accent, #8652bb) 14%, transparent)",
-          width: `${progress * 100}%`,
-          zIndex: 0,
-          transition: "width var(--zxc-t-fast) linear",
-          pointerEvents: "none",
-        }}
-      />
+      <div className="np-skip-fill" style={{ width: pct }} aria-hidden="true" />
 
       {/* Bottom hairline progress track */}
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          bottom: 0,
-          height: "2.5px",
-          background: "var(--accent, #8652bb)",
-          width: `${progress * 100}%`,
-          zIndex: 1,
-          transition: "width var(--zxc-t-fast) linear",
-          pointerEvents: "none",
-        }}
-      />
+      <div className="np-skip-track" style={{ width: pct }} aria-hidden="true" />
 
-      <span style={{ position: "relative", zIndex: 2, display: "flex", alignItems: "center", gap: ".5em" }}>
+      <span className="np-skip-label">
         <span>{label}</span>
-        <svg
-          className="ic chv"
-          style={{
-            width: "1.25em",
-            height: "1.25em",
-            stroke: "currentColor",
-            strokeWidth: 2.4,
-            fill: "none",
-            strokeLinecap: "round",
-            strokeLinejoin: "round",
-            transition: "transform var(--zxc-t-med) var(--zxc-ease)",
-          }}
-          viewBox="0 0 24 24"
-        >
+        <svg className="ic chv" viewBox="0 0 24 24" aria-hidden="true">
           <path d="m9 5 7 7-7 7" />
         </svg>
       </span>
-    </motion.button>
+    </button>
   );
 }

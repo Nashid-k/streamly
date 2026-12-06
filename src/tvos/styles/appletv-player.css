@@ -1,0 +1,2441 @@
+/*
+ * Apple TV 27 Liquid Glass Video Player UI/UX & Spring Animations
+ */
+
+.np,
+.np-root {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #000000;
+  color: var(--tvos-text-primary);
+  font-family: var(--tvos-font-text);
+  overflow: hidden;
+  user-select: none;
+  z-index: 60;
+}
+
+.np-root .stage,
+.np-root .stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000000;
+}
+
+.np-root .stage video,
+.np-root .stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.np-root .ui,
+.np-root .ui {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.np-root .dim,
+.np-root .dim {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms ease;
+}
+
+.np-root.menu .dim {
+  opacity: 0.42;
+  pointer-events: auto;
+}
+
+/* ── Liquid Glass Morphing Loader ──────────────────────────────────────── */
+
+@keyframes tvosLoaderSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tvosLoaderPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+.np-root .ld,
+.np-v4-loader {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.np-loading-art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.np-loading-frame {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: var(--tvos-glass-blur);
+  -webkit-backdrop-filter: var(--tvos-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: var(--tvos-glass-inner-glow), 0 18px 42px rgba(0, 0, 0, 0.52);
+  animation: tvosLoaderPulse 2.2s var(--tvos-spring-focus) infinite;
+}
+
+.np-root .sp {
+  width: 40px;
+  height: 40px;
+  animation: tvosLoaderSpin 1.1s linear infinite;
+}
+
+.np-root .arc {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.np-root .arc.a1 {
+  stroke: rgba(255, 255, 255, 0.92);
+}
+
+.np-root .arc.a2 {
+  stroke: rgba(255, 255, 255, 0.26);
+}
+
+.np-root .lt {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+}
+
+/* ── Top & Bottom Scrims ───────────────────────────────────────────────── */
+
+.np-root .top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: var(--tvos-safe-vertical) var(--tvos-safe-horizontal) 36px;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 8, 12, 0.82) 0%,
+    rgba(6, 8, 12, 0.34) 62%,
+    transparent 100%
+  );
+  pointer-events: auto;
+  transition:
+    opacity 340ms var(--tvos-spring-focus),
+    transform 340ms var(--tvos-spring-focus);
+}
+
+.np-root .top.np-chrome-hidden {
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+}
+
+.np-root .top .title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--tvos-font-display);
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--tvos-text-primary);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.np-root .top .title span {
+  font-weight: 500;
+  color: var(--tvos-text-secondary);
+}
+
+.np-root .bot {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 36;
+  padding: 44px var(--tvos-safe-horizontal) var(--tvos-safe-vertical);
+  background: linear-gradient(
+    0deg,
+    rgba(6, 8, 12, 0.88) 0%,
+    rgba(6, 8, 12, 0.44) 62%,
+    transparent 100%
+  );
+  pointer-events: auto;
+  transition:
+    opacity 340ms var(--tvos-spring-focus),
+    transform 340ms var(--tvos-spring-focus);
+}
+
+.np-root .top {
+  z-index: 37;
+}
+
+.np-root .bot.np-chrome-hidden {
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+
+/* ── Liquid Glass Buttons & Transport Pills ────────────────────────────── */
+
+.np-root .btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 46px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: var(--tvos-glass-blur);
+  -webkit-backdrop-filter: var(--tvos-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 8px 24px rgba(0, 0, 0, 0.34);
+  color: var(--tvos-text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 300ms var(--tvos-spring-focus),
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    box-shadow 260ms ease;
+}
+
+.np-root .btn:hover,
+.np-root .btn:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(255, 255, 255, 0.96);
+  color: var(--tvos-text-dark);
+  transform: scale(1.07) translateZ(0);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.52),
+    0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.np-root .btn:active {
+  transform: scale(0.96) translateZ(0);
+  transition-duration: 90ms;
+}
+
+.np-root .btn.open,
+.np-root .btn.active {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.96);
+  color: var(--tvos-text-dark);
+}
+
+.np-root .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+}
+
+.np-root .btn.osd {
+  position: fixed;
+  top: calc(var(--tvos-safe-vertical) + 64px);
+  right: var(--tvos-safe-horizontal);
+  z-index: 30;
+  pointer-events: auto;
+}
+
+.np-root .ic {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.np-root .ic.lg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ── Spring-Physics Scrub Bar & Controls Row ───────────────────────────── */
+
+.np-root .prog {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.np-root .t {
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.86);
+  min-width: 52px;
+}
+
+.np-root .seek {
+  position: relative;
+  flex: 1;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.np-root .trk {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  transition: height 220ms var(--tvos-spring-focus);
+}
+
+.np-root .seek:hover .trk,
+.np-root .seek.is-dragging .trk,
+.np-root .seek.pressed .trk {
+  height: 10px;
+}
+
+.np-root .buf {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.np-root .played {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.48);
+}
+
+.np-root .knob {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translate(-50%, -50%) scale(0.88);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  transition: transform 200ms var(--tvos-spring-focus);
+}
+
+.np-root .seek:hover .knob,
+.np-root .seek.is-dragging .knob,
+.np-root .seek.pressed .knob {
+  transform: translate(-50%, -50%) scale(1.24);
+}
+
+.np-root .tp {
+  display: none;
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #111111;
+}
+
+.np-root .tip.has-th .tp {
+  display: block;
+}
+
+.np-root .tp i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+}
+
+.np-root .tip b {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.np-root .tip {
+  position: absolute;
+  left: 0;
+  bottom: 30px;
+  /* --hp carries the hover percent; clamped so the card never leaves the track. */
+  translate: clamp(76px, calc(var(--hp, 0) * 1%), calc(100% - 76px)) 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(28, 30, 38, 0.78);
+  backdrop-filter: var(--tvos-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.np-root .ctl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.np-root .ctl .info {
+  margin-left: auto;
+  margin-right: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--tvos-text-secondary);
+}
+
+.np-root .volg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.np-root .vs {
+  width: 84px;
+  accent-color: #ffffff;
+  cursor: pointer;
+}
+
+/* ── Floating Liquid Glass Panels (Settings, Audio, Subtitles, Episodes) ── */
+
+.np-root .sheet {
+  position: fixed;
+  right: var(--tvos-safe-horizontal);
+  bottom: calc(var(--tvos-safe-vertical) + 112px);
+  width: min(400px, 92vw);
+  max-height: min(520px, 68vh);
+  border-radius: 26px;
+  background: linear-gradient(
+    148deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(36, 38, 48, 0.72) 45%,
+    rgba(20, 22, 28, 0.84) 100%
+  );
+  backdrop-filter: var(--tvos-glass-blur-heavy);
+  -webkit-backdrop-filter: var(--tvos-glass-blur-heavy);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: var(--tvos-glass-inner-glow), var(--tvos-shadow-overlay);
+  overflow: hidden;
+  pointer-events: auto;
+  z-index: 40;
+  animation: tvosModalIn 360ms var(--tvos-spring-open);
+}
+
+.np-root .vp {
+  max-height: min(520px, 68vh);
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.np-root .row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tvos-text-primary);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    transform 220ms var(--tvos-spring-focus);
+}
+
+.np-root .row:hover,
+.np-root .row:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.26);
+  transform: scale(1.015);
+}
+
+.np-root .np-opt-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tvos-text-tertiary);
+  padding: 6px 14px 10px;
+}
+
+.np-root .np-opt-name {
+  font-weight: 600;
+}
+
+.np-root .np-opt-val,
+.np-root .np-opt-sub {
+  font-size: 13px;
+  color: var(--tvos-text-secondary);
+}
+
+/* ── Skip Intro, Resume, Up Next & Subtitles ───────────────────────────── */
+
+.np-root .skip-pill,
+.np-root .np-resume-card,
+.np-root .nxt {
+  position: fixed;
+  right: var(--tvos-safe-horizontal);
+  bottom: calc(var(--tvos-safe-vertical) + 118px);
+  z-index: 28;
+  pointer-events: auto;
+  border-radius: 999px;
+  padding: 12px 22px;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: var(--tvos-glass-blur);
+  -webkit-backdrop-filter: var(--tvos-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: var(--tvos-glass-inner-glow), 0 16px 38px rgba(0, 0, 0, 0.45);
+  color: var(--tvos-text-primary);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  animation: tvosModalIn 320ms var(--tvos-spring-open);
+}
+
+.np-root .np-resume-card,
+.np-root .nxt {
+  border-radius: 22px;
+  padding: 18px 22px;
+}
+
+.np-root .nxb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--tvos-text-dark);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.np-root .nxb.sec {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--tvos-text-primary);
+}
+
+.np-root .cap,
+.np-root .np-subtitle {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tvos-safe-vertical) + 116px);
+  transform: translateX(-50%);
+  max-width: min(760px, 88vw);
+  text-align: center;
+  padding: 6px 16px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #ffffff;
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 600;
+  line-height: 1.35;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  z-index: 22;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Morphing Dual-Icon States (#pp, #vol, #fs) ────────────────────────── */
+
+.np-root .morph {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+}
+
+.np-root .morph .ic {
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  transition:
+    opacity 180ms ease,
+    transform 220ms var(--tvos-spring-focus);
+}
+
+.np-root .m-pp .ic.a,
+.np-root .m-vol .ic.a,
+.np-root .m-fs .ic.a {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.np-root .m-pp .ic.b,
+.np-root .m-vol .ic.b,
+.np-root .m-fs .ic.b {
+  opacity: 0;
+  transform: scale(0.72);
+}
+
+.np-root.paused .m-pp .ic.a,
+.np-root.is-muted .m-vol .ic.a,
+.np-root.is-fs .m-fs .ic.a {
+  opacity: 0;
+  transform: scale(0.72);
+}
+
+.np-root.paused .m-pp .ic.b,
+.np-root.is-muted .m-vol .ic.b,
+.np-root.is-fs .m-fs .ic.b {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.np-root .bot .sp {
+  flex: 1;
+}
+
+.np-root .btn {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+}
+
+.np-root #cloud-pick,
+.np-root .np-cloud-btn,
+.np-root .btn.osd {
+  width: auto;
+  padding: 0 18px;
+}
+
+/* ── Center Big Play / Replay & Morphing Loader ────────────────────────── */
+
+.np-root .big,
+.np-root .np-replay {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: var(--tvos-glass-blur-heavy);
+  -webkit-backdrop-filter: var(--tvos-glass-blur-heavy);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow: var(--tvos-glass-inner-glow), 0 24px 60px rgba(0, 0, 0, 0.62);
+  color: #ffffff;
+  pointer-events: auto;
+  z-index: 26;
+  cursor: pointer;
+  transition:
+    transform 280ms var(--tvos-spring-focus),
+    background-color 220ms ease,
+    color 220ms ease;
+}
+
+.np-root .big:hover,
+.np-root .np-replay:hover {
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--tvos-text-dark);
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.np-root .big svg,
+.np-root .np-replay svg {
+  width: 34px;
+  height: 34px;
+  fill: currentColor;
+}
+
+/* The centre play button belongs to the paused state only: it must never sit
+   over the cold-start stage, a buffering spinner or the idle picture. */
+.np-root .big {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 280ms var(--tvos-spring-focus),
+    background-color 220ms ease,
+    color 220ms ease,
+    opacity 200ms ease;
+}
+.np-root.paused:not(.loading):not(.np-initial-stage):not(.idle) .big {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) and (pointer: coarse) {
+  .np-root.paused:not(.loading):not(.np-initial-stage):not(.idle) .big {
+    pointer-events: none;
+  }
+}
+
+/* Idle chrome outside the .top/.bot bars, and everything transient during the
+   cold-start stage. */
+.np-root.idle .skip-pill,
+.np-root.idle .np-resume-card,
+.np-root.idle .nxt,
+.np-root.idle .np-mode-dropdown-wrap,
+.np-root.np-initial-stage .skip-pill,
+.np-root.np-initial-stage .np-mode-dropdown-wrap {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.np-root .ld svg {
+  width: 56px;
+  height: 56px;
+  animation: tvosLoaderSpin 1.05s linear infinite;
+}
+
+.np-root .ld .lt {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 4;
+}
+
+.np-root .ld .arc.a1 {
+  stroke-dasharray: 42 58;
+}
+
+.np-root .ld .arc.a2 {
+  stroke-dasharray: 28 72;
+}
+
+/* Scrub OSD — fixed centre pill, outside the chrome flex flow. */
+.np-root .osd {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 5em;
+  height: 5em;
+  padding: 0 1.1em;
+  font-size: 20px;
+  font-weight: 600;
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  will-change: opacity, transform;
+}
+.np-root .osd.show {
+  animation: npOsdPulse 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes npOsdPulse {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+  18%, 70% { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); }
+}
+
+/* Double-tap seek edge glow. */
+.np-root .dt {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 32%;
+  z-index: 24;
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+.np-root .dt.l {
+  left: 0;
+  background: radial-gradient(
+    ellipse at 0% 50%,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.04) 45%,
+    transparent 72%
+  );
+}
+.np-root .dt.r {
+  right: 0;
+  background: radial-gradient(
+    ellipse at 100% 50%,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.04) 45%,
+    transparent 72%
+  );
+}
+.np-root .dt.show {
+  display: block;
+  animation: npDtFlash 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes npDtFlash {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ── Player Mode Selector Pill (Apple TV 27 Liquid Glass) ──────────────── */
+
+.np-root .np-mode-dropdown-wrap {
+  position: fixed;
+  top: calc(var(--tvos-safe-vertical) + 58px);
+  right: var(--tvos-safe-horizontal);
+  z-index: 32;
+  pointer-events: auto;
+}
+
+.np-root .np-mode-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: var(--tvos-glass-blur);
+  -webkit-backdrop-filter: var(--tvos-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 8px 24px rgba(0, 0, 0, 0.34);
+  color: var(--tvos-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.np-root .np-mode-chev {
+  width: 15px;
+  height: 15px;
+}
+
+.np-root .np-mode-menu {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  min-width: 170px;
+  padding: 6px;
+  border-radius: 18px;
+  background: rgba(30, 32, 42, 0.86);
+  backdrop-filter: var(--tvos-glass-blur-heavy);
+  -webkit-backdrop-filter: var(--tvos-glass-blur-heavy);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.56);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.np-root .np-mode-menu button {
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: var(--tvos-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.np-root .np-mode-menu button:hover,
+.np-root .np-mode-menu button.active {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.np-root .np-loading-poster {
+  width: 140px;
+  border-radius: 16px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+}
+
+/* ── Apple TV 27 Cold-Start Loading Stage & Top Bar Alignment ─────────── */
+
+.np-root .np-stage-loading {
+  position: fixed;
+  inset: 0;
+  /* Status art only: never swallow a click meant for the transport or the
+     top bar while a source is resolving or switching. */
+  pointer-events: none;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: #050507;
+  overflow: hidden;
+  padding: 24px;
+}
+
+.np-root .np-loading-art,
+.np-root .np-loading-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+  box-shadow: none;
+  filter: brightness(0.68) saturate(1.2);
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+.np-root .np-loading-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(6, 8, 12, 0.1) 0%, rgba(6, 8, 12, 0.5) 72%, rgba(6, 8, 12, 0.72) 100%),
+    linear-gradient(180deg, rgba(6, 8, 12, 0.38) 0%, rgba(6, 8, 12, 0.12) 45%, rgba(6, 8, 12, 0.66) 100%);
+  pointer-events: none;
+}
+
+.np-root .np-loading-center {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+  max-width: min(680px, 88vw);
+  animation: tvosModalIn 420ms var(--tvos-spring-open);
+}
+
+/* The centre art is a TITLE LOGO, not a poster: the backdrop already fills the
+   player, so a portrait card here reads as a stray thumbnail. Contain it. */
+.np-root .np-loading-poster {
+  width: auto;
+  height: auto;
+  max-width: min(72vw, 520px);
+  max-height: min(30vh, 220px);
+  object-fit: contain;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.np-root .np-loading-title {
+  font-family: var(--tvos-font-display);
+  font-size: clamp(32px, 4.2vw, 58px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: var(--tvos-text-primary);
+  text-shadow: 0 8px 32px rgba(0, 0, 0, 0.68);
+}
+
+.np-root .np-loading-msg {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: var(--tvos-glass-blur);
+  -webkit-backdrop-filter: var(--tvos-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: var(--tvos-glass-inner-glow), 0 12px 30px rgba(0, 0, 0, 0.44);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.np-root .top {
+  z-index: 35;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.np-root #back {
+  flex-shrink: 0;
+}
+
+.np-root #cloud-pick,
+.np-root .np-cloud-btn {
+  flex-shrink: 0;
+  margin-left: auto;
+  height: 44px;
+}
+
+.np-root .np-cloud {
+  position: fixed;
+  top: calc(var(--tvos-safe-vertical) + 56px);
+  right: var(--tvos-safe-horizontal);
+  width: min(360px, 90vw);
+  max-height: min(460px, 65vh);
+  border-radius: 24px;
+  background: linear-gradient(
+    148deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(36, 38, 48, 0.78) 45%,
+    rgba(20, 22, 28, 0.88) 100%
+  );
+  backdrop-filter: var(--tvos-glass-blur-heavy);
+  -webkit-backdrop-filter: var(--tvos-glass-blur-heavy);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: var(--tvos-glass-inner-glow), var(--tvos-shadow-overlay);
+  padding: 16px;
+  overflow-y: auto;
+  z-index: 45;
+  pointer-events: auto;
+  animation: tvosModalIn 320ms var(--tvos-spring-open);
+}
+
+/* ═══ Chrome completeness ═════════════════════════════════════════════════
+   The TVOS skin stopped at the transport bar. Everything the player mounts
+   from the sheet, lists, provider picker, skip/resume/up-next cards, dialogs
+   and subtitle stack lives here. */
+
+/* ── Stage wrapper & ambient canvases ─────────────────────────────────── */
+
+.np-root .np-stage {
+  display: contents;
+}
+
+.np-root .stage .np-ambient-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  max-width: none;
+}
+
+/* ── Settings / Episodes sheet ────────────────────────────────────────── */
+
+.np-root .np-menu.sheet {
+  display: flex;
+  flex-direction: column;
+  min-width: min(360px, 92vw);
+}
+
+.np-root .np-menu-tall {
+  max-height: min(680px, 78vh);
+}
+
+.np-root .np-menu-tall .vp,
+.np-root .np-menu-tall .np-vp {
+  max-height: min(620px, 72vh);
+}
+
+.np-root .np-menu-episodes .vp,
+.np-root .np-menu-episodes .np-vp {
+  max-height: min(560px, 70vh);
+}
+
+.np-root .np-menu-episodes {
+  max-height: min(640px, 76vh);
+}
+
+.np-root .np-menu-list {
+  max-height: min(520px, 68vh);
+}
+
+.np-root .grab {
+  display: none;
+}
+
+.np-root .hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 16px 14px 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.np-root .hd .np-subtitle {
+  position: static;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border-radius: 0;
+  text-align: left;
+  text-shadow: none;
+  font-family: var(--tvos-font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--tvos-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.np-root .hd .btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.np-root .hd .btn .ic {
+  width: 18px;
+  height: 18px;
+}
+
+.np-root .xs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.np-root .np-sbtn,
+.np-root .np-season-select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--tvos-text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.np-root .np-season-select {
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-opacity='.7' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+.np-root .np-season-select option {
+  background: #1b1d24;
+  color: #ffffff;
+}
+
+.np-root .np-subact {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--tvos-text-dark);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.np-root .vp.np-vp {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 10px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+
+.np-root .np-page.pane {
+  height: 100%;
+}
+
+.np-root .np-page.in {
+  animation: npPaneIn 260ms var(--tvos-spring-open) both;
+}
+
+@keyframes npPaneIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.np-root .swap {
+  animation: npTitleSwap 420ms var(--tvos-spring-open) both;
+}
+
+@keyframes npTitleSwap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.np-root .np-pi.pi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 4px 6px;
+}
+
+.np-root .np-root-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.np-root .np-pbody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.np-root .np-lbl {
+  padding: 14px 14px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tvos-text-tertiary);
+}
+
+.np-root .np-lbl.first {
+  padding-top: 4px;
+}
+
+/* Root tile grid */
+
+.np-root .np-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 8px 8px;
+}
+
+.np-root .np-tile.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-height: 76px;
+  padding: 14px 15px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--tvos-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    transform 240ms var(--tvos-spring-focus);
+}
+
+.np-root .np-tile.tile:hover,
+.np-root .np-tile.tile:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.36);
+  transform: scale(1.03);
+}
+
+.np-root .np-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.np-root .np-sbtn-static {
+  display: inline-flex;
+  align-items: center;
+}
+
+.np-root .np-pick[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.np-root .np-tile-k {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tvos-text-tertiary);
+}
+
+.np-root .np-tile-v {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.np-root .np-menu-row.row {
+  justify-content: space-between;
+}
+
+.np-root .np-menu-row-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--tvos-text-secondary);
+}
+
+.np-root .np-credit {
+  padding: 12px 14px 4px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--tvos-text-tertiary);
+}
+
+.np-root .np-credit a {
+  color: var(--tvos-text-secondary);
+}
+
+/* ── Rows: DialogRow / Pick / notes / switches ────────────────────────── */
+
+.np-root .np-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.np-root .np-opt,
+.np-root .np-dialog-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tvos-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 190ms ease,
+    border-color 190ms ease;
+}
+
+.np-root .np-opt:hover,
+.np-root .np-opt:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.np-root .np-opt.sel {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.np-root .np-opt[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.np-root .np-opt-ico {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--tvos-text-secondary);
+}
+
+.np-root .np-opt-ico .ic {
+  width: 18px;
+  height: 18px;
+}
+
+.np-root .np-opt-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.np-root .np-opt .np-opt-title {
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--tvos-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.np-root .np-opt .np-opt-tag {
+  margin-left: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--tvos-text-tertiary);
+  vertical-align: super;
+}
+
+.np-root .np-opt .np-opt-sub {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--tvos-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.np-root .np-opt-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--tvos-text-secondary);
+}
+
+.np-root .np-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tvos-text-primary);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 190ms ease,
+    border-color 190ms ease;
+}
+
+.np-root .np-pick:hover,
+.np-root .np-pick:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.np-root .np-pick.sel {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.np-root .np-pick-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.np-root .ic.ck {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.26);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.np-root .np-pick.sel .ic.ck,
+.np-root .np-opt.sel .ic.ck {
+  stroke: #ffffff;
+}
+
+.np-root .np-pick:not(.sel) .ic.ck {
+  opacity: 0;
+}
+
+.np-root .ic.chv {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.5;
+  transition: transform 200ms var(--tvos-spring-focus);
+}
+
+.np-root .row:hover .ic.chv {
+  opacity: 0.9;
+  transform: translateX(2px);
+}
+
+.np-root .np-note {
+  margin: 0;
+  padding: 6px 14px 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--tvos-text-secondary);
+}
+
+.np-root .np-note-warn {
+  color: #ffbe6b;
+}
+
+.np-root .np-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8ec5ff;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.np-root .np-hr {
+  height: 1px;
+  margin: 6px 14px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.np-root .np-qauto.row {
+  padding: 10px 14px;
+}
+
+/* Toggle switch (quality auto + autoplay) */
+
+.np-root .switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+
+.np-root .switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 240ms var(--tvos-spring-focus);
+}
+
+.np-root .switch i {
+  display: none;
+}
+
+.np-root .switch.on,
+.np-root .switch[aria-checked="true"] {
+  background: #30d158;
+  border-color: #30d158;
+}
+
+.np-root .switch.on::after,
+.np-root .switch[aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+
+/* Segmented control (speeds, subtitle size/background/colour) */
+
+.np-root .seg {
+  display: flex;
+  gap: 6px;
+  padding: 2px 10px 8px;
+}
+
+.np-root .seg button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 4px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--tvos-text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.np-root .seg button:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--tvos-text-primary);
+}
+
+.np-root .seg button[aria-checked="true"] {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #121216;
+}
+
+.np-root .dotc {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+/* Sliders */
+
+.np-root .range {
+  width: calc(100% - 28px);
+  margin: 4px 14px 6px;
+  accent-color: #ffffff;
+  cursor: pointer;
+}
+
+.np-root .marks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 6px;
+  font-size: 11px;
+  color: var(--tvos-text-tertiary);
+}
+
+.np-root .marks b {
+  color: var(--tvos-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Theme swatches */
+
+.np-root .themes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 2px 10px 8px;
+}
+
+.np-root .th {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 4px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tvos-text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.np-root .th:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.np-root .th[aria-checked="true"] {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.44);
+  color: var(--tvos-text-primary);
+}
+
+.np-root .th i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+
+.np-root .custom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 14px 12px;
+}
+
+.np-root .custom input[type="color"] {
+  width: 40px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.np-root .custom input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--tvos-text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+
+/* ── Episodes list ────────────────────────────────────────────────────── */
+
+.np-root .np-list-episodes {
+  gap: 4px;
+}
+
+.np-root .np-ep.np-episode-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tvos-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.np-root .np-ep.np-episode-card:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.np-root .np-ep.cur {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.np-root .np-ep[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.np-root .np-ep-badge {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--tvos-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.np-root .np-ep.cur .np-ep-badge {
+  background: rgba(255, 255, 255, 0.92);
+  color: #121216;
+}
+
+.np-root .np-ep-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.np-root .np-ep-title {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.np-root .np-ep-sub {
+  font-size: 11.5px;
+  color: var(--tvos-text-tertiary);
+}
+
+.np-root .ic.wd {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: #30d158;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.np-root .epp {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(
+    #ffffff var(--epp-rot, 0deg),
+    rgba(255, 255, 255, 0.18) 0
+  );
+}
+
+.np-root .epp i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #20222a;
+}
+
+/* ── Cloud / provider picker ──────────────────────────────────────────── */
+
+.np-root .np-cloud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--tvos-text-tertiary);
+}
+
+.np-root .np-cloud-close {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.np-root .np-cloud-close .ic {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.np-root .np-cloud-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.np-root .np-cloud-section {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 6px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tvos-text-tertiary);
+}
+
+.np-root .np-cloud-count {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--tvos-text-tertiary);
+  white-space: nowrap;
+}
+
+.np-root .np-cloud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tvos-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.np-root .np-cloud-row:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.np-root .np-cloud-row.is-on {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.np-root .np-cloud-row[disabled] {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.np-root .np-cloud-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.np-root .np-cloud-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.np-root .np-cloud-lang {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--tvos-text-secondary);
+}
+
+.np-root .np-cloud-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.np-root .np-cloud-dot.is-on {
+  background: #30d158;
+  box-shadow: 0 0 8px rgba(48, 209, 88, 0.7);
+}
+
+.np-root .np-cloud-dot.is-off {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.np-root .np-cloud-dot.is-unknown {
+  background: #ff9f0a;
+}
+
+.np-root .np-cloud-spinner {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  border-top-color: #ffffff;
+  animation: tvosLoaderSpin 0.8s linear infinite;
+}
+
+.np-root .np-cloud-empty {
+  display: block;
+  padding: 14px 8px;
+  font-size: 13px;
+  color: var(--tvos-text-tertiary);
+}
+
+.np-root .np-cloud-btn-label {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.np-root .np-mode-menu-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+}
+
+/* ── Skip pill progress ───────────────────────────────────────────────── */
+
+.np-root .np-skip-intro.skip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  padding: 12px 22px;
+  color: var(--tvos-text-primary);
+  transition: background-color 200ms ease, color 200ms ease, transform 240ms var(--tvos-spring-focus);
+}
+
+.np-root .np-skip-intro.skip-pill:hover,
+.np-root .np-skip-intro.skip-pill:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.96);
+  color: var(--tvos-text-dark);
+  transform: scale(1.03);
+}
+
+.np-root .np-skip-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+  transition: width 220ms linear;
+}
+
+.np-root .np-skip-track {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: #ffffff;
+  pointer-events: none;
+  transition: width 220ms linear;
+}
+
+.np-root .np-skip-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.np-root .np-skip-intro .ic.chv {
+  opacity: 0.8;
+}
+
+/* ── Resume prompt ────────────────────────────────────────────────────── */
+
+.np-root .np-resume-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: var(--tvos-glass-blur);
+  -webkit-backdrop-filter: var(--tvos-glass-blur);
+  animation: tvosFadeIn 220ms ease;
+}
+
+.np-root .np-resume-card {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(360px, calc(100vw - 32px));
+  padding: 26px 24px 22px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(
+    158deg,
+    rgba(62, 66, 78, 0.92) 0%,
+    rgba(26, 28, 36, 0.96) 100%
+  );
+  box-shadow: var(--tvos-shadow-overlay);
+  text-align: center;
+  cursor: default;
+  animation: tvosModalIn 320ms var(--tvos-spring-open);
+}
+
+.np-root .np-resume-badge {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.np-root .np-resume-title {
+  margin: 0 0 6px;
+  font-family: var(--tvos-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--tvos-text-primary);
+}
+
+.np-root .np-resume-text {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--tvos-text-secondary);
+}
+
+.np-root .np-resume-text b {
+  color: var(--tvos-text-primary);
+}
+
+.np-root .np-resume-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.np-root .np-resume-btn.nxb {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+  font-size: 14.5px;
+}
+
+.np-root .np-restart-btn.row {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--tvos-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.np-root .np-restart-btn.row:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* ── Up Next card ─────────────────────────────────────────────────────── */
+
+.np-root .np-upnext.nxt {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(340px, calc(100vw - 2 * var(--tvos-safe-horizontal)));
+  padding: 16px 18px;
+  cursor: default;
+}
+
+.np-root .np-upnext-copy small {
+  font-size: 12px;
+  color: var(--tvos-text-secondary);
+}
+
+.np-root .np-upnext-title {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tvos-text-primary);
+}
+
+.np-root .np-upnext-bar {
+  height: 3px;
+  margin: 2px 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+
+.np-root .np-upnext-countdown {
+  height: 100%;
+  width: 100%;
+  background: #ffffff;
+  transform-origin: left;
+  animation-name: npUpNextBar;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+@keyframes npUpNextBar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.np-root .nxt-a {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.np-root .nxt-a .nxb {
+  flex: 1;
+  justify-content: center;
+  transition: transform 220ms var(--tvos-spring-focus), background-color 180ms ease;
+}
+
+.np-root .nxt-a .nxb:hover {
+  transform: scale(1.03);
+  background: #ffffff;
+}
+
+.np-root .nxt-a .nxb.sec:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+/* ── Fatal / error banner ─────────────────────────────────────────────── */
+
+.np-root .np-fatal.nxt {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 2 * var(--tvos-safe-horizontal)));
+  padding: 16px 18px;
+  cursor: default;
+}
+
+.np-root .np-fatal b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--tvos-text-primary);
+}
+
+.np-root .np-fatal-btn {
+  flex: 1;
+  justify-content: center;
+}
+
+@keyframes tvosFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ── Subtitle stack ───────────────────────────────────────────────────── */
+
+.np-root .capw {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tvos-safe-vertical) + 96px);
+  z-index: 22;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition: bottom 280ms var(--tvos-spring-focus);
+}
+
+.np-root .capw.lifted {
+  bottom: calc(var(--tvos-safe-vertical) + 168px);
+}
+
+.np-root .capw .cap {
+  position: static;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  max-width: min(760px, 88vw);
+  padding: 4px 16px;
+  border-radius: 10px;
+  background: transparent;
+  text-align: center;
+  font-size: clamp(18px, 1.7vw, 26px);
+  font-weight: 600;
+  line-height: 1.35;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92);
+}
+
+.np-root .capw .cap[data-cb="box"] {
+  background: rgba(0, 0, 0, 0.72);
+  text-shadow: none;
+}
+
+.np-root .capw .cap[data-cb="outline"] .cl {
+  text-shadow: none;
+  -webkit-text-stroke: 1.5px rgba(0, 0, 0, 0.95);
+  paint-order: stroke fill;
+}
+
+.np-root .capw .cl {
+  animation: npCapIn 200ms ease both;
+}
+
+@keyframes npCapIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Subtitle style preview inside the Captions pane */
+
+.np-root .cap.pv {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  margin: 2px 8px 10px;
+  min-height: 68px;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(120deg, rgba(84, 54, 128, 0.34), rgba(18, 20, 28, 0.72));
+  text-align: center;
+}
+
+.np-root .cap.pv .cl {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.np-root .cap.pv[data-cb="box"] .cl {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.72);
+  text-shadow: none;
+}
+
+.np-root .cap.pv[data-cb="outline"] .cl {
+  text-shadow: none;
+  -webkit-text-stroke: 1.5px rgba(0, 0, 0, 0.95);
+  paint-order: stroke fill;
+}
+
+/* ── Icon button (shared) ─────────────────────────────────────────────── */
+
+.np-root .np-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: var(--tvos-glass-blur);
+  -webkit-backdrop-filter: var(--tvos-glass-blur);
+  color: var(--tvos-text-primary);
+  cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease, transform 220ms var(--tvos-spring-focus);
+}
+
+.np-root .np-icon-btn:hover,
+.np-root .np-icon-btn:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--tvos-text-dark);
+  transform: scale(1.07);
+}
+
+.np-root .np-hd-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #121216;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}

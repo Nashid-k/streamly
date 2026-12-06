@@ -107,13 +107,7 @@ export default function AtlanticEmbedPlayer({
     <div
       onMouseMove={pokeChrome}
       onPointerDown={pokeChrome}
-      style={{
-        position: "relative",
-        width: "100%",
-        height: "100%",
-        background: "var(--black)",
-        overflow: "hidden",
-      }}
+
     >
       {url ? (
         <iframe
@@ -129,29 +123,11 @@ export default function AtlanticEmbedPlayer({
           allow="autoplay; encrypted-media; picture-in-picture"
           allowFullScreen
           referrerPolicy="origin"
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            border: 0,
-            display: "block",
-            background: "var(--black)",
-          }}
+
         />
       ) : (
         <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "rgba(255,255,255,0.7)",
-            fontSize: 15,
-            textAlign: "center",
-            padding: "0 2rem",
-          }}
+
         >
           This title has no identifiable source to play.
         </div>
@@ -161,68 +137,32 @@ export default function AtlanticEmbedPlayer({
         <div
           className="sk"
           aria-hidden="true"
-          style={{
-            position: "absolute",
-            inset: 0,
-            background: "rgba(18, 18, 22, 0.94)",
-            borderRadius: 0,
-            zIndex: 2,
-          }}
+
         />
       )}
 
       {url && timedOut && (
         <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 14,
-            padding: "0 2rem",
-            textAlign: "center",
-            background: "rgba(5,5,5,0.94)",
-            zIndex: 4,
-          }}
+
         >
-          <div style={{ color: "var(--white)", fontSize: 16, fontWeight: 600 }}>
+          <div>
             The Atlantic player didn’t load.
           </div>
-          <div style={{ color: "rgba(255,255,255,0.7)", fontSize: 14, maxWidth: 420 }}>
+          <div>
             Check your connection, then try again.
           </div>
-          <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
+          <div>
             <button
               type="button"
               onClick={retryEmbed}
-              style={{
-                border: "none",
-                borderRadius: 999,
-                padding: "10px 22px",
-                background: "var(--white)",
-                color: "var(--black)",
-                fontSize: 14,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
+
             >
               Try again
             </button>
             <button
               type="button"
               onClick={close}
-              style={{
-                border: "1px solid rgba(255,255,255,0.3)",
-                borderRadius: 999,
-                padding: "10px 22px",
-                background: "transparent",
-                color: "var(--white)",
-                fontSize: 14,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
+
             >
               Back
             </button>
@@ -231,58 +171,25 @@ export default function AtlanticEmbedPlayer({
       )}
 
       <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 3,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          padding: "12px 16px",
-          paddingTop: "max(12px, env(safe-area-inset-top))",
-          background: "linear-gradient(to bottom, rgba(0,0,0,0.75), rgba(0,0,0,0))",
-          opacity: chromeVisible ? 1 : 0,
-          transition: "opacity var(--duration-fast) var(--ease-out)",
-          pointerEvents: chromeVisible ? "auto" : "none",
-        }}
+
       >
         <button
           type="button"
           onClick={close}
           aria-label="Close player"
           title="Back"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 40,
-            height: 40,
-            borderRadius: "50%",
-            border: "none",
-            background: "rgba(0,0,0,0.5)",
-            color: "var(--white)",
-            cursor: "pointer",
-          }}
+
         >
           <ArrowLeft size={22} />
         </button>
-        <div style={{ minWidth: 0, flex: 1 }}>
+        <div>
           <div
-            style={{
-              color: "var(--white)",
-              fontWeight: 600,
-              fontSize: 15,
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
+
           >
             {title || "Now playing"}
           </div>
           {subtitle ? (
-            <div style={{ color: "rgba(255,255,255,0.65)", fontSize: 12 }}>{subtitle}</div>
+            <div>{subtitle}</div>
           ) : null}
         </div>
         {url && (
@@ -292,16 +199,7 @@ export default function AtlanticEmbedPlayer({
             rel="noopener noreferrer"
             aria-label="Open stream in a new tab"
             title="Open in new tab"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 40,
-              height: 40,
-              borderRadius: "50%",
-              background: "rgba(0,0,0,0.5)",
-              color: "var(--white)",
-            }}
+
           >
             <ExternalLink size={18} />
           </a>

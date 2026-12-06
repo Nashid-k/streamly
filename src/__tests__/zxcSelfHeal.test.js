@@ -25,6 +25,7 @@ const { default: handler, clearZxcDiscoveryCache, clearZxcTitleMetaCache, clearZ
 // not a frozen literal.
 const SEED_MINT = zxcContractSeed().mintPath; // the seeded contract (a human last read this)
 const SEED_DETAILS = zxcContractSeed().detailsPath; // same doctrine for the details GET
+const SEED_FTOKEN = zxcContractSeed().fTokenParam;
 // Host-agnostic: the handler builds this from ZXC_ORIGIN, which moves when the
 // provider migrates. The assertion only needs to prove the embed PAGE was read,
 // so match the path, not the (rotating) origin.
@@ -202,21 +203,21 @@ describe("ZXC mint self-heal", () => {
 
     const r = await resolve({ server: "atlas" });
     expect(r.ok).toBe(true);
-    // The frontend token is a LITERAL body key (`fuck`) holding the
+    // The frontend token is a LITERAL body key (currently `pussy`) holding the
     // AES-sealed identity — not an obfuscated param and not a sha512 hex.
-    const body = mintPayloads.find((b) => b && b.fuck);
+    const body = mintPayloads.find((b) => b && b[SEED_FTOKEN] && String(b[A.path]) === "atlas");
     expect(body).toBeTruthy();
     // The mint needs media_type + path AS WELL AS the sealed token; any one of
     // the three missing answers 400 "Invalid request".
     expect(body[A.mediaType]).toBe("movie");
     expect(body[A.path]).toBe("atlas");
-    expect(String(body.fuck)).toMatch(/^U2FsdGVkX1/);
+    expect(String(body[SEED_FTOKEN])).toMatch(/^U2FsdGVkX1/);
     // Identity is carried INSIDE the sealed payload, and the id is a string.
     expect(typeof body[A.tmdbId]).toBe("string");
     // The sources query no longer carries the token: the mint's answer pair is
     // what it replays.
     expect(serversUrl()).toContain("tok");
-    expect(serversUrl()).not.toContain(body.fuck);
+    expect(serversUrl()).not.toContain(body[SEED_FTOKEN]);
   });
 
   it("does NOT run discovery on a non-contract failure (5xx)", async () => {

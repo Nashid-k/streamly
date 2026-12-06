@@ -8,7 +8,7 @@ function MenuItem({ label, selected, onSelect, icon, index = 0 }) {
       role="option"
       aria-selected={selected}
       onClick={onSelect}
-      style={{ "--opt-i": Math.min(index, 12) }}
+
       className={`discovery-menu__item${selected ? " is-selected" : ""}`}
     >
       <span className="discovery-menu__label">{label}</span>

@@ -10,7 +10,7 @@ export default function Loader({ variant = "page", size }) {
   if (variant === "button") {
     const dimensions = size || 16;
     return (
-      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+      <span>
         <StreamlyLoader size={dimensions} label="" />
       </span>
     );
@@ -21,37 +21,24 @@ export default function Loader({ variant = "page", size }) {
       <div
         className="sk"
         aria-hidden="true"
-        style={{
-          width: "min(280px, 72%)",
-          height: "14px",
-          borderRadius: "999px",
-        }}
+
       />
     );
   }
 
   return (
     <div
-      style={{
-        width: "100%",
-        padding: "clamp(5rem, 8vw, 7rem) clamp(1.25rem, 4.5vw, 4.75rem) clamp(2rem, 5vw, 3.5rem)",
-        display: "grid",
-        gap: "18px",
-      }}
+
       aria-busy="true"
     >
-      <div className="sk" style={{ width: "min(240px, 60%)", height: "28px", borderRadius: "8px" }} />
+      <div className="sk" />
       <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(clamp(120px, 16vw, 180px), 1fr))",
-          gap: "24px 16px",
-        }}
+
       >
         {Array.from({ length: 8 }, (_, idx) => (
           <div key={idx}>
-            <div className="sk" style={{ aspectRatio: "2 / 3", borderRadius: "16px" }} />
-            <div className="sk" style={{ height: "14px", width: "78%", marginTop: "10px", borderRadius: "7px" }} />
+            <div className="sk" />
+            <div className="sk" />
           </div>
         ))}
       </div>

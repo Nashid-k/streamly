@@ -276,24 +276,16 @@ function Header() {
     >
       <div className="header-brand-cluster">
         {/* Back arrow on secondary routes without an in-page Back affordance. */}
-        <AnimatePresence mode="wait" initial={false}>
+        <>
           {location.pathname !== "/" &&
             !ownsInPageBack &&
             !isProviderRoute && (
-            <motion.button
+            <button
               key="back-btn"
-              initial={false}
-              animate={{ opacity: 1, y: 0, x: 0 }}
-              exit={false}
-              transition={
-                reduceMotion
-                  ? { duration: 0 }
-                  : {
-                      opacity: { duration: DURATION_2.STATE, ease: EASE_2.UI },
-                      y: { duration: DURATION_2.STATE, ease: EASE_2.UI },
-                      x: { duration: DURATION_2.STATE, ease: EASE_2.UI },
-                    }
-              }
+
+
+
+
               type="button"
               className="back-btn"
               aria-label="Go back"
@@ -301,19 +293,19 @@ function Header() {
               onClick={detailBack}
             >
               <ChevronLeft size={24} strokeWidth={1.5} />
-            </motion.button>
+            </button>
           )}
-        </AnimatePresence>
+        </>
 
-        <motion.div
+        <div
           layout={!detailTransition.bypass}
-          transition={reduceMotion ? { duration: 0 } : { duration: DURATION_2.STATE, ease: EASE_2.UI }}
+
           className="app-brand-link-wrap"
         >
           <Link to="/" className="app-brand-link" aria-label="Streamly home">
             <BrandWordmark className="logo-legible" />
           </Link>
-        </motion.div>
+        </div>
       </div>
 
       <div className="shell-utility-cluster">
@@ -327,7 +319,7 @@ function Header() {
           aria-haspopup="menu"
           aria-expanded={accountMenuOpen}
           title={user ? `${t("settings.tabs.account")} (${user.name || user.email})` : t("nav.settings")}
-          style={user ? { padding: 3 } : undefined}
+
           onClick={toggleAccountMenu}
         >
           {user?.picture ? (

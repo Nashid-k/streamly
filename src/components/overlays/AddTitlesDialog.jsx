@@ -30,14 +30,14 @@ function AddTitlesDialog({ open, candidates, assignedIds, onConfirm, onClose }) 
      picker collapses to a cut under prefers-reduced-motion. Backdrop centring
      is flexbox, so the panel transform is free. */
   return (
-    <AnimatePresence>
+    <>
       {open && (
         <MotionFade
           className="collection-dialog-backdrop"
           role="presentation"
           onClick={onClose}
         >
-          <motion.div
+          <div
             ref={panelRef}
             tabIndex={-1}
             className="collection-dialog collection-dialog--wide"
@@ -45,10 +45,10 @@ function AddTitlesDialog({ open, candidates, assignedIds, onConfirm, onClose }) 
             aria-modal="true"
             aria-label="Add titles to collection"
             onClick={(e) => e.stopPropagation()}
-            initial={L.Modal.panel.initial}
-            animate={L.Modal.panel.animate}
-            exit={L.Modal.panelExit}
-            transition={L.Modal.panel.transition}
+
+
+
+
           >
         <div className="collection-dialog__header">
           <h2 className="collection-dialog__title">Add titles</h2>
@@ -102,10 +102,10 @@ function AddTitlesDialog({ open, candidates, assignedIds, onConfirm, onClose }) 
             Add {checked.size > 0 ? `(${checked.size})` : ""}
           </button>
         </div>
-          </motion.div>
+          </div>
       </MotionFade>
       )}
-    </AnimatePresence>
+    </>
   );
 }
 

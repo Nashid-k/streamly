@@ -37,7 +37,7 @@ export default function ChromeTopBar({
       <span key={label} className="title swap" id="ttl" title={label}>
         {title}
         {subtitle ? (
-          <span style={{ fontWeight: 500, color: "rgba(255, 255, 255, 0.82)" }}>
+          <span>
             {" "}· {subtitle}
           </span>
         ) : null}

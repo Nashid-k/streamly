@@ -28,6 +28,7 @@ const { default: handler, clearZxcMpdCache, clearZxcTitleMetaCache, zxcContractS
 // so a provider rename can never strand this suite on stale hex literals.
 const ZXC_PARAM = zxcContractSeed().params;
 const DETAILS_PATH = zxcContractSeed().detailsPath;
+const MINT_PATH = zxcContractSeed().mintPath;
 
 function makeRes() {
   const res = {
@@ -233,6 +234,11 @@ describe("POST /api/stream — resolvezxc", () => {
     // two-episode session re-fetches identical metadata per episode.
     let detailsCalls = 0;
     const fetchMock = vi.fn(async (url) => {
+      // The details GET is tokenized (2026-12-06 contract): answer its mint so
+      // the lookup can run at all, and count only the details GETs.
+      if (String(url).includes(MINT_PATH)) {
+        return new Response(JSON.stringify({ token: "tok", ts: "1700000000" }), { status: 200 });
+      }
       if (String(url).includes(DETAILS_PATH)) {
         detailsCalls += 1;
         return new Response(JSON.stringify({ title: "T", release_date: "2020-01-01" }), { status: 200 });

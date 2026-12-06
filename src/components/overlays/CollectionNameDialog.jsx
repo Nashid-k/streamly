@@ -33,14 +33,14 @@ function CollectionNameDialog({ open, title, initial = "", submitLabel, onSubmit
      (collections.css), never a translate transform, so the panel's
      scale/y animation cannot fight its position. */
   return (
-    <AnimatePresence>
+    <>
       {open && (
         <MotionFade
           className="collection-dialog-backdrop"
           role="presentation"
           onClick={onClose}
         >
-          <motion.div
+          <div
             ref={panelRef}
             tabIndex={-1}
             className="collection-dialog"
@@ -48,10 +48,10 @@ function CollectionNameDialog({ open, title, initial = "", submitLabel, onSubmit
             aria-modal="true"
             aria-label={title}
             onClick={(e) => e.stopPropagation()}
-            initial={L.Modal.panel.initial}
-            animate={L.Modal.panel.animate}
-            exit={L.Modal.panelExit}
-            transition={L.Modal.panel.transition}
+
+
+
+
           >
         <div className="collection-dialog__header">
           <h2 className="collection-dialog__title">{title}</h2>
@@ -84,10 +84,10 @@ function CollectionNameDialog({ open, title, initial = "", submitLabel, onSubmit
             </button>
           </div>
         </form>
-          </motion.div>
+          </div>
       </MotionFade>
       )}
-    </AnimatePresence>
+    </>
   );
 }
 

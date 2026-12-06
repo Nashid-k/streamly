@@ -174,7 +174,7 @@ function RailMenu({
                   type="button"
                   role="option"
                   aria-selected={isSelected}
-                  style={{ "--opt-i": Math.min(index, 6) }}
+
                   className={`rail-menu__item${isSelected ? " rail-menu__item--active" : ""}`}
                   onClick={() => {
                     if (!isSelected) onPick(option.id);
