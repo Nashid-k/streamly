@@ -84,9 +84,22 @@ function HomeShell() {
     clearTimeout(ccTimerRef.current);
   }, []);
 
-  const openApp = useCallback((appId) => {
-    // Spring from the dock row (icons are laid out centred at the bottom).
-    setAppOrigin({ x: "50%", y: "86%" });
+  const openApp = useCallback((appId, focusId) => {
+    // Spring out of (and back into) the icon that was actually activated, like
+    // tvOS — each provider/app grows from its own tile, not from the screen's
+    // centre. `data-focus-id` is set by useFocusable for every focusable node.
+    let origin = { x: "50%", y: "86%" };
+    if (focusId) {
+      const icon = document.querySelector(`[data-focus-id="${CSS.escape(focusId)}"]`);
+      const rect = icon?.getBoundingClientRect();
+      if (rect && rect.width > 0 && rect.height > 0) {
+        origin = {
+          x: `${(((rect.left + rect.width / 2) / window.innerWidth) * 100).toFixed(1)}%`,
+          y: `${(((rect.top + rect.height / 2) / window.innerHeight) * 100).toFixed(1)}%`,
+        };
+      }
+    }
+    setAppOrigin(origin);
     clearTimeout(appTimerRef.current);
     setAppAnim("entering");
     setActiveApp(appId);
@@ -158,11 +171,11 @@ function HomeShell() {
   }, [myList]);
 
   const handleOpenApp = useCallback(
-    (appId) => {
-      if (appId === "settings") return openApp("settings");
-      if (appId === "apple-music") return openApp("apple-music");
+    (appId, focusId) => {
+      if (appId === "settings") return openApp("settings", focusId);
+      if (appId === "apple-music") return openApp("apple-music", focusId);
       const app = APPS.find((a) => a.id === appId);
-      if (app?.tmdbProviderId) return openApp(app.id);
+      if (app?.tmdbProviderId) return openApp(app.id, focusId);
       navigate("/discover");
     },
     [navigate, openApp],
