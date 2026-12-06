@@ -31,7 +31,7 @@ describe("player ambient mode control", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /^settings$/i }));
-    fireEvent.click(screen.getByRole("button", { name: /appearance settings/i }));
+    fireEvent.click(screen.getByRole("button", { name: /player appearance/i }));
 
     const toggle = screen.getByRole("button", { name: /video-reactive glow/i });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
