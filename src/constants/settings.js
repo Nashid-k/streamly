@@ -215,14 +215,14 @@ export function findSubtitleTrack(languages, code) {
    resolves; the adapter owns the persisted list. */
 export const DEFAULT_SERVER_ORDER = [...PLAYER_SOURCE_LABELS];
 
-/* Settings tabs, grouped for the sidebar rail (`zone`): WATCHING = how things
-   play, YOUR SPACE = identity + notifications + your data, PERSONALIZE = looks.
+/* Settings tabs, grouped for the sidebar rail (`zone`): PLAYER = playback, captions
+   and source selection; YOUR SPACE = identity + data; PERSONALIZE = looks.
    "All" sits above every zone and stays the default so the global search keeps
    working across the whole page. On mobile the rail collapses to one horizontal
    pill row and the zone labels hide (CSS in settings-ui.css). */
 export const TABS = [
   { id: "all", label: "All", icon: LayoutGrid },
-  { id: "playback", label: "Playback", icon: Play, zone: "watching" },
+  { id: "playback", label: "Playback", icon: Play, zone: "player" },
   { id: "subtitles", label: "Subtitles", icon: Captions, zone: "watching" },
   { id: "servers", label: "Servers", icon: Server, zone: "watching" },
   { id: "account", label: "Account", icon: User, zone: "space" },
@@ -268,10 +268,8 @@ export const SECTION_SEARCH_TERMS = {
     "auto skip intro jump past intro skip intro button",
     "still watching prompt pause ask after binge unattended",
     "seek time skip forwards backwards seconds",
-    "auto subtitles preferred language available",
-    "default language subtitle language auto-select",
     "mute trailer audio trailers sound off",
-    "preferences groups playback audio navigation captions",
+    "preferences groups playback audio navigation controls",
   ].join(" "),
   servers: [
     "server order drag handle sources tried first title loads priority stream",
@@ -279,6 +277,8 @@ export const SECTION_SEARCH_TERMS = {
   ].join(" "),
   subtitles: [
     "subtitles readability customization font cinejoy classic montserrat",
+    "auto subtitles automatically select preferred language when available",
+    "app content language interface titles preferred subtitle language",
     "text size adjust subtitle size display player controls take precedence",
     "text color high-contrast subtitle color white yellow cyan magenta emerald player overrides",
     "background blur legibility soft glow preview",
