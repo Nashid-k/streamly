@@ -193,7 +193,7 @@ export const en = {
     emptyQuerySection: "No settings match for “{q}” in this section.",
     emptyHint: "Try a different search, or switch back to All.",
     zones: {
-      watching: "Watching",
+      player: "Player",
       space: "Your space",
       personalize: "Personalize",
     },
@@ -205,7 +205,8 @@ export const en = {
       artwork: "Artwork & trailers",
       effects: "Effects",
       playback: "Playback basics",
-      navigation: "Seek & language",
+      navigation: "Navigation",
+      subtitleDefaults: "Language & defaults",
       audio: "Audio",
       captions: "Caption style",
       alerts: "In-app alerts",

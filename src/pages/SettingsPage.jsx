@@ -59,8 +59,8 @@ function scrollIntoViewIfSupported(element, options) {
 }
 
 /* Sidebar rail order (constants/settings.js TABS carry the matching `zone`):
-   WATCHING = how things play, YOUR SPACE = identity + data, PERSONALIZE = looks. */
-const SETTINGS_ZONES = ["watching", "space", "personalize"];
+   PLAYER = how things play, YOUR SPACE = identity + data, PERSONALIZE = looks. */
+const SETTINGS_ZONES = ["player", "space", "personalize"];
 
 /* One icon per panel, read off the tab definition so the rail and the panel
    head can never disagree about what a section is called or looks like. */
@@ -1177,18 +1177,6 @@ export default function SettingsPage() {
                     />
                   </SettingRow>
 
-                  {/* Auto Subtitles */}
-                  <SettingRow
-                    title={t("settings.playback.autoSubtitles")}
-                    description={t("settings.playback.autoSubtitlesDesc")}
-                  >
-                    <Toggle
-                      label={t("settings.playback.autoSubtitles")}
-                      checked={autoSubtitles}
-                      onChange={(val) => setPreference("autoSubtitles", val)}
-                    />
-                  </SettingRow>
-
                   {/* Seek Time */}
                   </div>
                   </div>
@@ -1220,8 +1208,77 @@ export default function SettingsPage() {
                     </div>
                   </div>
 
-                  {/* Auto Subtitles removed: the player selects the track from
-                      the live subtitle list; no code path ever read this flag. */}
+                  {/* Mute Trailer Audio */}
+                  </div>
+                  </div>
+
+                  <div className="settings-group">
+                    <h3 className="settings-group__label">{t("settings.groups.audio")}</h3>
+                    <div className="settings-rows">
+                  <SettingRow
+                    title={t("settings.playback.muteTrailerAudio")}
+                    description={t("settings.playback.muteTrailerAudioDesc")}
+                  >
+                    <Toggle
+                      label={t("settings.playback.muteTrailerAudio")}
+                      checked={muteTrailers}
+                      onChange={(val) => setPreference("muteTrailers", val)}
+                    />
+                  </SettingRow>
+                  </div>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* ── 4. SERVER ORDER SECTION ── */}
+            {sectionVisible.servers && (
+              <section id="servers" className="settings-panel">
+                <PanelHead
+                  id="servers"
+                  title={t("settings.servers.serverOrder")}
+                  description={t("settings.servers.serverOrderDesc")}
+                  aside={
+                    <button
+                      type="button"
+                      onClick={resetServerOrder}
+                      className="settings-action"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                      {t("common.reset")}
+                    </button>
+                  }
+                />
+                <div className="settings-panel__body">
+                  <p className="settings-note">{t("settings.servers.liveNote")}</p>
+                  <ServerOrderList list={serverList} onReorder={reorderServers} onMoveKeyboard={moveServerKeyboard} />
+                </div>
+              </section>
+            )}
+
+            {/* ── 5. SUBTITLES SECTION ── */}
+            {sectionVisible.subtitles && (
+              <section id="subtitles" className="settings-panel">
+                <PanelHead
+                  id="subtitles"
+                  title={t("settings.tabs.subtitles")}
+                  description={t("settings.subtitles.subtitlesDesc")}
+                />
+                <div className="settings-panel__body">
+                  <div className="settings-group">
+                    <h3 className="settings-group__label">{t("settings.groups.subtitleDefaults")}</h3>
+                    <div className="settings-rows">
+                  {/* Auto Subtitles */}
+                  <SettingRow
+                    title={t("settings.playback.autoSubtitles")}
+                    description={t("settings.playback.autoSubtitlesDesc")}
+                  >
+                    <Toggle
+                      label={t("settings.playback.autoSubtitles")}
+                      checked={autoSubtitles}
+                      onChange={(val) => setPreference("autoSubtitles", val)}
+                    />
+                  </SettingRow>
 
                   {/* Default Language */}
                   <div className="setting-row">
@@ -1318,63 +1375,9 @@ export default function SettingsPage() {
                     </div>
                   </div>
 
-                  {/* Mute Trailer Audio */}
-                  </div>
+                    </div>
                   </div>
 
-                  <div className="settings-group">
-                    <h3 className="settings-group__label">{t("settings.groups.audio")}</h3>
-                    <div className="settings-rows">
-                  <SettingRow
-                    title={t("settings.playback.muteTrailerAudio")}
-                    description={t("settings.playback.muteTrailerAudioDesc")}
-                  >
-                    <Toggle
-                      label={t("settings.playback.muteTrailerAudio")}
-                      checked={muteTrailers}
-                      onChange={(val) => setPreference("muteTrailers", val)}
-                    />
-                  </SettingRow>
-                  </div>
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {/* ── 4. SERVER ORDER SECTION ── */}
-            {sectionVisible.servers && (
-              <section id="servers" className="settings-panel">
-                <PanelHead
-                  id="servers"
-                  title={t("settings.servers.serverOrder")}
-                  description={t("settings.servers.serverOrderDesc")}
-                  aside={
-                    <button
-                      type="button"
-                      onClick={resetServerOrder}
-                      className="settings-action"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                      {t("common.reset")}
-                    </button>
-                  }
-                />
-                <div className="settings-panel__body">
-                  <p className="settings-note">{t("settings.servers.liveNote")}</p>
-                  <ServerOrderList list={serverList} onReorder={reorderServers} onMoveKeyboard={moveServerKeyboard} />
-                </div>
-              </section>
-            )}
-
-            {/* ── 5. SUBTITLES SECTION ── */}
-            {sectionVisible.subtitles && (
-              <section id="subtitles" className="settings-panel">
-                <PanelHead
-                  id="subtitles"
-                  title={t("settings.tabs.subtitles")}
-                  description={t("settings.subtitles.subtitlesDesc")}
-                />
-                <div className="settings-panel__body">
                   <div className="settings-group">
                     <h3 className="settings-group__label">{t("settings.groups.captions")}</h3>
                     <div className="settings-rows">

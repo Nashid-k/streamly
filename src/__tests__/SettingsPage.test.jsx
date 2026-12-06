@@ -133,6 +133,18 @@ describe("SettingsPage", () => {
     expect(screen.getByRole("heading", { name: /^notifications$/i })).toBeInTheDocument();
   });
 
+  it("groups subtitle defaults and language under the Subtitles tab", () => {
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Subtitles" }));
+
+    expect(screen.getByRole("heading", { name: /language & defaults/i })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: /auto subtitles/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /app & content language, current/i })).toBeInTheDocument();
+    expect(screen.getByText(/^font$/i)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^playback$/i })).not.toBeInTheDocument();
+  });
+
   it("isolates one section per tab and restores everything via All", () => {
     renderPage();
 

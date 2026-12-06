@@ -238,17 +238,21 @@ export default function PlayerMenus({
   if (panel === "settings") {
     return (
       <div className="np-root-body">
+        <div className="np-lbl first">Stream</div>
         <div className="np-tiles tiles">{tiles}</div>
+        <div className="np-lbl">Playback</div>
         <button type="button" className="np-menu-row row" onClick={() => setPanel("playback")}>
-          <span>Playback settings</span>
+          <span>Playback controls</span>
           <svg className="ic chv"><use href="#i-chev" /></svg>
         </button>
+        <div className="np-lbl">Appearance</div>
         <button type="button" className="np-menu-row row" onClick={() => setPanel("appearance")}>
-          <span>Appearance settings</span>
+          <span>Player appearance</span>
           <svg className="ic chv"><use href="#i-chev" /></svg>
         </button>
+        <div className="np-lbl">Captions</div>
         <button type="button" className="np-menu-row row" onClick={() => setPanel("captions")}>
-          <span>Subtitle style</span>
+          <span>Subtitle appearance</span>
           <svg className="ic chv"><use href="#i-chev" /></svg>
         </button>
         {cueBoundaries?.source === "dataset" ? (
