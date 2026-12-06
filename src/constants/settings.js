@@ -278,6 +278,7 @@ export const SECTION_SEARCH_TERMS = {
   subtitles: [
     "subtitles readability customization font cinejoy classic montserrat",
     "auto subtitles automatically select preferred language when available",
+    "language defaults subtitle defaults",
     "app content language interface titles preferred subtitle language",
     "text size adjust subtitle size display player controls take precedence",
     "text color high-contrast subtitle color white yellow cyan magenta emerald player overrides",
