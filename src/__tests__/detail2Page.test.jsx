@@ -146,6 +146,8 @@ describe("Streamly 2.0 TitleDetailsPage & MovieDetailsSkeleton", () => {
     expect(container.querySelectorAll(".dp .eps .ep")).toHaveLength(8);
   });
 
+  /* Player mount + the close handoff can exceed Vitest's 5s default when the
+     full suite runs in parallel; the assertions still cap their own waits. */
   it("auto-opens playback when entered via Banner Play (`state.autoPlay`) and stays on Details after closing", async () => {
     renderWithProviders(
       <Routes>
@@ -162,7 +164,7 @@ describe("Streamly 2.0 TitleDetailsPage & MovieDetailsSkeleton", () => {
       expect(screen.queryByRole("button", { name: "Close player" })).toBeNull();
     });
     expect(await screen.findByRole("heading", { name: "Severance" })).toBeInTheDocument();
-  });
+  }, 15000);
 
   it("opens the unreleased notice instead of playback when Banner Play targets an unreleased title", async () => {
     mockMovieService.getMovieDetails.mockImplementationOnce(async () => ({

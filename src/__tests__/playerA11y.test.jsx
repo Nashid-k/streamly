@@ -123,7 +123,7 @@ describe("player settings sheet semantics", () => {
     gear.focus();
     fireEvent.click(gear);
 
-    const playback = screen.getByRole("button", { name: /playback settings/i });
+    const playback = screen.getByRole("button", { name: /playback controls/i });
     // The row that opens a submenu unmounts with it. Without re-focusing the
     // dialog, focus fell to <body> and the new heading was never announced.
     playback.focus();

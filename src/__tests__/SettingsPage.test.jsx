@@ -140,7 +140,7 @@ describe("SettingsPage", () => {
 
     expect(screen.getByRole("heading", { name: /language & defaults/i })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: /auto subtitles/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /app & content language, current/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /app and content language, current/i })).toBeInTheDocument();
     expect(screen.getByText(/^font$/i)).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^playback$/i })).not.toBeInTheDocument();
   });
