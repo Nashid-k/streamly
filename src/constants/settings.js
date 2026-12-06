@@ -223,8 +223,8 @@ export const DEFAULT_SERVER_ORDER = [...PLAYER_SOURCE_LABELS];
 export const TABS = [
   { id: "all", label: "All", icon: LayoutGrid },
   { id: "playback", label: "Playback", icon: Play, zone: "player" },
-  { id: "subtitles", label: "Subtitles", icon: Captions, zone: "watching" },
-  { id: "servers", label: "Servers", icon: Server, zone: "watching" },
+  { id: "subtitles", label: "Subtitles", icon: Captions, zone: "player" },
+  { id: "servers", label: "Servers", icon: Server, zone: "player" },
   { id: "account", label: "Account", icon: User, zone: "space" },
   { id: "notifications", label: "Notifications", icon: Bell, zone: "space" },
   { id: "data", label: "Data", icon: Database, zone: "space" },
