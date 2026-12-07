@@ -238,7 +238,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       ref={mainRef}
       aria-label="Apple TV Home Screen"
       onWheel={handleWheel}
-      className="no-scrollbar"
+      className="no-scrollbar tvos-home-screen"
       style={{
         position: 'relative',
         width: '100%',
@@ -389,6 +389,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         {/* Up Next & Multi-Provider Content Rails */}
         <div
+          className="tvos-home-rails"
           style={{
             display: 'flex',
             flexDirection: 'column',
@@ -397,7 +398,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           }}
         >
           {upNextItems.length > 0 && (
-            <section aria-label="Up Next Watchlist">
+            <section className="tvos-home-rail-section" aria-label="Up Next Watchlist">
               <div
                 style={{
                   display: 'flex',
@@ -532,7 +533,7 @@ const HomeRailCard: React.FC<{
     <button
       {...focusProps}
       type="button"
-      className="tv-focusable tv-media-card"
+      className="tv-focusable tv-media-card tvos-home-poster-card"
       style={{
         flex: '0 0 clamp(170px, 13.5vw, 220px)',
         aspectRatio: '2 / 3',
