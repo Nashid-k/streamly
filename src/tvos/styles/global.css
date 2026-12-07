@@ -1793,3 +1793,36 @@ body,
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* ── Home provider tiles: keep Dock and app-grid cards identical on phones ──
+   The Dock previously used three columns while the provider grid used two,
+   making the providers after the first six noticeably larger.
+*/
+@media (max-width: 640px) {
+  .tvos-home-screen .tvos-app-dock,
+  .tvos-home-screen .tvos-app-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    column-gap: 14px !important;
+    row-gap: 48px !important;
+    padding-inline: 16px !important;
+  }
+
+  .tvos-home-screen .tv-app-icon-tile {
+    width: 100% !important;
+    min-width: 0 !important;
+    aspect-ratio: 5 / 3 !important;
+  }
+
+  .tvos-home-screen .tv-app-icon-frame {
+    width: 100%;
+    height: 100%;
+    border-radius: 16px;
+  }
+
+  .tvos-home-screen .tv-app-icon-label {
+    bottom: -30px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+}
