@@ -3547,3 +3547,27 @@
 @supports (height: 100dvh) {
   .np-root { height: 100dvh; }
 }
+
+
+/* Keep core player geometry explicit after adaptive overrides. */
+.np-root {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  z-index: 60;
+}
+
+.np-root .stage {
+  position: absolute;
+  inset: 0;
+}
+
+.np-root .ui {
+  z-index: 10;
+}
+
+.np-root .trk {
+  width: 100%;
+}
