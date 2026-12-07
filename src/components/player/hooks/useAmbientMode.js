@@ -76,6 +76,8 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     let videoFrameId = null;
     let animationFrameId = null;
     let lastDraw = -Infinity;
+    let drawBlocked = false;
+    let drawFailureLogged = false;
 
     const cancelScheduledFrame = () => {
       if (videoFrameId !== null && typeof video.cancelVideoFrameCallback === "function") {
@@ -139,6 +141,10 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     };
 
     const onPlaybackStart = () => {
+      if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
+        drawBlocked = false;
+        drawFailureLogged = false;
+      }
       drawFrame(true);
       scheduleNextFrame();
     };
@@ -149,6 +155,9 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     const onSeeked = () => drawFrame(true);
     const onMediaReset = () => {
       cancelScheduledFrame();
+      drawBlocked = false;
+      drawFailureLogged = false;
+      lastDraw = -Infinity;
       innerContext.clearRect(0, 0, INNER_SIZE.width, INNER_SIZE.height);
       outerContext.clearRect(0, 0, OUTER_SIZE.width, OUTER_SIZE.height);
     };
@@ -177,6 +186,8 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     video.addEventListener("playing", onPlaybackStart);
     video.addEventListener("play", onPlaybackStart);
     video.addEventListener("loadeddata", onPlaybackStart);
+    video.addEventListener("canplay", onPlaybackStart);
+    video.addEventListener("resize", onPlaybackStart);
     video.addEventListener("seeked", onSeeked);
     video.addEventListener("pause", onPause);
     video.addEventListener("ended", onPause);
@@ -193,6 +204,8 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
       video.removeEventListener("playing", onPlaybackStart);
       video.removeEventListener("play", onPlaybackStart);
       video.removeEventListener("loadeddata", onPlaybackStart);
+      video.removeEventListener("canplay", onPlaybackStart);
+      video.removeEventListener("resize", onPlaybackStart);
       video.removeEventListener("seeked", onSeeked);
       video.removeEventListener("pause", onPause);
       video.removeEventListener("ended", onPause);
