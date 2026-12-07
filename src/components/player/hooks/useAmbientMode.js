@@ -78,6 +78,7 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     let lastDraw = -Infinity;
     let drawBlocked = false;
     let drawFailureLogged = false;
+    let sampledSource = video.currentSrc || "";
 
     const cancelScheduledFrame = () => {
       if (videoFrameId !== null && typeof video.cancelVideoFrameCallback === "function") {
@@ -115,6 +116,7 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     const scheduleNextFrame = () => {
       if (
         stopped ||
+        drawBlocked ||
         prefersReducedMotion ||
         document.hidden ||
         !inViewport ||
@@ -141,9 +143,12 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     };
 
     const onPlaybackStart = () => {
-      if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
+      const nextSource = video.currentSrc || "";
+      if (nextSource && nextSource !== sampledSource) {
+        sampledSource = nextSource;
         drawBlocked = false;
         drawFailureLogged = false;
+        lastDraw = -Infinity;
       }
       drawFrame(true);
       scheduleNextFrame();
@@ -155,6 +160,7 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     const onSeeked = () => drawFrame(true);
     const onMediaReset = () => {
       cancelScheduledFrame();
+      sampledSource = video.currentSrc || "";
       drawBlocked = false;
       drawFailureLogged = false;
       lastDraw = -Infinity;
