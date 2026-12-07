@@ -3783,3 +3783,37 @@
 @media (prefers-reduced-motion: reduce) {
   .np-root .np-ambient-toggle { transition: none !important; }
 }
+
+
+/* YouTube-style ambient lighting must sit above the full-bleed video box:
+   the previous z-index placed both canvases underneath a video element whose
+   box covers the entire stage, hiding the sampled glow completely. The radial
+   mask keeps the image centre clear while revealing only the soft perimeter. */
+.np-root .stage .np-ambient-canvas {
+  z-index: 4;
+  opacity: .9;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, transparent 57%, rgba(0,0,0,.16) 72%, #000 100%);
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, transparent 57%, rgba(0,0,0,.16) 72%, #000 100%);
+}
+.np-root .stage .np-ambient-canvas--outer {
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  opacity: .72;
+  filter: blur(76px) saturate(2.15) brightness(1.08);
+}
+.np-root .stage .np-ambient-canvas--inner {
+  inset: -5%;
+  width: 110%;
+  height: 110%;
+  opacity: .82;
+  filter: blur(34px) saturate(1.9) brightness(1.06);
+}
+.np-root .stage video {
+  z-index: 3;
+}
+.np-root .ui {
+  position: relative;
+  z-index: 10;
+}
