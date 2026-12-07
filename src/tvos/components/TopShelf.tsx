@@ -67,7 +67,7 @@ export const TopShelf: React.FC<TopShelfProps> = ({
         pointerEvents: isGridScrolledDown ? 'none' : 'auto',
       }}
     >
-      <TopShelfPreview item={currentItem} expanded={isTopShelfFocused} />
+      <TopShelfPreview key={currentItem.id} item={currentItem} expanded={isTopShelfFocused} />
 
       <div
         style={{
@@ -168,7 +168,7 @@ export const TopShelf: React.FC<TopShelfProps> = ({
           />
 
           {items.length > 1 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginLeft: '14px' }}>
+            <div className="topshelf-carousel-controls" style={{ display: 'flex', alignItems: 'center', gap: '12px', marginLeft: '16px' }}>
               <TopShelfArrowButton
                 id="topshelf-prev"
                 icon="chevronLeft"
@@ -238,7 +238,7 @@ const TopShelfActionButton: React.FC<{
         letterSpacing: '-0.01em',
       }}
     >
-      <SystemSymbol name={icon} size={20} />
+      <SystemSymbol name={icon} size={30} />
       <span>{label}</span>
     </button>
   );
@@ -270,9 +270,9 @@ const TopShelfArrowButton: React.FC<{
       aria-label={label}
       className="tv-focusable liquid-glass-pill topshelf-arrow-button"
       style={{
-        width: 'var(--tvos-btn-h)',
-        minWidth: 'var(--tvos-btn-h)',
-        height: 'var(--tvos-btn-h)',
+        width: '66px',
+        minWidth: '66px',
+        height: '66px',
         padding: 0,
         display: 'inline-flex',
         alignItems: 'center',
