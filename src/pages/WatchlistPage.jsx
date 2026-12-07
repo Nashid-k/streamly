@@ -22,9 +22,9 @@ export default function WatchlistPage() {
     <FocusProvider initialScope="app">
       <SEO title="Up Next" />
       <div className="tvos-stage">
-        <div className="tvos-app-transition" data-anim="entering" style={{ overflowY: "auto" }}>
-          <div style={{ padding: "var(--tvos-safe-vertical) var(--tvos-safe-horizontal)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "36px" }}>
+        <div className="tvos-app-transition tvos-watchlist-page" data-anim="entering" style={{ overflowY: "auto" }}>
+          <div className="tvos-watchlist-inner" style={{ padding: "var(--tvos-safe-vertical) var(--tvos-safe-horizontal)" }}>
+            <div className="tvos-watchlist-heading" style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "36px" }}>
               <button
                 type="button"
                 className="tv-focusable liquid-glass-pill"
@@ -38,7 +38,7 @@ export default function WatchlistPage() {
             </div>
 
             {watching.length > 0 && (
-              <section style={{ marginBottom: "48px" }}>
+              <section className="tvos-watchlist-section" style={{ marginBottom: "48px" }}>
                 <h2 style={{ fontSize: "24px", fontWeight: 700, marginBottom: "18px" }}>
                   Continue Watching
                 </h2>
