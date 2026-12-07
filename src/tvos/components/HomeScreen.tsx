@@ -108,9 +108,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     Boolean(focusedId && focusedId.startsWith('topshelf-'));
 
   const activeProviderCatalog = providerRails[activeDockApp.id];
+  // Assign overlapping titles to the first provider in the dock order. Later
+  // providers then surface their own deeper catalogue results instead of
+  // repeating the same handful of globally popular titles in every hero.
+  const activeProviderIndex = railApps.findIndex((app) => app.id === activeDockApp.id);
+  const titlesClaimedByEarlierProviders = new Set(
+    railApps.slice(0, Math.max(0, activeProviderIndex)).flatMap((app) =>
+      (providerRails[app.id]?.featured ?? []).map((item) => `${item.mediaType}:${item.id}`),
+    ),
+  );
   const shelfItems: TopShelfHeroItem[] = (activeProviderCatalog?.featured ?? [])
     .filter((item) => Boolean(item.backdropUrl))
-    .slice(0, 6)
+    .filter((item) => !titlesClaimedByEarlierProviders.has(`${item.mediaType}:${item.id}`))
+    .slice(0, 8)
     .map((item) => ({
       id: `${activeDockApp.id}-${item.mediaType}-${item.id}`,
       tmdbId: item.id,
