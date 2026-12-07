@@ -92,9 +92,13 @@ export async function fetchProviderCatalog(
     .filter((r) => r.backdrop_path || r.poster_path)
     .map((r) => mapRawItem(r, 'tv', providerId, providerName));
 
-  // Interleave top TV & Movies with backdrops for Top Shelf / Hero
-  const combined = [...tv.slice(0, 4), ...movies.slice(0, 4)].filter((item) => item.backdropUrl);
-  return { movies, tv, featured: combined.slice(0, 6) };
+  // Keep a deeper provider-specific candidate pool. HomeScreen assigns
+  // overlapping titles to one provider so each dock app can show distinct
+  // hero artwork rather than repeating the same global hits.
+  const combined = [...tv, ...movies]
+    .filter((item) => item.backdropUrl)
+    .sort((a, b) => b.voteAverage - a.voteAverage || a.title.localeCompare(b.title));
+  return { movies, tv, featured: combined.slice(0, 36) };
 }
 
 export async function fetchTrendingAll(): Promise<TmdbMediaItem[]> {
