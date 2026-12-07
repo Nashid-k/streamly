@@ -166,6 +166,13 @@ describe("MoreInfoPage restored sections", () => {
     expect(screen.getAllByText("Returning Series").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("TMDB Votes")).toBeInTheDocument();
 
+    // Metadata is rendered as distinct visual chips and semantic fact cards.
+    expect(document.querySelector(".mi-meta-chip--status")).toHaveTextContent("Returning Series");
+    expect(document.querySelector(".mi-meta-chip--airdate")).toHaveTextContent("Last aired");
+    expect(document.querySelector(".mi-meta-chip--episodes")).toHaveTextContent("20 Episodes");
+    expect(document.querySelector(".mi-fact--status")).toHaveTextContent("Returning Series");
+    expect(document.querySelector(".mi-fact--first-aired")).toHaveTextContent("Feb 18, 2022");
+
     // Trailer opens the YouTube overlay and closes again.
     fireEvent.click(screen.getByRole("button", { name: /Trailer/ }));
     const frame = document.querySelector('iframe[title="Severance trailer"]');
@@ -193,6 +200,8 @@ describe("MoreInfoPage restored sections", () => {
     const { onPlay } = renderPage();
     await titleHeading();
     await screen.findByText("Good News About Hell");
+    expect(screen.getAllByText("Aired").length).toBeGreaterThan(0);
+    expect(document.querySelector(".mi-ep-air-state--aired")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^Play$/ }));
 
