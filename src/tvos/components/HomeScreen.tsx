@@ -391,6 +391,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       releaseYear: '',
                     }}
                     progressValue={continueItem.progressValue}
+                    subtitleOverride={`${Math.round(continueItem.progressValue)}% watched · Resume`}
                     wide
                     onFocusCard={() => setIsGridScrolledDown(true)}
                     onActivate={() => onResumeContinueWatching?.(continueItem)}
