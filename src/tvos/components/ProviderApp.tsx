@@ -56,7 +56,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
     };
   }, [app.tmdbProviderId, app.name]);
 
-  const hero = (activeTab === 'movies' ? movies[0] : tv[0]) || movies[0] || tv[0];
+  const hero = activeTab === 'movies' ? movies[0] : activeTab === 'tv' ? tv[0] : tv[0] || movies[0];
 
   const playTmdbItem = (item: TmdbMediaItem) => {
     onPlayMedia({
@@ -331,7 +331,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
           </section>
         )}
 
-        {(activeTab === 'home' || activeTab === 'tv') && !loading && tv.length === 0 && (
+        {activeTab === 'home' && !loading && tv.length === 0 && (
           <section className="tvos-provider-empty" role="status">
             <h3>TV shows aren’t available right now</h3>
             <p>{app.name} returned no series for this catalogue. Try again later or browse Movies.</p>
