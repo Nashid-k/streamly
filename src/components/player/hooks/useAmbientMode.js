@@ -26,6 +26,7 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
   const canvasRef = useRef(null);
   const outerCanvasRef = useRef(null);
   const [enabled, setEnabled] = useState(readPreference);
+  const [samplingBlocked, setSamplingBlocked] = useState(false);
 
   const toggle = useCallback(() => {
     setEnabled((current) => {
@@ -42,8 +43,12 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
   }, []);
 
   useEffect(() => {
-    if (!enabled || playerMode === "embed") return undefined;
+    if (!enabled || playerMode === "embed") {
+      setSamplingBlocked(false);
+      return undefined;
+    }
 
+    setSamplingBlocked(false);
     const video = videoRef.current;
     const innerCanvas = canvasRef.current;
     const outerCanvas = outerCanvasRef.current;
@@ -149,6 +154,7 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
         drawBlocked = false;
         drawFailureLogged = false;
         lastDraw = -Infinity;
+        setSamplingBlocked(false);
       }
       drawFrame(true);
       scheduleNextFrame();
@@ -164,6 +170,7 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
       drawBlocked = false;
       drawFailureLogged = false;
       lastDraw = -Infinity;
+      setSamplingBlocked(false);
       innerContext.clearRect(0, 0, INNER_SIZE.width, INNER_SIZE.height);
       outerContext.clearRect(0, 0, OUTER_SIZE.width, OUTER_SIZE.height);
     };
@@ -220,5 +227,5 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     };
   }, [enabled, playerMode, videoRef]);
 
-  return { enabled, toggle, canvasRef, outerCanvasRef };
+  return { enabled, toggle, canvasRef, outerCanvasRef, samplingBlocked };
 }
