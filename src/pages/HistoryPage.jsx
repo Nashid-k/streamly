@@ -3,7 +3,7 @@ import useFeedSentinel from "../hooks/useFeedSentinel";
 import { DURATION, EASE_IN, EASE_OUT, PRESS_SCALE } from "../constants/motion";
 import { useNavigate } from "react-router-dom";
 import { Clock, X, Check, Trash2 } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import EmptyState from "../components/EmptyState";
 import { useAppAuth } from "../context/auth";
 import { useToast } from "../components/Toast.jsx";
@@ -38,6 +38,7 @@ function historyBucket(lastWatched, now = Date.now()) {
 
 export default function HistoryPage() {
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
   const {
     continueWatching,
     removeFromContinueWatching,
@@ -259,9 +260,9 @@ export default function HistoryPage() {
                 <motion.section
                   key={group}
                   className="history-group home-rails-section content-grid-section"
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                   aria-labelledby={`history-group-${group.toLowerCase()}`}
                 >
                   <div className="sh-head">
