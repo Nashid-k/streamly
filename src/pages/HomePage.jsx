@@ -164,14 +164,31 @@ function HomeShell() {
 
   const continueWatchingItems = useMemo(() => {
     if (!Array.isArray(continueWatching)) return [];
+
+    // History cards read the stored rows directly. Keep the Home rail on the
+    // same source and normalize legacy rows only after filtering, so one
+    // incomplete/older row cannot consume the 12-item window or make the
+    // entire rail disappear during conversion.
     return continueWatching
-      .filter((m) => m && m.id && m.title)
-      .slice(0, 12)
-      .map((m) => {
-        const item = toTopShelfItem(m);
-        return item ? { ...item, progressValue: progressPct(m) } : null;
+      .filter((entry) => entry && entry.deletedAt == null)
+      .map((entry) => {
+        const rawId = entry.id ?? entry.tmdbId ?? entry._id;
+        const title = entry.title || entry.name || entry.originalTitle;
+        if (rawId == null || !title) return null;
+
+        const normalized = {
+          ...entry,
+          id: String(rawId),
+          title,
+          type: entry.type || entry.mediaType || (entry.isSeries ? "tv" : "movie"),
+          mediaType: entry.mediaType || entry.type || (entry.isSeries ? "tv" : "movie"),
+          tmdbId: entry.tmdbId || Number(String(rawId).replace(/^tmdb-(?:tv|movie)-/, "")) || undefined,
+        };
+        const item = toTopShelfItem(normalized);
+        return item ? { ...item, progressValue: progressPct(entry) } : null;
       })
-      .filter(Boolean);
+      .filter(Boolean)
+      .slice(0, 12);
   }, [continueWatching]);
 
   const upNextItems = useMemo(() => {
