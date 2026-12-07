@@ -256,9 +256,16 @@ export default function HistoryPage() {
               if (groupItems.length === 0) return null;
 
               return (
-                <section key={group} className="history-group home-rails-section content-grid-section">
+                <motion.section
+                  key={group}
+                  className="history-group home-rails-section content-grid-section"
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                  aria-labelledby={`history-group-${group.toLowerCase()}`}
+                >
                   <div className="sh-head">
-                    <h2 className="history-group__title">{group}</h2>
+                    <h2 id={`history-group-${group.toLowerCase()}`} className="history-group__title">{group}</h2>
                   </div>
                   <div className="gr">
                     {groupItems.map((movie, idx) => {
@@ -311,7 +318,7 @@ export default function HistoryPage() {
                       );
                     })}
                   </div>
-                </section>
+                </motion.section>
               );
             })}
           </div>
@@ -329,7 +336,7 @@ export default function HistoryPage() {
 
 
             >
-              <span className="wl-select-bar__count">
+              <span className="wl-select-bar__count" role="status" aria-live="polite" aria-atomic="true">
                 {selectedIds.size} selected
               </span>
               <button
