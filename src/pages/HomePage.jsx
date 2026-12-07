@@ -12,6 +12,7 @@ import { SettingsApp } from "../tvos/components/SettingsApp";
 import { ScreenSaver } from "../tvos/components/ScreenSaver";
 import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
 import { buildTitlePath, buildWatchPath, toTopShelfItem } from "../tvos/streamlyBridge";
+import { progressPct } from "../utils/resumeProgress";
 
 // tvOS 27 spring timings: entering 640ms, exiting 480ms (see animations.css).
 const APP_ENTER_MS = 640;
@@ -20,7 +21,7 @@ const OVERLAY_EXIT_MS = 380;
 
 function HomeShell() {
   const navigate = useNavigate();
-  const { user, myList } = useAppAuth();
+  const { user, myList, continueWatching } = useAppAuth();
   const { replaceScope, setSystemCallbacks } = useFocusManager();
   const [showControlCenter, setShowControlCenter] = useState(false);
   const [ccAnim, setCcAnim] = useState("entering");
@@ -161,6 +162,18 @@ function HomeShell() {
     };
   }, [user]);
 
+  const continueWatchingItems = useMemo(() => {
+    if (!Array.isArray(continueWatching)) return [];
+    return continueWatching
+      .filter((m) => m && m.id && m.title)
+      .slice(0, 12)
+      .map((m) => {
+        const item = toTopShelfItem(m);
+        return item ? { ...item, progressValue: progressPct(m) } : null;
+      })
+      .filter(Boolean);
+  }, [continueWatching]);
+
   const upNextItems = useMemo(() => {
     if (!Array.isArray(myList)) return [];
     return myList
@@ -209,7 +222,10 @@ function HomeShell() {
       <div className="tvos-home-layer" data-receded={homeReceded ? "true" : "false"}>
         <HomeScreen
           activeProfile={activeProfile}
+          continueWatchingItems={continueWatchingItems}
           upNextItems={upNextItems}
+          onResumeContinueWatching={handlePlayTopShelf}
+          onOpenHistory={() => navigate("/history")}
           onOpenApp={handleOpenApp}
           onPlayTopShelf={handlePlayTopShelf}
           onMoreInfoTopShelf={handleMoreInfoTopShelf}
