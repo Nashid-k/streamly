@@ -404,9 +404,8 @@ export default function PlayerShell({
     >
       <div
         ref={screenRef}
-        onMouseMove={poke}
         onPointerMove={poke}
-        onMouseEnter={poke}
+        onPointerEnter={poke}
         onFocusCapture={poke}
         onPointerDown={dismissStillWatching}
         onWheel={(e) => {
