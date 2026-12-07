@@ -91,7 +91,6 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     const drawFrame = (force = false, timestamp = performance.now()) => {
       if (
         stopped ||
-        prefersReducedMotion ||
         document.hidden ||
         !inViewport ||
         video.readyState < 2 ||
@@ -114,6 +113,7 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
     const scheduleNextFrame = () => {
       if (
         stopped ||
+        prefersReducedMotion ||
         document.hidden ||
         !inViewport ||
         video.paused ||
