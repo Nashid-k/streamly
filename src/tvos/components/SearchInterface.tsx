@@ -132,6 +132,7 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
     <div
       role="dialog"
       aria-label="Search"
+      className="tvos-search-interface"
       style={{
         position: 'absolute',
         inset: 0,
@@ -146,11 +147,11 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
       }}
     >
       {/* tvOS 27 Top Search Toolbar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <div className="tvos-search-toolbar" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
         <SearchCloseButton onActivate={onClose} />
 
         <div
-          className="liquid-glass-surface"
+          className="liquid-glass-surface tvos-search-input-shell"
           style={{
             flex: 1,
             height: '62px',
@@ -163,7 +164,8 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
         >
           <SystemSymbol name="search" size={22} color="rgba(255,255,255,0.78)" />
           <input
-            type="text"
+            type="search"
+            aria-label="Search movies, shows, music and apps"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Movies, Shows, Music, and Apps"
@@ -213,11 +215,11 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
       </div>
 
       {/* Segmented Liquid Glass Category Filter Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
+      <div className="tvos-search-filter-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
         <div
           role="tablist"
           aria-label="Search Categories"
-          className="liquid-glass-surface"
+          className="liquid-glass-surface tvos-search-category-list"
           style={{
             display: 'inline-flex',
             gap: '6px',
@@ -242,7 +244,7 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
         key={category}
         aria-busy={loading}
         style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '28px', overflowY: 'auto', padding: '4px' }}
-        className="no-scrollbar tvos-pane-fade"
+        className="no-scrollbar tvos-pane-fade tvos-search-results"
       >
         {/* Top Result Spotlight when querying */}
         {topResult && (
@@ -271,7 +273,7 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
                 No matching titles found.
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-poster-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
+              <div className="tvos-search-result-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-poster-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
                 {filteredTmdb.slice(0, 15).map((item) => (
                   <SearchResultCard
                     key={`${item.mediaType}-${item.id}`}
@@ -300,7 +302,7 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
             <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px', color: 'var(--tvos-text-secondary)' }}>
               Apple Music
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-poster-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
+            <div className="tvos-search-result-grid tvos-search-music-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-poster-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
               {musicResults.slice(0, 10).map((track) => (
                 <SearchMusicCard
                   key={track.id}
@@ -396,7 +398,7 @@ const TopResultSpotlight: React.FC<{
     <button
       {...focusProps}
       type="button"
-      className="tv-focusable tv-media-card"
+      className="tv-focusable tv-media-card tvos-search-spotlight"
       style={{
         height: '210px',
         borderRadius: '26px',
@@ -471,7 +473,7 @@ const SearchResultCard: React.FC<{
     <button
       {...focusProps}
       type="button"
-      className="tv-focusable tv-media-card"
+      className="tv-focusable tv-media-card tvos-search-result-card"
       style={{
         width: '100%',
         aspectRatio: '2 / 3',
@@ -528,7 +530,7 @@ const SearchMusicCard: React.FC<{
     <button
       {...focusProps}
       type="button"
-      className="tv-focusable tv-media-card"
+      className="tv-focusable tv-media-card tvos-search-music-card"
       style={{
         width: '100%',
         aspectRatio: '1 / 1',
