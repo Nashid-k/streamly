@@ -1071,3 +1071,13 @@ html, body, #root {
     white-space: normal;
   }
 }
+
+
+/* Keep the document stage contract explicit; scrollable app surfaces opt in. */
+html,
+body,
+#root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
