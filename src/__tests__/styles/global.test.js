@@ -36,6 +36,18 @@ describe("tvOS global stage contract", () => {
     expect(value("body", "-moz-osx-font-smoothing")).toBe("grayscale");
   });
 
+  it("lays the personal home rails out as horizontal flex tracks", () => {
+    // Continue Watching has no inline display:flex (unlike the provider rails),
+    // so a block track collapsed every card to 0px wide.
+    expect(value(".tvos-home-screen .tvos-home-rail-track", "display")).toBe("flex");
+    expect(value(".tvos-home-screen .tvos-home-rail-track", "overflow-x")).toBe("auto");
+  });
+
+  it("gives the history route its own scrollable full-height surface", () => {
+    expect(value(".content-page--library", "height")).toBe("100%");
+    expect(value(".content-page--library", "overflow-y")).toBe("auto");
+  });
+
   it("keeps pointer affordance on every focusable control", () => {
     expect(value(".tv-focusable", "cursor")).toBe("pointer");
     expect(value("button", "cursor")).toBe("pointer");

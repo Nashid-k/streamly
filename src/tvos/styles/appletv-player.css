@@ -3814,8 +3814,12 @@
 .np-root .stage video {
   z-index: 3;
 }
+/* The overlay must stay `position: absolute; inset: 0` (set at the top of
+   this file). Making it relative put .top/.bot in normal flow inside a
+   zero-height overlay, which pushed the whole transport deck above the
+   viewport — the "no controls on laptop" regression. z-index alone is enough
+   to keep the chrome above the video/ambient layers. */
 .np-root .ui {
-  position: relative;
   z-index: 10;
 }
 

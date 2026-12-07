@@ -185,6 +185,8 @@ export default function HistoryPage() {
       <ConfirmDialogRenderer />
       <div className="content-page__inner">
         <ContentPageHeader
+          backTo="/"
+          backLabel="Home"
           eyebrow="Your activity"
           title="Watch History"
           description="Pick up where you left off, without hunting for it."

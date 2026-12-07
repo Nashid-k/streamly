@@ -68,6 +68,18 @@ describe("Apple TV player stage contract", () => {
     expect(Number(value(".np-root .ui", "z-index"))).toBe(10);
   });
 
+  it("keeps the overlay absolutely filling the player", () => {
+    // A later `position: relative` collapsed .ui to zero height and pushed the
+    // whole .bot transport deck above the viewport ("no controls on laptop").
+    // The overlay must stay absolute, and no later rule may change that.
+    expect(decl(baseRule(".np-root .ui").body, "position")).toBe("absolute");
+    expect(decl(baseRule(".np-root .ui").body, "inset")).toBe("0");
+    for (const uiRule of rules(PLAYER, ".np-root .ui")) {
+      const position = decl(uiRule.body, "position");
+      if (position) expect(position).toBe("absolute");
+    }
+  });
+
   it("keeps the ambient bloom outside the picture and out of pointer events", () => {
     const canvas = baseRule(".np-root .stage .np-ambient-canvas");
     expect(decl(canvas.body, "position")).toBe("absolute");
