@@ -1181,3 +1181,225 @@
     transition-duration: 1ms !important;
   }
 }
+
+
+/* ── Editorial metadata cards ─────────────────────────────────────────── */
+
+/* The title facts are information cards, not a flat list of text labels.
+   Give release/status/airing facts a clear hierarchy and consistent glass
+   treatment so the series metadata reads like the previous details surface. */
+.mi-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 clamp(12px, 1.6vh, 20px);
+}
+
+.mi-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  max-width: 100%;
+  padding: 6px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(12, 15, 23, 0.52);
+  color: rgba(255, 255, 255, 0.84);
+  font-size: calc(var(--tvos-text-xs) * var(--tvos-text-scale, 1));
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: 0.025em;
+  backdrop-filter: blur(14px) saturate(145%);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+}
+
+.mi-meta-chip--status {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(255, 255, 255, 0.96);
+  color: #11151d;
+  font-weight: 750;
+}
+
+.mi-meta-chip--airdate {
+  border-color: rgba(48, 209, 88, 0.28);
+  background: rgba(30, 110, 66, 0.28);
+  color: #b8f3c8;
+}
+
+.mi-meta-chip--episodes,
+.mi-meta-chip--seasons {
+  background: rgba(10, 132, 255, 0.16);
+  border-color: rgba(10, 132, 255, 0.28);
+  color: #c9e4ff;
+}
+
+.mi-meta-chip--certification {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+.mi-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 8px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.mi-fact {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 88px;
+  padding: 15px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+}
+
+.mi-fact dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+  font-size: 10px;
+  letter-spacing: .105em;
+}
+
+.mi-fact dd {
+  font-size: clamp(14px, 1.05vw, 17px);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.mi-fact--status {
+  border-color: rgba(48, 209, 88, 0.2);
+  background: linear-gradient(145deg, rgba(48,209,88,.12), rgba(255,255,255,.025));
+}
+
+.mi-fact--status dd {
+  color: #b8f3c8;
+}
+
+.mi-fact--first-aired,
+.mi-fact--last-aired {
+  border-color: rgba(10, 132, 255, 0.18);
+}
+
+.mi-fact--first-aired dd,
+.mi-fact--last-aired dd {
+  color: #c9e4ff;
+}
+
+.mi-fact--episodes dd,
+.mi-fact--seasons dd,
+.mi-fact--episode-runtime dd {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.mi-ep-still {
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+}
+
+.mi-ep-air-state {
+  position: absolute;
+  z-index: 3;
+  left: 9px;
+  bottom: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 25px;
+  padding: 4px 9px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 999px;
+  background: rgba(8, 10, 16, 0.76);
+  color: rgba(255,255,255,.88);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.mi-ep-air-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #30d158;
+  box-shadow: 0 0 8px rgba(48,209,88,.45);
+}
+
+.mi-ep-air-state--upcoming {
+  border-color: rgba(255, 214, 10, 0.26);
+  color: #ffe69a;
+}
+
+.mi-ep-air-state--upcoming .mi-ep-air-dot {
+  background: #ffd60a;
+  box-shadow: 0 0 8px rgba(255,214,10,.4);
+}
+
+.mi-ep-meta {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
+  margin: 11px 2px 4px;
+  color: rgba(255,255,255,.58);
+  font-size: 10px;
+  letter-spacing: .075em;
+}
+
+.mi-ep-title {
+  margin-top: 1px;
+  font-size: clamp(14px, 1vw, 16px);
+  font-weight: 700;
+}
+
+.mi-ep:disabled {
+  opacity: .78;
+}
+
+.mi-ep:disabled .mi-ep-still {
+  filter: saturate(.58) brightness(.72);
+}
+
+@media (max-width: 640px) {
+  .mi-meta-row {
+    gap: 6px;
+  }
+
+  .mi-meta-chip {
+    min-height: 27px;
+    padding: 5px 9px;
+    font-size: 10px;
+  }
+
+  .mi-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .mi-fact {
+    min-height: 78px;
+    padding: 12px;
+  }
+
+  .mi-fact dd {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-meta-chip,
+  .mi-ep-air-state {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
