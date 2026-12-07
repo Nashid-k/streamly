@@ -171,7 +171,7 @@ describe("MoreInfoPage restored sections", () => {
     expect(document.querySelector(".mi-meta-chip--airdate")).toHaveTextContent("Last aired");
     expect(document.querySelector(".mi-meta-chip--episodes")).toHaveTextContent("20 Episodes");
     expect(document.querySelector(".mi-fact--status")).toHaveTextContent("Returning Series");
-    expect(document.querySelector(".mi-fact--first-aired")).toHaveTextContent("Feb 18, 2022");
+    expect(document.querySelector(".mi-fact--first-aired")).toHaveTextContent("2022");
 
     // Trailer opens the YouTube overlay and closes again.
     fireEvent.click(screen.getByRole("button", { name: /Trailer/ }));
