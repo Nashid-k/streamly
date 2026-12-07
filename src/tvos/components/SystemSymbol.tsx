@@ -22,7 +22,8 @@ export type SymbolName =
   | 'captions'
   | 'waveform'
   | 'mic'
-  | 'gear';
+  | 'gear'
+  | 'history';
 
 interface SystemSymbolProps {
   name: SymbolName;
@@ -188,6 +189,13 @@ export const SystemSymbol: React.FC<SystemSymbolProps> = ({
         <svg {...common}>
           <rect x="9" y="3.5" width="6" height="10" rx="3" stroke={color} strokeWidth="1.8" />
           <path d="M6 10.5a6 6 0 0012 0M12 16.5v4" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+    case 'history':
+      return (
+        <svg {...common}>
+          <path d="M3.5 12a8.5 8.5 0 108.5-8.5 8.6 8.6 0 00-6.4 2.9L3.5 9" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M3.5 4.5V9h4.5M12 7.5v5l3.2 1.9" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     case 'gear':
