@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decl, parseRules, readSrc, rule, rules } from "../helpers/css";
+import { decl, parseRules, readSrc, rules } from "../helpers/css";
 
 /* ── Apple TV player stage ─────────────────────────────────────────────────
    The video must fill the stage without being resampled by a transform, and
@@ -9,7 +9,7 @@ import { decl, parseRules, readSrc, rule, rules } from "../helpers/css";
    above the video washes the whole frame out. */
 
 const PLAYER = readSrc("tvos/styles/appletv-player.css");
-const body = (selector) => rule(PLAYER, selector).body;
+const body = (selector) => baseRule(selector).body;
 const value = (selector, property) => decl(body(selector), property);
 const baseRule = (selector) => rules(PLAYER, selector).find((rule) => !rule.atRule);
 
