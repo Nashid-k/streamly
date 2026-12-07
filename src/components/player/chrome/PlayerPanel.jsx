@@ -368,7 +368,7 @@ export default function PlayerPanel({
 
             <button
               type="button"
-              className="btn np-close-btn sr-only"
+              className="btn np-close-btn"
               id="x"
               aria-label="Close panel"
               onClick={onClose}

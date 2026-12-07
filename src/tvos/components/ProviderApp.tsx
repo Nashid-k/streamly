@@ -235,7 +235,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
               <h2
                 style={{
                   fontFamily: 'var(--tvos-font-display)',
-                  fontSize: '56px',
+                  fontSize: 'var(--tvos-text-title)',
                   fontWeight: 700,
                   letterSpacing: '-0.02em',
                   marginBottom: '12px',
@@ -289,7 +289,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
             <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: '20px' }}>
               Popular Series on {app.name}
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '22px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-card-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
               {tv.slice(0, 12).map((item) => (
                 <TmdbPosterCard
                   key={`tv-${item.id}`}
@@ -307,7 +307,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
             <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: '20px' }}>
               Popular Movies on {app.name}
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '22px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-card-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
               {movies.slice(0, 12).map((item) => (
                 <TmdbPosterCard
                   key={`mov-${item.id}`}

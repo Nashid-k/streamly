@@ -1503,11 +1503,23 @@ export default function NativePlayerView({
     poke();
   };
 
-  // Single click toggles play, double click toggles fullscreen.
-  const handleVideoClick = () => {
+  // Single click toggles play, double click toggles fullscreen (center) or seeks (sides).
+  const handleVideoClick = (e) => {
     if (clickTimer.current) {
       clearTimeout(clickTimer.current);
       clickTimer.current = null;
+      const rect = e?.currentTarget?.getBoundingClientRect?.();
+      if (rect && rect.width > 0 && typeof e?.clientX === "number") {
+        const x = (e.clientX - rect.left) / rect.width;
+        if (x < 1 / 3) {
+          onRewindSkip();
+          return;
+        }
+        if (x > 2 / 3) {
+          onForwardSkip();
+          return;
+        }
+      }
       goFullscreen();
     } else {
       clickTimer.current = setTimeout(() => {

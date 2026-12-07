@@ -1,7 +1,25 @@
 :root {
-  /* Fullscreen Device-Responsive Safe Areas (scales cleanly from 1280x720 to 3840x2160) */
-  --tvos-safe-horizontal: clamp(28px, 4.16vw, 80px);
-  --tvos-safe-vertical: clamp(22px, 5vh, 60px);
+  /* Fullscreen Device-Responsive Safe Areas (mobile 360px -> 4K 3840px) */
+  --tvos-safe-horizontal: clamp(16px, 4.16vw, 80px);
+  --tvos-safe-vertical: clamp(14px, 4.2dvh, 60px);
+
+  /* Fluid Typography Scale */
+  --tvos-text-xs: clamp(11px, 0.72vw, 13px);
+  --tvos-text-sm: clamp(12px, 0.85vw, 15px);
+  --tvos-text-base: clamp(14px, 1vw, 18px);
+  --tvos-text-lg: clamp(16px, 1.3vw, 22px);
+  --tvos-text-xl: clamp(20px, 1.75vw, 28px);
+  --tvos-text-hero: clamp(28px, 4.2vw, 76px);
+  --tvos-text-title: clamp(26px, 3.4vw, 60px);
+
+  /* Fluid Spacing & Control Sizes */
+  --tvos-space-1: clamp(4px, 0.45vw, 8px);
+  --tvos-space-2: clamp(8px, 0.75vw, 14px);
+  --tvos-space-3: clamp(12px, 1.15vw, 22px);
+  --tvos-space-4: clamp(16px, 1.6vw, 32px);
+  --tvos-space-5: clamp(22px, 2.4vw, 48px);
+  --tvos-btn-h: clamp(38px, 3.2vw, 54px);
+  --tvos-btn-sm-h: clamp(34px, 2.6vw, 44px);
 
   /* Typography — San Francisco family with system sans-serif fallback */
   --tvos-font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
@@ -20,11 +38,14 @@
   --tvos-accent-green: #30d158;
   --tvos-accent-orange: #ff9f0a;
 
-  /* Responsive 6-column App Icon Dimensions (exact 5:3 ratio matching 400x240 @1x) */
-  --tvos-icon-gap: clamp(18px, 2.25vw, 44px);
-  --tvos-icon-width: calc((100vw - (2 * var(--tvos-safe-horizontal)) - (5 * var(--tvos-icon-gap))) / 6);
+  /* Responsive App Icon Dimensions (6 cols desktop -> 4 cols tablet -> 3 cols mobile) */
+  --tvos-icon-cols: 6;
+  --tvos-icon-gap: clamp(12px, 2.25vw, 44px);
+  --tvos-icon-width: calc((100% - (2 * var(--tvos-safe-horizontal)) - ((var(--tvos-icon-cols) - 1) * var(--tvos-icon-gap))) / var(--tvos-icon-cols));
   --tvos-icon-height: calc(var(--tvos-icon-width) * 0.6);
-  --tvos-icon-radius: clamp(14px, 1.15vw, 24px);
+  --tvos-icon-radius: clamp(12px, 1.15vw, 24px);
+  --tvos-grid-card-min: clamp(132px, 14vw, 220px);
+  --tvos-grid-poster-min: clamp(120px, 13vw, 210px);
 
   /* Focus & Apple Spring Motion */
   --tvos-focus-scale-icon: 1.09;
@@ -60,4 +81,16 @@
 
 [data-larger-text="false"] {
   --tvos-text-scale: 1;
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --tvos-icon-cols: 4;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --tvos-icon-cols: 3;
+  }
 }

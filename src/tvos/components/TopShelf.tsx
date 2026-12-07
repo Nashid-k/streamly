@@ -91,7 +91,7 @@ export const TopShelf: React.FC<TopShelfProps> = ({
         <h1
           style={{
             fontFamily: 'var(--tvos-font-display)',
-            fontSize: isTopShelfFocused ? '78px' : '68px',
+            fontSize: isTopShelfFocused ? 'clamp(30px, 4.4vw, 78px)' : 'clamp(28px, 3.8vw, 68px)',
             fontWeight: 700,
             lineHeight: 1.05,
             letterSpacing: '-0.025em',
@@ -219,9 +219,9 @@ const TopShelfActionButton: React.FC<{
       type="button"
       className="tv-focusable liquid-glass-pill"
       style={{
-        height: '58px',
-        padding: '0 32px',
-        fontSize: '21px',
+        height: 'var(--tvos-btn-h)',
+        padding: '0 var(--tvos-space-4)',
+        fontSize: 'var(--tvos-text-lg)',
         fontWeight: 600,
         letterSpacing: '-0.01em',
       }}
@@ -258,8 +258,8 @@ const TopShelfArrowButton: React.FC<{
       aria-label={label}
       className="tv-focusable liquid-glass-pill"
       style={{
-        width: '48px',
-        height: '48px',
+        width: 'var(--tvos-btn-h)',
+        height: 'var(--tvos-btn-h)',
         padding: 0,
       }}
     >

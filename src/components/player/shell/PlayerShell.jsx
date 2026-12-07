@@ -420,11 +420,7 @@ export default function PlayerShell({
         <PlayerSvgSprite />
 
         {/* Video Stage */}
-        <div
-          className="stage"
-          onClick={playerMode === "embed" ? undefined : onVideoClick}
-
-        >
+        <div className="stage">
           {ambientEnabled && playerMode !== "embed" ? (
             <>
               <canvas

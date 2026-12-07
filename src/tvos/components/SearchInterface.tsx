@@ -267,7 +267,7 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
                 No matching titles found.
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-poster-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
                 {filteredTmdb.slice(0, 15).map((item) => (
                   <SearchResultCard
                     key={`${item.mediaType}-${item.id}`}
@@ -287,7 +287,7 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
             <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px', color: 'var(--tvos-text-secondary)' }}>
               Apple Music
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-poster-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
               {musicResults.slice(0, 10).map((track) => (
                 <SearchMusicCard
                   key={track.id}

@@ -239,7 +239,7 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
           {displayPoster && (
             <div
               style={{
-                width: '230px',
+                width: 'clamp(120px, 14vw, 230px)',
                 aspectRatio: '2 / 3',
                 borderRadius: '20px',
                 overflow: 'hidden',
@@ -271,7 +271,7 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
             <h1
               style={{
                 fontFamily: 'var(--tvos-font-display)',
-                fontSize: '60px',
+                fontSize: 'var(--tvos-text-title)',
                 fontWeight: 700,
                 lineHeight: 1.05,
                 letterSpacing: '-0.025em',
@@ -606,7 +606,7 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-poster-min), 1fr))',
                 gap: '20px',
               }}
             >

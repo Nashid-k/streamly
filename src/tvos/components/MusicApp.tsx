@@ -347,7 +347,7 @@ export const MusicApp: React.FC<MusicAppProps> = ({
               No matching songs found for &ldquo;{trimmedQuery}&rdquo;.
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '22px', padding: '4px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-card-min), 1fr))', gap: 'var(--tvos-space-3)', padding: '4px' }}>
               {tracks.map((track) => (
                 <AlbumCard
                   key={track.id}

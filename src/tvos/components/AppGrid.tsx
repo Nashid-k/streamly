@@ -19,7 +19,7 @@ export const AppGrid: React.FC<AppGridProps> = ({
       style={{
         padding: '14px var(--tvos-safe-horizontal) var(--tvos-safe-vertical)',
         display: 'grid',
-        gridTemplateColumns: 'repeat(6, var(--tvos-icon-width))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(var(--tvos-icon-width), 100%), 1fr))',
         columnGap: 'var(--tvos-icon-gap)',
         rowGap: '56px',
       }}
