@@ -111,10 +111,20 @@ export default function useAmbientMode(videoRef, playerMode = "streamly") {
         innerContext.drawImage(video, 0, 0, INNER_SIZE.width, INNER_SIZE.height);
         outerContext.drawImage(video, 0, 0, OUTER_SIZE.width, OUTER_SIZE.height);
         lastDraw = timestamp;
+        return true;
       } catch (error) {
-        // Cross-origin/DRM media can refuse canvas draws. Playback remains
-        // untouched; the decorative effect simply keeps its last good frame.
-        logWarn("player", "ambient frame could not be drawn", { message: error?.message });
+        // Cross-origin/DRM media can block frame sampling. Keep playback
+        // untouched, switch to the artwork glow, and stop retrying this source.
+        drawBlocked = true;
+        setSamplingBlocked(true);
+        if (!drawFailureLogged) {
+          drawFailureLogged = true;
+          logWarn("player", "ambient frame sampling unavailable for this source", {
+            name: error?.name,
+            message: error?.message,
+          });
+        }
+        return false;
       }
     };
 
