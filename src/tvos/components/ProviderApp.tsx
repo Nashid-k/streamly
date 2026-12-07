@@ -109,7 +109,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
         flexDirection: 'column',
         overflowY: 'auto',
       }}
-      className="no-scrollbar"
+      className="no-scrollbar tvos-provider-scroll"
     >
       {/* Floating Top Bar: Left Back Button | Center Liquid Glass Nav Pill | Right Circular Search */}
       <header
@@ -121,7 +121,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
           background:
             'linear-gradient(180deg, rgba(6, 8, 12, 0.72) 0%, rgba(6, 8, 12, 0.28) 68%, transparent 100%)',
           display: 'grid',
-          gridTemplateColumns: '1fr auto 1fr',
+          gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
           alignItems: 'center',
           pointerEvents: 'none',
         }}
@@ -137,7 +137,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
         {/* Center: Liquid Glass Nav Pill (Home | Movies | TV Shows) */}
         <nav
           aria-label={`${app.name} Navigation`}
-          className="liquid-glass-surface"
+          className="liquid-glass-surface tvos-provider-tabs"
           style={{
             justifySelf: 'center',
             pointerEvents: 'auto',
@@ -174,11 +174,12 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
       {/* Main Content */}
       <div
         style={{
-          padding: '8px var(--tvos-safe-horizontal) var(--tvos-safe-vertical)',
+          padding: '8px var(--tvos-safe-horizontal) max(32px, env(safe-area-inset-bottom))',
           display: 'flex',
           flexDirection: 'column',
-          gap: '38px',
+          gap: 'clamp(24px, 4vw, 42px)',
         }}
+        className="tvos-provider-content"
       >
         {loading && !hero && (
           <TvSkeletonHero variant="provider" label={`Loading ${app.name} catalog`} />
@@ -313,11 +314,11 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
         )}
 
         {(activeTab === 'home' || activeTab === 'tv') && tv.length > 0 && (
-          <div>
+          <section className="tvos-provider-catalog tvos-provider-catalog--tv">
             <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: '20px' }}>
               Popular Series on {app.name}
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-card-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
+            <div className="tvos-provider-poster-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-card-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
               {tv.slice(0, 12).map((item) => (
                 <TmdbPosterCard
                   key={`tv-${item.id}`}
@@ -327,15 +328,22 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
                 />
               ))}
             </div>
-          </div>
+          </section>
+        )}
+
+        {(activeTab === 'home' || activeTab === 'tv') && !loading && tv.length === 0 && (
+          <section className="tvos-provider-empty" role="status">
+            <h3>TV shows aren’t available right now</h3>
+            <p>{app.name} returned no series for this catalogue. Try again later or browse Movies.</p>
+          </section>
         )}
 
         {(activeTab === 'home' || activeTab === 'movies') && movies.length > 0 && (
-          <div>
+          <section className="tvos-provider-catalog tvos-provider-catalog--movies">
             <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: '20px' }}>
               Popular Movies on {app.name}
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-card-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
+            <div className="tvos-provider-poster-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-card-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
               {movies.slice(0, 12).map((item) => (
                 <TmdbPosterCard
                   key={`mov-${item.id}`}
@@ -345,7 +353,14 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
                 />
               ))}
             </div>
-          </div>
+          </section>
+        )}
+
+        {(activeTab === 'movies' || activeTab === 'tv') && !loading && (activeTab === 'movies' ? movies.length === 0 : tv.length === 0) && (
+          <section className="tvos-provider-empty" role="status">
+            <h3>{activeTab === 'tv' ? 'No TV shows found' : 'No movies found'}</h3>
+            <p>There’s no catalogue to display for this category right now. Please try again shortly.</p>
+          </section>
         )}
       </div>
     </div>
