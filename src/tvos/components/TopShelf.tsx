@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import type { AppDefinition, TopShelfHeroItem } from '../types/tvos';
 import { useFocusable } from '../focus/FocusManager';
 import { SystemSymbol } from './SystemSymbol';
@@ -39,6 +39,18 @@ export const TopShelf: React.FC<TopShelfProps> = ({
   };
 
   const targetHeight = isGridScrolledDown ? '0px' : 'clamp(400px, 60vh, 660px)';
+
+  // Rotate through live titles from the selected provider. Pause while focused
+  // or collapsed so remote interaction remains predictable.
+  useEffect(() => {
+    if (items.length < 2 || isTopShelfFocused || isGridScrolledDown) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => {
+      onSelectCarouselIndex((safeIdx + 1) % items.length);
+    }, 7500);
+    return () => window.clearInterval(timer);
+  }, [activeApp.id, items.length, safeIdx, isTopShelfFocused, isGridScrolledDown, onSelectCarouselIndex]);
+
 
   return (
     <section
