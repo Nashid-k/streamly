@@ -287,7 +287,7 @@ const TopShelfArrowButton: React.FC<{
         WebkitBackdropFilter: 'blur(18px) saturate(1.45)',
       }}
     >
-      <SystemSymbol name={icon} size={20} />
+      <SystemSymbol name={icon} size={30} />
     </button>
   );
 };
