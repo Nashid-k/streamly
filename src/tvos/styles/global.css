@@ -1826,3 +1826,46 @@ body,
     line-height: 1.25;
   }
 }
+
+
+/* Provider hero carousel arrows: explicit styling independent of generic pills. */
+.tvos-home-screen .topshelf-arrow-button {
+  appearance: none;
+  -webkit-appearance: none;
+  width: var(--home-control-height, 52px) !important;
+  min-width: var(--home-control-height, 52px) !important;
+  height: var(--home-control-height, 52px) !important;
+  min-height: var(--home-control-height, 52px) !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  border: 1px solid rgba(255,255,255,.32) !important;
+  border-radius: 50% !important;
+  color: #fff !important;
+  background: rgba(18,22,32,.62) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.22) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.45);
+  backdrop-filter: blur(18px) saturate(1.45);
+  transition: transform .2s ease, background .2s ease, border-color .2s ease;
+}
+.tvos-home-screen .topshelf-arrow-button:hover,
+.tvos-home-screen .topshelf-arrow-button:focus-visible {
+  background: rgba(255,255,255,.2) !important;
+  border-color: rgba(255,255,255,.72) !important;
+  transform: scale(1.08);
+  outline: 2px solid rgba(255,255,255,.82);
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .tvos-home-screen .topshelf-arrow-button {
+    width: 46px !important;
+    min-width: 46px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tvos-home-screen .topshelf-arrow-button { transition: none !important; }
+}
