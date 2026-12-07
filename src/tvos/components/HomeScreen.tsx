@@ -466,7 +466,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               );
             }
             return (
-              <section key={app.id} aria-label={`${app.name} Highlights`}>
+              <section key={app.id} className="tvos-home-rail-section" aria-label={`${app.name} Highlights`}>
                 <div
                   style={{
                     display: 'flex',
