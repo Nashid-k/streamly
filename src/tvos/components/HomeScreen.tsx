@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { APPS } from '../data/apps';
 import { useFocusable, useFocusManager } from '../focus/FocusManager';
-import { fetchProviderCatalog, fetchTrendingAll } from '../services/tmdb';
+import { fetchProviderCatalog } from '../services/tmdb';
 import type {
   AppDefinition,
   AppId,
@@ -32,6 +32,7 @@ interface HomeScreenProps {
 interface ProviderRailData {
   app: AppDefinition;
   items: TmdbMediaItem[];
+  featured: TmdbMediaItem[];
 }
 
 type ProviderRailStatus = 'loading' | 'ready' | 'error';
@@ -59,7 +60,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [activeDockApp, setActiveDockApp] = useState<AppDefinition>(dockApps[0]);
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [isGridScrolledDown, setIsGridScrolledDown] = useState(false);
-  const [providerItemsMap, setProviderItemsMap] = useState<Record<string, TopShelfHeroItem[]>>({});
   const [providerRails, setProviderRails] = useState<Record<string, ProviderRailData>>({});
   const [providerRailStatus, setProviderRailStatus] = useState<Record<string, ProviderRailStatus>>(
     () =>
@@ -69,85 +69,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           .map((app) => [app.id, 'loading' as ProviderRailStatus]),
       ),
   );
-  /* The hero starts as a shimmering shape rather than a branded placeholder:
-     the provider/trending fetch almost always answers first, so the card that
-     finally paints is the real one. */
-  const [heroLoading, setHeroLoading] = useState(true);
-  /* A provider catalog can legitimately be empty (region, rights, rate limit).
-     The banner then falls back to LIVE trending titles instead of a fixed
-     branded card, so it is never the same static hero on every visit. */
-  const [trendingHero, setTrendingHero] = useState<TopShelfHeroItem[]>([]);
   const wheelLockUntilRef = useRef<number>(0);
   const mainRef = useRef<HTMLElement | null>(null);
-
-  // Fetch live TMDB featured items whenever a Dock provider is focused
-  useEffect(() => {
-    const pid = activeDockApp.tmdbProviderId;
-    if (!pid || providerItemsMap[activeDockApp.id]) return;
-
-    let cancelled = false;
-    fetchProviderCatalog(pid, activeDockApp.name)
-      .then(({ featured }) => {
-        if (cancelled) return;
-        const heroItems: TopShelfHeroItem[] = featured.map((item) => ({
-          id: `${activeDockApp.id}-${item.mediaType}-${item.id}`,
-          tmdbId: item.id,
-          mediaType: item.mediaType,
-          title: item.title,
-          subtitle: item.overview || `Now streaming on ${activeDockApp.name}.`,
-          badge: activeDockApp.name,
-          category: item.mediaType === 'tv' ? 'Series' : 'Movie',
-          rating: `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? `  •  ${item.releaseYear}` : ''}  •  4K HDR`,
-          gradient: activeDockApp.brandGradient ?? 'linear-gradient(120deg, #101826, #1f334d)',
-          accentColor: activeDockApp.brandColor ?? '#0a84ff',
-          backdropUrl: item.backdropUrl,
-          posterUrl: item.posterUrl,
-        }));
-        setProviderItemsMap((prev) => ({ ...prev, [activeDockApp.id]: heroItems }));
-      })
-      .catch(() => {
-        // Silent fallback to branded gradient card
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [activeDockApp, providerItemsMap]);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchTrendingAll()
-      .then((items) => {
-        if (cancelled) return;
-        const heroItems: TopShelfHeroItem[] = items
-          .filter((item) => item.backdropUrl)
-          .slice(0, 8)
-          .map((item) => ({
-            id: `trending-${item.mediaType}-${item.id}`,
-            tmdbId: item.id,
-            mediaType: item.mediaType,
-            title: item.title,
-            subtitle: item.overview || 'Trending on Streamly this week.',
-            badge: 'Streamly • Trending',
-            category: item.mediaType === 'tv' ? 'Series' : 'Movie',
-            rating: `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? `  •  ${item.releaseYear}` : ''}  •  4K HDR`,
-            gradient: 'linear-gradient(120deg, #101826, #1f334d)',
-            accentColor: '#0a84ff',
-            backdropUrl: item.backdropUrl,
-            posterUrl: item.posterUrl,
-          }));
-        setTrendingHero(heroItems);
-      })
-      .catch(() => {
-        // Offline / blocked: the dock's own provider fallback still renders.
-      })
-      .finally(() => {
-        if (!cancelled) setHeroLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // Fetch multi-provider content rails for the Home Screen
   useEffect(() => {
@@ -155,13 +78,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     railApps.forEach((app) => {
       if (!app.tmdbProviderId) return;
       fetchProviderCatalog(app.tmdbProviderId, app.name)
-        .then(({ tv, movies }) => {
+        .then(({ tv, movies, featured }) => {
           if (cancelled) return;
           const combined = [...tv.slice(0, 6), ...movies.slice(0, 6)];
           if (combined.length > 0) {
             setProviderRails((prev) => ({
               ...prev,
-              [app.id]: { app, items: combined },
+              [app.id]: { app, items: combined, featured },
             }));
           }
           setProviderRailStatus((prev) => ({ ...prev, [app.id]: 'ready' }));
@@ -184,9 +107,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     activeScope === 'home' &&
     Boolean(focusedId && focusedId.startsWith('topshelf-'));
 
-  const shelfItems = providerItemsMap[activeDockApp.id]?.length
-    ? providerItemsMap[activeDockApp.id]
-    : trendingHero;
+  const activeProviderCatalog = providerRails[activeDockApp.id];
+  const shelfItems: TopShelfHeroItem[] = (activeProviderCatalog?.featured ?? [])
+    .filter((item) => Boolean(item.backdropUrl))
+    .slice(0, 6)
+    .map((item) => ({
+      id: `${activeDockApp.id}-${item.mediaType}-${item.id}`,
+      tmdbId: item.id,
+      mediaType: item.mediaType,
+      title: item.title,
+      subtitle: item.overview || `Now streaming on ${activeDockApp.name}.`,
+      badge: activeDockApp.name,
+      category: item.mediaType === 'tv' ? 'Series' : 'Movie',
+      rating: `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? `  •  ${item.releaseYear}` : ''}`,
+      gradient: activeDockApp.brandGradient ?? 'linear-gradient(120deg, #101826, #1f334d)',
+      accentColor: activeDockApp.brandColor ?? '#0a84ff',
+      backdropUrl: item.backdropUrl,
+      posterUrl: item.posterUrl,
+    }));
+  const heroLoading = providerRailStatus[activeDockApp.id] === 'loading';
 
   const handleFocusDockApp = (app: AppDefinition) => {
     const isRemoteInput = document.body.getAttribute('data-input-mode') === 'remote';
