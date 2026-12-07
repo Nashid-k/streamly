@@ -2020,3 +2020,15 @@ body,
   .tvos-home-screen .tvos-home-see-all,
   .tvos-home-screen .tvos-home-continue-progress span { transition: none !important; }
 }
+
+
+@keyframes tvosHeroArtworkEnter {
+  from { opacity: .35; transform: scale(1.035); filter: saturate(.82) blur(2px); }
+  to { opacity: 1; transform: scale(1); filter: saturate(1) blur(0); }
+}
+.tvos-home-screen .tvos-top-shelf-preview {
+  animation: tvosHeroArtworkEnter 620ms cubic-bezier(.2,.75,.25,1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tvos-home-screen .tvos-top-shelf-preview { animation: none !important; }
+}
