@@ -41,7 +41,7 @@
   /* Responsive App Icon Dimensions (6 cols desktop -> 4 cols tablet -> 3 cols mobile) */
   --tvos-icon-cols: 6;
   --tvos-icon-gap: clamp(12px, 2.25vw, 44px);
-  --tvos-icon-width: calc((100% - (2 * var(--tvos-safe-horizontal)) - ((var(--tvos-icon-cols) - 1) * var(--tvos-icon-gap))) / var(--tvos-icon-cols));
+  --tvos-icon-width: calc((100vw - (2 * var(--tvos-safe-horizontal)) - ((var(--tvos-icon-cols) - 1) * var(--tvos-icon-gap))) / var(--tvos-icon-cols));
   --tvos-icon-height: calc(var(--tvos-icon-width) * 0.6);
   --tvos-icon-radius: clamp(12px, 1.15vw, 24px);
   --tvos-grid-card-min: clamp(132px, 14vw, 220px);

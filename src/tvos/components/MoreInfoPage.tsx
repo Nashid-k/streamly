@@ -12,9 +12,11 @@ import { SystemSymbol } from './SystemSymbol';
 interface MoreInfoPageProps {
   item: TopShelfHeroItem;
   inUpNext?: boolean;
+  playLabel?: string;
   onToggleUpNext?: (item: TopShelfHeroItem) => void;
-  onPlay: (item: TopShelfHeroItem) => void;
+  onPlay: (item: TopShelfHeroItem & { seasonNumber?: number; episodeNumber?: number; episodes?: { number: number; name: string; still?: string; overview?: string }[] }) => void;
   onSelectItem: (item: TopShelfHeroItem) => void;
+  onSelectCast?: (member: { id: number; name: string }) => void;
   onClose: () => void;
 }
 
@@ -29,9 +31,11 @@ function formatRuntime(minutes: number): string {
 export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
   item,
   inUpNext = false,
+  playLabel = 'Play',
   onToggleUpNext,
   onPlay,
   onSelectItem,
+  onSelectCast,
   onClose,
 }) => {
   const [details, setDetails] = useState<TmdbMediaDetails | null>(null);
@@ -355,12 +359,22 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
                     subtitle: overview,
                     backdropUrl: displayBackdrop,
                     posterUrl: displayPoster,
+                    seasonNumber: item.mediaType === 'tv' ? selectedSeason : undefined,
+                    episodeNumber: item.mediaType === 'tv' ? (episodes[0]?.episodeNumber || 1) : undefined,
+                    episodes: item.mediaType === 'tv' && episodes.length > 0
+                      ? episodes.map((e) => ({
+                          number: e.episodeNumber,
+                          name: e.name,
+                          still: e.stillUrl,
+                          overview: e.overview,
+                        }))
+                      : undefined,
                   })
                 }
                 primary
               >
                 <SystemSymbol name="play" size={18} />
-                <span>Play</span>
+                <span>{playLabel}</span>
               </MoreInfoPill>
 
               <MoreInfoPill
@@ -499,6 +513,14 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
                         subtitle: ep.overview || overview,
                         backdropUrl: ep.stillUrl || displayBackdrop,
                         posterUrl: displayPoster,
+                        seasonNumber: ep.seasonNumber,
+                        episodeNumber: ep.episodeNumber,
+                        episodes: episodes.map((e) => ({
+                          number: e.episodeNumber,
+                          name: e.name,
+                          still: e.stillUrl,
+                          overview: e.overview,
+                        })),
                       })
                     }
                   />
@@ -531,6 +553,15 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
                 <div
                   key={member.id}
                   className="system-material-tile"
+                  role={onSelectCast ? 'button' : undefined}
+                  tabIndex={onSelectCast ? 0 : undefined}
+                  onClick={onSelectCast ? () => onSelectCast(member) : undefined}
+                  onKeyDown={onSelectCast ? (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectCast(member);
+                    }
+                  } : undefined}
                   style={{
                     padding: '16px',
                     display: 'flex',
@@ -538,6 +569,7 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
                     alignItems: 'center',
                     textAlign: 'center',
                     gap: '12px',
+                    cursor: onSelectCast ? 'pointer' : undefined,
                   }}
                 >
                   <div

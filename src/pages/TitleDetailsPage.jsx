@@ -6,6 +6,7 @@ import { useAppAuth } from "../context/auth";
 import { MoreInfoPage } from "../tvos/components/MoreInfoPage";
 import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
 import { buildTitlePath, toStreamlyMovie } from "../tvos/streamlyBridge";
+import { warmResolve } from "../api/warmResolve";
 
 function toPlaybackItem(item) {
   return {
@@ -17,6 +18,10 @@ function toPlaybackItem(item) {
     category: item.category,
     gradient: item.gradient,
     backdropUrl: item.backdropUrl,
+    posterUrl: item.posterUrl,
+    season: item.seasonNumber || item.season || 1,
+    episode: item.episodeNumber || item.episode || 1,
+    episodes: Array.isArray(item.episodes) ? item.episodes : undefined,
   };
 }
 
@@ -93,6 +98,25 @@ function TitleDetailsShell() {
     [navigate],
   );
 
+  useEffect(() => {
+    const tmdb = item.tmdbId || Number(String(item.id || "").replace(/^tmdb-(?:tv|movie)-/, ""));
+    if (!tmdb) return;
+    warmResolve({
+      type: item.mediaType === "tv" ? "tv" : "movie",
+      id: String(tmdb),
+      season: item.mediaType === "tv" ? 1 : undefined,
+      episode: item.mediaType === "tv" ? 1 : undefined,
+      title: item.title,
+    });
+  }, [item.id, item.mediaType, item.title, item.tmdbId]);
+
+  const handleSelectCast = useCallback(
+    (member) => {
+      if (member?.id) navigate(`/person/${member.id}`);
+    },
+    [navigate],
+  );
+
   return (
     <>
       <SEO title={item.title || "Details"} />
@@ -108,6 +132,7 @@ function TitleDetailsShell() {
             onToggleUpNext={handleToggleUpNext}
             onPlay={handlePlay}
             onSelectItem={handleSelectItem}
+            onSelectCast={handleSelectCast}
             onClose={goBack}
           />
         </div>
@@ -125,12 +150,16 @@ function TitleDetailsShell() {
                   ? String(playingItem.tmdbId)
                   : String(playingItem.id || "").replace(/^tmdb-(?:tv|movie)-/, "")
               }
-              season={1}
-              episode={1}
+              season={playingItem.season || 1}
+              episode={playingItem.episode || 1}
+              episodes={playingItem.episodes}
+              onChangeEpisode={(epNum) =>
+                setPlayingItem((prev) => (prev ? { ...prev, episode: epNum } : prev))
+              }
               title={playingItem.title}
               subtitle={playingItem.subtitle}
               backdropUrl={playingItem.backdropUrl || ""}
-              posterUrl={item.posterUrl || ""}
+              posterUrl={playingItem.posterUrl || item.posterUrl || ""}
               onClose={() => setPlayingItem(null)}
             />
           </div>
@@ -141,6 +170,25 @@ function TitleDetailsShell() {
 }
 
 export default function TitleDetailsPage() {
+  useEffect(() => {
+    const tmdb = item.tmdbId || Number(String(item.id || "").replace(/^tmdb-(?:tv|movie)-/, ""));
+    if (!tmdb) return;
+    warmResolve({
+      type: item.mediaType === "tv" ? "tv" : "movie",
+      id: String(tmdb),
+      season: item.mediaType === "tv" ? 1 : undefined,
+      episode: item.mediaType === "tv" ? 1 : undefined,
+      title: item.title,
+    });
+  }, [item.id, item.mediaType, item.title, item.tmdbId]);
+
+  const handleSelectCast = useCallback(
+    (member) => {
+      if (member?.id) navigate(`/person/${member.id}`);
+    },
+    [navigate],
+  );
+
   return (
     <FocusProvider initialScope="more-info">
       <TitleDetailsShell />
