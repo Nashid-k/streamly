@@ -2954,6 +2954,7 @@ const showSkipOutro = shouldShowSkipOutro({
       ambientCanvasRef={ambientMode.canvasRef}
       ambientOuterCanvasRef={ambientMode.outerCanvasRef}
       ambientEnabled={ambientMode.enabled}
+      ambientSamplingBlocked={ambientMode.samplingBlocked}
       onToggleAmbient={ambientMode.toggle}
       volHover={volHover}
       volume={volume}
