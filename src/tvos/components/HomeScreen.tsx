@@ -488,7 +488,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </h3>
                 </div>
                 <div
-                  className="no-scrollbar"
+                  className="no-scrollbar tvos-home-rail-track"
                   style={{
                     display: 'flex',
                     gap: '22px',
