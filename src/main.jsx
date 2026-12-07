@@ -44,11 +44,16 @@ if (import.meta.env.PROD) {
   // exactly a stale shell after a deploy. It posts a message instead; wipe
   // the caches and reload here (same throttle so the fallback UI still wins
   // if the CDN is genuinely down).
-  navigator.serviceWorker.addEventListener('message', (event) => {
-    if (!event.data || event.data.type !== 'STALE_SHELL_RECOVERY') return;
-    if (!shouldAttemptRecovery('sw_stale_shell')) return;
-    clearRuntimeCaches().finally(() => window.location.reload());
-  });
+  // Service workers are optional (unsupported browsers and embedded webviews
+  // must still boot normally). Registration below is guarded by the same
+  // capability check; keep the recovery listener behind it too.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (!event.data || event.data.type !== 'STALE_SHELL_RECOVERY') return;
+      if (!shouldAttemptRecovery('sw_stale_shell')) return;
+      clearRuntimeCaches().finally(() => window.location.reload());
+    });
+  }
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(
