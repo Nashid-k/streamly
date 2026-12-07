@@ -7,6 +7,7 @@ import "./tvos/styles/focus.css";
 import "./tvos/styles/liquid-glass.css";
 import "./tvos/styles/animations.css";
 import "./tvos/styles/appletv-player.css";
+import "./tvos/styles/skeletons.css";
 import "./tvos/styles/details.css";
 import { ToastProvider } from "./components/Toast.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";

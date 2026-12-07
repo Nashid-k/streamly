@@ -753,6 +753,25 @@
 
 ## Recently shipped (newest first)
 
+- **2026-12-07 — Skeleton pass across the tvOS surfaces:** added a shared
+  `TvSkeleton` system (`TvSkeletonHero`, `TvSkeletonPosterRail`,
+  `TvSkeletonPosterGrid`) and `src/tvos/styles/skeletons.css` with one 1.8s
+  shimmer, shape-matched hero/rail/grid placeholders, reduced-motion opt-out
+  and `aria-busy` labels. Home now shimmers its hero until trending/provider
+  data lands and shows one skeleton rail per pending provider (a failed or
+  empty provider collapses instead of shimmering forever). The provider app
+  replaces its "Loading…" text with a contained hero and two poster-grid
+  skeletons, and Search starts busy so the initial empty-query fetch paints a
+  grid instead of an empty "Trending" section (music search gets the same
+  treatment). Explore Collections uses the shared block. The surviving 2.0
+  routes (Category, Genre, Person, Public Collection, route fallback) regain
+  visible `.sk` shimmer, MovieCardSkeleton proportions and a `.gr` grid via a
+  scoped compatibility block — their old stylesheets are gone.
+  New `src/__tests__/skeletons/skeletons.test.jsx` covers the primitives and
+  the Provider/Home/Search loading states. Gates: `npm run lint` exit 0
+  (0 errors); `npm run test` 31 files / 445 tests passed; `npm run build`
+  exit 0.
+
 - **2026-12-07 — tvOS details restored to full parity + playback context:**
   the final tvOS shell had lost six capabilities the old details page shipped.
   `MoreInfoPage` now renders the trailer overlay (YouTube nocookie), a glass

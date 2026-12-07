@@ -11,6 +11,7 @@ import type {
   TopShelfHeroItem,
 } from '../types/tvos';
 import { SystemSymbol } from './SystemSymbol';
+import { TvSkeletonPosterGrid } from './TvSkeleton';
 
 interface SearchInterfaceProps {
   onOpenApp: (id: AppId) => void;
@@ -39,7 +40,9 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
   const [category, setCategory] = useState<SearchCategory>('all');
   const [tmdbResults, setTmdbResults] = useState<TmdbMediaItem[]>([]);
   const [musicResults, setMusicResults] = useState<MusicTrackItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  // The initial (empty-query) fetch is already in flight on first paint, so the
+  // result stage starts busy instead of flashing an empty "Trending" grid.
+  const [loading, setLoading] = useState(true);
 
   const trimmed = query.trim();
 
@@ -232,17 +235,12 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
             />
           ))}
         </div>
-
-        {loading && (
-          <span style={{ fontSize: '15px', fontWeight: 500, color: 'var(--tvos-text-secondary)' }}>
-            Searching across Apple TV...
-          </span>
-        )}
       </div>
 
       {/* Scrollable Results Stage */}
       <div
         key={category}
+        aria-busy={loading}
         style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '28px', overflowY: 'auto', padding: '4px' }}
         className="no-scrollbar tvos-pane-fade"
       >
@@ -262,7 +260,13 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
                 ? `${category === 'movie' ? 'Movies' : category === 'tv' ? 'TV Shows' : 'Movies & TV Shows'}`
                 : 'Trending on Apple TV'}
             </h3>
-            {filteredTmdb.length === 0 && !loading ? (
+            {loading && filteredTmdb.length === 0 ? (
+              <TvSkeletonPosterGrid
+                count={10}
+                heading={false}
+                label="Searching movies and series"
+              />
+            ) : filteredTmdb.length === 0 && !loading ? (
               <div style={{ fontSize: '17px', color: 'var(--tvos-text-secondary)' }}>
                 No matching titles found.
               </div>
@@ -282,6 +286,15 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
         )}
 
         {/* Music Results */}
+        {category === 'music' && loading && musicResults.length === 0 && (
+          <div>
+            <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px', color: 'var(--tvos-text-secondary)' }}>
+              Apple Music
+            </h3>
+            <TvSkeletonPosterGrid count={10} heading={false} label="Searching Apple Music" />
+          </div>
+        )}
+
         {(category === 'music' || (category === 'all' && trimmed && musicResults.length > 0)) && (
           <div>
             <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px', color: 'var(--tvos-text-secondary)' }}>

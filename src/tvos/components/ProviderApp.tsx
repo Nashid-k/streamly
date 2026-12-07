@@ -8,6 +8,7 @@ import type {
   TopShelfHeroItem,
 } from '../types/tvos';
 import { SystemSymbol } from './SystemSymbol';
+import { TvSkeletonHero, TvSkeletonPosterGrid } from './TvSkeleton';
 
 interface ProviderAppProps {
   app: AppDefinition;
@@ -179,7 +180,10 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
           gap: '38px',
         }}
       >
-        {/* Full-Width Cinematic Hero */}
+        {loading && !hero && (
+          <TvSkeletonHero variant="provider" label={`Loading ${app.name} catalog`} />
+        )}
+
         {hero && (
           <div
             style={{
@@ -278,10 +282,34 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
           </div>
         )}
 
-        {loading && (
-          <div style={{ fontSize: '20px', color: 'var(--tvos-text-secondary)', padding: '20px 0' }}>
-            Loading {app.name} catalog from TMDB...
-          </div>
+        {loading && !hero && (
+          <>
+            {(activeTab === 'home' || activeTab === 'tv') && (
+              <div>
+                <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: '20px' }}>
+                  Popular Series on {app.name}
+                </h3>
+                <TvSkeletonPosterGrid
+                  count={12}
+                  heading={false}
+                  label={`Loading series on ${app.name}`}
+                />
+              </div>
+            )}
+
+            {(activeTab === 'home' || activeTab === 'movies') && (
+              <div>
+                <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: '20px' }}>
+                  Popular Movies on {app.name}
+                </h3>
+                <TvSkeletonPosterGrid
+                  count={12}
+                  heading={false}
+                  label={`Loading movies on ${app.name}`}
+                />
+              </div>
+            )}
+          </>
         )}
 
         {(activeTab === 'home' || activeTab === 'tv') && tv.length > 0 && (

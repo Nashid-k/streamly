@@ -14,6 +14,7 @@ import { AppDock } from './AppDock';
 import { AppGrid } from './AppGrid';
 import { SystemSymbol } from './SystemSymbol';
 import { TopShelf } from './TopShelf';
+import { TvSkeletonHero, TvSkeletonPosterRail } from './TvSkeleton';
 
 interface HomeScreenProps {
   activeProfile: UserProfile;
@@ -32,6 +33,8 @@ interface ProviderRailData {
   app: AppDefinition;
   items: TmdbMediaItem[];
 }
+
+type ProviderRailStatus = 'loading' | 'ready' | 'error';
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   activeProfile,
@@ -58,6 +61,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [isGridScrolledDown, setIsGridScrolledDown] = useState(false);
   const [providerItemsMap, setProviderItemsMap] = useState<Record<string, TopShelfHeroItem[]>>({});
   const [providerRails, setProviderRails] = useState<Record<string, ProviderRailData>>({});
+  const [providerRailStatus, setProviderRailStatus] = useState<Record<string, ProviderRailStatus>>(
+    () =>
+      Object.fromEntries(
+        railApps
+          .filter((app) => typeof app.tmdbProviderId === 'number')
+          .map((app) => [app.id, 'loading' as ProviderRailStatus]),
+      ),
+  );
+  /* The hero starts as a shimmering shape rather than a branded placeholder:
+     the provider/trending fetch almost always answers first, so the card that
+     finally paints is the real one. */
+  const [heroLoading, setHeroLoading] = useState(true);
   /* A provider catalog can legitimately be empty (region, rights, rate limit).
      The banner then falls back to LIVE trending titles instead of a fixed
      branded card, so it is never the same static hero on every visit. */
@@ -125,6 +140,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       })
       .catch(() => {
         // Offline / blocked: the dock's own provider fallback still renders.
+      })
+      .finally(() => {
+        if (!cancelled) setHeroLoading(false);
       });
     return () => {
       cancelled = true;
@@ -146,9 +164,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               [app.id]: { app, items: combined },
             }));
           }
+          setProviderRailStatus((prev) => ({ ...prev, [app.id]: 'ready' }));
         })
         .catch(() => {
-          // Skip unavailable provider rail silently
+          // An empty or failed provider rail collapses silently; the skeleton
+          // must stop rather than shimmering forever.
+          if (!cancelled) {
+            setProviderRailStatus((prev) => ({ ...prev, [app.id]: 'error' }));
+          }
         });
     });
 
@@ -160,6 +183,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const isTopShelfFocused =
     activeScope === 'home' &&
     Boolean(focusedId && focusedId.startsWith('topshelf-'));
+
+  const shelfItems = providerItemsMap[activeDockApp.id]?.length
+    ? providerItemsMap[activeDockApp.id]
+    : trendingHero;
 
   const handleFocusDockApp = (app: AppDefinition) => {
     const isRemoteInput = document.body.getAttribute('data-input-mode') === 'remote';
@@ -325,21 +352,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </button>
       </div>
 
-      <TopShelf
-        activeApp={activeDockApp}
-        items={
-          providerItemsMap[activeDockApp.id]?.length
-            ? providerItemsMap[activeDockApp.id]
-            : trendingHero
-        }
-        carouselIndex={carouselIndex}
-        isTopShelfFocused={isTopShelfFocused}
-        isGridScrolledDown={isGridScrolledDown}
-        dockReturnFocusId={`dock-${activeDockApp.id}`}
-        onSelectCarouselIndex={setCarouselIndex}
-        onPlayItem={onPlayTopShelf}
-        onMoreInfo={onMoreInfoTopShelf}
-      />
+      {heroLoading && shelfItems.length === 0 ? (
+        <TvSkeletonHero variant="home" label="Loading featured titles" />
+      ) : (
+        <TopShelf
+          activeApp={activeDockApp}
+          items={shelfItems}
+          carouselIndex={carouselIndex}
+          isTopShelfFocused={isTopShelfFocused}
+          isGridScrolledDown={isGridScrolledDown}
+          dockReturnFocusId={`dock-${activeDockApp.id}`}
+          onSelectCarouselIndex={setCarouselIndex}
+          onPlayItem={onPlayTopShelf}
+          onMoreInfo={onMoreInfoTopShelf}
+        />
+      )}
 
       <div
         style={{
@@ -425,7 +452,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           {railApps.map((app) => {
             const rail = providerRails[app.id];
-            if (!rail || rail.items.length === 0) return null;
+            if (!rail || rail.items.length === 0) {
+              if (providerRailStatus[app.id] === 'ready' || providerRailStatus[app.id] === 'error') {
+                return null;
+              }
+              return (
+                <TvSkeletonPosterRail
+                  key={`rail-skeleton-${app.id}`}
+                  label={`Loading ${app.name} highlights`}
+                  count={6}
+                />
+              );
+            }
             return (
               <section key={app.id} aria-label={`${app.name} Highlights`}>
                 <div

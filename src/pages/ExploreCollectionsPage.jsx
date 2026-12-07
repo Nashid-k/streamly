@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { CloudOff, FolderOpen, RotateCcw, ArrowLeft } from "lucide-react";
 import AmbientBackground from "../components/AmbientBackground";
 import SEO from "../components/SEO";
@@ -8,6 +7,7 @@ import { useI18n } from "../i18n";
 import { useMyCollections, useMyList } from "../hooks/useUserData";
 import { fetchPublicCollections, ExploreError } from "../api/publicCollections";
 import { logWarn } from "../utils/debugLogger";
+import { TvSkeletonBlock } from "../tvos/components/TvSkeleton";
 
 export default function ExploreCollectionsPage() {
   const { t } = useI18n();
@@ -109,14 +109,14 @@ export default function ExploreCollectionsPage() {
           {loadError && merged.length === 0 ? null : isLoading && merged.length === 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy="true">
               {[0, 1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="sk h-[78px] rounded-[18px]" aria-hidden="true" />
+                <TvSkeletonBlock key={i} style={{ height: "78px", borderRadius: "18px" }} />
               ))}
             </div>
           ) : merged.length === 0 ? (
             <p className="pp">{t("explore.empty")}</p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {merged.map((collection, index) => (
+              {merged.map((collection) => (
                 <div
                   key={collection.publicId}
 

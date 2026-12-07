@@ -23,6 +23,7 @@ const SHEETS = styles(
   "liquid-glass.css",
   "global.css",
   "appletv-player.css",
+  "skeletons.css",
   "details.css",
 );
 
