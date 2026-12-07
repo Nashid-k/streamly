@@ -2918,8 +2918,14 @@ export function daobanCatalog() {
 }
 
 function daobanQualityRank(quality) {
-  const m = /^(\d{3,4})p/.exec(String(quality || ""));
-  return m ? Number(m[1]) : 0;
+  const s = String(quality || "").trim();
+  const m = /(\d{3,4})p/i.exec(s);
+  if (m) return Number(m[1]);
+  if (/\b(?:4k|uhd)\b/i.test(s)) return 2160;
+  if (/\bfhd\b/i.test(s)) return 1080;
+  if (/\bhd\b/i.test(s)) return 720;
+  if (/\bsd\b/i.test(s)) return 480;
+  return 0;
 }
 
 async function handleResolveDaoban(body, res) {
@@ -3015,13 +3021,11 @@ async function handleResolveDaoban(body, res) {
     // Progressive MP4: the player attaches it to the media element directly.
     // The proxy answers `Accept-Ranges` and CORS `*`, so no relay is involved.
     source: { kind: "mp4", url: entry.url, refUrl: referer },
-    variants: [
-      {
-        uri: entry.url,
-        height: daobanQualityRank(entry.quality),
-        quality: String(entry.quality || ""),
-      },
-    ],
+    variants: sources.map((s) => ({
+      uri: s.url,
+      height: daobanQualityRank(s.quality),
+      quality: String(s.quality || ""),
+    })),
     subtitles,
     audioTracks: [],
     // The provider's whole roster travels on every answer so the player can

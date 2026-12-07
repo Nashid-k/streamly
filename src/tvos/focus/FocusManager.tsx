@@ -286,6 +286,13 @@ export const FocusProvider: React.FC<{
   // Centralized keyboard listener (single source of truth)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // Yield all keyboard handling when the native video player (.np-root) is active;
+      // otherwise FocusManager calls preventDefault() on Space/Arrows/Escape/c/p
+      // and usePlayerKeyboard drops every key as already claimed.
+      if (document.querySelector('.np-root')) {
+        return;
+      }
+
       // Allow typing inside an active search input if focused
       const target = e.target as HTMLElement | null;
       const isInput = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';

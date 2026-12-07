@@ -1062,7 +1062,9 @@ export default function useSourceResolve({
                   Number.isInteger(autoRung) &&
                   autoRung > 0;
                 if (consecFragFails >= 2 && canStepDown) {
-                  hls.currentLevel = autoRung - 1;
+                  // Force a one-fragment step-down via nextAutoLevel so Auto ABR
+                  // stays enabled (manualLevel remains -1) and can climb back up.
+                  hls.nextAutoLevel = autoRung - 1;
                   consecFragFails = 0;
                                   } else if (consecFragFails >= MAX_CONSECUTIVE_FRAG_FAILURES) {
                   reportFatal({ ...data, fatal: true, details: `${data.details} (×${consecFragFails} consecutive — giving up)` });

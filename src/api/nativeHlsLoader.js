@@ -956,6 +956,10 @@ const text = await withThrottleRetry(this.signal(), async () => {
         // already blessed them as direct (probeSourcePlayable accepts any 2xx).
         if (probe.ok || probe.readable) {
           try {
+            const reqStart = now();
+            this.trequest = reqStart;
+            this.stats.trequest = reqStart;
+            this.stats.loading.start = reqStart;
             const data = await this.directFragment(url, signal);
             const origin = originOf(url);
             if (origin) directBlockedUntil.delete(origin);
@@ -988,6 +992,10 @@ const text = await withThrottleRetry(this.signal(), async () => {
           }
         }
       }
+      const relayStart = now();
+      this.trequest = relayStart;
+      this.stats.trequest = relayStart;
+      this.stats.loading.start = relayStart;
       return this.relayFragment(url, signal);
     }
 
@@ -1051,7 +1059,7 @@ const text = await withThrottleRetry(this.signal(), async () => {
     async relayFragment(url, signal) {
       const refUrl = getRefUrl?.();
       const { slice } = relayConfig();
-      const relayChunk = async (start) => {
+      const relayChunk = async (start, onChunk) => {
         const response = await postStream(
           { action: "segment", url, refUrl, range: { start } },
           { signal },
@@ -1079,8 +1087,40 @@ const text = await withThrottleRetry(this.signal(), async () => {
           }
           throw error;
         }
+        const total = Number(response.headers.get("content-length") || 0) || 0;
+        if (onChunk && response.body && typeof response.body.getReader === "function") {
+          const reader = response.body.getReader();
+          const chunks = [];
+          let size = 0;
+          for (;;) {
+            if (this.aborted) {
+              try {
+                await reader.cancel();
+              } catch {
+                // reader already closed
+              }
+              throw new Error("Aborted");
+            }
+            const { done, value } = await reader.read();
+            if (done) break;
+            const chunk = value ? new Uint8Array(value) : null;
+            if (chunk?.length) {
+              chunks.push(chunk);
+              size += chunk.length;
+              onChunk(chunk, total);
+            }
+          }
+          const buf = new Uint8Array(size);
+          let off = 0;
+          for (const c of chunks) {
+            buf.set(c, off);
+            off += c.length;
+          }
+          return { buf, more: deriveSliceMore(response, buf.length, slice), streamed: true };
+        }
         const buf = new Uint8Array(await response.arrayBuffer());
-        return { buf, more: deriveSliceMore(response, buf.length, slice) };
+        if (onChunk && buf.length > 0) onChunk(buf, total || buf.length);
+        return { buf, more: deriveSliceMore(response, buf.length, slice), streamed: false };
       };
       const finish = (chunks) => {
         const total = chunks.reduce((n, c) => n + c.length, 0);
@@ -1111,16 +1151,14 @@ const text = await withThrottleRetry(this.signal(), async () => {
         return out.buffer;
       };
 
-      const first = await relayChunk(0);
+      const first = await relayChunk(0, (chunk, total) => this.progress(chunk, total));
       if (this.aborted) throw new Error("Aborted");
       if (!first.more) {
         if (first.buf.length === 0) throw new Error("Relay returned no bytes");
-        this.progress(first.buf, 0);
         return finish([first.buf]);
       }
       if (first.buf.length !== slice) {
         const serial = [first.buf];
-        this.progress(first.buf, 0);
         let start = first.buf.length;
         for (;;) {
           if (this.aborted) throw new Error("Aborted");

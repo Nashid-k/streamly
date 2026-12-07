@@ -65,6 +65,10 @@ export default function useScrubber({
   const prefs = useOptionalPreferences();
   const [scrubHover, setScrubHover] = useState(null); // 0..1 ratio or null
   const [scrubDragging, setScrubDragging] = useState(false);
+  // Synchronous drag flag: a fast click/tap fires pointerup before React commits
+  // `setScrubDragging(true)`, so onScrubUp must read the ref instead of the
+  // render closure or click-to-seek silently drops.
+  const scrubDraggingRef = useRef(false);
   // Latest hover position, applied once per animation frame (see the header).
   const scrubHoverLatest = useRef(null);
   const scrubHoverFrame = useRef(0);
@@ -198,15 +202,18 @@ export default function useScrubber({
     } catch {
       // pointer capture unsupported — drag still works while over the bar
     }
+    scrubDraggingRef.current = true;
     setScrubDragging(true);
-    applyScrubHover(scrubRatioOf(e.clientX));
+    const ratio = scrubRatioOf(e.clientX);
+    scrubHoverLatest.current = ratio;
+    applyScrubHover(ratio);
     // No seek per pointermove: the bar tracks the drag and the seek commits once
     // on release — seeking on every move makes hls.js cancel in-flight fragments.
   };
 
   const onScrubMove = (e) => {
     applyScrubHover(scrubRatioOf(e.clientX));
-    if (scrubDragging) {
+    if (scrubDraggingRef.current) {
       poke(); // a long drag must not let the controls autohide mid-drag
     }
   };
@@ -216,11 +223,12 @@ export default function useScrubber({
     // Commit the true final pointer position, not the last painted frame.
     const released = scrubHoverLatest.current ?? scrubHover;
     flushScrubHover();
-    if (scrubDragging) {
+    if (scrubDraggingRef.current) {
       const dur = Number(videoRef.current?.duration);
       const target = (released ?? 0) * (Number.isFinite(dur) && dur > 0 ? dur : 0);
       seekTo(target);
     }
+    scrubDraggingRef.current = false;
     setScrubDragging(false);
     // Let the red bar settle on the seek target before dropping the hover overlay.
     scrubHoverTimer.current = window.setTimeout(clearScrubHover, 250);
@@ -228,6 +236,7 @@ export default function useScrubber({
 
   // A cancelled gesture (Esc, scroll steal, pointer leaving) must not strand the scrubber.
   const onScrubCancel = () => {
+    scrubDraggingRef.current = false;
     setScrubDragging(false);
     clearScrubHover();
     if (scrubHoverTimer.current) {
