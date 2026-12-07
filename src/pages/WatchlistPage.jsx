@@ -53,7 +53,7 @@ export default function WatchlistPage() {
                     <button
                       key={`cw-${m.id}`}
                       type="button"
-                      className="tv-focusable tv-media-card"
+                      className="tv-focusable tv-media-card tvos-watchlist-card"
                       style={{ aspectRatio: "2 / 3", background: "#161820", border: "none", padding: 0 }}
                       onClick={() => openItem(m)}
                     >
