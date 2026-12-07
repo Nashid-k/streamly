@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decl, readSrc, rule } from "../helpers/css";
+import { decl, readSrc, rules } from "../helpers/css";
 
 /* ── tvOS global stage ─────────────────────────────────────────────────────
    The tvOS surfaces are an edge-to-edge 100vw x 100vh stage: the document
@@ -9,7 +9,7 @@ import { decl, readSrc, rule } from "../helpers/css";
    screen and the player depend on. */
 
 const GLOBAL = readSrc("tvos/styles/global.css");
-const body = (selector) => rule(GLOBAL, selector).body;
+const body = (selector) => rules(GLOBAL, selector).find((candidate) => !candidate.atRule)?.body;
 const value = (selector, property) => decl(body(selector), property);
 
 describe("tvOS global stage contract", () => {
