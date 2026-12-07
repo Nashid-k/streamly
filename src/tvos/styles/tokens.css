@@ -1,7 +1,7 @@
 :root {
   /* Fullscreen Device-Responsive Safe Areas (mobile 360px -> 4K 3840px) */
   --tvos-safe-horizontal: clamp(16px, 4.16vw, 80px);
-  --tvos-safe-vertical: clamp(14px, 4.2dvh, 60px);
+  --tvos-safe-vertical: clamp(14px, 4.2vh, 60px);
 
   /* Fluid Typography Scale */
   --tvos-text-xs: clamp(11px, 0.72vw, 13px);
@@ -38,10 +38,9 @@
   --tvos-accent-green: #30d158;
   --tvos-accent-orange: #ff9f0a;
 
-  /* Responsive App Icon Dimensions (6 cols desktop -> 4 cols tablet -> 3 cols mobile) */
-  --tvos-icon-cols: 6;
+  /* Responsive App Icon Dimensions (exact 5:3 ratio matching 400x240 @1x) */
   --tvos-icon-gap: clamp(12px, 2.25vw, 44px);
-  --tvos-icon-width: calc((100vw - (2 * var(--tvos-safe-horizontal)) - ((var(--tvos-icon-cols) - 1) * var(--tvos-icon-gap))) / var(--tvos-icon-cols));
+  --tvos-icon-width: calc((100vw - (2 * var(--tvos-safe-horizontal)) - (5 * var(--tvos-icon-gap))) / 6);
   --tvos-icon-height: calc(var(--tvos-icon-width) * 0.6);
   --tvos-icon-radius: clamp(12px, 1.15vw, 24px);
   --tvos-grid-card-min: clamp(132px, 14vw, 220px);
@@ -81,16 +80,4 @@
 
 [data-larger-text="false"] {
   --tvos-text-scale: 1;
-}
-
-@media (max-width: 1024px) {
-  :root {
-    --tvos-icon-cols: 4;
-  }
-}
-
-@media (max-width: 640px) {
-  :root {
-    --tvos-icon-cols: 3;
-  }
 }

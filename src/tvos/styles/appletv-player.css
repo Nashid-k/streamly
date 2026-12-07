@@ -6,8 +6,8 @@
 .np-root {
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100dvh;
+  width: 100vw;
+  height: 100vh;
   container-type: size;
   container-name: np;
   background: #000000;

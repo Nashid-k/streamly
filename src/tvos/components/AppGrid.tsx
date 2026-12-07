@@ -16,12 +16,11 @@ export const AppGrid: React.FC<AppGridProps> = ({
   return (
     <div
       aria-label="Applications"
+      className="tvos-app-grid-row"
       style={{
         padding: '14px var(--tvos-safe-horizontal) var(--tvos-safe-vertical)',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(var(--tvos-icon-cols, 6), var(--tvos-icon-width))',
         columnGap: 'var(--tvos-icon-gap)',
-        rowGap: '56px',
+        rowGap: 'clamp(24px, 4vw, 56px)',
       }}
     >
       {apps.map((app) => (

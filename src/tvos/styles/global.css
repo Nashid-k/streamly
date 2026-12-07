@@ -9,8 +9,8 @@
 html,
 body,
 #root {
-  width: 100%;
-  height: 100dvh;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
   background-color: #050507;
   color: var(--tvos-text-primary);
@@ -24,20 +24,20 @@ button {
   cursor: pointer;
 }
 
-/* Fullscreen Edge-to-Edge Device Stage (zero letterboxing, dynamic viewport) */
+/* Fullscreen Edge-to-Edge Device Stage (100vw x 100vh, zero letterboxing) */
 .tvos-viewport {
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100dvh;
+  width: 100vw;
+  height: 100vh;
   background: #050507;
   overflow: hidden;
 }
 
 .tvos-stage {
   position: relative;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
   background: #0b0c10;
 }
@@ -88,6 +88,25 @@ button {
 .tvos-cc-grid4 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.tvos-app-grid-row {
+  display: grid;
+  grid-template-columns: repeat(6, var(--tvos-icon-width));
+}
+
+@media (max-width: 1024px) {
+  .tvos-app-grid-row {
+    --tvos-icon-width: calc((100vw - (2 * var(--tvos-safe-horizontal)) - (3 * var(--tvos-icon-gap))) / 4);
+    grid-template-columns: repeat(4, var(--tvos-icon-width));
+  }
+}
+
+@media (max-width: 640px) {
+  .tvos-app-grid-row {
+    --tvos-icon-width: calc((100vw - (2 * var(--tvos-safe-horizontal)) - (2 * var(--tvos-icon-gap))) / 3);
+    grid-template-columns: repeat(3, var(--tvos-icon-width));
+  }
 }
 
 @media (max-width: 900px) {

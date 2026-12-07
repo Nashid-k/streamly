@@ -18,10 +18,9 @@ export const AppDock: React.FC<AppDockProps> = ({
   return (
     <div
       aria-label="Apple TV Dock"
+      className="tvos-app-grid-row"
       style={{
         padding: '18px var(--tvos-safe-horizontal) 42px',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(var(--tvos-icon-cols, 6), var(--tvos-icon-width))',
         gap: 'var(--tvos-icon-gap)',
         transition: 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease',
         transform: receded ? 'translateY(34px)' : 'translateY(0)',

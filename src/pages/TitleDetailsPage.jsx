@@ -170,25 +170,6 @@ function TitleDetailsShell() {
 }
 
 export default function TitleDetailsPage() {
-  useEffect(() => {
-    const tmdb = item.tmdbId || Number(String(item.id || "").replace(/^tmdb-(?:tv|movie)-/, ""));
-    if (!tmdb) return;
-    warmResolve({
-      type: item.mediaType === "tv" ? "tv" : "movie",
-      id: String(tmdb),
-      season: item.mediaType === "tv" ? 1 : undefined,
-      episode: item.mediaType === "tv" ? 1 : undefined,
-      title: item.title,
-    });
-  }, [item.id, item.mediaType, item.title, item.tmdbId]);
-
-  const handleSelectCast = useCallback(
-    (member) => {
-      if (member?.id) navigate(`/person/${member.id}`);
-    },
-    [navigate],
-  );
-
   return (
     <FocusProvider initialScope="more-info">
       <TitleDetailsShell />
