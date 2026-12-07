@@ -105,6 +105,29 @@
 - **Gates (2026-11-18):** `npm run lint` 0 errors, `npm run test` 126/127 passed (1517 passed / 2 skipped + `playerAudioSwitchStage.test.jsx` 8/8 green in isolation = 127/127, 1518 passed), `npm run build` exit 0.
 
 ## Open work queue (top-down)
+- [x] **Apple tvOS 27 player UI/UX rebuild (2026-12-07).** User order: replace the
+      player chrome with the Apple-tvOS-27-style glass reference (floating top
+      clusters, "Player source" pill, top-left title badges, minimal centered
+      transport deck, idle fade). `ChromeTopBar` now renders two floating glass
+      clusters — back circle + title card (`title` / subtitle) on the left,
+      quality badge + "Player source" pill on the right — over a transparent
+      bar instead of the full-width gradient strip; the pill labels read
+      `Provider · mirror` (e.g. `Rivo · Oracle`). The bottom transport is now one
+      centered floating glass deck (`.np-deck`) holding the progress rail, a
+      three-column control row (volume · rew/play/fwd · episodes/PiP/subs/gear/
+      fullscreen) and the slim meta line; the deck is `pointer-events`-free
+      outside its own card and the primary play button is the white glass
+      `.np-pp` on top of the centered transport. `.ic` now renders stroke-based
+      (fill `none` + stroke `currentColor`) so chevrons/back/rewind/fwd/fullscreen
+      stop reading as filled triangles. Scrub track trimmed to 4px with the knob
+      fading in on hover/scrub; per-button backdrop blur dropped (single deck
+      blur) for compositor cost. Container-query geometry updated for the deck.
+      `styles/playerStage.test.js` seek-bar expectations moved to the 4px /
+      `scale(0.6)` knob contract. Gates: `npm run lint` 0 errors, `npx vitest run`
+      31 files / 445 tests, `npm run build` exit 0.
+      Deliberately untouched: idle-hide timing, gesture/keyboard/scrub wiring,
+      sheets, ambient, subtitle overlay, embed mode.
+
 - [ ] **Player ambient mode (in progress).** Add an opt-in, video-reactive
       blurred canvas behind the native video, controlled from Appearance
       settings. Keep sampling off when disabled, paused, or in embed mode;

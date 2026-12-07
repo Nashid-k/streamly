@@ -1,18 +1,10 @@
-// Player v4 Bottom Chrome
-// Structure and styling exactly mirror player v4:
-// - Single .bot container with gradient background
-// - .prog progress row: elapsed time, .seek > .trk > (.buf, .played, .knob, .tip > .tp), remaining time
-// - .ctl control row with exact v4 button layout and icon morphs:
-//   - #pp: .morph.m-pp (#i-pause / #i-play)
-//   - #rew: .btn.nb (#i-rew)
-//   - #fwd: .btn.nb (#i-fwd)
-//   - #vol: .volg.volb > .morph.m-vol (#i-vol / #i-mute) + .vs slider
-//   - #info: remaining time • Finish at HH:MM
-//   - #epb: episodes (#i-ep)
-//   - #pip: picture-in-picture (#i-pip)
-//   - #subb: subtitles (#i-subs)
-//   - #gear: settings with rotation (#i-gear)
-//   - #fs: .morph.m-fs (#i-fs / #i-fsx)
+// Apple TV 27 transport deck.
+// One floating glass card instead of a full-width gradient bar:
+// - .prog   elapsed / track / duration
+// - .ctl    three-column row: volume · primary transport · utilities
+// - .meta   "1h 12m left • Finish at 9:41 PM"
+// Ids (#pp, #rew, #fwd, #vol, #epb, #pip, #subb, #gear, #fs, #seek, #cur,
+// #rem, #info) are the contract the player hooks and keyboard map rely on.
 import { IS_TOUCH } from "./constants";
 
 const SETTINGS_PANELS = new Set([
@@ -77,11 +69,6 @@ export default function BottomChrome({
   onTogglePip,
   isFullscreen,
   onFullscreen,
-  // Mode selector (embed vs streamly)
-  mode = "streamly",
-  modeDropdownOpen = false,
-  setModeDropdownOpen,
-  onToggleMode,
 }) {
   const isMuted = muted || volume === 0;
   const volFill = isMuted ? 0 : volume;
@@ -116,7 +103,8 @@ export default function BottomChrome({
       className={["bot", !visible ? "np-chrome-hidden" : ""].filter(Boolean).join(" ")}
       inert={!visible}
     >
-        {/* Progress bar row matching player v4 */}
+      <div className="np-deck">
+        {/* Progress row */}
         <div className="prog">
           <span className="t" id="cur" aria-hidden="true">
             {fmtTime(currentTime)}
@@ -179,166 +167,174 @@ export default function BottomChrome({
           </span>
         </div>
 
-        {/* Control buttons row matching player v4 */}
+        {/* Control row */}
         <div className="ctl">
-          <button
-            type="button"
-            className="btn"
-            id="pp"
-            aria-label={playing ? "Pause" : "Play"}
-            onClick={onTogglePlay}
-          >
-            <span className="morph m-pp">
-              <svg className="ic a"><use href="#i-pause" /></svg>
-              <svg className="ic b"><use href="#i-play" /></svg>
+          <div className="np-ctl-side np-ctl-left">
+            <span
+              className={["volg", "volb", volHover ? "expanded" : ""].filter(Boolean).join(" ")}
+              onMouseEnter={() => onVolHoverChange?.(true)}
+              onMouseLeave={() => onVolHoverChange?.(false)}
+              onFocus={() => onVolHoverChange?.(true)}
+              onBlur={(e) => {
+                if (e.currentTarget.contains(e.relatedTarget)) return;
+                onVolHoverChange?.(false);
+              }}
+              onWheel={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const delta = e.deltaY < 0 ? 0.05 : -0.05;
+                const next = Math.min(1, Math.max(0, volume + delta));
+                onVolumeChange?.(next);
+              }}
+            >
+              <button
+                type="button"
+                className="btn"
+                id="vol"
+                aria-label={isMuted ? "Unmute" : "Mute"}
+                aria-pressed={isMuted}
+                onClick={onToggleMute}
+              >
+                <span className="morph m-vol">
+                  <svg className="ic a"><use href="#i-vol" /></svg>
+                  <svg className="ic b"><use href="#i-mute" /></svg>
+                </span>
+              </button>
+              {!IS_TOUCH ? (
+                <input
+                  className="vs"
+                  id="vs"
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={isMuted ? 0 : volume}
+                  onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
+                  onClick={(e) => e.stopPropagation()}
+                  style={{ "--p": `${volFill * 100}%` }}
+                  aria-label="Volume"
+                />
+              ) : null}
             </span>
-          </button>
+          </div>
 
-          <button
-            type="button"
-            className="btn nb"
-            id="rew"
-            aria-label={`Rewind ${skipSeconds} seconds`}
-            onClick={onBack10}
-          >
-            <svg className="ic lg"><use href="#i-rew" /></svg>
-          </button>
+          <div className="np-ctl-primary">
+            <button
+              type="button"
+              className="btn nb"
+              id="rew"
+              aria-label={`Rewind ${skipSeconds} seconds`}
+              onClick={onBack10}
+            >
+              <svg className="ic lg"><use href="#i-rew" /></svg>
+            </button>
 
-          <button
-            type="button"
-            className="btn nb"
-            id="fwd"
-            aria-label={`Forward ${skipSeconds} seconds`}
-            onClick={onForward10}
-            onPointerDown={onForwardHoldStart}
-            onPointerUp={onForwardHoldRelease}
-            onPointerLeave={onForwardHoldRelease}
-            onPointerCancel={onForwardHoldRelease}
-          >
-            <svg className="ic lg"><use href="#i-fwd" /></svg>
-          </button>
+            <button
+              type="button"
+              className="btn np-pp"
+              id="pp"
+              aria-label={playing ? "Pause" : "Play"}
+              onClick={onTogglePlay}
+            >
+              <span className="morph m-pp">
+                <svg className="ic a"><use href="#i-pause" /></svg>
+                <svg className="ic b"><use href="#i-play" /></svg>
+              </span>
+            </button>
 
-          <span
-            className={["volg", "volb", volHover ? "expanded" : ""].filter(Boolean).join(" ")}
-            onMouseEnter={() => onVolHoverChange?.(true)}
-            onMouseLeave={() => onVolHoverChange?.(false)}
-            onFocus={() => onVolHoverChange?.(true)}
-            onBlur={(e) => {
-              if (e.currentTarget.contains(e.relatedTarget)) return;
-              onVolHoverChange?.(false);
-            }}
-            onWheel={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              const delta = e.deltaY < 0 ? 0.05 : -0.05;
-              const next = Math.min(1, Math.max(0, volume + delta));
-              onVolumeChange?.(next);
-            }}
-          >
+            <button
+              type="button"
+              className="btn nb"
+              id="fwd"
+              aria-label={`Forward ${skipSeconds} seconds`}
+              onClick={onForward10}
+              onPointerDown={onForwardHoldStart}
+              onPointerUp={onForwardHoldRelease}
+              onPointerLeave={onForwardHoldRelease}
+              onPointerCancel={onForwardHoldRelease}
+            >
+              <svg className="ic lg"><use href="#i-fwd" /></svg>
+            </button>
+          </div>
+
+          <div className="np-ctl-side np-ctl-right">
+            {showEpisodesButton ? (
+              <button
+                type="button"
+                className={["btn", episodesOpen ? "active" : ""].filter(Boolean).join(" ")}
+                id="epb"
+                data-open
+                aria-label="Episodes"
+                aria-haspopup="dialog"
+                aria-expanded={episodesOpen}
+                onClick={() => onTogglePanel("episodes")}
+              >
+                <svg className="ic"><use href="#i-ep" /></svg>
+              </button>
+            ) : null}
+
+            {pipSupported ? (
+              <button
+                type="button"
+                className={["btn", "pipb", pipActive ? "active" : ""].filter(Boolean).join(" ")}
+                id="pip"
+                aria-label="Picture in picture"
+                aria-pressed={pipActive}
+                onClick={onTogglePip}
+              >
+                <svg className="ic"><use href="#i-pip" /></svg>
+              </button>
+            ) : null}
+
+            {showSubsButton ? (
+              <button
+                type="button"
+                className={["btn", subsOpen ? "active" : ""].filter(Boolean).join(" ")}
+                id="subb"
+                data-open
+                aria-label="Subtitles"
+                aria-haspopup="dialog"
+                aria-expanded={subsOpen}
+                onClick={() => onTogglePanel("subs")}
+              >
+                <svg className="ic"><use href="#i-subs" /></svg>
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              className={["btn", "gear", settingsOpen ? "open" : ""].filter(Boolean).join(" ")}
+              id="gear"
+              data-open
+              aria-label="Settings"
+              aria-haspopup="dialog"
+              aria-expanded={settingsOpen}
+              onClick={onToggleSettings}
+            >
+              <svg className="ic"><use href="#i-gear" /></svg>
+            </button>
+
             <button
               type="button"
               className="btn"
-              id="vol"
-              aria-label={isMuted ? "Unmute" : "Mute"}
-              aria-pressed={isMuted}
-              onClick={onToggleMute}
+              id="fs"
+              aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+              onClick={onFullscreen}
             >
-              <span className="morph m-vol">
-                <svg className="ic a"><use href="#i-vol" /></svg>
-                <svg className="ic b"><use href="#i-mute" /></svg>
+              <span className="morph m-fs">
+                <svg className="ic a"><use href="#i-fs" /></svg>
+                <svg className="ic b"><use href="#i-fsx" /></svg>
               </span>
             </button>
-            {!IS_TOUCH ? (
-              <input
-                className="vs"
-                id="vs"
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                value={isMuted ? 0 : volume}
-                onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
-                onClick={(e) => e.stopPropagation()}
-                style={{ "--p": `${volFill * 100}%` }}
-                aria-label="Volume"
-              />
-            ) : null}
-          </span>
+          </div>
+        </div>
 
+        <div className="np-deck-meta">
           <span className="info" id="info">
             {timeText}
           </span>
-          <span className="sp" />
-
-          {showEpisodesButton ? (
-            <button
-              type="button"
-              className={["btn", episodesOpen ? "active" : ""].filter(Boolean).join(" ")}
-              id="epb"
-              data-open
-              aria-label="Episodes"
-              aria-haspopup="dialog"
-              aria-expanded={episodesOpen}
-              onClick={() => onTogglePanel("episodes")}
-            >
-              <svg className="ic"><use href="#i-ep" /></svg>
-            </button>
-          ) : null}
-
-          {pipSupported ? (
-            <button
-              type="button"
-              className={["btn", "pipb", pipActive ? "active" : ""].filter(Boolean).join(" ")}
-              id="pip"
-              aria-label="Picture in picture"
-              aria-pressed={pipActive}
-              onClick={onTogglePip}
-            >
-              <svg className="ic"><use href="#i-pip" /></svg>
-            </button>
-          ) : null}
-
-          {showSubsButton ? (
-            <button
-              type="button"
-              className={["btn", subsOpen ? "active" : ""].filter(Boolean).join(" ")}
-              id="subb"
-              data-open
-              aria-label="Subtitles"
-              aria-haspopup="dialog"
-              aria-expanded={subsOpen}
-              onClick={() => onTogglePanel("subs")}
-            >
-              <svg className="ic"><use href="#i-subs" /></svg>
-            </button>
-          ) : null}
-
-          <button
-            type="button"
-            className={["btn", "gear", settingsOpen ? "open" : ""].filter(Boolean).join(" ")}
-            id="gear"
-            data-open
-            aria-label="Settings"
-            aria-haspopup="dialog"
-            aria-expanded={settingsOpen}
-            onClick={onToggleSettings}
-          >
-            <svg className="ic"><use href="#i-gear" /></svg>
-          </button>
-
-          <button
-            type="button"
-            className="btn"
-            id="fs"
-            aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-            onClick={onFullscreen}
-          >
-            <span className="morph m-fs">
-              <svg className="ic a"><use href="#i-fs" /></svg>
-              <svg className="ic b"><use href="#i-fsx" /></svg>
-            </span>
-          </button>
         </div>
       </div>
+    </div>
   );
 }

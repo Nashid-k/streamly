@@ -104,7 +104,7 @@ describe("Apple TV player stage contract", () => {
   it("draws the seek bar with a left-anchored scale and a percent knob", () => {
     const track = body(".np-root .trk");
     expect(decl(track, "width")).toBe("100%");
-    expect(decl(track, "height")).toBe("6px");
+    expect(decl(track, "height")).toBe("4px");
     expect(decl(track, "border-radius")).toBe("999px");
 
     for (const selector of [".np-root .buf", ".np-root .played"]) {
@@ -115,10 +115,11 @@ describe("Apple TV player stage contract", () => {
     const knob = body(".np-root .knob");
     expect(decl(knob, "top")).toBe("50%");
     expect(decl(knob, "left")).toBe("calc(var(--p, 0) * 100%)");
-    expect(decl(knob, "transform")).toBe("translate(-50%, -50%) scale(0.88)");
-    expect(decl(knob, "transition")).toContain("200ms var(--tvos-spring-focus)");
+    expect(decl(knob, "transform")).toBe("translate(-50%, -50%) scale(0.6)");
+    expect(decl(knob, "opacity")).toBe("0");
+    expect(decl(knob, "transition")).toContain("220ms var(--tvos-spring-focus)");
 
-    // Hover/drag/press all share one growth target.
+    // Hover/drag/press all share one growth target and fade the idle knob in.
     for (const selector of [
       ".np-root .seek:hover .knob",
       ".np-root .seek.drag .knob",
@@ -126,7 +127,7 @@ describe("Apple TV player stage contract", () => {
       ".np-root .seek.pressed .knob",
     ]) {
       expect(value(selector, "transform"), selector).toBe(
-        "translate(-50%, -50%) scale(1.24)",
+        "translate(-50%, -50%) scale(1)",
       );
     }
   });

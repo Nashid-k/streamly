@@ -73,8 +73,8 @@ export default function PlayerShell({
   deadDubs,
   desktopHoldRelease,
   dismissStillWatching,
-  displaySubtitle,
   displayTitle,
+  displaySubtitle,
   doSkipIntro,
   doSkipOutro,
   dubTracks,
@@ -221,18 +221,31 @@ export default function PlayerShell({
     prevDropdownSwitchRef.current = Boolean(dropdownSwitch);
   }, [dropdownSwitch]);
   /* The pill names what is actually playing behind the row: the chosen Daoban
-     mirror on Server 4, the chosen ZXC backend on Server 2, and plain "Cloud"
-     everywhere else (the panel is a cross-row menu, not a row's own label). */
+     mirror on Server 4, the chosen ZXC backend on Server 2. The provider is the
+     stable part in front ("Rivo"), the mirror is the detail after the dot. */
   const cloudLabel =
     activeSourceKey === "daoban-1"
       ? daobanServer
-        ? daobanServers.find((s) => s.id === daobanServer)?.name || "Mirror"
+        ? daobanServers.find((s) => s.id === daobanServer)?.name || ""
         : "Auto"
       : activeSourceKey === "rivo-1"
-        ? rivoServers.find((s) => s.server === rivoServer)?.name || "Cloud"
-        : activeSourceKey === "zxc-andromeda"
-          ? zxcServers.find((s) => s.server === zxcServer)?.name || "Cloud"
-          : "Cloud";
+        ? rivoServers.find((s) => s.server === rivoServer)?.name || ""
+        : activeSourceKey?.startsWith?.("zxc")
+          ? zxcServers.find((s) => s.server === zxcServer)?.name || ""
+          : "";
+  const providerLabel =
+    activeSourceKey === "daoban-1"
+      ? "Daoban"
+      : activeSourceKey?.startsWith?.("zxc")
+        ? "ZXC"
+        : "Rivo";
+  const sourceLabel =
+    cloudLabel && cloudLabel !== "Auto"
+      ? `${providerLabel} \u00b7 ${cloudLabel}`
+      : providerLabel;
+  const qualityHeight = Number(currentHeight) || Number(manualHeight) || 0;
+  const qualityLabel =
+    qualityHeight >= 2160 ? "4K" : qualityHeight > 0 ? `${Math.round(qualityHeight)}p` : "";
   const v4Appearance = usePlayerV4Appearance({
     subtitleSize,
     setSubtitleSize,
@@ -735,7 +748,7 @@ export default function PlayerShell({
           <ChromeTopBar
             visible={controlsVisible}
             title={displayTitle}
-            subtitle={undefined}
+            subtitle={displaySubtitle}
             onBack={onExitPlayer}
             onOpenCloud={
               typeof onPickDaobanServer === "function"
@@ -749,9 +762,10 @@ export default function PlayerShell({
                   }
                 : undefined
             }
-            cloudLabel={cloudLabel}
+            cloudLabel={sourceLabel}
             cloudOpen={cloudOpen}
             cloudAvailable={daobanServers.length}
+            qualityLabel={qualityLabel}
           />
           <CloudPicker
             open={
