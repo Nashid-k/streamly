@@ -1761,3 +1761,35 @@ body,
   .content-page--genre .filter-group { gap: 5px; }
   .content-page--genre .filter-group > * { font-size: 12px; }
 }
+
+
+/* Collection and category grids keep stable gutters at phone widths. */
+.content-page--collection .content-page__inner,
+.content-page--genre .content-page__inner { min-width: 0; }
+.content-page--collection .gr,
+.content-page--genre .gr {
+  min-width: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr));
+}
+.content-page--collection a,
+.content-page--collection button { min-width: 0; }
+.content-page--collection a span:last-child { min-width: 0; }
+@media (max-width: 700px) {
+  .content-page--collection .gr,
+  .content-page--genre .gr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .content-page--collection .content-page-header { margin-bottom: 20px; }
+  .content-page--collection .content-page-header__copy h1 { font-size: clamp(25px, 7vw, 34px); }
+  .content-page--collection .content-page-header__copy p { font-size: 13px; }
+  .content-page--collection .grid.grid-cols-1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .content-page--collection .grid.grid-cols-1 > * { min-width: 0; }
+}
+@media (min-width: 420px) and (max-width: 700px) {
+  .content-page--collection .grid.grid-cols-1.sm\\:grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
