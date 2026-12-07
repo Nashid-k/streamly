@@ -335,35 +335,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         />
       )}
 
-      <div
-        style={{
-          paddingTop: isGridScrolledDown ? 'clamp(64px, 9vh, 96px)' : '0px',
-          transition: 'padding-top 560ms cubic-bezier(0.22, 1, 0.36, 1)',
-        }}
-      >
-        <AppDock
-          apps={dockApps}
-          receded={isTopShelfFocused}
-          onFocusApp={handleFocusDockApp}
-          onOpenApp={onOpenApp}
-        />
-
-        <AppGrid
-          apps={gridApps}
-          onFocusGridApp={() => setIsGridScrolledDown(true)}
-          onOpenApp={onOpenApp}
-        />
-
-        {/* Personal playback rails lead the catalogue rails. */}
-        <div
-          className="tvos-home-rails"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '38px',
-            paddingBottom: 'var(--tvos-safe-vertical)',
-          }}
-        >
+      {/* Keep the personal resume rail immediately below the hero, before the app grid. */}
+      <div className="tvos-home-personal-rails">
           {continueWatchingItems.length > 0 && (
             <section className="tvos-home-rail-section tvos-home-continue-section" aria-label="Continue Watching">
               <div className="tvos-home-rail-heading">
@@ -401,6 +374,37 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </section>
           )}
 
+      </div>
+
+      <div
+        style={{
+          paddingTop: isGridScrolledDown ? 'clamp(64px, 9vh, 96px)' : '0px',
+          transition: 'padding-top 560ms cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+      >
+        <AppDock
+          apps={dockApps}
+          receded={isTopShelfFocused}
+          onFocusApp={handleFocusDockApp}
+          onOpenApp={onOpenApp}
+        />
+
+        <AppGrid
+          apps={gridApps}
+          onFocusGridApp={() => setIsGridScrolledDown(true)}
+          onOpenApp={onOpenApp}
+        />
+
+        {/* Personal playback rails lead the catalogue rails. */}
+        <div
+          className="tvos-home-rails"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '38px',
+            paddingBottom: 'var(--tvos-safe-vertical)',
+          }}
+        >
           {upNextItems.length > 0 && (
             <section className="tvos-home-rail-section" aria-label="Up Next Watchlist">
               <div
