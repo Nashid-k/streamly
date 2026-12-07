@@ -9,6 +9,7 @@ interface TopShelfPreviewProps {
 export const TopShelfPreview: React.FC<TopShelfPreviewProps> = ({ item, expanded }) => {
   return (
     <div
+      className="tvos-top-shelf-preview"
       style={{
         position: 'absolute',
         inset: 0,
