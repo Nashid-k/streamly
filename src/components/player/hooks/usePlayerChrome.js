@@ -32,7 +32,7 @@ import { logDebug } from "../../../utils/debugLogger";
 import { useOptionalPreferences } from "../../../context/preferences";
 
 /** Idle time before the chrome hides itself. */
-const HIDE_DELAY_MS = 3000;
+const HIDE_DELAY_MS = 8000;
 /** How long an ignored "Still watching?" prompt stays up. */
 const STILL_WATCHING_OFFER_MS = 90 * 1000;
 
