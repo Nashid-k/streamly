@@ -1403,3 +1403,463 @@
     -webkit-backdrop-filter: none;
   }
 }
+
+
+/* ── Full-page editorial layout pass ────────────────────────────────────
+   A consistent content grid, calmer vertical rhythm and clearer card
+   hierarchy across the complete More Info experience. */
+.mi-root {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(42, 65, 96, 0.16), transparent 48%),
+    #07080c;
+}
+
+.mi-hero {
+  min-height: clamp(680px, 88vh, 1040px);
+}
+
+.mi-hero-grid {
+  display: grid;
+  grid-template-columns: clamp(190px, 20vw, 300px) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(28px, 4.4vw, 76px);
+  width: min(100%, 1720px);
+  margin-inline: auto;
+  padding: clamp(32px, 5vh, 70px) var(--tvos-safe-horizontal) clamp(52px, 7vh, 92px);
+}
+
+.mi-hero-grid.no-poster {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mi-poster {
+  width: 100%;
+  max-width: 300px;
+  border-radius: 22px;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255,255,255,.08);
+}
+
+.mi-hero-copy {
+  width: min(100%, 940px);
+  max-width: 940px;
+  padding-bottom: clamp(0px, 1.4vh, 18px);
+}
+
+.mi-title {
+  max-width: 18ch;
+  font-size: clamp(42px, 5.4vw, 88px);
+  line-height: .98;
+  letter-spacing: -.045em;
+}
+
+.mi-title-logo {
+  max-width: min(620px, 82%);
+  max-height: clamp(72px, 10vw, 156px);
+  margin-bottom: 22px;
+}
+
+.mi-overview {
+  max-width: 66ch;
+  font-size: clamp(14px, 1.08vw, 17px);
+  line-height: 1.72;
+  color: rgba(245, 247, 252, .76);
+}
+
+.mi-tagline {
+  color: rgba(255,255,255,.78);
+  letter-spacing: .01em;
+}
+
+.mi-genres {
+  gap: 8px;
+}
+
+.mi-genres .mi-chip {
+  min-height: 30px;
+  padding-inline: 13px;
+  background: rgba(255,255,255,.085);
+  border-color: rgba(255,255,255,.13);
+}
+
+.mi-actions {
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.mi-pill {
+  min-height: 46px;
+  border-radius: 999px;
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), background 220ms ease, border-color 220ms ease;
+}
+
+.mi-pill--primary {
+  min-width: 156px;
+  box-shadow: 0 10px 34px rgba(10,132,255,.22), inset 0 1px 0 rgba(255,255,255,.28);
+}
+
+.mi-resume-note,
+.mi-unreleased {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 9px 13px;
+  border: 1px solid rgba(255,255,255,.11);
+  border-radius: 12px;
+  background: rgba(8,10,16,.42);
+  color: rgba(255,255,255,.76);
+  backdrop-filter: blur(14px);
+}
+
+.mi-lower {
+  padding: clamp(34px, 4.5vh, 58px) var(--tvos-safe-horizontal) clamp(64px, 10vh, 132px);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(38, 58, 86, .12), transparent 38%),
+    linear-gradient(180deg, #08090e 0%, #07080c 100%);
+}
+
+.mi-lower > .mi-section {
+  width: min(100%, 1600px);
+  margin-inline: auto;
+  margin-bottom: clamp(44px, 6vh, 76px);
+}
+
+.mi-section-head {
+  align-items: center;
+  margin-bottom: clamp(16px, 2vh, 24px);
+}
+
+.mi-section-head h2 {
+  font-size: clamp(21px, 1.75vw, 28px);
+  letter-spacing: -.035em;
+}
+
+.mi-count {
+  color: rgba(220, 228, 242, .52);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .035em;
+}
+
+.mi-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 22px;
+  background: rgba(255,255,255,.025);
+  box-shadow: 0 18px 60px rgba(0,0,0,.18);
+}
+
+.mi-fact {
+  min-height: 104px;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px 19px;
+  border: 1px solid rgba(255,255,255,.065);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(255,255,255,.065), rgba(255,255,255,.018));
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.mi-fact dt {
+  margin: 0;
+  color: rgba(218,226,240,.5);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .12em;
+}
+
+.mi-fact dd {
+  font-size: clamp(15px, 1.1vw, 18px);
+  letter-spacing: -.015em;
+}
+
+.mi-season-controls {
+  gap: 8px;
+}
+
+.mi-season-pills {
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid rgba(255,255,255,.08);
+  background: rgba(255,255,255,.055);
+}
+
+.mi-season-pill {
+  min-height: 36px;
+  padding-inline: 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.mi-rail,
+.mi-cast-rail {
+  gap: clamp(14px, 1.55vw, 24px);
+  padding-top: 24px;
+  padding-bottom: 22px;
+  scroll-padding-inline: 18px;
+}
+
+.mi-ep {
+  width: clamp(248px, 25vw, 370px);
+  padding-bottom: 4px;
+}
+
+.mi-ep-still {
+  border-radius: 17px;
+  box-shadow: 0 12px 34px rgba(0,0,0,.25);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.mi-ep-meta {
+  margin: 13px 2px 5px;
+  color: rgba(218,226,240,.5);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .07em;
+}
+
+.mi-ep-title {
+  margin: 2px 2px 0;
+  font-size: clamp(14px, 1vw, 16px);
+  line-height: 1.35;
+}
+
+.mi-ep-overview {
+  margin: 7px 2px 0;
+  color: rgba(220,228,242,.56);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.mi-rail-card {
+  width: clamp(142px, 13.2vw, 206px);
+}
+
+.mi-rail-art {
+  border-radius: 16px;
+  box-shadow: 0 12px 34px rgba(0,0,0,.24);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.mi-rail-title {
+  margin-top: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.mi-rail-meta {
+  margin-top: 4px;
+  color: rgba(220,228,242,.5);
+  font-size: 11px;
+}
+
+.mi-cast-card {
+  width: clamp(112px, 10vw, 154px);
+  gap: 3px;
+}
+
+.mi-cast-face {
+  width: clamp(82px, 7.4vw, 116px);
+  height: clamp(82px, 7.4vw, 116px);
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: 0 12px 32px rgba(0,0,0,.24);
+}
+
+.mi-cast-name {
+  margin-top: 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mi-cast-role {
+  max-width: 100%;
+  color: rgba(220,228,242,.5);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.mi-ep[data-focus-state='focused'] .mi-ep-still,
+.mi-rail-card[data-focus-state='focused'] .mi-rail-art,
+.mi-cast-card[data-focus-state='focused'] .mi-cast-face {
+  border-color: rgba(255,255,255,.62);
+  box-shadow: 0 18px 46px rgba(0,0,0,.42), 0 0 0 2px rgba(255,255,255,.12);
+}
+
+.mi-inline-error,
+.mi-inline-empty {
+  padding: 20px 22px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 18px;
+  background: rgba(255,255,255,.035);
+  color: rgba(235,239,248,.72);
+}
+
+.mi-trailer-frame {
+  box-shadow: 0 32px 100px rgba(0,0,0,.62), 0 0 0 1px rgba(255,255,255,.1);
+}
+
+@media (max-width: 900px) {
+  .mi-hero {
+    min-height: 760px;
+  }
+
+  .mi-hero-grid {
+    grid-template-columns: clamp(150px, 25vw, 220px) minmax(0, 1fr);
+    gap: clamp(20px, 3vw, 34px);
+  }
+
+  .mi-title {
+    font-size: clamp(36px, 6vw, 60px);
+  }
+
+  .mi-lower > .mi-section {
+    margin-bottom: 48px;
+  }
+}
+
+@media (max-width: 640px) {
+  .mi-hero {
+    min-height: auto;
+  }
+
+  .mi-hero-grid,
+  .mi-hero-grid.no-poster {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-content: end;
+    padding: 34px 20px 44px;
+  }
+
+  .mi-poster {
+    width: min(38vw, 148px);
+    max-width: 148px;
+    border-radius: 16px;
+  }
+
+  .mi-hero-copy {
+    padding: 0;
+  }
+
+  .mi-title {
+    max-width: 100%;
+    font-size: clamp(34px, 10vw, 48px);
+  }
+
+  .mi-title-logo {
+    max-width: min(82%, 360px);
+    max-height: 66px;
+  }
+
+  .mi-overview {
+    max-width: 100%;
+    -webkit-line-clamp: 4;
+    line-height: 1.58;
+  }
+
+  .mi-actions {
+    gap: 8px;
+  }
+
+  .mi-pill {
+    min-height: 42px;
+    font-size: 14px;
+  }
+
+  .mi-lower {
+    padding: 28px 18px 72px;
+  }
+
+  .mi-lower > .mi-section {
+    margin-bottom: 40px;
+  }
+
+  .mi-section-head {
+    align-items: flex-start;
+    gap: 7px;
+  }
+
+  .mi-section-head h2 {
+    font-size: 21px;
+  }
+
+  .mi-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding: 7px;
+    border-radius: 18px;
+  }
+
+  .mi-fact {
+    min-height: 82px;
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .mi-fact dt {
+    font-size: 9px;
+  }
+
+  .mi-fact dd {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .mi-season-controls {
+    width: 100%;
+  }
+
+  .mi-season-pills {
+    min-width: 0;
+  }
+
+  .mi-ep {
+    width: min(78vw, 310px);
+  }
+
+  .mi-rail-card {
+    width: clamp(116px, 34vw, 150px);
+  }
+
+  .mi-cast-card {
+    width: clamp(92px, 26vw, 116px);
+  }
+
+  .mi-cast-face {
+    width: 82px;
+    height: 82px;
+  }
+}
+
+@media (max-width: 380px) {
+  .mi-hero-grid,
+  .mi-hero-grid.no-poster {
+    padding-inline: 16px;
+  }
+
+  .mi-lower {
+    padding-inline: 14px;
+  }
+
+  .mi-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mi-ep {
+    width: 82vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-fact,
+  .mi-pill,
+  .mi-ep-still,
+  .mi-rail-art {
+    transition: none !important;
+  }
+}
