@@ -1,383 +1,517 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import RatingsCluster from '../../components/RatingsCluster';
+import useTitleLogo from '../../hooks/useTitleLogo';
+import { logDebug, logError } from '../../utils/debugLogger';
+import {
+  formatAirsDate,
+  isEpAired,
+  isEpisodeWatchedEntry,
+  isUnreleased,
+} from '../../utils/titleDetails';
+import {
+  buildFactRows,
+  buildPlaybackEpisodes,
+  castMonogram,
+  describeResume,
+  formatClock,
+  formatDate,
+  formatRuntime,
+  pickPlaybackEpisode,
+  withoutCurrentTitle,
+  type PlaybackEpisode,
+  type WatchedEntry,
+} from '../details/detailModel';
 import { useFocusable } from '../focus/FocusManager';
-import { fetchMediaDetails, fetchTvSeasonEpisodes } from '../services/tmdb';
+import {
+  fetchCollectionParts,
+  fetchCompanyTitles,
+  fetchMediaDetails,
+  fetchPersonTitles,
+  fetchTvSeasonEpisodes,
+} from '../services/tmdb';
 import type {
   TmdbEpisode,
   TmdbMediaDetails,
   TmdbMediaItem,
+  TmdbPersonLink,
   TopShelfHeroItem,
 } from '../types/tvos';
 import { SystemSymbol } from './SystemSymbol';
+
+interface PlaybackPayload extends TopShelfHeroItem {
+  seasonNumber?: number;
+  episodeNumber?: number;
+  runtimeMinutes?: number;
+  episodes?: PlaybackEpisode[];
+}
 
 interface MoreInfoPageProps {
   item: TopShelfHeroItem;
   inUpNext?: boolean;
   playLabel?: string;
+  watchedEntry?: WatchedEntry | null;
   onToggleUpNext?: (item: TopShelfHeroItem) => void;
-  onPlay: (item: TopShelfHeroItem & { seasonNumber?: number; episodeNumber?: number; episodes?: { number: number; name: string; still?: string; overview?: string }[] }) => void;
+  onPlay: (item: PlaybackPayload) => void;
   onSelectItem: (item: TopShelfHeroItem) => void;
   onSelectCast?: (member: { id: number; name: string }) => void;
+  onDetailsLoaded?: (details: TmdbMediaDetails) => void;
   onClose: () => void;
 }
 
-function formatRuntime(minutes: number): string {
-  const hrs = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (hrs === 0) return `${mins}m`;
-  if (mins === 0) return `${hrs}h`;
-  return `${hrs}h ${mins}m`;
+const HERO_RISE_MS = 55;
+
+function riseDelay(index: number): React.CSSProperties {
+  return { animationDelay: `${Math.min(index, 8) * HERO_RISE_MS}ms` };
+}
+
+function cardDelay(index: number): React.CSSProperties {
+  return { animationDelay: `${Math.min(index, 10) * 40}ms` };
 }
 
 export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
   item,
   inUpNext = false,
   playLabel = 'Play',
+  watchedEntry = null,
   onToggleUpNext,
   onPlay,
   onSelectItem,
   onSelectCast,
+  onDetailsLoaded,
   onClose,
 }) => {
+  const isTv = item.mediaType === 'tv';
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [details, setDetails] = useState<TmdbMediaDetails | null>(null);
   const [loading, setLoading] = useState(Boolean(item.tmdbId && item.mediaType));
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
   const [selectedSeason, setSelectedSeason] = useState<number>(1);
   const [episodes, setEpisodes] = useState<TmdbEpisode[]>([]);
   const [episodesLoading, setEpisodesLoading] = useState(false);
+  const [episodesError, setEpisodesError] = useState(false);
+  const [episodesToken, setEpisodesToken] = useState(0);
+  const [collectionTitles, setCollectionTitles] = useState<TmdbMediaItem[]>([]);
+  const [studioTitles, setStudioTitles] = useState<TmdbMediaItem[]>([]);
+  const [personTitles, setPersonTitles] = useState<TmdbMediaItem[]>([]);
+  const [trailerOpen, setTrailerOpen] = useState(false);
 
-  useEffect(() => {
-    if (!item.tmdbId || !item.mediaType) {
-      return;
-    }
-
-    let cancelled = false;
-    fetchMediaDetails(item.tmdbId, item.mediaType)
-      .then((res) => {
-        if (!cancelled) {
-          setDetails(res);
-          setLoading(false);
-          if (res.seasons && res.seasons.length > 0) {
-            setSelectedSeason(res.seasons[0].seasonNumber);
-          }
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [item.tmdbId, item.mediaType]);
-
-  useEffect(() => {
-    if (item.mediaType !== 'tv' || !item.tmdbId || !details?.seasons?.length) return;
-    let cancelled = false;
-    setEpisodesLoading(true);
-    fetchTvSeasonEpisodes(item.tmdbId, selectedSeason)
-      .then((eps) => {
-        if (!cancelled) {
-          setEpisodes(eps);
-          setEpisodesLoading(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setEpisodes([]);
-          setEpisodesLoading(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [item.mediaType, item.tmdbId, details?.seasons?.length, selectedSeason]);
-
-  const displayTitle = details?.title || item.title;
+  const streamlyId = item.tmdbId ? `tmdb-${item.mediaType}-${item.tmdbId}` : undefined;
+  const displayTitle = details?.title || item.title || '';
   const displayBackdrop = details?.backdropUrl || item.backdropUrl;
   const displayPoster = details?.posterUrl || item.posterUrl;
   const overview = details?.overview || item.subtitle;
-  const metaParts: string[] = [];
-  if (item.badge) metaParts.push(item.badge);
-  metaParts.push(item.category);
-  if (details?.releaseYear) metaParts.push(details.releaseYear);
-  if (details?.runtimeMinutes) metaParts.push(formatRuntime(details.runtimeMinutes));
-  if (details?.numberOfSeasons) {
-    metaParts.push(
-      `${details.numberOfSeasons} Season${details.numberOfSeasons === 1 ? '' : 's'}`
-    );
-  }
-  if (details && details.voteAverage > 0) {
-    metaParts.push(`★ ${details.voteAverage.toFixed(1)}`);
-  } else if (item.rating) {
-    metaParts.push(item.rating);
+  const { logoUrl, onLogoError } = useTitleLogo(
+    { id: streamlyId, title: displayTitle, logoUrl: details?.logoUrl },
+    'MoreInfoPage',
+    streamlyId,
+  );
+
+  useEffect(() => {
+    rootRef.current?.scrollTo?.({ top: 0, behavior: 'auto' });
+  }, [item.tmdbId, item.mediaType]);
+
+  useEffect(() => {
+    if (!item.tmdbId || !item.mediaType) {
+      setLoading(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    setDetails(null);
+    setLoadError(null);
+    setLoading(true);
+    setEpisodes([]);
+    setEpisodesError(false);
+    setCollectionTitles([]);
+    setStudioTitles([]);
+    setPersonTitles([]);
+    setTrailerOpen(false);
+
+    fetchMediaDetails(item.tmdbId, item.mediaType)
+      .then((result) => {
+        if (cancelled) return;
+        setDetails(result);
+        setLoading(false);
+        onDetailsLoaded?.(result);
+        const savedSeason = Number(watchedEntry?.savedSeason);
+        const resumeSeason = result.seasons?.find((season) => season.seasonNumber === savedSeason);
+        setSelectedSeason(resumeSeason?.seasonNumber ?? result.seasons?.[0]?.seasonNumber ?? 1);
+      })
+      .catch((error: Error) => {
+        if (cancelled) return;
+        logError(
+          'MoreInfoPage',
+          `Details request failed for ${item.mediaType}/${item.tmdbId}.`,
+          error,
+          { mediaType: item.mediaType, tmdbId: item.tmdbId },
+        );
+        setLoadError(error?.message || 'The title details could not be loaded.');
+        setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // watchedEntry is read once per request to pick the resume season; later
+    // progress ticks must not refetch the whole detail payload.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.tmdbId, item.mediaType, reloadToken, onDetailsLoaded]);
+
+  useEffect(() => {
+    if (item.mediaType !== 'tv' || !item.tmdbId || !details?.seasons?.length) return undefined;
+    let cancelled = false;
+    setEpisodesLoading(true);
+    setEpisodesError(false);
+    fetchTvSeasonEpisodes(item.tmdbId, selectedSeason)
+      .then((result) => {
+        if (cancelled) return;
+        setEpisodes(result);
+        setEpisodesLoading(false);
+        logDebug('MoreInfoPage', `Season ${selectedSeason} episodes loaded.`, {
+          count: result.length,
+          tmdbId: item.tmdbId,
+        });
+      })
+      .catch((error: Error) => {
+        if (cancelled) return;
+        logError(
+          'MoreInfoPage',
+          `Season ${selectedSeason} episode request failed.`,
+          error,
+          { mediaType: item.mediaType, tmdbId: item.tmdbId, season: selectedSeason },
+        );
+        setEpisodes([]);
+        setEpisodesError(true);
+        setEpisodesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [item.mediaType, item.tmdbId, details?.seasons?.length, selectedSeason, episodesToken]);
+
+  useEffect(() => {
+    if (!details) return undefined;
+    let cancelled = false;
+    const mediaType = item.mediaType;
+    if (!mediaType) return undefined;
+
+    const collectionId = details.collection?.id;
+    const company =
+      details.productionCompanies.find((entry) => entry.logoUrl) ||
+      details.productionCompanies[0] ||
+      null;
+    const person = details.keyPeople[0] || null;
+
+    Promise.all([
+      collectionId ? fetchCollectionParts(collectionId) : Promise.resolve([]),
+      company ? fetchCompanyTitles(company.id, mediaType) : Promise.resolve([]),
+      person ? fetchPersonTitles(person.id, mediaType) : Promise.resolve([]),
+    ])
+      .then(([collection, studio, filmography]) => {
+        if (cancelled) return;
+        setCollectionTitles(collection);
+        setStudioTitles(studio);
+        setPersonTitles(filmography);
+      })
+      .catch((error: Error) => {
+        if (cancelled) return;
+        logError(
+          'MoreInfoPage',
+          'Related-title rails failed; the core details still render.',
+          error,
+          { mediaType, tmdbId: item.tmdbId, collectionId },
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [details, item.mediaType, item.tmdbId]);
+
+  const resumeSeason = Number(watchedEntry?.savedSeason) || null;
+  useEffect(() => {
+    if (!details?.seasons?.length || !resumeSeason) return;
+    if (!details.seasons.some((season) => season.seasonNumber === resumeSeason)) return;
+    setSelectedSeason((current) => (current === resumeSeason ? current : resumeSeason));
+  }, [details, resumeSeason]);
+
+  const resume = describeResume(
+    watchedEntry,
+    item.mediaType,
+    selectedSeason,
+    details?.runtimeMinutes,
+  );
+  const resumeForSeason = resume && (!isTv || resume.sameSeason) ? resume : null;
+  const playEpisode = isTv ? pickPlaybackEpisode(episodes, resumeForSeason) : null;
+  const playEpisodeNumber = isTv
+    ? playEpisode?.episodeNumber || resumeForSeason?.episode || 1
+    : undefined;
+  const playRuntimeMinutes = isTv ? playEpisode?.runtimeMinutes : details?.runtimeMinutes;
+  const unreleased = details ? isUnreleased(details.releaseDate) : false;
+  const facts = useMemo(() => buildFactRows(details, item.mediaType), [details, item.mediaType]);
+  const playbackEpisodes = useMemo(() => buildPlaybackEpisodes(episodes), [episodes]);
+  const collectionParts = useMemo(
+    () => withoutCurrentTitle(collectionTitles, item.tmdbId, item.mediaType),
+    [collectionTitles, item.tmdbId, item.mediaType],
+  );
+  const studioCatalogue = useMemo(
+    () => withoutCurrentTitle(studioTitles, item.tmdbId, item.mediaType),
+    [studioTitles, item.tmdbId, item.mediaType],
+  );
+  const filmography = useMemo(
+    () => withoutCurrentTitle(personTitles, item.tmdbId, item.mediaType),
+    [personTitles, item.tmdbId, item.mediaType],
+  );
+  const company =
+    details?.productionCompanies.find((entry) => entry.logoUrl) ||
+    details?.productionCompanies[0] ||
+    null;
+  const keyPerson = details?.keyPeople[0] || null;
+  const releasedEpisodes = episodes.filter((episode) => isEpAired(episode));
+  const ratingMovie = details
+    ? {
+        id: streamlyId || `${item.mediaType}-${item.tmdbId}`,
+        title: displayTitle,
+        imdbRating: details.voteAverage,
+        imdbId: details.imdbId,
+        year: details.releaseYear,
+      }
+    : null;
+
+  const metaParts = [
+    item.badge,
+    item.category,
+    details?.releaseYear,
+    details?.certification,
+    isTv
+      ? details?.seasons?.length
+        ? `${details.seasons.length} Season${details.seasons.length === 1 ? '' : 's'}`
+        : details?.numberOfSeasons
+          ? `${details.numberOfSeasons} Season${details.numberOfSeasons === 1 ? '' : 's'}`
+          : null
+      : details?.runtimeMinutes
+        ? formatRuntime(details.runtimeMinutes)
+        : null,
+    details?.status,
+  ].filter(Boolean) as string[];
+
+  const headline = resumeForSeason ? 'Resume' : playLabel;
+  const resumeNote = resumeForSeason
+    ? `${isTv ? `S${resumeForSeason.season} E${resumeForSeason.episode} · ` : ''}${formatClock(
+        resumeForSeason.timestamp,
+      )} watched${
+        resumeForSeason.remainingSeconds != null
+          ? ` · ${Math.max(1, Math.ceil(resumeForSeason.remainingSeconds / 60))}m left`
+          : ''
+      }`
+    : isTv && episodes.length > 0
+      ? `${selectedSeason} Season · ${episodes.length} episodes`
+      : null;
+
+  const handleOpenTitle = useCallback(
+    (title: TmdbMediaItem) => {
+      onSelectItem({
+        id: `rail-${title.mediaType}-${title.id}`,
+        tmdbId: title.id,
+        mediaType: title.mediaType,
+        title: title.title,
+        subtitle: title.overview || 'Now streaming.',
+        badge: item.badge ?? title.providerName ?? 'Streamly',
+        category: title.mediaType === 'tv' ? 'Series' : 'Movie',
+        rating: title.voteAverage > 0 ? `★ ${title.voteAverage.toFixed(1)}` : undefined,
+        gradient: item.gradient,
+        accentColor: item.accentColor,
+        backdropUrl: title.backdropUrl,
+        posterUrl: title.posterUrl,
+      });
+    },
+    [item.accentColor, item.badge, item.gradient, onSelectItem],
+  );
+
+  const handlePlay = useCallback(() => {
+    onPlay({
+      ...item,
+      title: displayTitle,
+      subtitle: overview,
+      backdropUrl: displayBackdrop,
+      posterUrl: displayPoster,
+      seasonNumber: isTv ? selectedSeason : undefined,
+      episodeNumber: playEpisodeNumber,
+      runtimeMinutes: playRuntimeMinutes,
+      episodes: isTv ? playbackEpisodes : undefined,
+    });
+  }, [
+    displayBackdrop,
+    displayPoster,
+    displayTitle,
+    isTv,
+    item,
+    onPlay,
+    overview,
+    playEpisodeNumber,
+    playRuntimeMinutes,
+    playbackEpisodes,
+    selectedSeason,
+  ]);
+
+  const handlePlayEpisode = useCallback(
+    (episode: TmdbEpisode) => {
+      onPlay({
+        ...item,
+        title: displayTitle,
+        subtitle: episode.overview || overview,
+        backdropUrl: episode.stillUrl || displayBackdrop,
+        posterUrl: displayPoster,
+        seasonNumber: episode.seasonNumber,
+        episodeNumber: episode.episodeNumber,
+        runtimeMinutes: episode.runtimeMinutes,
+        episodes: playbackEpisodes,
+      });
+    },
+    [displayBackdrop, displayPoster, displayTitle, item, onPlay, overview, playbackEpisodes],
+  );
+
+  const handlePickSeason = useCallback((seasonNumber: number) => {
+    setSelectedSeason(seasonNumber);
+  }, []);
+
+  if (loading && !details && !item.title) {
+    return <DetailsSkeleton onClose={onClose} />;
   }
 
-  const handleOpenSimilar = (sim: TmdbMediaItem) => {
-    onSelectItem({
-      id: `similar-${sim.mediaType}-${sim.id}`,
-      tmdbId: sim.id,
-      mediaType: sim.mediaType,
-      title: sim.title,
-      subtitle: sim.overview || `Now streaming.`,
-      badge: item.badge ?? sim.providerName ?? 'Apple TV',
-      category: sim.mediaType === 'tv' ? 'Series' : 'Movie',
-      rating: sim.voteAverage > 0 ? `★ ${sim.voteAverage.toFixed(1)}` : undefined,
-      gradient: item.gradient,
-      accentColor: item.accentColor,
-      backdropUrl: sim.backdropUrl,
-      posterUrl: sim.posterUrl,
-    });
-  };
+  if (loadError) {
+    return (
+      <DetailsError
+        message={loadError}
+        onRetry={() => setReloadToken((token) => token + 1)}
+        onClose={onClose}
+      />
+    );
+  }
 
   return (
     <div
+      ref={rootRef}
       role="dialog"
-      aria-label={`${displayTitle} More Info`}
-      className="no-scrollbar"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 58,
-        background: '#05070c',
-        overflowY: 'auto',
-        overflowX: 'hidden',
-      }}
+      aria-label={`${displayTitle || 'Title'} More Info`}
+      className="mi-root no-scrollbar"
     >
-      {/* Full-bleed Hero Backdrop */}
-      <div
-        style={{
-          position: 'relative',
-          minHeight: 'clamp(420px, 68dvh, 680px)',
-          width: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          padding: 'var(--tvos-safe-vertical) var(--tvos-safe-horizontal) clamp(24px, 4dvh, 44px)',
-          background: item.gradient,
-        }}
-      >
-        {displayBackdrop && (
-          <img
-            src={displayBackdrop}
-            alt=""
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              opacity: 0.72,
-              pointerEvents: 'none',
-            }}
-          />
-        )}
+      <header className="mi-hero" style={{ background: item.gradient }}>
+        {displayBackdrop && <img className="mi-hero-backdrop" src={displayBackdrop} alt="" />}
+        <div className="mi-scrim mi-scrim--x" aria-hidden="true" />
+        <div className="mi-scrim mi-scrim--y" aria-hidden="true" />
 
-        {/* Cinematic Gradient Scrims */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background:
-              'linear-gradient(90deg, rgba(5, 7, 12, 0.94) 0%, rgba(5, 7, 12, 0.72) 52%, rgba(5, 7, 12, 0.25) 100%)',
-            pointerEvents: 'none',
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background:
-              'linear-gradient(180deg, rgba(5, 7, 12, 0.55) 0%, rgba(5, 7, 12, 0) 28%, rgba(5, 7, 12, 0.98) 98%)',
-            pointerEvents: 'none',
-          }}
-        />
-
-        {/* Top Navigation Row */}
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 2,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '36px',
-          }}
-        >
-          <MoreInfoPill
-            id="more-info-back"
-            nextDown="more-info-play"
-            onActivate={onClose}
-          >
+        <div className="mi-topbar">
+          <MoreInfoPill id="more-info-back" nextDown="more-info-play" onActivate={onClose}>
             <SystemSymbol name="chevronLeft" size={18} />
             <span>Back</span>
           </MoreInfoPill>
 
-          {item.badge && (
-            <div
-              className="liquid-glass-surface"
-              style={{
-                padding: '8px 18px',
-                borderRadius: '999px',
-                fontSize: '15px',
-                fontWeight: 600,
-                letterSpacing: '0.02em',
-              }}
-            >
-              {item.badge}
-            </div>
-          )}
+          <div className="mi-topbar-right">
+            {details?.certification && (
+              <span className="mi-chip mi-chip--status">{details.certification}</span>
+            )}
+            {item.badge && <span className="mi-chip liquid-glass-surface">{item.badge}</span>}
+          </div>
         </div>
 
-        {/* Hero Main Content */}
-        <div
-          className={`tvos-details-hero${displayPoster ? '' : ' no-poster'}`}
-          style={{
-            position: 'relative',
-            zIndex: 2,
-          }}
-        >
+        <div className={`tvos-details-hero mi-hero-grid${displayPoster ? '' : ' no-poster'}`}>
           {displayPoster && (
-            <div
-              style={{
-                width: 'clamp(120px, 14vw, 230px)',
-                aspectRatio: '2 / 3',
-                borderRadius: '20px',
-                overflow: 'hidden',
-                boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65)',
-                border: '1px solid rgba(255, 255, 255, 0.16)',
-              }}
-            >
-              <img
-                src={displayPoster}
-                alt={displayTitle}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
+            <div className="mi-poster mi-rise" style={riseDelay(0)}>
+              <img src={displayPoster} alt="" />
             </div>
           )}
 
-          <div style={{ maxWidth: '860px' }}>
-            <div
-              style={{
-                fontSize: '16px',
-                fontWeight: 600,
-                color: 'rgba(255, 255, 255, 0.78)',
-                marginBottom: '10px',
-                letterSpacing: '0.01em',
-              }}
-            >
+          <div className="mi-hero-copy">
+            <div className="mi-kicker mi-rise" style={riseDelay(1)}>
               {metaParts.join('  •  ')}
             </div>
 
-            <h1
-              style={{
-                fontFamily: 'var(--tvos-font-display)',
-                fontSize: 'var(--tvos-text-title)',
-                fontWeight: 700,
-                lineHeight: 1.05,
-                letterSpacing: '-0.025em',
-                marginBottom: details?.tagline ? '10px' : '16px',
-                textShadow: '0 8px 32px rgba(0, 0, 0, 0.55)',
-              }}
-            >
-              {displayTitle}
-            </h1>
+            {logoUrl ? (
+              <img
+                className="mi-title-logo mi-rise"
+                style={riseDelay(2)}
+                src={logoUrl}
+                alt={displayTitle}
+                onError={onLogoError}
+              />
+            ) : (
+              <h1 className="mi-title mi-rise" style={riseDelay(2)}>
+                {displayTitle}
+              </h1>
+            )}
 
             {details?.tagline && (
-              <div
-                style={{
-                  fontSize: '20px',
-                  fontStyle: 'italic',
-                  color: 'rgba(255, 255, 255, 0.76)',
-                  marginBottom: '16px',
-                }}
-              >
+              <div className="mi-tagline mi-rise" style={riseDelay(3)}>
                 “{details.tagline}”
               </div>
             )}
 
             {details && details.genres.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '18px' }}>
+              <div className="mi-genres mi-rise" style={riseDelay(4)}>
                 {details.genres.map((genre) => (
-                  <span
-                    key={genre}
-                    style={{
-                      padding: '5px 14px',
-                      borderRadius: '999px',
-                      background: 'rgba(255, 255, 255, 0.12)',
-                      border: '1px solid rgba(255, 255, 255, 0.16)',
-                      fontSize: '14px',
-                      fontWeight: 600,
-                      color: 'rgba(255, 255, 255, 0.9)',
-                    }}
-                  >
+                  <span key={genre} className="mi-chip">
                     {genre}
                   </span>
                 ))}
               </div>
             )}
 
-            <p
-              style={{
-                fontSize: '20px',
-                lineHeight: 1.5,
-                color: 'rgba(255, 255, 255, 0.88)',
-                marginBottom: details?.directorOrCreator ? '14px' : '28px',
-              }}
-            >
+            <p className="mi-overview mi-rise" style={riseDelay(5)}>
               {overview}
             </p>
 
-            {details?.directorOrCreator && (
-              <div
-                style={{
-                  fontSize: '16px',
-                  color: 'rgba(255, 255, 255, 0.7)',
-                  marginBottom: '28px',
-                }}
-              >
-                <span style={{ fontWeight: 600, color: 'rgba(255, 255, 255, 0.9)' }}>
-                  {item.mediaType === 'tv' ? 'Created by ' : 'Directed by '}
+            {details && details.keyPeople.length > 0 && (
+              <div className="mi-credits mi-rise" style={riseDelay(6)}>
+                <span className="mi-credits-label">
+                  {details.keyPeople[0].role === 'Director'
+                    ? 'Directed by'
+                    : details.keyPeople[0].role === 'Creator'
+                      ? 'Created by'
+                      : 'Executive Producers'}
                 </span>
-                {details.directorOrCreator}
+                {details.keyPeople.map((person) => (
+                  <PersonLink
+                    key={person.id}
+                    person={person}
+                    onSelect={onSelectCast}
+                  />
+                ))}
               </div>
             )}
 
-            {/* Primary Action Pills */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+            <div className="mi-actions mi-rise" style={riseDelay(7)}>
               <MoreInfoPill
                 id="more-info-play"
-                nextUp="more-info-back"
-                nextRight="more-info-upnext"
-                onActivate={() =>
-                  onPlay({
-                    ...item,
-                    title: displayTitle,
-                    subtitle: overview,
-                    backdropUrl: displayBackdrop,
-                    posterUrl: displayPoster,
-                    seasonNumber: item.mediaType === 'tv' ? selectedSeason : undefined,
-                    episodeNumber: item.mediaType === 'tv' ? (episodes[0]?.episodeNumber || 1) : undefined,
-                    episodes: item.mediaType === 'tv' && episodes.length > 0
-                      ? episodes.map((e) => ({
-                          number: e.episodeNumber,
-                          name: e.name,
-                          still: e.stillUrl,
-                          overview: e.overview,
-                        }))
-                      : undefined,
-                  })
-                }
                 primary
+                progress={resumeForSeason?.progress || 0}
+                disabled={unreleased}
+                nextUp="more-info-back"
+                nextRight={details?.trailerKey ? 'more-info-trailer' : 'more-info-upnext'}
+                onActivate={handlePlay}
               >
                 <SystemSymbol name="play" size={18} />
-                <span>{playLabel}</span>
+                <span>{unreleased ? 'Not yet released' : headline}</span>
               </MoreInfoPill>
+
+              {details?.trailerKey && (
+                <MoreInfoPill
+                  id="more-info-trailer"
+                  nextUp="more-info-back"
+                  nextLeft="more-info-play"
+                  nextRight="more-info-upnext"
+                  onActivate={() => setTrailerOpen(true)}
+                >
+                  <SystemSymbol name="video" size={18} />
+                  <span>Trailer</span>
+                </MoreInfoPill>
+              )}
 
               <MoreInfoPill
                 id="more-info-upnext"
                 nextUp="more-info-back"
-                nextLeft="more-info-play"
+                nextLeft={details?.trailerKey ? 'more-info-trailer' : 'more-info-play'}
                 nextRight="more-info-close"
                 onActivate={() =>
                   onToggleUpNext?.({
@@ -402,69 +536,93 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
                 <span>Close</span>
               </MoreInfoPill>
             </div>
+
+            {unreleased && details && (
+              <div className="mi-unreleased mi-rise" style={riseDelay(8)}>
+                <SystemSymbol name="info" size={16} />
+                <span>Not released yet</span>
+                <span className="mi-unreleased-date">Available {formatDate(details.releaseDate)}</span>
+              </div>
+            )}
+
+            {resumeNote && !unreleased && (
+              <div className="mi-resume-note mi-rise" style={riseDelay(8)}>
+                <span className="mi-resume-dot" aria-hidden="true" />
+                <span>{resumeNote}</span>
+              </div>
+            )}
+
+            {ratingMovie && (
+              <div className="mi-ratings mi-rise" style={riseDelay(8)}>
+                <RatingsCluster
+                  movie={ratingMovie}
+                  size="md"
+                  itemClassName="mi-rating-badge"
+                />
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Lower Details Section: Cast & Crew + More Like This */}
-      <div
-        style={{
-          padding: '12px var(--tvos-safe-horizontal) 72px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '44px',
-        }}
-      >
-        {loading && (
-          <div style={{ fontSize: '18px', color: 'var(--tvos-text-secondary)' }}>
-            Loading cast & recommendations...
-          </div>
+      <div className="mi-lower">
+        {facts.length > 0 && (
+          <section className="mi-section mi-section--facts" aria-label="Details">
+            <div className="mi-section-head">
+              <h2>Details</h2>
+              {details?.voteCount ? (
+                <span className="mi-count">
+                  {details.voteCount.toLocaleString()} TMDB votes
+                </span>
+              ) : null}
+            </div>
+            <dl className="mi-facts liquid-glass-surface">
+              {facts.map((fact) => (
+                <div className="mi-fact" key={fact.label}>
+                  <dt>{fact.label}</dt>
+                  <dd className={fact.uppercase ? 'is-uppercase' : undefined}>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
         )}
 
-        {/* TV Series Seasons & Episodes Picker */}
-        {item.mediaType === 'tv' && details?.seasons && details.seasons.length > 0 && (
-          <section>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px', marginBottom: '20px' }}>
-              <h2
-                style={{
-                  fontFamily: 'var(--tvos-font-display)',
-                  fontSize: '26px',
-                  fontWeight: 700,
-                }}
-              >
-                Episodes
-              </h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', maxWidth: '100%' }}>
+        {isTv && details?.seasons && details.seasons.length > 0 && (
+          <section className="mi-section" aria-label="Episodes">
+            <div className="mi-section-head">
+              <div>
+                <h2>Episodes</h2>
+                <span className="mi-count">
+                  {releasedEpisodes.length} of {episodes.length || 0} released
+                  {episodes.length > 0 ? ` · Season ${selectedSeason}` : ''}
+                </span>
+              </div>
+
+              <div className="mi-season-controls">
                 {details.seasons.length > 5 && (
                   <SeasonStepButton
                     id="more-info-season-prev"
                     icon="chevronLeft"
                     label="Previous Season"
                     onActivate={() => {
-                      const idx = details.seasons!.findIndex((s) => s.seasonNumber === selectedSeason);
-                      const prevIdx = idx > 0 ? idx - 1 : 0;
-                      setSelectedSeason(details.seasons![prevIdx].seasonNumber);
+                      const index = details.seasons!.findIndex(
+                        (season) => season.seasonNumber === selectedSeason,
+                      );
+                      const previous = index > 0 ? index - 1 : 0;
+                      handlePickSeason(details.seasons![previous].seasonNumber);
                     }}
                   />
                 )}
-                <div
-                  className="liquid-glass-surface no-scrollbar"
-                  style={{
-                    display: 'inline-flex',
-                    gap: '6px',
-                    padding: '5px',
-                    borderRadius: '999px',
-                    maxWidth: details.seasons.length > 5 ? '520px' : '100%',
-                    overflowX: 'auto',
-                  }}
-                >
-                  {details.seasons.map((s) => (
+                <div className="mi-season-pills liquid-glass-surface no-scrollbar">
+                  {details.seasons.map((season) => (
                     <SeasonTabPill
-                      key={s.seasonNumber}
-                      id={`more-info-season-${s.seasonNumber}`}
-                      label={details.seasons!.length > 5 ? `S${s.seasonNumber}` : s.name}
-                      selected={selectedSeason === s.seasonNumber}
-                      onActivate={() => setSelectedSeason(s.seasonNumber)}
+                      key={season.seasonNumber}
+                      id={`more-info-season-${season.seasonNumber}`}
+                      label={
+                        details.seasons!.length > 5 ? `S${season.seasonNumber}` : season.name
+                      }
+                      selected={selectedSeason === season.seasonNumber}
+                      onActivate={() => handlePickSeason(season.seasonNumber)}
                     />
                   ))}
                 </div>
@@ -474,10 +632,12 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
                     icon="chevronRight"
                     label="Next Season"
                     onActivate={() => {
-                      const idx = details.seasons!.findIndex((s) => s.seasonNumber === selectedSeason);
-                      const nextIdx =
-                        idx < details.seasons!.length - 1 ? idx + 1 : details.seasons!.length - 1;
-                      setSelectedSeason(details.seasons![nextIdx].seasonNumber);
+                      const index = details.seasons!.findIndex(
+                        (season) => season.seasonNumber === selectedSeason,
+                      );
+                      const next =
+                        index < details.seasons!.length - 1 ? index + 1 : details.seasons!.length - 1;
+                      handlePickSeason(details.seasons![next].seasonNumber);
                     }}
                   />
                 )}
@@ -485,172 +645,175 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
             </div>
 
             {episodesLoading ? (
-              <div style={{ fontSize: '17px', color: 'var(--tvos-text-secondary)' }}>
-                Loading Season {selectedSeason} episodes...
-              </div>
-            ) : (
-              <div
-                className="no-scrollbar"
-                style={{
-                  display: 'flex',
-                  gap: '20px',
-                  overflowX: 'auto',
-                  padding: '6px 4px 12px',
-                }}
-              >
-                {episodes.map((ep) => (
-                  <EpisodeCard
-                    key={ep.id}
-                    id={`more-info-ep-${ep.id}`}
-                    episode={ep}
-                    onActivate={() =>
-                      onPlay({
-                        ...item,
-                        title: `${displayTitle} — S${ep.seasonNumber} E${ep.episodeNumber}: ${ep.name}`,
-                        subtitle: ep.overview || overview,
-                        backdropUrl: ep.stillUrl || displayBackdrop,
-                        posterUrl: displayPoster,
-                        seasonNumber: ep.seasonNumber,
-                        episodeNumber: ep.episodeNumber,
-                        episodes: episodes.map((e) => ({
-                          number: e.episodeNumber,
-                          name: e.name,
-                          still: e.stillUrl,
-                          overview: e.overview,
-                        })),
-                      })
-                    }
-                  />
+              <div className="mi-rail mi-rail--loading" aria-label="Loading episodes">
+                {Array.from({ length: 4 }, (_, index) => (
+                  <div className="mi-ep mi-ep--skeleton" key={index}>
+                    <div className="mi-skel mi-skel-still" />
+                    <div className="mi-skel mi-skel-line" style={{ width: '68%' }} />
+                    <div className="mi-skel mi-skel-line" style={{ width: '46%' }} />
+                  </div>
                 ))}
+              </div>
+            ) : episodesError ? (
+              <div className="mi-inline-error liquid-glass-surface">
+                <span>Episodes for Season {selectedSeason} didn’t load.</span>
+                <MoreInfoPill
+                  id="more-info-episodes-retry"
+                  onActivate={() => setEpisodesToken((token) => token + 1)}
+                >
+                  <span>Try Again</span>
+                </MoreInfoPill>
+              </div>
+            ) : episodes.length === 0 ? (
+              <div className="mi-inline-empty">No episodes are listed for this season yet.</div>
+            ) : (
+              <div className="mi-rail no-scrollbar" aria-label={`Season ${selectedSeason} episodes`}>
+                {episodes.map((episode, index) => {
+                  const aired = isEpAired(episode);
+                  const resumeEpisode =
+                    resumeForSeason?.season === selectedSeason &&
+                    resumeForSeason.episode === episode.episodeNumber
+                      ? resumeForSeason
+                      : null;
+                  const watched =
+                    !resumeEpisode &&
+                    isEpisodeWatchedEntry(watchedEntry, selectedSeason, episode.episodeNumber);
+                  const progress = resumeEpisode
+                    ? episode.runtimeMinutes
+                      ? Math.min(
+                          100,
+                          Math.max(1, (resumeEpisode.timestamp / (episode.runtimeMinutes * 60)) * 100),
+                        )
+                      : resumeEpisode.progress
+                    : 0;
+                  return (
+                    <EpisodeCard
+                      key={episode.id}
+                      episode={episode}
+                      index={index}
+                      watched={watched}
+                      resume={Boolean(resumeEpisode)}
+                      progress={progress}
+                      disabled={unreleased || !aired}
+                      onActivate={() => handlePlayEpisode(episode)}
+                    />
+                  );
+                })}
               </div>
             )}
           </section>
         )}
 
         {details && details.cast.length > 0 && (
-          <section>
-            <h2
-              style={{
-                fontFamily: 'var(--tvos-font-display)',
-                fontSize: '26px',
-                fontWeight: 700,
-                marginBottom: '20px',
-              }}
-            >
-              Cast & Crew
-            </h2>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(112px, 28vw, 156px), 1fr))',
-                gap: 'var(--tvos-space-3)',
-              }}
-            >
-              {details.cast.map((member) => (
-                <div
-                  key={member.id}
-                  className="system-material-tile"
-                  role={onSelectCast ? 'button' : undefined}
-                  tabIndex={onSelectCast ? 0 : undefined}
-                  onClick={onSelectCast ? () => onSelectCast(member) : undefined}
-                  onKeyDown={onSelectCast ? (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSelectCast(member);
-                    }
-                  } : undefined}
-                  style={{
-                    padding: '16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    textAlign: 'center',
-                    gap: '12px',
-                    cursor: onSelectCast ? 'pointer' : undefined,
-                  }}
-                >
-                  <div
-                    style={{
-                      width: '86px',
-                      height: '86px',
-                      borderRadius: '50%',
-                      overflow: 'hidden',
-                      background: 'rgba(255, 255, 255, 0.12)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '24px',
-                      fontWeight: 700,
-                      color: 'rgba(255, 255, 255, 0.85)',
-                    }}
-                  >
-                    {member.profileUrl ? (
-                      <img
-                        src={member.profileUrl}
-                        alt={member.name}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    ) : (
-                      member.name
-                        .split(' ')
-                        .map((n) => n[0])
-                        .slice(0, 2)
-                        .join('')
-                    )}
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '16px', fontWeight: 600, marginBottom: '4px' }}>
-                      {member.name}
-                    </div>
-                    {member.character && (
-                      <div
-                        style={{
-                          fontSize: '13px',
-                          color: 'var(--tvos-text-secondary)',
-                          lineHeight: 1.3,
-                        }}
-                      >
-                        {member.character}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+          <section className="mi-section" aria-label="Cast">
+            <div className="mi-section-head">
+              <h2>Cast</h2>
+              <span className="mi-count">{details.cast.length} cast members</span>
             </div>
-          </section>
-        )}
-
-        {details && details.similar.length > 0 && (
-          <section>
-            <h2
-              style={{
-                fontFamily: 'var(--tvos-font-display)',
-                fontSize: '26px',
-                fontWeight: 700,
-                marginBottom: '20px',
-              }}
-            >
-              More Like This
-            </h2>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-poster-min), 1fr))',
-                gap: '20px',
-              }}
-            >
-              {details.similar.map((sim) => (
-                <SimilarTitleCard
-                  key={`${sim.mediaType}-${sim.id}`}
-                  id={`more-info-sim-${sim.id}`}
-                  item={sim}
-                  onActivate={() => handleOpenSimilar(sim)}
+            <div className="mi-cast-rail no-scrollbar" aria-label="Cast rail">
+              {details.cast.map((member, index) => (
+                <CastCard
+                  key={member.id}
+                  member={member}
+                  index={index}
+                  onSelect={onSelectCast}
                 />
               ))}
             </div>
           </section>
         )}
+
+        {collectionParts.length > 0 && details?.collection && (
+          <section className="mi-section" aria-label={`Part of ${details.collection.name}`}>
+            <div className="mi-section-head">
+              <h2>Part of {details.collection.name}</h2>
+              <span className="mi-count">{collectionParts.length} titles · release order</span>
+            </div>
+            <TitleRail
+              idPrefix="collection"
+              titles={collectionParts}
+              currentTmdbId={item.tmdbId}
+              currentMediaType={item.mediaType}
+              ariaLabel={`Titles in ${details.collection.name}`}
+              onSelect={handleOpenTitle}
+            />
+          </section>
+        )}
+
+        {studioCatalogue.length > 0 && company && (
+          <section className="mi-section" aria-label={`More from ${company.name}`}>
+            <div className="mi-section-head">
+              <div className="mi-section-brand">
+                {company.logoUrl && (
+                  <img
+                    className="mi-studio-logo"
+                    src={company.logoUrl}
+                    alt=""
+                    aria-hidden="true"
+                    onError={(event) => {
+                      event.currentTarget.style.display = 'none';
+                    }}
+                  />
+                )}
+                <h2>More from {company.name}</h2>
+              </div>
+              <span className="mi-count">Studio catalogue</span>
+            </div>
+            <TitleRail
+              idPrefix="studio"
+              titles={studioCatalogue}
+              currentTmdbId={item.tmdbId}
+              currentMediaType={item.mediaType}
+              ariaLabel={`More from ${company.name}`}
+              onSelect={handleOpenTitle}
+            />
+          </section>
+        )}
+
+        {details && details.similar.length > 0 && (
+          <section className="mi-section" aria-label="More Like This">
+            <div className="mi-section-head">
+              <h2>More Like This</h2>
+              <span className="mi-count">{details.similar.length} titles</span>
+            </div>
+            <TitleRail
+              idPrefix="similar"
+              titles={details.similar}
+              currentTmdbId={item.tmdbId}
+              currentMediaType={item.mediaType}
+              ariaLabel="More Like This"
+              onSelect={handleOpenTitle}
+            />
+          </section>
+        )}
+
+        {filmography.length > 0 && keyPerson && (
+          <section className="mi-section" aria-label={`More from ${keyPerson.name}`}>
+            <div className="mi-section-head">
+              <h2>More from {keyPerson.name}</h2>
+              <span className="mi-count">
+                {keyPerson.role === 'Director' ? 'Directed titles' : 'Produced titles'}
+              </span>
+            </div>
+            <TitleRail
+              idPrefix="filmography"
+              titles={filmography}
+              currentTmdbId={item.tmdbId}
+              currentMediaType={item.mediaType}
+              ariaLabel={`More from ${keyPerson.name}`}
+              onSelect={handleOpenTitle}
+            />
+          </section>
+        )}
       </div>
+
+      {trailerOpen && details?.trailerKey && (
+        <TrailerOverlay
+          trailerKey={details.trailerKey}
+          title={displayTitle}
+          onClose={() => setTrailerOpen(false)}
+        />
+      )}
     </div>
   );
 };
@@ -659,15 +822,18 @@ const MoreInfoPill: React.FC<{
   id: string;
   children: React.ReactNode;
   primary?: boolean;
+  disabled?: boolean;
+  progress?: number;
   nextUp?: string;
   nextDown?: string;
   nextLeft?: string;
   nextRight?: string;
   onActivate: () => void;
-}> = ({ id, children, primary, nextUp, nextDown, nextLeft, nextRight, onActivate }) => {
+}> = ({ id, children, primary, disabled = false, progress = 0, nextUp, nextDown, nextLeft, nextRight, onActivate }) => {
   const { focusProps } = useFocusable<HTMLButtonElement>({
     id,
     scope: 'more-info',
+    disabled,
     nextUp,
     nextDown,
     nextLeft,
@@ -679,7 +845,9 @@ const MoreInfoPill: React.FC<{
     <button
       {...focusProps}
       type="button"
-      className="tv-focusable liquid-glass-pill"
+      disabled={disabled}
+      aria-disabled={disabled || undefined}
+      className={`tv-focusable liquid-glass-pill mi-pill${primary ? ' mi-pill--primary' : ''}`}
       style={{
         height: primary ? '56px' : '50px',
         padding: primary ? '0 30px' : '0 24px',
@@ -688,6 +856,13 @@ const MoreInfoPill: React.FC<{
       }}
     >
       {children}
+      {primary && progress > 0 && (
+        <span
+          className="mi-play-fill"
+          style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+          aria-hidden="true"
+        />
+      )}
     </button>
   );
 };
@@ -708,8 +883,7 @@ const SeasonStepButton: React.FC<{
       {...focusProps}
       type="button"
       aria-label={label}
-      className="tv-focusable liquid-glass-pill"
-      style={{ width: '40px', height: '40px', padding: 0, flexShrink: 0 }}
+      className="tv-focusable liquid-glass-pill mi-season-step"
     >
       <SystemSymbol name={icon} size={16} />
     </button>
@@ -731,7 +905,7 @@ const SeasonTabPill: React.FC<{
 
   useEffect(() => {
     if (selected && ref.current) {
-      ref.current.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+      ref.current.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
     }
   }, [selected, ref]);
 
@@ -739,194 +913,346 @@ const SeasonTabPill: React.FC<{
     <button
       {...focusProps}
       type="button"
-      className="tv-focusable liquid-glass-nav-tab"
-      style={{
-        height: '38px',
-        padding: '0 16px',
-        fontSize: '15px',
-        fontWeight: 600,
-        whiteSpace: 'nowrap',
-        flexShrink: 0,
-      }}
+      className="tv-focusable liquid-glass-nav-tab mi-season-pill"
     >
       {label}
     </button>
   );
 };
 
+const PersonLink: React.FC<{
+  person: TmdbPersonLink;
+  onSelect?: (member: { id: number; name: string }) => void;
+}> = ({ person, onSelect }) => {
+  const { focusProps } = useFocusable<HTMLButtonElement>({
+    id: `more-info-person-${person.id}`,
+    scope: 'more-info',
+    disabled: !onSelect,
+    onActivate: () => onSelect?.({ id: person.id, name: person.name }),
+  });
+
+  if (!onSelect) {
+    return <span className="mi-person-link">{person.name}</span>;
+  }
+
+  return (
+    <button {...focusProps} type="button" className="tv-focusable mi-person-link">
+      {person.name}
+    </button>
+  );
+};
+
+const CastCard: React.FC<{
+  member: TmdbMediaDetails['cast'][number];
+  index: number;
+  onSelect?: (member: { id: number; name: string }) => void;
+}> = ({ member, index, onSelect }) => {
+  const { ref, focusProps } = useFocusable<HTMLButtonElement>({
+    id: `more-info-cast-${member.id}`,
+    scope: 'more-info',
+    disabled: !onSelect,
+    onActivate: () => onSelect?.({ id: member.id, name: member.name }),
+    onFocus: () => ref.current?.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }),
+  });
+
+  return (
+    <button
+      {...focusProps}
+      type="button"
+      className="tv-focusable mi-cast-card"
+      style={cardDelay(index)}
+    >
+      <span className="mi-cast-face">
+        {member.profileUrl ? (
+          <>
+            <img
+              src={member.profileUrl}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={(event) => {
+                event.currentTarget.style.display = 'none';
+                const fallback = event.currentTarget.nextElementSibling as HTMLElement | null;
+                if (fallback) fallback.style.display = 'grid';
+              }}
+            />
+            <span className="mi-cast-mono">{castMonogram(member.name)}</span>
+          </>
+        ) : (
+          <span className="mi-cast-mono">{castMonogram(member.name)}</span>
+        )}
+      </span>
+      <span className="mi-cast-name">{member.name}</span>
+      {member.character && <span className="mi-cast-role">{member.character}</span>}
+    </button>
+  );
+};
+
 const EpisodeCard: React.FC<{
-  id: string;
   episode: TmdbEpisode;
+  index: number;
+  watched: boolean;
+  resume: boolean;
+  progress: number;
+  disabled: boolean;
   onActivate: () => void;
-}> = ({ id, episode, onActivate }) => {
-  const { focusProps } = useFocusable<HTMLButtonElement>({
-    id,
+}> = ({ episode, index, watched, resume, progress, disabled, onActivate }) => {
+  const { ref, focusProps } = useFocusable<HTMLButtonElement>({
+    id: `more-info-ep-${episode.id}`,
     scope: 'more-info',
+    disabled,
     onActivate,
+    onFocus: () => ref.current?.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }),
   });
+
+  const aired = isEpAired(episode);
+  const meta = [
+    `Episode ${episode.episodeNumber}`,
+    episode.runtimeMinutes ? `${episode.runtimeMinutes}m` : null,
+    !aired && episode.airDate
+      ? `Airs ${formatAirsDate(episode.airDate)}`
+      : episode.airDate
+        ? formatDate(episode.airDate)
+        : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <button
       {...focusProps}
       type="button"
-      className="tv-focusable"
-      style={{
-        flex: '0 0 clamp(220px, 70vw, 320px)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '10px',
-        background: 'transparent',
-        border: 'none',
-        padding: 0,
-        textAlign: 'left',
-        color: 'inherit',
-      }}
+      disabled={disabled}
+      aria-disabled={disabled || undefined}
+      className="tv-focusable mi-ep"
+      style={cardDelay(index)}
     >
-      <div
-        className="tv-card-art"
-        style={{
-          width: '100%',
-          aspectRatio: '16 / 9',
-          borderRadius: '16px',
-          overflow: 'hidden',
-          background: 'rgba(255, 255, 255, 0.08)',
-        }}
-      >
+      <span className="mi-ep-still tv-card-art">
         {episode.stillUrl ? (
-          <img
-            src={episode.stillUrl}
-            alt={episode.name}
-            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-          />
+          <img src={episode.stillUrl} alt="" loading="lazy" decoding="async" />
         ) : (
-          <div
-            style={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '15px',
-              fontWeight: 600,
-              color: 'rgba(255,255,255,0.6)',
-            }}
-          >
+          <span className="mi-ep-still-fallback">
             S{episode.seasonNumber} E{episode.episodeNumber}
-          </div>
+          </span>
         )}
-      </div>
-      <div>
-        <div style={{ fontSize: '12px', fontWeight: 700, opacity: 0.65, letterSpacing: '0.04em' }}>
-          EPISODE {episode.episodeNumber}
-          {episode.runtimeMinutes ? ` • ${episode.runtimeMinutes}m` : ''}
-        </div>
-        <div
-          style={{
-            fontSize: '16px',
-            fontWeight: 600,
-            marginTop: '2px',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          {episode.name}
-        </div>
-        {episode.overview && (
-          <div
-            style={{
-              fontSize: '13px',
-              color: 'var(--tvos-text-secondary)',
-              marginTop: '4px',
-              lineHeight: 1.35,
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
-            }}
-          >
-            {episode.overview}
-          </div>
+        {episode.voteAverage != null && episode.voteAverage > 0 && (
+          <span className="mi-ep-score">★ {episode.voteAverage.toFixed(1)}</span>
         )}
-      </div>
+        {(watched || resume) && (
+          <span className="mi-ep-watched">
+            <SystemSymbol name="checkmark" size={12} />
+            <span>{resume ? 'Resume' : 'Watched'}</span>
+          </span>
+        )}
+        {progress > 0 && (
+          <span className="mi-ep-progress" aria-hidden="true">
+            <span style={{ width: `${progress}%` }} />
+          </span>
+        )}
+        {!aired && <span className="mi-ep-locked">Upcoming</span>}
+      </span>
+      <span className="mi-ep-meta">{meta}</span>
+      <span className="mi-ep-title">{episode.name}</span>
+      {episode.overview && <span className="mi-ep-overview">{episode.overview}</span>}
     </button>
   );
 };
 
-const SimilarTitleCard: React.FC<{
+const TitleRail: React.FC<{
+  idPrefix: string;
+  titles: TmdbMediaItem[];
+  currentTmdbId?: number;
+  currentMediaType?: 'movie' | 'tv';
+  ariaLabel: string;
+  onSelect: (item: TmdbMediaItem) => void;
+}> = ({ idPrefix, titles, currentTmdbId, currentMediaType, ariaLabel, onSelect }) => {
+  return (
+    <div className="mi-rail no-scrollbar" aria-label={ariaLabel}>
+      {titles.map((title, index) => {
+        const current = title.id === currentTmdbId && title.mediaType === currentMediaType;
+        return (
+          <TitleRailCard
+            key={`${idPrefix}-${title.mediaType}-${title.id}`}
+            id={`${idPrefix}-${title.mediaType}-${title.id}`}
+            title={title}
+            current={current}
+            index={index}
+            onActivate={() => onSelect(title)}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
+const TitleRailCard: React.FC<{
   id: string;
-  item: TmdbMediaItem;
+  title: TmdbMediaItem;
+  current: boolean;
+  index: number;
   onActivate: () => void;
-}> = ({ id, item, onActivate }) => {
-  const { focusProps } = useFocusable<HTMLButtonElement>({
+}> = ({ id, title, current, index, onActivate }) => {
+  const { ref, focusProps } = useFocusable<HTMLButtonElement>({
     id,
     scope: 'more-info',
     onActivate,
+    onFocus: () => ref.current?.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }),
   });
+
+  const meta = [title.releaseYear, title.voteAverage > 0 ? `★ ${title.voteAverage.toFixed(1)}` : null]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <button
       {...focusProps}
       type="button"
-      className="tv-focusable"
-      style={{
-        width: '100%',
-        minWidth: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        textAlign: 'left',
-        gap: '10px',
-        background: 'transparent',
-        border: 'none',
-        padding: 0,
-        color: 'inherit',
-      }}
+      className="tv-focusable mi-rail-card"
+      style={cardDelay(index)}
     >
-      <div
-        className="tv-card-art"
-        style={{
-          width: '100%',
-          aspectRatio: '2 / 3',
-          borderRadius: '18px',
-          overflow: 'hidden',
-          background: 'rgba(255, 255, 255, 0.08)',
-        }}
-      >
-        {item.posterUrl ? (
-          <img
-            src={item.posterUrl}
-            alt={item.title}
-            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-          />
+      <span className="mi-rail-art tv-card-art">
+        {title.posterUrl ? (
+          <img src={title.posterUrl} alt="" loading="lazy" decoding="async" />
         ) : (
-          <div
-            style={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '14px',
-              textAlign: 'center',
-              fontSize: '16px',
-              fontWeight: 600,
-            }}
-          >
-            {item.title}
-          </div>
+          <span className="mi-rail-fallback">{title.title}</span>
         )}
-      </div>
-      <div
-        style={{
-          width: '100%',
-          fontSize: '15px',
-          fontWeight: 600,
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-        }}
-      >
-        {item.title}
-      </div>
+        {current && <span className="mi-here">You’re here</span>}
+      </span>
+      <span className="mi-rail-title">{title.title}</span>
+      {meta && <span className="mi-rail-meta">{meta}</span>}
     </button>
   );
 };
+
+const TrailerOverlay: React.FC<{
+  trailerKey: string;
+  title: string;
+  onClose: () => void;
+}> = ({ trailerKey, title, onClose }) => {
+  const { focusProps } = useFocusable<HTMLButtonElement>({
+    id: 'more-info-trailer-close',
+    scope: 'more-info',
+    onActivate: onClose,
+  });
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [onClose]);
+
+  return (
+    <div className="mi-trailer" role="dialog" aria-modal="true" aria-label={`${title} Trailer`}>
+      <div className="mi-trailer-frame">
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+          title={`${title} trailer`}
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+        />
+      </div>
+      <button {...focusProps} type="button" className="tv-focusable liquid-glass-pill mi-trailer-close">
+        <span>Close Trailer</span>
+      </button>
+    </div>
+  );
+};
+
+const SkeletonRail: React.FC<{ cards: number; wide?: boolean }> = ({ cards, wide = false }) => (
+  <div className={`mi-rail mi-rail--loading${wide ? ' mi-rail--wide' : ''}`} aria-hidden="true">
+    {Array.from({ length: cards }, (_, index) => (
+      <div className={wide ? 'mi-ep mi-ep--skeleton' : 'mi-rail-card mi-rail-card--skeleton'} key={index}>
+        <div className={`mi-skel ${wide ? 'mi-skel-still' : 'mi-skel-poster'}`} />
+        <div className="mi-skel mi-skel-line" style={{ width: '72%' }} />
+        <div className="mi-skel mi-skel-line" style={{ width: '44%' }} />
+      </div>
+    ))}
+  </div>
+);
+
+const DetailsSkeleton: React.FC<{ onClose: () => void }> = ({ onClose }) => (
+  <div className="mi-root no-scrollbar" aria-busy="true" aria-label="Loading title details">
+    <header className="mi-hero mi-hero--skeleton">
+      <div className="mi-topbar">
+        <MoreInfoPill id="more-info-back" nextDown="more-info-play" onActivate={onClose}>
+          <SystemSymbol name="chevronLeft" size={18} />
+          <span>Back</span>
+        </MoreInfoPill>
+      </div>
+      <div className="tvos-details-hero mi-hero-grid">
+        <div className="mi-skel mi-skel-poster" />
+        <div className="mi-hero-copy">
+          <div className="mi-skel mi-skel-line" style={{ width: '32%', height: '14px' }} />
+          <div className="mi-skel mi-skel-line" style={{ width: '64%', height: 'clamp(34px, 5vw, 70px)' }} />
+          <div className="mi-skel mi-skel-line" style={{ width: '84%' }} />
+          <div className="mi-skel mi-skel-line" style={{ width: '74%' }} />
+          <div className="mi-skel mi-skel-line" style={{ width: '56%' }} />
+          <div className="mi-skeleton-actions">
+            <div className="mi-skel mi-skel-pill" style={{ width: '148px' }} />
+            <div className="mi-skel mi-skel-pill" style={{ width: '120px' }} />
+            <div className="mi-skel mi-skel-pill" style={{ width: '168px' }} />
+          </div>
+        </div>
+      </div>
+    </header>
+    <div className="mi-lower">
+      <section className="mi-section">
+        <div className="mi-skel mi-skel-line" style={{ width: '160px', height: '26px' }} />
+        <div className="mi-facts liquid-glass-surface">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div className="mi-fact" key={index}>
+              <div className="mi-skel mi-skel-line" style={{ width: '48%', height: '11px' }} />
+              <div className="mi-skel mi-skel-line" style={{ width: '72%' }} />
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mi-section">
+        <div className="mi-skel mi-skel-line" style={{ width: '180px', height: '26px' }} />
+        <SkeletonRail cards={5} />
+      </section>
+    </div>
+  </div>
+);
+
+const DetailsError: React.FC<{
+  message: string;
+  onRetry: () => void;
+  onClose: () => void;
+}> = ({ message, onRetry, onClose }) => (
+  <div className="mi-root no-scrollbar" role="dialog" aria-label="Title details unavailable">
+    <div className="mi-topbar mi-topbar--standalone">
+      <MoreInfoPill id="more-info-back" nextDown="more-info-retry" onActivate={onClose}>
+        <SystemSymbol name="chevronLeft" size={18} />
+        <span>Back</span>
+      </MoreInfoPill>
+    </div>
+    <div className="mi-error-wrap">
+      <div className="mi-error liquid-glass-surface">
+        <span className="mi-error-icon">
+          <SystemSymbol name="info" size={30} />
+        </span>
+        <h1>Couldn’t load this title</h1>
+        <p>{message || 'The details request failed. Check your connection and try again.'}</p>
+        <div className="mi-actions">
+          <MoreInfoPill
+            id="more-info-retry"
+            primary
+            nextUp="more-info-back"
+            onActivate={onRetry}
+          >
+            <span>Try Again</span>
+          </MoreInfoPill>
+          <MoreInfoPill id="more-info-error-close" nextLeft="more-info-retry" onActivate={onClose}>
+            <span>Back to Browse</span>
+          </MoreInfoPill>
+        </div>
+      </div>
+    </div>
+  </div>
+);

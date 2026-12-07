@@ -67,6 +67,25 @@ export interface TmdbCastMember {
   profileUrl: string | null;
 }
 
+export interface TmdbPersonLink {
+  id: number;
+  name: string;
+  role: 'Director' | 'Creator' | 'Executive Producer';
+}
+
+export interface TmdbProductionCompany {
+  id: number;
+  name: string;
+  logoUrl: string | null;
+}
+
+export interface TmdbCollectionRef {
+  id: number;
+  name: string;
+  posterUrl: string | null;
+  backdropUrl: string | null;
+}
+
 export interface TmdbSeasonSummary {
   seasonNumber: number;
   name: string;
@@ -82,6 +101,8 @@ export interface TmdbEpisode {
   stillUrl: string | null;
   runtimeMinutes?: number;
   airDate?: string;
+  voteAverage?: number;
+  voteCount?: number;
 }
 
 export interface TmdbMediaDetails {
@@ -92,11 +113,27 @@ export interface TmdbMediaDetails {
   genres: string[];
   runtimeMinutes?: number;
   numberOfSeasons?: number;
+  episodesCount?: number;
+  episodeRuntimeMinutes?: number;
   seasons?: TmdbSeasonSummary[];
   releaseYear: string;
+  releaseDate: string;
+  lastAirDate: string;
+  status: string;
+  certification: string;
+  originalLanguage: string;
+  spokenLanguages: string[];
+  productionCountries: string[];
+  productionCompanies: TmdbProductionCompany[];
+  collection: TmdbCollectionRef | null;
+  trailerKey: string | null;
+  logoUrl: string | null;
+  imdbId: string | null;
   voteAverage: number;
+  voteCount: number;
   overview: string;
   directorOrCreator: string;
+  keyPeople: TmdbPersonLink[];
   cast: TmdbCastMember[];
   similar: TmdbMediaItem[];
 }

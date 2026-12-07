@@ -4,9 +4,12 @@ import SEO from "../components/SEO";
 import NativePlayerView from "../components/NativePlayerView";
 import { useAppAuth } from "../context/auth";
 import { MoreInfoPage } from "../tvos/components/MoreInfoPage";
+import { buildPlaybackEpisodes } from "../tvos/details/detailModel";
+import { fetchTvSeasonEpisodes } from "../tvos/services/tmdb";
 import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
 import { buildTitlePath, toStreamlyMovie } from "../tvos/streamlyBridge";
 import { warmResolve } from "../api/warmResolve";
+import { logError } from "../utils/debugLogger";
 
 function toPlaybackItem(item) {
   return {
@@ -21,6 +24,10 @@ function toPlaybackItem(item) {
     posterUrl: item.posterUrl,
     season: item.seasonNumber || item.season || 1,
     episode: item.episodeNumber || item.episode || 1,
+    runtimeMinutes: item.runtimeMinutes,
+    // Capture the original language when playback starts. Resolving it from
+    // `details` mid-play would change the resolver key and restart the stream.
+    originalLanguage: item.originalLanguage,
     episodes: Array.isArray(item.episodes) ? item.episodes : undefined,
   };
 }
@@ -29,8 +36,9 @@ function TitleDetailsShell() {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { isInList, toggleMyList } = useAppAuth();
+  const { isInList, toggleMyList, continueWatching, updateProgress } = useAppAuth();
   const { replaceScope, setSystemCallbacks } = useFocusManager();
+  const [details, setDetails] = useState(null);
 
   const item = useMemo(() => {
     if (location.state?.item) return location.state.item;
@@ -41,7 +49,12 @@ function TitleDetailsShell() {
       id: raw || "featured",
       tmdbId: numericId,
       mediaType: isTv ? "tv" : "movie",
-      title: location.state?.movie?.title || location.state?.title || "Featured Title",
+      // Cold loads with only an id keep the title empty so MoreInfoPage shows
+      // its skeleton instead of a placeholder name that later swaps.
+      title:
+        location.state?.movie?.title ||
+        location.state?.title ||
+        (numericId ? "" : "Featured Title"),
       subtitle: location.state?.movie?.description || "",
       badge: "Streamly",
       category: isTv ? "Series" : "Movie",
@@ -52,6 +65,10 @@ function TitleDetailsShell() {
       posterUrl: location.state?.movie?.posterUrl,
     };
   }, [id, location.pathname, location.state]);
+
+  useEffect(() => {
+    setDetails(null);
+  }, [item.id, item.mediaType, item.tmdbId]);
 
   const [playingItem, setPlayingItem] = useState(() =>
     location.state?.autoPlay ? toPlaybackItem(item) : null,
@@ -82,13 +99,30 @@ function TitleDetailsShell() {
   const streamlyMovie = useMemo(() => toStreamlyMovie(item), [item]);
   const inUpNext = streamlyMovie ? isInList(streamlyMovie.id) : false;
 
+  // The details page's own resume state (Continue Watching entry for the title
+  // being viewed, not for whichever episode the player has open).
+  const detailsEntry = useMemo(
+    () => (streamlyMovie
+      ? continueWatching.find((entry) => entry.id === streamlyMovie.id) || null
+      : null),
+    [continueWatching, streamlyMovie],
+  );
+
   const handleToggleUpNext = useCallback(() => {
     if (streamlyMovie) toggleMyList(streamlyMovie);
   }, [streamlyMovie, toggleMyList]);
 
-  const handlePlay = useCallback((playItem) => {
-    setPlayingItem(toPlaybackItem(playItem));
-  }, []);
+  const handlePlay = useCallback(
+    (playItem) => {
+      setPlayingItem(
+        toPlaybackItem({
+          ...playItem,
+          originalLanguage: details?.originalLanguage,
+        }),
+      );
+    },
+    [details?.originalLanguage],
+  );
 
   const handleSelectItem = useCallback(
     (nextItem) => {
@@ -117,9 +151,101 @@ function TitleDetailsShell() {
     [navigate],
   );
 
+  const handleDetailsLoaded = useCallback((loaded) => {
+    setDetails(loaded);
+  }, []);
+
+  /* The player must only receive a resume timestamp that belongs to the
+     episode currently open. Handing it the previous episode's position makes
+     the resume prompt seek to a time that does not exist in the new stream. */
+  const playerWatchedEntry = useMemo(() => {
+    if (!playingItem || !detailsEntry) return null;
+    if (playingItem.mediaType !== "tv") return detailsEntry;
+    const sameEpisode =
+      Number(detailsEntry.savedSeason) === Number(playingItem.season) &&
+      Number(detailsEntry.savedEpisode) === Number(playingItem.episode);
+    return sameEpisode ? detailsEntry : null;
+  }, [detailsEntry, playingItem]);
+
+  const playerResumePoint = useMemo(() => {
+    if (!playingItem || playingItem.mediaType !== "tv" || !playerWatchedEntry) return null;
+    return {
+      season: playingItem.season,
+      episode: playingItem.episode,
+      timestamp: Number(playerWatchedEntry.timestamp) || 0,
+    };
+  }, [playerWatchedEntry, playingItem]);
+
+  const handleSelectEpisode = useCallback((episodeNumber) => {
+    setPlayingItem((previous) =>
+      previous ? { ...previous, episode: episodeNumber } : previous,
+    );
+  }, []);
+
+  const handleSelectSeason = useCallback(
+    async (seasonNumber) => {
+      if (!playingItem?.tmdbId || playingItem.mediaType !== "tv") return;
+      try {
+        const seasonEpisodes = await fetchTvSeasonEpisodes(playingItem.tmdbId, seasonNumber);
+        setPlayingItem((previous) =>
+          previous
+            ? {
+                ...previous,
+                season: seasonNumber,
+                episode: 1,
+                episodes: buildPlaybackEpisodes(seasonEpisodes),
+              }
+            : previous,
+        );
+      } catch (error) {
+        logError(
+          "TitleDetailsPage",
+          `Player season ${seasonNumber} switch failed.`,
+          error,
+          { tmdbId: playingItem.tmdbId },
+        );
+      }
+    },
+    [playingItem],
+  );
+
+  /* The player reports a position, not title/episode context: the shell owns
+     both, so the Continue Watching record always lands on the episode that is
+     actually open (the old wiring never wrote progress at all). */
+  const handleProgressChange = useCallback(
+    (timestamp) => {
+      if (!playingItem) return;
+      const movie = toStreamlyMovie(playingItem);
+      if (!movie) return;
+      const isTv = playingItem.mediaType === "tv";
+      updateProgress(
+        {
+          ...movie,
+          durationMins:
+            playingItem.runtimeMinutes ||
+            (isTv ? details?.episodeRuntimeMinutes : details?.runtimeMinutes) ||
+            undefined,
+        },
+        isTv ? playingItem.season : null,
+        isTv ? playingItem.episode : null,
+        timestamp,
+      );
+    },
+    [details?.episodeRuntimeMinutes, details?.runtimeMinutes, playingItem, updateProgress],
+  );
+
+  const seoTitle = details?.title || item.title || "Details";
+  const seoDescription = details?.overview || item.subtitle || undefined;
+  const seoImage = details?.backdropUrl || item.backdropUrl || undefined;
+
   return (
     <>
-      <SEO title={item.title || "Details"} />
+      <SEO
+        title={seoTitle}
+        description={seoDescription}
+        image={seoImage}
+        type={item.mediaType === "tv" ? "video.tv_show" : "video.movie"}
+      />
       <div className="tvos-stage">
         <div
           className="tvos-modal-transition"
@@ -129,10 +255,12 @@ function TitleDetailsShell() {
           <MoreInfoPage
             item={item}
             inUpNext={inUpNext}
+            watchedEntry={detailsEntry}
             onToggleUpNext={handleToggleUpNext}
             onPlay={handlePlay}
             onSelectItem={handleSelectItem}
             onSelectCast={handleSelectCast}
+            onDetailsLoaded={handleDetailsLoaded}
             onClose={goBack}
           />
         </div>
@@ -153,13 +281,19 @@ function TitleDetailsShell() {
               season={playingItem.season || 1}
               episode={playingItem.episode || 1}
               episodes={playingItem.episodes}
-              onChangeEpisode={(epNum) =>
-                setPlayingItem((prev) => (prev ? { ...prev, episode: epNum } : prev))
-              }
+              watchedEntry={playerWatchedEntry}
+              resumePoint={playerResumePoint}
+              watchedEpisodes={detailsEntry?.watchedEpisodes || null}
+              seasonsAvailable={details?.seasons?.map((season) => season.seasonNumber) || []}
+              onSelectSeason={handleSelectSeason}
+              onSelectEpisode={handleSelectEpisode}
+              onProgressChange={handleProgressChange}
+              imdbId={details?.imdbId || ""}
+              originalLanguage={playingItem.originalLanguage || ""}
               title={playingItem.title}
               subtitle={playingItem.subtitle}
               backdropUrl={playingItem.backdropUrl || ""}
-              posterUrl={playingItem.posterUrl || item.posterUrl || ""}
+              posterUrl={details?.logoUrl || playingItem.posterUrl || item.posterUrl || ""}
               onClose={() => setPlayingItem(null)}
             />
           </div>

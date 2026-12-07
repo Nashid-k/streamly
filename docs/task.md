@@ -753,6 +753,32 @@
 
 ## Recently shipped (newest first)
 
+- **2026-12-07 — tvOS details restored to full parity + playback context:**
+  the final tvOS shell had lost six capabilities the old details page shipped.
+  `MoreInfoPage` now renders the trailer overlay (YouTube nocookie), a glass
+  facts panel with linked director/creator, `RatingsCluster`, per-episode
+  rating/air-date/watched/resume state, a circular portrait cast rail, and
+  collection / studio / creator rails. Cold loads show a shimmering skeleton
+  (1.8s) instead of a placeholder hero, and a failed fetch shows a retryable
+  error. `src/tvos/services/tmdb.ts` now requests
+  `credits,videos,images,external_ids` plus the correct per-type ratings append,
+  and gained `fetchCollectionParts` / `fetchCompanyTitles` /
+  `fetchPersonTitles`. `src/tvos/details/detailModel.ts` holds the pure
+  runtime/date/resume/episode-payload helpers; extended types cover key people,
+  companies, collections and episode air dates/ratings. Detail styling lives in
+  `src/tvos/styles/details.css` (imported by `main.jsx`, covered by the token
+  contract test).
+  Playback wiring in `TitleDetailsPage.jsx` now opens the chosen season/episode
+  instead of hard-coded S1E1, accepts in-player episode and season switches
+  (`onSelectEpisode` / `onSelectSeason`), sends a player-shaped episode list
+  (`number` + `title` + `still` + `airDate`), passes a resume timestamp only
+  when it belongs to the open episode, writes Continue Watching progress via
+  `updateProgress`, and feeds loaded IMDb id / original language / runtime to
+  the player. SEO now uses the loaded title, overview and backdrop.
+  Gates: `npm run lint` exit 0 (0 errors); `npm run test` 30 files / 440 tests
+  passed (new `details/detailModel` and `details/moreInfoPage` suites included);
+  `npm run build` exit 0.
+
 - **2026-12-06 — Player chrome completion pass (every surface, not just the deck):**
   the TVOS migration had stopped at the transport bar and stripped the inline
   styling from several chrome components, leaving 159 rendered classes with no
