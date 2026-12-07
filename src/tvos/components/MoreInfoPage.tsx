@@ -148,12 +148,12 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
       <div
         style={{
           position: 'relative',
-          minHeight: '620px',
+          minHeight: 'clamp(420px, 68dvh, 680px)',
           width: '100%',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          padding: 'var(--tvos-safe-vertical) var(--tvos-safe-horizontal) 44px',
+          padding: 'var(--tvos-safe-vertical) var(--tvos-safe-horizontal) clamp(24px, 4dvh, 44px)',
           background: item.gradient,
         }}
       >
@@ -231,13 +231,10 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
 
         {/* Hero Main Content */}
         <div
+          className={`tvos-details-hero${displayPoster ? '' : ' no-poster'}`}
           style={{
             position: 'relative',
             zIndex: 2,
-            display: 'grid',
-            gridTemplateColumns: displayPoster ? '230px 1fr' : '1fr',
-            gap: '40px',
-            alignItems: 'end',
           }}
         >
           {displayPoster && (
@@ -545,8 +542,8 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
-                gap: '20px',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(112px, 28vw, 156px), 1fr))',
+                gap: 'var(--tvos-space-3)',
               }}
             >
               {details.cast.map((member) => (
@@ -773,7 +770,7 @@ const EpisodeCard: React.FC<{
       type="button"
       className="tv-focusable"
       style={{
-        flex: '0 0 320px',
+        flex: '0 0 clamp(220px, 70vw, 320px)',
         display: 'flex',
         flexDirection: 'column',
         gap: '10px',

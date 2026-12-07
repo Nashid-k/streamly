@@ -38,15 +38,14 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({
 
   return (
     <div
+      className="tvos-split-420 no-scrollbar"
       style={{
         position: 'absolute',
         inset: 0,
         zIndex: 40,
         background: 'linear-gradient(155deg, #16181f 0%, #0c0d12 100%)',
         padding: 'var(--tvos-safe-vertical) var(--tvos-safe-horizontal)',
-        display: 'grid',
-        gridTemplateColumns: '420px 1fr',
-        gap: '54px',
+        gap: 'var(--tvos-space-5)',
       }}
     >
       {/* Left Navigation */}

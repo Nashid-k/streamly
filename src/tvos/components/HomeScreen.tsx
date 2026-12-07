@@ -220,11 +220,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         flexDirection: 'column',
         justifyContent: 'flex-start',
         overflowX: 'hidden',
-        overflowY: isGridScrolledDown ? 'auto' : 'hidden',
+        overflowY: 'auto',
       }}
     >
       {/* Top-right Mouse-friendly Webapp Quick Controls */}
       <div
+        className="tvos-home-topbar"
         style={{
           position: 'absolute',
           top: 'var(--tvos-safe-vertical)',

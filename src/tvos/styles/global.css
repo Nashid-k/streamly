@@ -61,3 +61,70 @@ button {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* ── Screen-Adaptive Layout Primitives (Mobile -> Tablet -> Desktop -> 4K) ── */
+
+.tvos-details-hero {
+  display: grid;
+  grid-template-columns: clamp(120px, 15vw, 230px) 1fr;
+  gap: clamp(18px, 3vw, 40px);
+  align-items: end;
+}
+
+.tvos-details-hero.no-poster {
+  grid-template-columns: 1fr;
+}
+
+.tvos-split-280 {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) 1fr;
+}
+
+.tvos-split-420 {
+  display: grid;
+  grid-template-columns: minmax(260px, 420px) 1fr;
+}
+
+.tvos-cc-grid4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .tvos-split-420 {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .tvos-split-280 {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .tvos-cc-grid4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .tvos-details-hero {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  .tvos-home-topbar {
+    gap: 8px !important;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: calc(100% - 2 * var(--tvos-safe-horizontal));
+  }
+
+  .tvos-home-topbar .liquid-glass-pill {
+    height: 36px !important;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+  }
+}

@@ -158,12 +158,11 @@ export const ControlCenter: React.FC<ControlCenterProps> = ({
         <div
           role="tablist"
           aria-label="Control Center Sections"
+          className="tvos-cc-grid4"
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
             gap: '6px',
             padding: '6px',
-            borderRadius: '999px',
+            borderRadius: '24px',
             background: 'rgba(0, 0, 0, 0.26)',
             border: '1px solid rgba(255, 255, 255, 0.12)',
           }}

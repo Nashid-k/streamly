@@ -389,14 +389,13 @@ export const MediaPlayer: React.FC<MediaPlayerProps> = ({
       {/* Center Stage: tvOS 27 Split-Screen Music Player OR Standard Video Info */}
       {!trailerKey && item.kind === 'music' && (
         <div
+          className="tvos-split-420"
           style={{
             position: 'relative',
             zIndex: 2,
             flex: 1,
             minHeight: 0,
-            display: 'grid',
-            gridTemplateColumns: '420px 1fr',
-            gap: '48px',
+            gap: 'var(--tvos-space-5)',
             alignItems: 'center',
             padding: '24px 0',
           }}

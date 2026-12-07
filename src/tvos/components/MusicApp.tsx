@@ -148,16 +148,16 @@ export const MusicApp: React.FC<MusicAppProps> = ({
 
   return (
     <div
+      className="tvos-split-280 no-scrollbar"
       style={{
         position: 'absolute',
         inset: 0,
         zIndex: 40,
         background: 'linear-gradient(155deg, #210918 0%, #100b14 55%, #08080c 100%)',
         padding: 'var(--tvos-safe-vertical) var(--tvos-safe-horizontal)',
-        display: 'grid',
-        gridTemplateColumns: '280px 1fr',
-        gap: '44px',
-        overflow: 'hidden',
+        gap: 'var(--tvos-space-5)',
+        overflowX: 'hidden',
+        overflowY: 'auto',
       }}
     >
       {/* Redesigned tvOS 27 Apple Music Sidebar */}
