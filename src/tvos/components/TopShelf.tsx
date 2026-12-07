@@ -238,7 +238,7 @@ const TopShelfActionButton: React.FC<{
         letterSpacing: '-0.01em',
       }}
     >
-      <SystemSymbol name={icon} size={30} />
+      <SystemSymbol name={icon} size={20} />
       <span>{label}</span>
     </button>
   );
