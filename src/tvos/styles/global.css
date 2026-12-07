@@ -918,7 +918,7 @@ html, body, #root {
     font-size: 14px !important;
   }
 
-  .tvos-stage [style*="minHeight: '460px'"] {
+  .tvos-stage [style*="min-height: 460px"] {
     min-height: clamp(320px, 56svh, 440px) !important;
     padding: 22px !important;
     border-radius: 22px !important;
@@ -1021,7 +1021,7 @@ html, body, #root {
     padding: 14px !important;
   }
 
-  .tvos-stage [style*="minHeight: '460px'"] {
+  .tvos-stage [style*="min-height: 460px"] {
     min-height: 260px !important;
     padding: 18px !important;
   }
@@ -1031,5 +1031,43 @@ html, body, #root {
   .tvos-stage *,
   .mi-root * {
     scroll-behavior: auto !important;
+  }
+}
+
+
+/* Provider page content rhythm and fluid hero copy. */
+.tvos-stage > div[style*="position: absolute"][style*="overflow-y: auto"] > div {
+  width: 100%;
+  min-width: 0;
+  padding-inline: clamp(16px, 4vw, 64px) !important;
+  padding-bottom: max(32px, env(safe-area-inset-bottom)) !important;
+}
+
+.tvos-stage > div[style*="position: absolute"][style*="overflow-y: auto"] h2,
+.tvos-stage > div[style*="position: absolute"][style*="overflow-y: auto"] h3 {
+  font-size: clamp(19px, 2vw, 28px) !important;
+  line-height: 1.2;
+  margin-bottom: clamp(10px, 1.5vw, 18px) !important;
+}
+
+.tvos-stage > div[style*="position: absolute"][style*="overflow-y: auto"] button {
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .tvos-stage > div[style*="position: absolute"][style*="overflow-y: auto"] > div {
+    gap: 26px !important;
+    padding-inline: 16px !important;
+  }
+
+  .tvos-stage > div[style*="position: absolute"][style*="overflow-y: auto"] h3 {
+    font-size: 20px !important;
+  }
+
+  .tvos-stage > div[style*="position: absolute"][style*="overflow-y: auto"] button.liquid-glass-pill {
+    min-height: 46px;
+    height: auto !important;
+    padding: 10px 16px !important;
+    white-space: normal;
   }
 }
