@@ -1869,3 +1869,154 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .tvos-home-screen .topshelf-arrow-button { transition: none !important; }
 }
+
+
+/* Home hero carousel controls: restore the large, high-contrast glass
+   treatment. Keep targets generous for touch and remote focus. */
+.tvos-home-screen .topshelf-carousel-controls {
+  gap: 14px !important;
+  margin-left: 18px !important;
+}
+.tvos-home-screen .topshelf-arrow-button {
+  width: 66px !important;
+  min-width: 66px !important;
+  height: 66px !important;
+  min-height: 66px !important;
+  border: 1px solid rgba(255,255,255,.42) !important;
+  border-radius: 50% !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.22), rgba(18,22,34,.72)) !important;
+  box-shadow: 0 12px 34px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(0,0,0,.18) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  transform: translateZ(0);
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), background 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+.tvos-home-screen .topshelf-arrow-button svg {
+  width: 30px !important;
+  height: 30px !important;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,.45));
+}
+.tvos-home-screen .topshelf-arrow-button:hover,
+.tvos-home-screen .topshelf-arrow-button:focus-visible,
+.tvos-home-screen .topshelf-arrow-button[data-focus-state="focused"] {
+  background: linear-gradient(145deg, rgba(255,255,255,.34), rgba(38,48,68,.82)) !important;
+  border-color: rgba(255,255,255,.9) !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.42), 0 0 0 5px rgba(255,255,255,.13), inset 0 1px 0 rgba(255,255,255,.45) !important;
+  transform: scale(1.1) translateY(-2px);
+  outline: 2px solid rgba(255,255,255,.86);
+  outline-offset: 4px;
+}
+.tvos-home-screen .topshelf-carousel-controls > span {
+  min-width: 48px;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px !important;
+  letter-spacing: .04em;
+}
+.tvos-home-screen .tvos-history-shortcut {
+  min-height: 44px;
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(18,22,32,.62);
+  box-shadow: 0 8px 24px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.15);
+}
+.tvos-home-screen .tvos-home-rail-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 18px;
+  width: min(100%, 1720px);
+  margin: 0 auto 14px;
+  padding-inline: max(var(--tvos-safe-horizontal), 4vw);
+}
+.tvos-home-rail-heading > div { min-width: 0; }
+.tvos-home-rail-heading p {
+  margin-top: 5px;
+  color: rgba(238,242,250,.58);
+  font-size: 13px;
+}
+.tvos-home-see-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 13px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 999px;
+  background: rgba(255,255,255,.07);
+  color: rgba(255,255,255,.9);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background 180ms ease, transform 180ms ease, border-color 180ms ease;
+}
+.tvos-home-see-all:hover,
+.tvos-home-see-all:focus-visible {
+  background: rgba(255,255,255,.16);
+  border-color: rgba(255,255,255,.48);
+  outline: 2px solid rgba(255,255,255,.72);
+  outline-offset: 3px;
+  transform: translateX(2px);
+}
+.tvos-home-continue-track { scroll-padding-inline: max(var(--tvos-safe-horizontal), 4vw); }
+.tvos-home-continue-card {
+  border-radius: 18px !important;
+  box-shadow: 0 18px 46px rgba(0,0,0,.34) !important;
+}
+.tvos-home-continue-card > img { object-position: center 28%; }
+.tvos-home-continue-card > div {
+  background: linear-gradient(180deg, rgba(0,0,0,0) 18%, rgba(0,0,0,.18) 48%, rgba(0,0,0,.88) 100%) !important;
+}
+.tvos-home-continue-progress {
+  position: absolute;
+  z-index: 3;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255,255,255,.34);
+  pointer-events: none;
+}
+.tvos-home-continue-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #fff;
+  box-shadow: 0 0 12px rgba(255,255,255,.45);
+  transition: width 420ms cubic-bezier(.2,.8,.2,1);
+}
+.tvos-home-screen .tvos-home-poster-card {
+  transition: transform 240ms cubic-bezier(.2,.8,.2,1), box-shadow 240ms ease, outline-color 240ms ease;
+}
+.tvos-home-screen .tvos-home-poster-card:focus-visible,
+.tvos-home-screen .tvos-home-poster-card[data-focus-state="focused"] {
+  outline: 2px solid rgba(255,255,255,.88);
+  outline-offset: 3px;
+  transform: translateY(-4px) scale(1.025);
+  box-shadow: 0 22px 54px rgba(0,0,0,.5), 0 0 0 5px rgba(255,255,255,.1);
+}
+@media (max-width: 700px) {
+  .tvos-home-screen .topshelf-carousel-controls { gap: 9px !important; margin-left: 8px !important; }
+  .tvos-home-screen .topshelf-arrow-button {
+    width: 54px !important;
+    min-width: 54px !important;
+    height: 54px !important;
+    min-height: 54px !important;
+  }
+  .tvos-home-screen .topshelf-arrow-button svg { width: 26px !important; height: 26px !important; }
+  .tvos-home-screen .tvos-home-topbar { flex-wrap: wrap; }
+  .tvos-home-screen .tvos-history-shortcut { height: 36px !important; min-height: 36px; padding-inline: 11px !important; font-size: 12px !important; }
+  .tvos-home-rail-heading { padding-inline: 18px !important; }
+  .tvos-home-rail-heading p { font-size: 11px; }
+  .tvos-home-see-all { min-height: 36px; padding-inline: 10px; font-size: 12px; }
+  .tvos-home-continue-track { padding-inline: 18px !important; gap: 12px !important; }
+  .tvos-home-continue-card { flex-basis: clamp(230px, 76vw, 330px) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tvos-home-screen .topshelf-arrow-button,
+  .tvos-home-screen .tvos-home-poster-card,
+  .tvos-home-screen .tvos-home-see-all,
+  .tvos-home-screen .tvos-home-continue-progress span { transition: none !important; }
+}
