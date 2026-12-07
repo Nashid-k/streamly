@@ -1002,3 +1002,15 @@
       workflows (`keepalive.yml`, `mongo-snapshot.yml`) are untouched. Gates:
       `npm run lint` exit 0, `npm test` 28 files / 420 passed (21.58s),
       `npm run build` exit 0 (1.32s).
+
+- [x] **Player seek fill, embed surface and two-pass ambient bloom (2026-12-07).**
+      The seek bar now paints with `scaleX()` on a full-width buffer and played
+      track and positions the knob from `--p`, so fill and knob can never
+      desync or reflow the rail. Embed mode hides the native `<video>`, gives
+      the iframe the same full-stage box, and moves the loader/empty states to
+      `.np-embed-loader` / `.np-embed-empty` classes; the OSD anchors to the
+      outer third while seeking. The ambient canvas is split into a broad 68px
+      outer bloom and a tighter 30px inner halo, both below the video
+      (`z-index: 0`) and frozen under reduced motion. Guards:
+      `styles/playerStage.test.js`. Gates: `npm run lint` exit 0, `npm test`
+      28 files / 420 passed, `npm run build` exit 0.

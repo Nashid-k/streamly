@@ -447,7 +447,10 @@ export default function PlayerShell({
             onTouchMove={handleGestureMove}
             onTouchEnd={handleVideoTouchEnd}
             onTouchCancel={handleHoldEnd}
-
+            style={{
+              display: playerMode === "embed" ? "none" : "block",
+              ...aspectVideoStyle(aspectRatioIndex),
+            }}
           />
           {playerMode === "embed" ? (
             embedUrl ? (
@@ -469,9 +472,7 @@ export default function PlayerShell({
                   referrerPolicy="origin"
                 />
                 {!embedLoaded && !embedTimedOut && (
-                  <div
-
-                  >
+                  <div className="np-embed-loader">
                     <div className="ld np-v4-loader" aria-hidden="true">
                       <svg viewBox="0 0 100 100">
                         <defs>
@@ -489,9 +490,7 @@ export default function PlayerShell({
                 )}
               </>
             ) : (
-              <div
-
-              >
+              <div className="np-embed-empty">
                 This title has no playable embed.
               </div>
             )
@@ -693,7 +692,7 @@ export default function PlayerShell({
             className={["osd", playerMode !== "embed" && ((hud && hud.kind !== "play" && hud.kind !== "pause") || hold2x) ? "show" : "", playerMode !== "embed" && hud?.kind === "seek" ? "osd-seek" : ""].filter(Boolean).join(" ")}
             id="osd"
             aria-live="polite"
-
+            style={{ left: hud?.kind === "seek" ? (hud.value < 0 ? "22%" : "78%") : "50%" }}
           >
             {hud?.kind === "volume" && (
               <>

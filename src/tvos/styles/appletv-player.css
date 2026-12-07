@@ -16,7 +16,6 @@
   z-index: 60;
 }
 
-.np-root .stage,
 .np-root .stage {
   position: absolute;
   inset: 0;
@@ -26,14 +25,53 @@
   align-items: center;
   justify-content: center;
   background: #000000;
+  overflow: hidden;
 }
 
-.np-root .stage video,
 .np-root .stage video {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   object-fit: contain;
   display: block;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.np-root .stage iframe {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.np-root .np-embed-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #070a08;
+}
+
+.np-root .np-embed-empty {
+  position: relative;
+  z-index: 2;
+  padding: 20px 28px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--tvos-text-secondary);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
 }
 
 .np-root .ui,
@@ -340,6 +378,7 @@
 }
 
 .np-root .seek:hover .trk,
+.np-root .seek.drag .trk,
 .np-root .seek.is-dragging .trk,
 .np-root .seek.pressed .trk {
   height: 10px;
@@ -348,6 +387,8 @@
 .np-root .buf {
   position: absolute;
   inset: 0 auto 0 0;
+  width: 100%;
+  transform-origin: left;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.34);
 }
@@ -355,6 +396,8 @@
 .np-root .played {
   position: absolute;
   inset: 0 auto 0 0;
+  width: 100%;
+  transform-origin: left;
   border-radius: 999px;
   background: #ffffff;
   box-shadow: 0 0 14px rgba(255, 255, 255, 0.48);
@@ -363,6 +406,7 @@
 .np-root .knob {
   position: absolute;
   top: 50%;
+  left: calc(var(--p, 0) * 100%);
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -373,6 +417,7 @@
 }
 
 .np-root .seek:hover .knob,
+.np-root .seek.drag .knob,
 .np-root .seek.is-dragging .knob,
 .np-root .seek.pressed .knob {
   transform: translate(-50%, -50%) scale(1.24);
@@ -856,7 +901,7 @@
   position: fixed;
   top: calc(var(--tvos-safe-vertical) + 58px);
   right: var(--tvos-safe-horizontal);
-  z-index: 32;
+  z-index: 38;
   pointer-events: auto;
 }
 
@@ -1071,15 +1116,41 @@
   display: contents;
 }
 
+/* Two-pass Ambilight: a broad, low-frequency bloom plus a tighter inner
+   halo. Both are sampled from the same live frame and stay behind the video. */
 .np-root .stage .np-ambient-canvas {
   position: absolute;
-  inset: 0;
   z-index: 0;
   display: block;
-  width: 100%;
-  height: 100%;
   pointer-events: none;
   max-width: none;
+  max-height: none;
+  transform-origin: center;
+  mix-blend-mode: screen;
+}
+
+.np-root .stage .np-ambient-canvas--outer {
+  inset: -15%;
+  width: 130%;
+  height: 130%;
+  opacity: 0.62;
+  filter: blur(68px) saturate(1.9) brightness(1.02);
+  transform: scale(1.04);
+}
+
+.np-root .stage .np-ambient-canvas--inner {
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  opacity: 0.68;
+  filter: blur(30px) saturate(1.65) brightness(1.01);
+  transform: scale(1.02);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-root .stage .np-ambient-canvas {
+    transition: none !important;
+  }
 }
 
 /* ── Settings / Episodes sheet ────────────────────────────────────────── */

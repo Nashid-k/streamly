@@ -142,9 +142,9 @@ export default function BottomChrome({
             onPointerLeave={onScrubLeave}
           >
             <div className="trk" id="trk" aria-hidden="true">
-              <i className="buf" id="buf" />
-              <i className="played" id="played" />
-              <i className="knob" id="knob" />
+              <i className="buf" id="buf" style={{ transform: `scaleX(${bufRatio})` }} />
+              <i className="played" id="played" style={{ transform: `scaleX(${ratio})` }} />
+              <i className="knob" id="knob" style={{ "--p": ratio }} />
               {hoverRatio != null && durNum > 0 ? (
                 <span
                   className={["tip", previewUrl ? "has-th" : ""].filter(Boolean).join(" ")}
@@ -259,7 +259,7 @@ export default function BottomChrome({
                 value={isMuted ? 0 : volume}
                 onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
                 onClick={(e) => e.stopPropagation()}
-
+                style={{ "--p": `${volFill * 100}%` }}
                 aria-label="Volume"
               />
             ) : null}
