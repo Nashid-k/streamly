@@ -4,9 +4,8 @@ import { decl, parseRules, readSrc, rules } from "../helpers/css";
 
 /* ── Apple TV player stage ─────────────────────────────────────────────────
    The video must fill the stage without being resampled by a transform, and
-   the two ambient canvases must stay behind it. Both were real regressions:
-   a scaled video reads as a soft/pixelated picture, and an ambient canvas
-   above the video washes the whole frame out. */
+   the ambient canvases must sit above the video element's opaque letterbox
+   surface but use a centre cutout so the picture itself remains untouched. */
 
 const PLAYER = readSrc("tvos/styles/appletv-player.css");
 const body = (selector) => baseRule(selector).body;
@@ -32,7 +31,7 @@ describe("Apple TV player stage contract", () => {
     expect(decl(stage, "display")).toBe("flex");
     expect(decl(stage, "align-items")).toBe("center");
     expect(decl(stage, "justify-content")).toBe("center");
-    expect(decl(stage, "overflow")).toBe("hidden");
+    expect(decl(stage, "overflow")).toBe("visible");
   });
 
   it("paints the video at its natural aspect with no resampling transform", () => {
@@ -42,7 +41,7 @@ describe("Apple TV player stage contract", () => {
     expect(decl(video, "width")).toBe("100%");
     expect(decl(video, "height")).toBe("100%");
     expect(decl(video, "object-fit")).toBe("contain");
-    expect(decl(video, "z-index")).toBe("1");
+    expect(decl(video, "z-index")).toBe("3");
 
     // The pixelation regression: a transform/scale on the video resamples it.
     expect(decl(video, "transform")).toBeUndefined();
@@ -57,23 +56,25 @@ describe("Apple TV player stage contract", () => {
     expect(decl(iframe, "inset")).toBe("0");
     expect(decl(iframe, "width")).toBe("100%");
     expect(decl(iframe, "height")).toBe("100%");
-    expect(decl(iframe, "z-index")).toBe("1");
+    expect(decl(iframe, "z-index")).toBe("3");
     expect(decl(iframe, "border")).toBe("0");
   });
 
   it("stacks loader, video and ambient bloom in the right order", () => {
-    expect(Number(decl(baseRule(".np-root .stage .np-ambient-canvas").body, "z-index"))).toBe(0);
-    expect(Number(value(".np-root .stage video", "z-index"))).toBe(1);
-    expect(Number(value(".np-root .np-embed-loader", "z-index"))).toBe(2);
-    expect(Number(value(".np-root .np-embed-empty", "z-index"))).toBe(2);
+    expect(Number(decl(baseRule(".np-root .stage .np-ambient-canvas").body, "z-index"))).toBe(2);
+    expect(Number(value(".np-root .stage video", "z-index"))).toBe(3);
+    expect(Number(value(".np-root .np-embed-loader", "z-index"))).toBe(4);
+    expect(Number(value(".np-root .np-embed-empty", "z-index"))).toBe(4);
     expect(Number(value(".np-root .ui", "z-index"))).toBe(10);
   });
 
-  it("keeps the ambient bloom behind the frame and out of pointer events", () => {
+  it("keeps the ambient bloom outside the picture and out of pointer events", () => {
     const canvas = baseRule(".np-root .stage .np-ambient-canvas");
     expect(decl(canvas.body, "position")).toBe("absolute");
     expect(decl(canvas.body, "pointer-events")).toBe("none");
     expect(decl(canvas.body, "mix-blend-mode")).toBe("screen");
+    expect(decl(canvas.body, "mask-image")).toContain("transparent 52%");
+    expect(decl(canvas.body, "-webkit-mask-image")).toContain("transparent 52%");
 
     const outer = value(".np-root .stage .np-ambient-canvas--outer", "filter");
     const inner = value(".np-root .stage .np-ambient-canvas--inner", "filter");
