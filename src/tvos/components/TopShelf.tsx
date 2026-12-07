@@ -268,11 +268,23 @@ const TopShelfArrowButton: React.FC<{
       {...focusProps}
       type="button"
       aria-label={label}
-      className="tv-focusable liquid-glass-pill"
+      className="tv-focusable liquid-glass-pill topshelf-arrow-button"
       style={{
         width: 'var(--tvos-btn-h)',
+        minWidth: 'var(--tvos-btn-h)',
         height: 'var(--tvos-btn-h)',
         padding: 0,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flex: '0 0 auto',
+        border: '1px solid rgba(255,255,255,0.3)',
+        borderRadius: '50%',
+        color: '#fff',
+        background: 'rgba(18,22,32,0.58)',
+        boxShadow: '0 8px 24px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.22)',
+        backdropFilter: 'blur(18px) saturate(1.45)',
+        WebkitBackdropFilter: 'blur(18px) saturate(1.45)',
       }}
     >
       <SystemSymbol name={icon} size={20} />
