@@ -18,7 +18,10 @@ import { TvSkeletonHero, TvSkeletonPosterRail } from './TvSkeleton';
 
 interface HomeScreenProps {
   activeProfile: UserProfile;
+  continueWatchingItems?: (TopShelfHeroItem & { progressValue: number })[];
   upNextItems?: TopShelfHeroItem[];
+  onResumeContinueWatching?: (item: TopShelfHeroItem) => void;
+  onOpenHistory?: () => void;
   nowPlayingMusic?: MediaPlaybackItem | null;
   musicPlaying?: boolean;
   onOpenNowPlaying?: () => void;
@@ -39,7 +42,10 @@ type ProviderRailStatus = 'loading' | 'ready' | 'error';
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   activeProfile,
+  continueWatchingItems = [],
   upNextItems = [],
+  onResumeContinueWatching,
+  onOpenHistory,
   nowPlayingMusic,
   musicPlaying = false,
   onOpenNowPlaying,
@@ -276,6 +282,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         <button
           type="button"
+          onClick={onOpenHistory}
+          title="Open Watch History"
+          aria-label="Open Watch History"
+          className="liquid-glass-pill tvos-history-shortcut"
+          style={{ height: '44px', padding: '0 16px', fontSize: '15px', fontWeight: 600 }}
+        >
+          <SystemSymbol name="history" size={17} />
+          <span>History</span>
+        </button>
+
+        <button
+          type="button"
           onClick={onOpenControlCenter}
           title={`Control Center & Profiles (${activeProfile.name})`}
           className="liquid-glass-pill"
@@ -336,7 +354,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           onOpenApp={onOpenApp}
         />
 
-        {/* Up Next & Multi-Provider Content Rails */}
+        {/* Personal playback rails lead the catalogue rails. */}
         <div
           className="tvos-home-rails"
           style={{
@@ -346,6 +364,42 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             paddingBottom: 'var(--tvos-safe-vertical)',
           }}
         >
+          {continueWatchingItems.length > 0 && (
+            <section className="tvos-home-rail-section tvos-home-continue-section" aria-label="Continue Watching">
+              <div className="tvos-home-rail-heading">
+                <div>
+                  <h3>Continue Watching</h3>
+                  <p>Pick up exactly where you left off</p>
+                </div>
+                <button type="button" className="tvos-home-see-all" onClick={onOpenHistory} aria-label="View all watch history">
+                  View all <SystemSymbol name="chevronRight" size={16} />
+                </button>
+              </div>
+              <div className="no-scrollbar tvos-home-rail-track tvos-home-continue-track" role="list" aria-label="Continue watching titles">
+                {continueWatchingItems.map((continueItem) => (
+                  <HomeRailCard
+                    key={`continue-${continueItem.id}`}
+                    id={`home-continue-${continueItem.id}`}
+                    item={{
+                      id: continueItem.tmdbId ?? 0,
+                      mediaType: continueItem.mediaType ?? 'movie',
+                      title: continueItem.title,
+                      overview: continueItem.subtitle,
+                      backdropUrl: continueItem.backdropUrl ?? null,
+                      posterUrl: continueItem.posterUrl ?? null,
+                      voteAverage: 0,
+                      releaseYear: '',
+                    }}
+                    progressValue={continueItem.progressValue}
+                    wide
+                    onFocusCard={() => setIsGridScrolledDown(true)}
+                    onActivate={() => onResumeContinueWatching?.(continueItem)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
           {upNextItems.length > 0 && (
             <section className="tvos-home-rail-section" aria-label="Up Next Watchlist">
               <div
@@ -468,9 +522,11 @@ const HomeRailCard: React.FC<{
   id: string;
   item: TmdbMediaItem;
   subtitleOverride?: string;
+  wide?: boolean;
+  progressValue?: number;
   onFocusCard: () => void;
   onActivate: () => void;
-}> = ({ id, item, subtitleOverride, onFocusCard, onActivate }) => {
+}> = ({ id, item, subtitleOverride, wide = false, progressValue = 0, onFocusCard, onActivate }) => {
   const { focusProps } = useFocusable<HTMLButtonElement>({
     id,
     scope: 'home',
@@ -482,10 +538,11 @@ const HomeRailCard: React.FC<{
     <button
       {...focusProps}
       type="button"
-      className="tv-focusable tv-media-card tvos-home-poster-card"
+      className={`tv-focusable tv-media-card tvos-home-poster-card${wide ? ' tvos-home-continue-card' : ''}`}
+      aria-label={wide ? `${item.title}, ${Math.round(progressValue)} percent watched. Resume` : item.title}
       style={{
-        flex: '0 0 clamp(170px, 13.5vw, 220px)',
-        aspectRatio: '2 / 3',
+        flex: wide ? '0 0 clamp(250px, 28vw, 390px)' : '0 0 clamp(170px, 13.5vw, 220px)',
+        aspectRatio: wide ? '16 / 9' : '2 / 3',
         border: 'none',
         background: '#161820',
         padding: 0,
@@ -495,9 +552,9 @@ const HomeRailCard: React.FC<{
         color: '#ffffff',
       }}
     >
-      {item.posterUrl && (
+      {(wide ? item.backdropUrl || item.posterUrl : item.posterUrl || item.backdropUrl) && (
         <img
-          src={item.posterUrl}
+          src={wide ? item.backdropUrl || item.posterUrl : item.posterUrl || item.backdropUrl}
           alt={item.title}
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
@@ -531,6 +588,11 @@ const HomeRailCard: React.FC<{
             `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? ` • ${item.releaseYear}` : ''}`}
         </div>
       </div>
+      {wide && progressValue > 0 && (
+        <div className="tvos-home-continue-progress" role="progressbar" aria-label={`${item.title} watched`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressValue)}>
+          <span style={{ width: `${Math.min(100, Math.max(0, progressValue))}%` }} />
+        </div>
+      )}
     </button>
   );
 };
