@@ -707,3 +707,329 @@ button {
     transition: none !important;
   }
 }
+
+
+/* ── Mobile-first app surfaces + native browser pull-to-refresh ──────────
+   Keep the player fullscreen, but let browse/settings/provider surfaces own
+   a real vertical scroller. Native overscroll is deliberately not trapped.
+*/
+html, body, #root {
+  overscroll-behavior-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tvos-viewport:not(:has(.np-root)) {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-height: 100dvh;
+  height: auto;
+  overflow: visible;
+  overscroll-behavior-y: auto;
+}
+
+.tvos-viewport:not(:has(.np-root)) > .tvos-stage,
+.tvos-viewport:not(:has(.np-root)) .tvos-stage {
+  width: 100%;
+  min-height: 100dvh;
+  height: auto;
+  overflow: visible;
+  overscroll-behavior-y: auto;
+}
+
+.tvos-home-screen {
+  min-height: 100dvh;
+  height: auto;
+  overflow-x: clip;
+  overflow-y: visible;
+  overscroll-behavior-y: auto !important;
+  touch-action: pan-y;
+}
+
+/* ProviderApp and SettingsApp use full-stage absolute shells. Their content
+   remains vertically scrollable and can hand the top-edge gesture to Chrome. */
+.tvos-stage > div[style*="position: absolute"][style*="overflow-y: auto"] {
+  overscroll-behavior-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+
+.tvos-stage .tvos-split-420,
+.tvos-stage .tvos-split-280 {
+  min-width: 0;
+  min-height: 100dvh;
+  height: auto;
+  align-items: start;
+}
+
+.tvos-stage .tvos-split-420 > *,
+.tvos-stage .tvos-split-280 > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Provider catalogue: consistent gutters, hero proportions, tabs and cards. */
+.tvos-stage [style*="gridTemplateColumns: repeat(auto-fit"] {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 164px), 1fr)) !important;
+  gap: clamp(12px, 2vw, 24px) !important;
+}
+
+.tvos-stage .tv-media-card {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: clamp(12px, 1.4vw, 20px);
+}
+
+.tvos-stage .liquid-glass-sidebar,
+.tvos-stage .liquid-glass-surface {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tvos-stage button,
+.tvos-stage a,
+.tvos-stage input,
+.tvos-stage select {
+  max-width: 100%;
+}
+
+/* Details, search, category, collections, history and watchlist surfaces. */
+.mi-root,
+.tvos-stage .no-scrollbar {
+  overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mi-root {
+  min-height: 100dvh;
+  height: auto;
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
+}
+
+.mi-hero,
+.mi-lower,
+.mi-section,
+.mi-facts {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --tvos-safe-horizontal: clamp(16px, 3.2vw, 28px);
+    --tvos-safe-vertical: clamp(12px, 2.4vh, 24px);
+    --tvos-grid-card-min: 148px;
+    --tvos-grid-poster-min: 132px;
+  }
+
+  .tvos-stage .tvos-split-420 {
+    grid-template-columns: minmax(190px, 260px) minmax(0, 1fr);
+    gap: 18px !important;
+    padding: 22px !important;
+  }
+
+  .tvos-stage .tvos-split-280 {
+    grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+    gap: 16px !important;
+  }
+
+  .tvos-stage .liquid-glass-sidebar {
+    padding: 18px 14px !important;
+    border-radius: 22px !important;
+  }
+
+  .tvos-stage .liquid-glass-surface {
+    padding: 26px !important;
+    border-radius: 24px !important;
+  }
+}
+
+@media (max-width: 700px) {
+  :root {
+    --tvos-safe-horizontal: 18px;
+    --tvos-safe-vertical: 14px;
+    --tvos-space-3: 14px;
+    --tvos-space-4: 18px;
+    --tvos-space-5: 22px;
+    --tvos-grid-card-min: 142px;
+    --tvos-grid-poster-min: 126px;
+  }
+
+  .tvos-viewport:not(:has(.np-root)),
+  .tvos-viewport:not(:has(.np-root)) > .tvos-stage,
+  .tvos-viewport:not(:has(.np-root)) .tvos-stage {
+    min-height: 100svh;
+  }
+
+  .tvos-stage .tvos-split-420,
+  .tvos-stage .tvos-split-280 {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px !important;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)) !important;
+  }
+
+  .tvos-stage .tvos-split-420 > *,
+  .tvos-stage .tvos-split-280 > * {
+    width: 100%;
+    flex: 0 0 auto;
+  }
+
+  .tvos-stage .liquid-glass-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 7px !important;
+    padding: 16px !important;
+    border-radius: 20px !important;
+  }
+
+  .tvos-stage .liquid-glass-sidebar > div:first-child {
+    padding: 2px 2px 10px !important;
+  }
+
+  .tvos-stage .liquid-glass-sidebar > div:first-child > div:first-child {
+    font-size: 26px !important;
+  }
+
+  .tvos-stage .liquid-glass-surface {
+    padding: 18px !important;
+    border-radius: 20px !important;
+    gap: 14px !important;
+  }
+
+  .tvos-stage .liquid-glass-surface h1,
+  .tvos-stage .liquid-glass-surface h2 {
+    font-size: clamp(22px, 6vw, 30px) !important;
+    line-height: 1.15;
+  }
+
+  .tvos-stage .liquid-glass-surface p {
+    font-size: 14px !important;
+    line-height: 1.55;
+  }
+
+  .tvos-stage .liquid-glass-pill,
+  .tvos-stage .liquid-glass-nav-tab {
+    min-height: 44px;
+    max-width: 100%;
+    font-size: 14px !important;
+  }
+
+  .tvos-stage [style*="minHeight: '460px'"] {
+    min-height: clamp(320px, 56svh, 440px) !important;
+    padding: 22px !important;
+    border-radius: 22px !important;
+  }
+
+  .tvos-stage [style*="fontSize: '19px'"] {
+    font-size: 15px !important;
+  }
+
+  .tvos-stage [style*="gridTemplateColumns: repeat(auto-fit"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .tvos-stage .tv-media-card {
+    border-radius: 14px;
+  }
+
+  .mi-root {
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
+  }
+
+  .mi-hero {
+    min-height: 0;
+  }
+
+  .mi-topbar {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: max(12px, env(safe-area-inset-top)) 16px 0;
+  }
+
+  .mi-topbar-right {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .mi-hero-grid {
+    padding: 30px 18px 34px;
+    gap: 18px;
+  }
+
+  .mi-lower {
+    padding: 0 18px 28px;
+  }
+
+  .mi-section {
+    margin-top: 28px;
+  }
+
+  .mi-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    padding: 12px !important;
+  }
+
+  .mi-fact {
+    min-width: 0;
+    padding: 12px !important;
+  }
+}
+
+@media (max-width: 390px) {
+  :root {
+    --tvos-safe-horizontal: 14px;
+  }
+
+  .tvos-stage .liquid-glass-surface {
+    padding: 14px !important;
+  }
+
+  .tvos-stage [style*="gridTemplateColumns: repeat(auto-fit"] {
+    gap: 10px !important;
+  }
+
+  .mi-hero-grid {
+    padding-inline: 14px;
+  }
+
+  .mi-lower {
+    padding-inline: 14px;
+  }
+
+  .mi-facts {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .tvos-stage .tvos-split-420,
+  .tvos-stage .tvos-split-280 {
+    grid-template-columns: minmax(160px, 210px) minmax(0, 1fr);
+    gap: 14px !important;
+    padding: 12px !important;
+  }
+
+  .tvos-stage .liquid-glass-sidebar,
+  .tvos-stage .liquid-glass-surface {
+    padding: 14px !important;
+  }
+
+  .tvos-stage [style*="minHeight: '460px'"] {
+    min-height: 260px !important;
+    padding: 18px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tvos-stage *,
+  .mi-root * {
+    scroll-behavior: auto !important;
+  }
+}
