@@ -725,7 +725,11 @@ Streamly supports clean `@/` root path aliasing mapped to `src/` (configured in 
   `hlsPlaylist` (pure HLS master/media playlist parser + quality/HDR labels;
   renamed from downloadQuality.js),
   `platforms`, `metaFacts`, `chunkRecovery`.
-- `src/__tests__/` — vitest suites (service shape, ranking, engines, components, barrels).
+- `src/__tests__/` — vitest suites pinned to the tvOS rewrite: the style and
+  motion contracts in `styles/` (tokens, opening choreography, focus, liquid
+  glass, global stage, player stage), the tvOS Settings app and preferences
+  store in `settings/`, and the security/api/player-engine guards kept from the
+  1.0 tree. `src/test/setup.js` holds the shared jsdom shims.
   `src/queryClient.js` — QueryClient + global `QueryCache.onError` logger. `src/main.jsx` — boot
   diagnostics + global error hooks.
 - `api/` — Vercel serverless functions (not bundled to the client). **Every `.js`

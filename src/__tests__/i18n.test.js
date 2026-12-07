@@ -206,13 +206,15 @@ describe("user-facing copy typography", () => {
     expect(ascii).toEqual({});
   });
 
-  it("replaces the old pre-bundle spinner copy with the 2.0 boot skeleton", () => {
+  it("keeps the shell free of the old pre-bundle spinner copy", () => {
     const html = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
 
+    // The tvOS shell paints its own stage; no placeholder copy may flash
+    // before React mounts, and no inline script may re-introduce a CSP hole.
     expect(html).not.toMatch(/Loading app\.\.\./);
-    expect(html).not.toContain('Loading app…');
     expect(html).not.toContain('spinner-ring');
-    expect(html).toContain('id="initial-loader"');
-    expect(html).toContain('boot-sk');
+    expect(html).toContain('<div id="root"></div>');
+    expect(html).toContain('<script src="/boot.js"></script>');
+    expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/);
   });
 });

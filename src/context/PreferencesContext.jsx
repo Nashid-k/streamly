@@ -130,10 +130,14 @@ function readPreference(key) {
           logInfo("preferences", "Dropped retired servers from the saved order.", { dropped: migrated.filter((n) => !pruned.includes(n)) });
         }
         value = pruned;
-        // Persist the renamed order so the stored key matches the current
-        // labels (idempotent — subsequent boots see no legacy names).
+        // Persist the cleaned order so the stored key matches the current
+        // labels (idempotent — subsequent boots see no legacy names, retired
+        // rows or duplicates).
         try {
-          localStorage.setItem(`${SETTING_PREFIX}serverOrder`, JSON.stringify(value));
+          localStorage.setItem(
+            `${SETTING_PREFIX}serverOrder`,
+            JSON.stringify(sanitizePreference(key, value)),
+          );
         } catch {
           // In-memory rename still applies for this visit.
         }

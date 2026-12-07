@@ -12,11 +12,11 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    setupFiles: ['./src/__tests__/setup.js'],
+    setupFiles: ['./src/test/setup.js'],
     css: false,
     // NOTE: `pool: 'vmThreads'` + `poolOptions.vmThreads.isolate: false` was
     // tried for speed, but Vitest 5 removed `poolOptions` (deprecation warning)
-    // and the pooled env caused 2 test failures + teardown RPC errors. Reverted
-    // to the default pool so all 305 tests stay green.
+    // and the pooled env caused real failures + teardown RPC errors. Stay on
+    // the default pool.
   },
 });

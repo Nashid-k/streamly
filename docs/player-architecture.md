@@ -242,7 +242,9 @@ that touches them is out of scope:
 
 ```bash
 npm run lint
-npm test -- --run src/__tests__/player*.test.* src/__tests__/nativePlayer*.test.*
+npm test -- src/__tests__/nativeHlsLoader.test.js src/__tests__/hlsConfigKeys.test.js \
+  src/__tests__/fastStartEngine.test.js src/__tests__/streamTuning.test.js \
+  src/__tests__/sourceBandwidth.test.js src/__tests__/zxcAutoFailover.test.js
 npm run build
 ```
 

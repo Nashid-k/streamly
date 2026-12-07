@@ -1,5 +1,11 @@
 name: Quality gates
 
+# One pipeline for the whole product: static analysis, the tvOS-focused unit
+# suite and a production bundle. The suite is intentionally small — it covers
+# the design/motion contracts in src/tvos/styles, the tvOS Settings app and the
+# preferences store, plus the security and player-engine guards that protect
+# shipped behaviour. Old page-level suites were retired with the tvOS rewrite.
+
 on:
   pull_request:
     branches: [main]
@@ -40,7 +46,7 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Unit tests
+      - name: Unit tests (tvOS styles, settings, security, player)
         run: npm run test
 
       - name: Production build

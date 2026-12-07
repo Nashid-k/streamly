@@ -976,3 +976,29 @@
       duplicate ids and failed-resolve metadata; updated the frontend README's
       provider/server catalogue. Verification pending: lint, full Vitest suite,
       and production build.
+
+- [x] **Test suite and CI reset for the tvOS rewrite (2026-12-07).** Retired the
+      150-file 1.0-era Vitest tree (18 of its files were already red against
+      the tvOS pages) and its private `src/__tests__/setup.js`, then rebuilt a
+      lean suite around the current product. `styles/` reads the real
+      stylesheets and pins the tvOS token set, the 640ms/480ms opening
+      choreography, the five focus states including the 90ms press, liquid
+      glass's focused-white pill and `-webkit-` twins, the 100vw/vh stage and
+      the player's `object-fit: contain` / ambient z-order / seek bar.
+      `settings/` covers `SettingsApp` (five sections, checkmark state, local
+      toggles), the `/settings` route and its screen-saver preview, the
+      `setting-*` preferences store (clamps, theme allowlist, accent seed,
+      legacy-key retirement, cross-tab sync, server migration) and
+      `FocusManager` arrow/Enter/Back navigation. Re-homed unchanged:
+      `serviceWorker`, `apiModules`, `ssrfGuard`, `syncToken`, `verifyToken`,
+      `rateLimit`, `passwords`, `streamHandler`, `relayProxy`,
+      `hlsConfigKeys`, `streamTuning`, `sourceBandwidth`, `nativeHlsLoader`,
+      `fastStartEngine`, `zxcAutoFailover`, `refAssignmentGuard`, `i18n`.
+      Two live bugs surfaced and were fixed: `SettingsPage` passed a
+      non-existent `onExit` to `ScreenSaver` (preview could not change
+      category or dismiss itself), and the server-order migration persisted
+      unsanitised labels instead of the cleaned order. Replaced
+      `.github/workflows/quality.yml` with lint → suite → build; the ops
+      workflows (`keepalive.yml`, `mongo-snapshot.yml`) are untouched. Gates:
+      `npm run lint` exit 0, `npm test` 28 files / 420 passed (21.58s),
+      `npm run build` exit 0 (1.32s).

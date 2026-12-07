@@ -49,7 +49,8 @@ function SettingsShell() {
         <div className="tvos-modal-transition" data-anim="entering">
           <ScreenSaver
             category={screenSaverCategory}
-            onExit={() => setShowScreenSaver(false)}
+            onChangeCategory={setScreenSaverCategory}
+            onDismiss={() => setShowScreenSaver(false)}
           />
         </div>
       )}
