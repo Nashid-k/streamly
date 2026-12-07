@@ -3818,3 +3818,20 @@
   position: relative;
   z-index: 10;
 }
+
+
+/* Static artwork fallback for providers whose DRM/CORS policy blocks frame
+   sampling. The effect stays visible without touching playback or weakening
+   the browser's media-origin security model. */
+.np-root .stage .np-ambient-fallback {
+  position: absolute;
+  z-index: 4;
+  inset: -13%;
+  pointer-events: none;
+  background-position: center;
+  background-size: cover;
+  opacity: .76;
+  filter: blur(70px) saturate(1.95) brightness(1.02);
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, transparent 56%, rgba(0,0,0,.18) 72%, #000 100%);
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, transparent 56%, rgba(0,0,0,.18) 72%, #000 100%);
+}
