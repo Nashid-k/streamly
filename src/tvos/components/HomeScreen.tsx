@@ -375,7 +375,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   View all <SystemSymbol name="chevronRight" size={16} />
                 </button>
               </div>
-              <div className="no-scrollbar tvos-home-rail-track tvos-home-continue-track" role="list" aria-label="Continue watching titles">
+              <div className="no-scrollbar tvos-home-rail-track tvos-home-continue-track" aria-label="Continue watching titles">
                 {continueWatchingItems.map((continueItem) => (
                   <HomeRailCard
                     key={`continue-${continueItem.id}`}
@@ -555,7 +555,7 @@ const HomeRailCard: React.FC<{
       {(wide ? item.backdropUrl || item.posterUrl : item.posterUrl || item.backdropUrl) && (
         <img
           src={wide ? item.backdropUrl || item.posterUrl : item.posterUrl || item.backdropUrl}
-          alt={item.title}
+          alt={wide ? "" : item.title}
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       )}
