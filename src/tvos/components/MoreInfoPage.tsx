@@ -588,7 +588,7 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
             <dl className="mi-facts liquid-glass-surface">
               {facts.map((fact) => (
                 <div
-                  className={`mi-fact mi-fact--${fact.label.toLowerCase().replace(/\\s+/g, '-')}`}
+                  className={`mi-fact mi-fact--${fact.label.toLowerCase().replace(/\s+/g, '-')}`}
                   key={fact.label}
                 >
                   <dt>{fact.label}</dt>
