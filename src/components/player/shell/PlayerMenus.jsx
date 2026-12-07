@@ -513,23 +513,28 @@ export default function PlayerMenus({
     const accent = v4Appearance?.accent || "#8652bb";
     const iconSize = v4Appearance?.iconSize || 1;
     return (
-      <div className="np-pbody">
-        <div className="np-lbl first">Ambient mode</div>
-        <button
-          type="button"
-          className={["np-pick", "row", ambientEnabled ? "sel" : ""].filter(Boolean).join(" ")}
-          aria-pressed={ambientEnabled}
-          onClick={() => {
-            onToggleAmbient?.();
-            poke();
-          }}
-        >
-          <span>Video-reactive glow</span>
-          <b>{ambientEnabled ? "On" : "Off"}</b>
-        </button>
-        <p className="np-note">Extends the video's colours into the space around the picture.</p>
+      <div className="np-pbody np-appearance-body">
+        <section className="np-setting-group np-ambient-group" aria-labelledby="np-ambient-label">
+          <div className="np-lbl first" id="np-ambient-label">Ambient mode</div>
+          <button
+            type="button"
+            className={["np-ambient-toggle", ambientEnabled ? "is-enabled" : ""].filter(Boolean).join(" ")}
+            aria-pressed={ambientEnabled}
+            onClick={() => {
+              onToggleAmbient?.();
+              poke();
+            }}
+          >
+            <span className="np-ambient-copy">
+              <strong>Video-reactive glow</strong>
+              <small>Extends the video's colours around the picture</small>
+            </span>
+            <span className="np-ambient-state" aria-hidden="true">{ambientEnabled ? "On" : "Off"}</span>
+          </button>
+        </section>
 
-        <div className="np-lbl">Control icon size</div>
+        <section className="np-setting-group" aria-labelledby="np-icon-size-label">
+          <div className="np-lbl" id="np-icon-size-label">Control icon size</div>
         {/* A former `.np-vol-slider` here inherited the volume control's
             collapsed state (width 0, opacity 0) and was unusable. A plain v4
             `.range` is what the pane wants. */}
@@ -547,13 +552,15 @@ export default function PlayerMenus({
             poke();
           }}
         />
-        <div className="marks" aria-hidden="true">
-          <span>Small</span>
-          <b>{iconSize.toFixed(1)}x</b>
-          <span>Large</span>
-        </div>
+          <div className="marks" aria-hidden="true">
+            <span>Small</span>
+            <b>{iconSize.toFixed(1)}x</b>
+            <span>Large</span>
+          </div>
+        </section>
 
-        <div className="np-lbl">Theme color</div>
+        <section className="np-setting-group" aria-labelledby="np-theme-label">
+        <div className="np-lbl" id="np-theme-label">Theme color</div>
         {/* v4 draws the presets as `.th` radio swatches — colour dot plus name.
             They were colour-only pills with no label and no radio semantics. */}
         <div className="themes" role="radiogroup" aria-label="Theme color">
@@ -579,7 +586,10 @@ export default function PlayerMenus({
           })}
         </div>
 
-        <div className="np-lbl">Custom color</div>
+        </section>
+
+        <section className="np-setting-group" aria-labelledby="np-custom-color-label">
+        <div className="np-lbl" id="np-custom-color-label">Custom color</div>
         <div className="custom">
           <input
             type="color"
@@ -607,6 +617,7 @@ export default function PlayerMenus({
             }}
           />
         </div>
+        </section>
       </div>
     );
   }
