@@ -3212,3 +3212,338 @@
     animation: none !important;
   }
 }
+
+
+/* ── Streamly adaptive mobile player layout ──────────────────────────────
+   Width + height + orientation are all considered. These rules intentionally
+   override the legacy narrow-container rules above, so the transport never
+   collapses into tiny desktop controls on a phone.
+*/
+.np-root,
+.np-root .stage,
+.np-root .ui {
+  min-width: 0;
+  min-height: 0;
+}
+
+.np-root {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow: clip;
+}
+
+.np-root .top,
+.np-root .bot {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.np-root .top {
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+}
+
+.np-root .bot {
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.np-root .np-deck {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.np-root .ctl,
+.np-root .np-ctl-side,
+.np-root .np-ctl-primary {
+  min-width: 0;
+}
+
+.np-root .bot button,
+.np-root .top button,
+.np-root .np-source-pill {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Portrait phones: dedicate a full, comfortable utility row beneath transport. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .np-root .top {
+    align-items: flex-start;
+    gap: 8px;
+    padding-bottom: 34px;
+  }
+
+  .np-root .np-top-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .np-root .np-top-title {
+    flex: 1 1 auto;
+    max-width: none;
+    min-width: 0;
+    padding: 8px 11px;
+  }
+
+  .np-root .top .title {
+    font-size: clamp(14px, 4vw, 17px);
+  }
+
+  .np-root .np-top-sub {
+    font-size: 11px;
+  }
+
+  .np-root .np-top-right {
+    flex: 0 0 auto;
+    max-width: 42%;
+  }
+
+  .np-root .np-quality-badge,
+  .np-root .np-source-kicker {
+    display: none;
+  }
+
+  .np-root .np-source-pill {
+    max-width: 100%;
+    min-width: 42px;
+    height: 42px;
+    padding: 0 11px;
+  }
+
+  .np-root .np-source-name {
+    max-width: 22vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12px;
+  }
+
+  .np-root .bot {
+    padding-top: 0;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+
+  .np-root .np-deck {
+    width: 100%;
+    padding: 12px 12px 10px;
+    border-radius: 22px;
+  }
+
+  .np-root .prog {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .np-root .t {
+    min-width: 36px;
+    font-size: 11px;
+  }
+
+  .np-root .seek {
+    min-width: 0;
+    height: 30px;
+    touch-action: pan-y;
+  }
+
+  .np-root .ctl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "volume primary"
+      "utilities utilities";
+    align-items: center;
+    gap: 10px 8px;
+  }
+
+  .np-root .np-ctl-left {
+    grid-area: volume;
+    justify-self: start;
+  }
+
+  .np-root .np-ctl-primary {
+    grid-area: primary;
+    justify-self: end;
+    gap: clamp(8px, 3vw, 16px);
+  }
+
+  .np-root .np-ctl-right {
+    grid-area: utilities;
+    display: flex;
+    width: 100%;
+    justify-content: space-evenly;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,.1);
+  }
+
+  .np-root .bot .btn,
+  .np-root .bot .btn.nb {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .np-root .bot .btn.np-pp {
+    width: 54px;
+    min-width: 54px;
+    height: 54px;
+  }
+
+  .np-root .bot .btn .ic {
+    width: 20px;
+    height: 20px;
+  }
+
+  .np-root .bot .btn.np-pp .ic {
+    width: 24px;
+    height: 24px;
+  }
+
+  .np-root .volg .vs,
+  .np-root .np-deck-meta {
+    display: none;
+  }
+
+  .np-root .sheet {
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    max-height: min(76dvh, 720px);
+    overflow: auto;
+  }
+
+  .np-root .np-subtitle {
+    max-width: 92vw;
+    bottom: clamp(150px, 24dvh, 220px);
+    font-size: clamp(15px, 4.2vw, 21px);
+  }
+}
+
+/* Landscape phones and short windows: compact single-row controls, no clipping. */
+@media (max-width: 900px) and (orientation: landscape), (max-height: 520px) {
+  .np-root .top {
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    padding-bottom: 24px;
+    gap: 8px;
+  }
+
+  .np-root .np-back-btn {
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+  }
+
+  .np-root .np-top-title {
+    max-width: min(42vw, 360px);
+    padding: 5px 10px;
+  }
+
+  .np-root .top .title {
+    font-size: clamp(13px, 2.6vw, 16px);
+  }
+
+  .np-root .np-top-sub,
+  .np-root .np-quality-badge,
+  .np-root .np-source-kicker {
+    display: none;
+  }
+
+  .np-root .np-source-pill {
+    height: 36px;
+    min-height: 36px;
+    padding-inline: 10px;
+  }
+
+  .np-root .bot {
+    padding: 0 max(10px, env(safe-area-inset-right)) max(7px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+
+  .np-root .np-deck {
+    width: min(100%, 900px);
+    padding: 7px 12px 5px;
+    border-radius: 18px;
+  }
+
+  .np-root .prog {
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+
+  .np-root .seek {
+    height: 22px;
+  }
+
+  .np-root .t {
+    min-width: 34px;
+    font-size: 10px;
+  }
+
+  .np-root .ctl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: "volume primary utilities";
+    gap: 8px;
+  }
+
+  .np-root .np-ctl-left { grid-area: volume; }
+  .np-root .np-ctl-primary { grid-area: primary; gap: 8px; }
+  .np-root .np-ctl-right {
+    grid-area: utilities;
+    width: auto;
+    justify-content: end;
+    gap: 6px;
+  }
+
+  .np-root .bot .btn,
+  .np-root .bot .btn.nb {
+    width: clamp(36px, 7.5vh, 42px);
+    min-width: clamp(36px, 7.5vh, 42px);
+    height: clamp(36px, 7.5vh, 42px);
+  }
+
+  .np-root .bot .btn.np-pp {
+    width: clamp(42px, 9vh, 50px);
+    min-width: clamp(42px, 9vh, 50px);
+    height: clamp(42px, 9vh, 50px);
+  }
+
+  .np-root .bot .btn .ic { width: 18px; height: 18px; }
+  .np-root .bot .btn.np-pp .ic { width: 21px; height: 21px; }
+  .np-root .volg .vs,
+  .np-root .np-deck-meta { display: none; }
+
+  .np-root .sheet {
+    max-height: calc(100dvh - 16px);
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .np-root .np-subtitle {
+    bottom: clamp(72px, 16dvh, 104px);
+    font-size: clamp(13px, 2.7vh, 18px);
+  }
+}
+
+/* Very narrow portrait devices: preserve readable targets and avoid overflow. */
+@media (max-width: 380px) and (orientation: portrait) {
+  .np-root .np-deck { padding-inline: 9px; }
+  .np-root .np-ctl-primary { gap: 6px; }
+  .np-root .np-ctl-right { gap: 5px; }
+  .np-root .bot .btn,
+  .np-root .bot .btn.nb { width: 42px; min-width: 42px; height: 42px; }
+  .np-root .bot .btn.np-pp { width: 50px; min-width: 50px; height: 50px; }
+}
+
+/* Dynamic viewport updates on browser chrome/orientation changes. */
+@supports (height: 100dvh) {
+  .np-root { height: 100dvh; }
+}
