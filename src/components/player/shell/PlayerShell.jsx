@@ -206,6 +206,7 @@ export default function PlayerShell({
   ambientCanvasRef,
   ambientOuterCanvasRef,
   ambientEnabled,
+  ambientSamplingBlocked,
   onToggleAmbient,
 }) {
   // Local state for mode dropdown (PlayerShell owns this)
@@ -436,6 +437,13 @@ export default function PlayerShell({
         <div className="stage">
           {ambientEnabled && playerMode !== "embed" ? (
             <>
+              {ambientSamplingBlocked && backdropUrl ? (
+                <div
+                  className="np-ambient-fallback"
+                  style={{ backgroundImage: `url("${backdropUrl}")` }}
+                  aria-hidden="true"
+                />
+              ) : null}
               <canvas
                 ref={ambientOuterCanvasRef}
                 className="np-ambient-canvas np-ambient-canvas--outer"
