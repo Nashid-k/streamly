@@ -173,8 +173,12 @@ ref-touching handler is a callback defined in the player.
    later in the player). Phase 2 added the pure cold-open reducer
    (`engine/loadingStage.js`), the loader's `onBytes` observer, and the
    per-server ABR prior from `utils/sourceBandwidth` before
-   `utils/streamTuning`. The seed's relay 720p guard is an open cap only; the
-   measured non-master Auto walker climbs past it up to 1080p.
+   `utils/streamTuning`. The seed reaches hls.js as
+   `abrEwmaDefaultEstimate` — the `initialBandwidthEstimate` it shipped with
+   was a silent no-op, because hls.js spreads unknown config keys in and never
+   reads them (pinned by `__tests__/hlsConfigKeys.test.js`). The seed's relay
+   720p guard is an open cap only; the measured non-master Auto walker climbs
+   past it up to 1080p.
 
 8. **`PlayerMenus`** ✅ done (`shell/PlayerMenus.jsx`). The ten menu pages moved
    as one presentational component; the player passes state and callbacks, and

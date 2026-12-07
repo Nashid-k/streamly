@@ -717,6 +717,22 @@
       extended `streamTuning`, the loader observer, and a quality-switch
       walker regression. Gates: see the Phase 2 gate line.
 
+- [x] **Auto ABR opens on the seeded rung.** The seed was dead code: the resolve
+      handed `pickInitialBandwidthBits` (over `navigator.connection` + the
+      remembered `streamly_source_bw_v1` throughput) to
+      `initialBandwidthEstimate`, a key hls.js has never had — `mergeConfig`
+      spreads unknown keys into the config and never reads them. Auto therefore
+      opened on hls.js's own default (the FIRST level in the master, clamped to
+      5Mbps), which is how a 240p/360p rung reached a full-screen panel. Renamed
+      to `abrEwmaDefaultEstimate`; dropped the equally dead `abrEnabled` key.
+      New `__tests__/hlsConfigKeys.test.js` fails on any option in the
+      `new Hls({...})` block that `Hls.DefaultConfig` does not define (plus the
+      legacy `*Loading*` names `mergeConfig` still maps), so an invented option
+      can never ship silently again. Gates: lint 0 errors, build ✓ 17.5s, test
+      114 failed / 1472 passed at HEAD (pre-existing: stale `src/styles/*.css`
+      reads and page-render suites) and 0 new failures after; the 3 new tests
+      pass.
+
 - [ ] **Lint-warning reduction.** Reduced from 141 to 131 warnings (cleared
       React Compiler render-body ref mutations across player HUD/chrome,
       embed players, dialog a11y, and confirm dialogs). Remaining warnings are

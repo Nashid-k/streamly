@@ -822,9 +822,10 @@ export default function useSourceResolve({
                 publishStage({ type: "bytes", loaded, total, server: def.label });
               },
             }),
-            // ABR + progressive MSE appends: chunks hit the screen while the segment is
-            // still arriving. The back buffer stays small so device RAM stays bounded.
-            abrEnabled: true,
+            // Progressive MSE appends: chunks hit the screen while the segment is
+            // still arriving. The back buffer stays small so device RAM stays
+            // bounded. (There is no `abrEnabled` switch in hls.js — Auto ABR is
+            // on until a level is pinned, so the old key here was a no-op.)
             progressive: true,
             // The loader's watchdog is an INACTIVITY timer (it re-arms on every
             // progress chunk — see nativeHlsLoader), so 15s means "no bytes for
@@ -842,8 +843,13 @@ export default function useSourceResolve({
               maxMaxBufferLength: 180,
             maxBufferSize,
             backBufferLength: BACK_BUFFER_SECONDS,
-            // Auto starts mid-ladder (INITIAL_BW_BITS) so quality doesn't climb rung-by-rung.
-            initialBandwidthEstimate: streamSeedBits,
+            // Auto starts mid-ladder (streamSeedBits) so quality doesn't climb
+            // rung-by-rung. The option is `abrEwmaDefaultEstimate`: hls.js spreads
+            // unknown keys into its config and never reads them, so an invented
+            // name is a silent no-op and Auto falls back to hls.js's own default
+            // (the first level in the master, clamped to 5Mbps) — which is how a
+            // 240p/360p first rung ended up on screen.
+            abrEwmaDefaultEstimate: streamSeedBits,
             // Judge ABR by MEASURED bytes/sec, not the advertised bitrate (relayed sources
             // lie), and never exceed the rendered size — a small window doesn't need 1080p
             // and every rung saved off the relay is one fewer stall.
