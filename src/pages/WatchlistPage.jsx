@@ -64,6 +64,7 @@ export default function WatchlistPage() {
                           style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                         />
                       )}
+                      <span className="tvos-watchlist-card-caption">{m.title}</span>
                     </button>
                   ))}
                 </div>
@@ -101,6 +102,7 @@ export default function WatchlistPage() {
                           style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                         />
                       )}
+                      <span className="tvos-watchlist-card-caption">{m.title}</span>
                     </button>
                   ))}
                 </div>
