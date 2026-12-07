@@ -279,22 +279,23 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
       }
     : null;
 
-  const metaParts = [
-    item.badge,
-    item.category,
-    details?.releaseYear,
-    details?.certification,
-    isTv
-      ? details?.seasons?.length
-        ? `${details.seasons.length} Season${details.seasons.length === 1 ? '' : 's'}`
-        : details?.numberOfSeasons
-          ? `${details.numberOfSeasons} Season${details.numberOfSeasons === 1 ? '' : 's'}`
-          : null
-      : details?.runtimeMinutes
-        ? formatRuntime(details.runtimeMinutes)
+  const seasonCount = details?.seasons?.length || details?.numberOfSeasons || 0;
+  const heroMeta = [
+    details?.releaseYear ? { label: details.releaseYear, kind: 'year' } : null,
+    details?.certification ? { label: details.certification, kind: 'certification' } : null,
+    details?.status ? { label: details.status, kind: 'status' } : null,
+    isTv && seasonCount
+      ? { label: `${seasonCount} Season${seasonCount === 1 ? '' : 's'}`, kind: 'seasons' }
+      : null,
+    isTv && details?.episodesCount
+      ? { label: `${details.episodesCount} Episodes`, kind: 'episodes' }
+      : null,
+    isTv && details?.lastAirDate
+      ? { label: `Last aired ${formatDate(details.lastAirDate)}`, kind: 'airdate' }
+      : !isTv && details?.runtimeMinutes
+        ? { label: formatRuntime(details.runtimeMinutes), kind: 'runtime' }
         : null,
-    details?.status,
-  ].filter(Boolean) as string[];
+  ].filter((entry): entry is { label: string; kind: string } => Boolean(entry));
 
   const headline = resumeForSeason ? 'Resume' : playLabel;
   const resumeNote = resumeForSeason
@@ -424,8 +425,16 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
           )}
 
           <div className="mi-hero-copy">
-            <div className="mi-kicker mi-rise" style={riseDelay(1)}>
-              {metaParts.join('  •  ')}
+            <div className="mi-meta-row mi-rise" style={riseDelay(1)} aria-label="Title information">
+              {heroMeta.map((entry) => (
+                <span
+                  key={entry.kind}
+                  className={`mi-meta-chip mi-meta-chip--${entry.kind}`}
+                  data-kind={entry.kind}
+                >
+                  {entry.label}
+                </span>
+              ))}
             </div>
 
             {logoUrl ? (
@@ -578,7 +587,10 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
             </div>
             <dl className="mi-facts liquid-glass-surface">
               {facts.map((fact) => (
-                <div className="mi-fact" key={fact.label}>
+                <div
+                  className={`mi-fact mi-fact--${fact.label.toLowerCase().replace(/\\s+/g, '-')}`}
+                  key={fact.label}
+                >
                   <dt>{fact.label}</dt>
                   <dd className={fact.uppercase ? 'is-uppercase' : undefined}>{fact.value}</dd>
                 </div>
@@ -1049,7 +1061,10 @@ const EpisodeCard: React.FC<{
             <span style={{ width: `${progress}%` }} />
           </span>
         )}
-        {!aired && <span className="mi-ep-locked">Upcoming</span>}
+        <span className={`mi-ep-air-state mi-ep-air-state--${aired ? 'aired' : 'upcoming'}`}>
+          <span className="mi-ep-air-dot" aria-hidden="true" />
+          {aired ? 'Aired' : 'Upcoming'}
+        </span>
       </span>
       <span className="mi-ep-meta">{meta}</span>
       <span className="mi-ep-title">{episode.name}</span>
