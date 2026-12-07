@@ -16,7 +16,7 @@ export const AppGrid: React.FC<AppGridProps> = ({
   return (
     <div
       aria-label="Applications"
-      className="tvos-app-grid-row"
+      className="tvos-app-grid-row tvos-app-grid"
       style={{
         padding: '14px var(--tvos-safe-horizontal) var(--tvos-safe-vertical)',
         columnGap: 'var(--tvos-icon-gap)',
