@@ -38,7 +38,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({
 
   return (
     <div
-      className="tvos-split-420 no-scrollbar"
+      className="tvos-split-420 no-scrollbar tvos-settings-layout"
       style={{
         position: 'absolute',
         inset: 0,
@@ -49,7 +49,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({
       }}
     >
       {/* Left Navigation */}
-      <div className="liquid-glass-sidebar" style={{ padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '10px', height: 'fit-content' }}>
+      <div className="liquid-glass-sidebar tvos-settings-nav" style={{ padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '10px', height: 'fit-content' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 8px 16px', gap: '12px' }}>
           <div style={{ fontFamily: 'var(--tvos-font-display)', fontSize: '32px', fontWeight: 700 }}>
             Settings
@@ -68,7 +68,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({
       </div>
 
       {/* Right Detail Pane */}
-      <div className="liquid-glass-surface" style={{ borderRadius: '34px', padding: '40px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      <div className="liquid-glass-surface tvos-settings-panel" style={{ borderRadius: '34px', padding: '40px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
         {section === 'screensaver' && (
           <>
             <h2 style={{ fontSize: '34px', fontWeight: 700, marginBottom: '6px' }}>Screen Saver</h2>
