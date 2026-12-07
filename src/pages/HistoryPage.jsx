@@ -3,7 +3,7 @@ import useFeedSentinel from "../hooks/useFeedSentinel";
 import { DURATION, EASE_IN, EASE_OUT, PRESS_SCALE } from "../constants/motion";
 import { useNavigate } from "react-router-dom";
 import { Clock, X, Check, Trash2 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import EmptyState from "../components/EmptyState";
 import { useAppAuth } from "../context/auth";
 import { useToast } from "../components/Toast.jsx";
