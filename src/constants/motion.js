@@ -168,6 +168,48 @@ export function revealAt(delay = 0) {
   return { ...REVEAL, transition: { ...REVEAL.transition, delay } };
 }
 
+/* ── Chromeless Player v5 tokens ─────────────────────────────────────────────
+   New motion vocabulary for the immersive, chromeless reveal system. These are
+   additive — they don't replace existing tokens, they extend them for the new
+   PlayerShell v5 surfaces. */
+
+export const CHROME = Object.freeze({
+  /** Cascade reveal: staggered spring from bottom, each element 40ms apart */
+  REVEAL: { type: "spring", stiffness: 280, damping: 26 },
+  /** Faster exit: elements collapse back together */
+  HIDE: { type: "spring", stiffness: 340, damping: 28 },
+  /** Per-element stagger delay */
+  STAGGER: 0.04,
+  /** Max cascade depth (6 elements = 240ms total) */
+  MAX_STAGGER: 0.24,
+});
+
+/* Canonical ease curves for chrome choreography */
+export const EASE_CHROME = Object.freeze({
+  /** Apple-style spring: gentle overshoot, feels alive */
+  OUT_EXPO: [0.16, 1, 0.3, 1],
+  /** Faster entry for individual elements */
+  OUT_QUART: [0.25, 1, 0.5, 1],
+  /** Exit accelerates away */
+  IN_QUART: [0.5, 0, 0.75, 0],
+});
+
+/** Shared shape: a single chrome element (button, scrubber, pill) in the cascade */
+export const CHROME_ELEMENT = {
+  initial: { opacity: 0, y: 16, scale: 0.96, filter: "blur(4px)" },
+  animate: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
+  exit: { opacity: 0, y: -12, scale: 0.98, filter: "blur(2px)" },
+  transition: CHROME.REVEAL,
+};
+
+/** Shared shape: the backdrop frost intensifies as chrome reveals */
+export const CHROME_FROST = {
+  initial: { opacity: 0, backdropFilter: "blur(0px)" },
+  animate: { opacity: 1, backdropFilter: "blur(24px) saturate(160%)" },
+  exit: { opacity: 0, backdropFilter: "blur(0px)" },
+  transition: { duration: 0.2, ease: EASE_CHROME.OUT_QUART },
+};
+
 /**
  * A transition that collapses to a cut when the viewer has asked for less
  * motion. `reduced` comes from framer-motion's `useReducedMotion`, which reads
@@ -199,11 +241,17 @@ export function useMotionTokens(reduced) {
         SPRING: Object.fromEntries(
           Object.entries(SPRING).map(([role, transition]) => [role, t(transition)]),
         ),
+        CHROME: Object.fromEntries(
+          Object.entries(CHROME).map(([role, transition]) => [role, t(transition)]),
+        ),
+        EASE_CHROME,
         HUD_POP: withTransition(HUD_POP),
         PILL_IN: withTransition(PILL_IN),
         FADE: withTransition(FADE),
         MODAL_PANEL: withTransition(MODAL_PANEL),
         REVEAL: withTransition(REVEAL),
+        CHROME_ELEMENT: withTransition(CHROME_ELEMENT),
+        CHROME_FROST: withTransition(CHROME_FROST),
       };
     },
     [reduced],

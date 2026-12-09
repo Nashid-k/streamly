@@ -1,9 +1,13 @@
-// The player surface and overlay composition.
-// Presentation only. Follows player v4 structure:
-// - .stage for video
-// - .ui overlay containing .dim, .ld, .big, .osd, .dt.l, .dt.r, .top, .bot, .sheet
+// The player surface and overlay composition — v5 "Chromeless Immersion"
+// Presentation only. New architecture:
+// - ChromeRevealProvider: visibility state machine (pointer, focus, keyboard, touch)
+// - ContentAwareThemeProvider: extracts palette from backdrop/poster
+// - ImmersiveTimeline: chapters, skip segments, filmstrip preview
+// - TransportControls: play/pause, volume, speed, utilities
+// - PlayerPanel: settings, audio, subs, quality (unchanged)
+// - ChromeFrost: backdrop blur intensifies with chrome reveal
+
 import { useState, useEffect, useRef } from "react";
-import { AnimatePresence } from "framer-motion";
 import {
   ChromeTopBar,
   CloudPicker,
@@ -15,9 +19,19 @@ import {
   PlayerPanel,
   FatalBanner,
   IS_TOUCH,
-  SAFE_TOP,
-  SAFE_BOTTOM,
+  ChromeRevealProvider,
+  ChromeElement,
+  ChromeFrost,
+  useChromeReveal,
+  ContentAwareThemeProvider,
+  TransportControls,
+  ImmersiveTimeline,
+  QuickActionRadial,
+  OSDContainer,
+  NextEpisodeCrossfade,
+  MiniPlayer,
 } from "../chrome";
+import { useKeyboardShortcuts } from "../../../hooks/useKeyboardShortcuts";
 import PlayerSvgSprite from "../chrome/PlayerSvgSprite";
 import StillWatching from "../../StillWatching";
 import { aspectVideoStyle } from "../../../constants/playerUi";
@@ -25,10 +39,9 @@ import { subtitleFontFamily } from "../../../constants/settings";
 import { fmtTime } from "../nativePlayerHelpers";
 import usePlayerV4Appearance from "../hooks/usePlayerV4Appearance";
 import PlayerMenus from "./PlayerMenus";
-import PlayerTransport from "./PlayerTransport";
 
 const CHROME_TARGET_GUARD =
-  "button:not(.big), [role='button']:not(.big), input, [role='slider'], .sheet, .nxt, .top, .bot, .skip-pill, .np-resume-card, [role='dialog'], [role='menu'], [role='listbox'], [role='option'], .np-mode-dropdown-wrap, .np-mode-menu, .np-mode-selector";
+  "button:not(.big), [role='button']:not(.big), input, [role='slider'], .sheet, .nxt, .top, .bot, .skip-pill, .np-resume-card, [role='dialog'], [role='menu'], [role='listbox'], [role='option'], .np-mode-dropdown-wrap, .np-mode-menu, .np-mode-selector, .np-chrome-element, .np-timeline-track, .np-transport-controls";
 
 /* Embed mode is a cross-origin iframe (CineSrc): its DOM and playback state are
    unreadable from here, so the one failure we can honestly detect is "the frame
@@ -38,9 +51,9 @@ const EMBED_LOAD_TIMEOUT_MS = 20_000;
 export default function PlayerShell({
   activeDub,
   activeSourceKey,
-    daobanServers = [],
+  daobanServers = [],
   daobanServer = "",
-    onPickDaobanServer,
+  onPickDaobanServer,
   zxcServers = [],
   zxcServer = "",
   onPickZxcServer,
@@ -78,7 +91,7 @@ export default function PlayerShell({
   doSkipIntro,
   doSkipOutro,
   dubTracks,
-  effectiveRatio,
+  effectiveRatio: _effectiveRatio,
   ended,
   episode,
   episodes,
@@ -92,7 +105,7 @@ export default function PlayerShell({
   hoverRatio,
   scrubDragging,
   hud,
-  hudBox,
+  hudBox: _hudBox,
   hudSeq,
   imdbId,
   isFetchingSubtitles,
@@ -101,7 +114,7 @@ export default function PlayerShell({
   manualHeight,
   muted,
   onBack10,
-  onCenterTogglePlay,
+  onCenterTogglePlay: _onCenterTogglePlay,
   onExitPlayer,
   onForward10,
   onForwardHoldStart,
@@ -159,9 +172,9 @@ export default function PlayerShell({
   seasonsAvailable,
   selectSubtitle,
   setAspectRatioIndex,
-  setAutoMuted,
+  setAutoMuted: _setAutoMuted,
   setBuffering,
-  setMuted,
+  setMuted: _setMuted,
   setPanel,
   setResumeOffer,
   setSubtitleBg,
@@ -180,7 +193,7 @@ export default function PlayerShell({
   sourceVariants,
   spinner,
   stageNote,
-  status,
+  status: _status,
   stillWatching,
   subtitleBg,
   subtitleEnabled,
@@ -221,6 +234,7 @@ export default function PlayerShell({
     }
     prevDropdownSwitchRef.current = Boolean(dropdownSwitch);
   }, [dropdownSwitch]);
+
   /* The pill names what is actually playing behind the row: the chosen Daoban
      mirror on Server 4, the chosen ZXC backend on Server 2. The provider is the
      stable part in front ("Rivo"), the mirror is the detail after the dot. */
@@ -257,6 +271,63 @@ export default function PlayerShell({
 
   const [navDirection, setNavDirection] = useState(0);
   const panelStackRef = useRef([]);
+  const [radialOpen, setRadialOpen] = useState(false);
+  const [isMiniPlayerOpen, setIsMiniPlayerOpen] = useState(false);
+  const [nextEpisodeCrossfade, setNextEpisodeCrossfade] = useState({ isActive: false, nextEpisode: null });
+
+  // Keyboard shortcuts
+  const { handleKeyDown, handleContextMenu } = useKeyboardShortcuts({
+    enabled: playerMode !== "embed",
+    onAction: (action, e) => {
+      switch (action) {
+        case "playPause": togglePlay(e); break;
+        case "mute": toggleMute(e); break;
+        case "volumeUp": onVolumeChange(Math.min(1, volume + 0.1)); break;
+        case "volumeDown": onVolumeChange(Math.max(0, volume - 0.1)); break;
+        case "skipForward": onForward10(e); break;
+        case "skipBack": onBack10(e); break;
+        case "speedUp": {
+          const rates = [0.5, 0.75, 1, 1.25, 1.5, 2];
+          const idx = rates.indexOf(playbackRate);
+          onPickPlaybackRate?.(rates[(idx + 1) % rates.length]);
+          break;
+        }
+        case "speedDown": {
+          const rates = [0.5, 0.75, 1, 1.25, 1.5, 2];
+          const idx = rates.indexOf(playbackRate);
+          onPickPlaybackRate?.(rates[(idx - 1 + rates.length) % rates.length]);
+          break;
+        }
+        case "speedReset": onPickPlaybackRate?.(1); break;
+        case "fullscreen": goFullscreen(e); break;
+        case "pip": togglePip(e); poke(); break;
+        case "settings": onToggleSettings?.(e); break;
+        case "quality": onTogglePanel?.("quality", e); break;
+        case "quickActions": setRadialOpen(true); break;
+        case "nextEpisode": /* next episode logic */ break;
+        case "prevEpisode": /* prev episode logic */ break;
+        case "frameForward": /* frame forward */ break;
+        case "frameBack": /* frame back */ break;
+        case "subtitleToggle": /* toggle subs */ break;
+        case "audioTrackCycle": /* cycle audio */ break;
+        case "focusTimeline": /* focus timeline */ break;
+        case "focusSearch": /* focus search */ break;
+      }
+    },
+    targetRef: screenRef,
+  });
+
+  // Attach keyboard listeners to document
+  useEffect(() => {
+    if (playerMode !== "embed") {
+      document.addEventListener("keydown", handleKeyDown, true);
+      document.addEventListener("contextmenu", handleContextMenu, true);
+      return () => {
+        document.removeEventListener("keydown", handleKeyDown, true);
+        document.removeEventListener("contextmenu", handleContextMenu, true);
+      };
+    }
+  }, [handleKeyDown, handleContextMenu, playerMode]);
 
   /* Embed load watchdog. `embedNonce` is bumped by the embed retry to force the
      iframe to reload even though its URL is unchanged; `embedTimedOut` is the
@@ -364,6 +435,7 @@ export default function PlayerShell({
     }
     poke();
   };
+
   /* Escape router for the engine's keymap: back one level while deeper than the
      root, close the sheet at the root — exactly v4's `stack.length > 1 ?
      back() : close()`. Assigned every render so the ref always carries current
@@ -380,9 +452,11 @@ export default function PlayerShell({
       }
     };
   }
+
   const isInitialStage = Boolean((showStage || !everPlayed) && playerMode !== "embed");
   const isLoading = Boolean(!dropdownSwitch && (buffering || spinner) && !isInitialStage);
   const isMuted = muted || autoMuted || volume === 0;
+
   // The buffered bar follows the element's real buffer: the end of the range
   // that contains the playhead, as a fraction of the duration. No containing
   // range (e.g. right after a seek) honestly means "nothing buffered here".
@@ -398,652 +472,759 @@ export default function PlayerShell({
     }
   }
 
+  // Chrome reveal hooks
+  const { containerRef } = useChromeReveal();
+
   return (
-    <div
-
-    >
-      <div
-        ref={screenRef}
-        onPointerMove={poke}
-        onPointerEnter={poke}
-        onFocusCapture={poke}
-        onPointerDown={dismissStillWatching}
-        onWheel={(e) => {
-          if (panel) return;
-          e.preventDefault();
-          const delta = e.deltaY < 0 ? 0.05 : -0.05;
-          const next = Math.min(1, Math.max(0, volume + delta));
-          onVolumeChange(next);
-        }}
-        className={[
-          "player",
-          "np-root",
-          !playing ? "paused" : "",
-          ended ? "ended" : "",
-          resumeOffer ? "resume-offer" : "",
-          stillWatching ? "still-watching" : "",
-          isLoading ? "loading" : "",
-          isInitialStage ? "np-initial-stage" : "",
-          !controlsVisible && playing ? "idle" : "",
-          panel ? "menu" : "",
-          isMuted ? "is-muted" : "",
-          isFullscreen ? "is-fs" : "",
-          ended && upNext ? "nxt-on" : "",
-        ].filter(Boolean).join(" ")}
-
-        data-cb={v4Appearance.subBgStyle}
+    <ContentAwareThemeProvider backdropUrl={backdropUrl} posterUrl={posterUrl} prefersReducedMotion={false} enabled={playerMode !== "embed"}>
+      <ChromeRevealProvider
+        isFullscreen={isFullscreen}
+        isTouch={IS_TOUCH}
+        reducedMotion={false}
+        onVisibilityChange={() => { /* optional: log or track */ }}
       >
-        <PlayerSvgSprite />
-
-        {/* Video Stage */}
-        <div className="stage">
-          {ambientEnabled && playerMode !== "embed" ? (
-            <>
-              {ambientSamplingBlocked && backdropUrl ? (
-                <div
-                  className="np-ambient-fallback"
-                  style={{ backgroundImage: `url("${backdropUrl}")` }}
-                  aria-hidden="true"
-                />
-              ) : null}
-              <canvas
-                ref={ambientOuterCanvasRef}
-                className="np-ambient-canvas np-ambient-canvas--outer"
-                aria-hidden="true"
-              />
-              <canvas
-                ref={ambientCanvasRef}
-                className="np-ambient-canvas np-ambient-canvas--inner"
-                aria-hidden="true"
-              />
-            </>
-          ) : null}
-          <video
-            ref={videoRef}
-            playsInline
-            onClick={onVideoClick}
-            onTouchStart={onVideoTouchStart}
-            onTouchMove={handleGestureMove}
-            onTouchEnd={handleVideoTouchEnd}
-            onTouchCancel={handleHoldEnd}
-            style={{
-              display: playerMode === "embed" ? "none" : "block",
-              ...aspectVideoStyle(aspectRatioIndex),
-            }}
-          />
-          {playerMode === "embed" ? (
-            embedUrl ? (
-              <>
-                <iframe
-                  key={`${embedUrl}#${embedNonce}`}
-                  ref={embedRef}
-                  src={embedUrl}
-                  title="CineSrc embed player"
-                  onLoad={() => {
-                    if (embedTimerRef.current) clearTimeout(embedTimerRef.current);
-                    embedTimerRef.current = null;
-                    setEmbedTimedOut(false);
-                    setEmbedLoaded(true);
-                  }}
-
-                  allow="autoplay *; fullscreen *; picture-in-picture *; encrypted-media *"
-                  allowFullScreen
-                  referrerPolicy="origin"
-                />
-                {!embedLoaded && !embedTimedOut && (
-                  <div className="np-embed-loader">
-                    <div className="ld np-v4-loader" aria-hidden="true">
-                      <svg viewBox="0 0 100 100">
-                        <defs>
-                          <linearGradient id="lg-embed" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0" />
-                            <stop offset="1" stopColor="#fff" />
-                          </linearGradient>
-                        </defs>
-                        <circle className="lt" cx="50" cy="50" r="40" />
-                        <circle className="arc a1" cx="50" cy="50" r="40" pathLength="100" />
-                        <circle className="arc a2" cx="50" cy="50" r="28" pathLength="100" />
-                      </svg>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="np-embed-empty">
-                This title has no playable embed.
-              </div>
-            )
-          ) : null}
-        </div>
-
-        {/* UI Overlay */}
         <div
-          className="ui"
-          id="ui"
+          ref={screenRef}
+          onPointerMove={poke}
+          onPointerEnter={poke}
+          onFocusCapture={poke}
+          onPointerDown={dismissStillWatching}
+          onWheel={(e) => {
+            if (panel) return;
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 0.05 : -0.05;
+            const next = Math.min(1, Math.max(0, volume + delta));
+            onVolumeChange(next);
+          }}
+          className={[
+            "player",
+            "np-root",
+            "np-v5", // v5 marker for CSS
+            !playing ? "paused" : "",
+            ended ? "ended" : "",
+            resumeOffer ? "resume-offer" : "",
+            stillWatching ? "still-watching" : "",
+            isLoading ? "loading" : "",
+            isInitialStage ? "np-initial-stage" : "",
+            !controlsVisible && playing ? "idle" : "",
+            panel ? "menu" : "",
+            isMuted ? "is-muted" : "",
+            isFullscreen ? "is-fs" : "",
+            ended && upNext ? "nxt-on" : "",
+          ].filter(Boolean).join(" ")}
 
-          onTouchStart={(e) => {
-            if (e.target.closest?.(CHROME_TARGET_GUARD)) {
-              return;
-            }
-            if (panel) return;
-            onVideoTouchStart(e);
-          }}
-          onTouchMove={(e) => {
-            if (e.target.closest?.(CHROME_TARGET_GUARD)) {
-              return;
-            }
-            if (panel) return;
-            handleGestureMove(e);
-          }}
-          onTouchEnd={(e) => {
-            if (e.target.closest?.(CHROME_TARGET_GUARD)) {
-              return;
-            }
-            if (panel) {
-              setPanel(null);
-              poke();
-              if (e.cancelable) e.preventDefault();
-              return;
-            }
-            handleVideoTouchEnd(e);
-          }}
-          onTouchCancel={handleHoldEnd}
-          onClick={(e) => {
-            if (e.target.closest?.(CHROME_TARGET_GUARD)) {
-              return;
-            }
-            if (panel) {
-              setPanel(null);
-              poke();
-              return;
-            }
-            onVideoClick(e);
-          }}
-          /* v4 desktop double-click: the sides seek ±skip, the middle toggles
-             fullscreen. Touch keeps its own gesture path; the click guard above
-             already ignores chrome targets, and two rapid single clicks cancel
-             each other's play toggle just like v4. */
-          onDoubleClick={(e) => {
-            if (IS_TOUCH || panel) return;
-            if (e.target.closest?.(CHROME_TARGET_GUARD)) return;
-            const rect = e.currentTarget.getBoundingClientRect();
-            const x = (e.clientX - rect.left) / Math.max(1, rect.width);
-            poke();
-            if (x < 1 / 3) onRewindSkip();
-            else if (x > 2 / 3) onForwardSkip();
-            else goFullscreen();
-          }}
+          data-cb={v4Appearance.subBgStyle}
         >
-          {/* Dimmer for menu/panel opening */}
-          <div
-            className="dim"
-            id="dim"
-            aria-hidden="true"
-            onClick={panel && playerMode !== "embed" ? () => { setPanel(null); poke(); } : undefined}
+          <PlayerSvgSprite />
 
-          />
+          {/* Frost backdrop that intensifies with chrome reveal */}
+          <ChromeFrost />
 
-          {/* Double-tap radial edge flash ripples matching player v4 */}
-          <div
-            key={`dt-l-${hudSeq || 0}`}
-            className={["dt", "l", "dtl", playerMode !== "embed" && hud?.kind === "seek" && hud.value < 0 ? "show" : ""].filter(Boolean).join(" ")}
-            id="dtl"
-            aria-hidden="true"
-          />
-          <div
-            key={`dt-r-${hudSeq || 0}`}
-            className={["dt", "r", "dtr", playerMode !== "embed" && hud?.kind === "seek" && hud.value > 0 ? "show" : ""].filter(Boolean).join(" ")}
-            id="dtr"
-            aria-hidden="true"
-          />
-
-          {/* Player v4 Double-Arc Spinner (.ld) — hidden during initial logo image loader or embed */}
-          {!isInitialStage && !dropdownSwitch && playerMode !== "embed" ? (
-            <div className="ld" aria-hidden="true" />
-          ) : null}
-
-          {/* Mode selector dropdown - right side, visible above initial loader when not fullscreen */}
-          {!isFullscreen && (
-            <>
-              {modeDropdownOpen && (
-                <div
-                  className="np-mode-menu-wrap"
-
-                  onClick={() => setModeDropdownOpen(false)}
+          {/* Video Stage */}
+          <div className="stage">
+            {ambientEnabled && playerMode !== "embed" ? (
+              <>
+                {ambientSamplingBlocked && backdropUrl ? (
+                  <div
+                    className="np-ambient-fallback"
+                    style={{ backgroundImage: `url("${backdropUrl}")` }}
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <canvas
+                  ref={ambientOuterCanvasRef}
+                  className="np-ambient-canvas np-ambient-canvas--outer"
                   aria-hidden="true"
                 />
-              )}
-              <div className="np-mode-dropdown-wrap">
-                <button
-                  type="button"
-                  className="np-mode-select"
+                <canvas
+                  ref={ambientCanvasRef}
+                  className="np-ambient-canvas np-ambient-canvas--inner"
+                  aria-hidden="true"
+                />
+              </>
+            ) : null}
+            <video
+              ref={videoRef}
+              playsInline
+              onClick={onVideoClick}
+              onTouchStart={onVideoTouchStart}
+              onTouchMove={handleGestureMove}
+              onTouchEnd={handleVideoTouchEnd}
+              onTouchCancel={handleHoldEnd}
+              style={{
+                display: playerMode === "embed" ? "none" : "block",
+                ...aspectVideoStyle(aspectRatioIndex),
+              }}
+            />
+            {playerMode === "embed" ? (
+              embedUrl ? (
+                <>
+                  <iframe
+                    key={`${embedUrl}#${embedNonce}`}
+                    ref={embedRef}
+                    src={embedUrl}
+                    title="CineSrc embed player"
+                    onLoad={() => {
+                      if (embedTimerRef.current) clearTimeout(embedTimerRef.current);
+                      embedTimerRef.current = null;
+                      setEmbedTimedOut(false);
+                      setEmbedLoaded(true);
+                    }}
 
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onTouchStart={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setModeDropdownOpen(!modeDropdownOpen);
-                  }}
-                  aria-label="Player mode"
-                  aria-expanded={modeDropdownOpen}
-                  aria-haspopup="listbox"
-                >
-                  <span>{playerMode === "embed" ? "Embed" : playerMode === "atlantic" ? "4K" : "Streamly"}</span>
-                  <svg className="np-mode-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </button>
-                {modeDropdownOpen && (
-                  <div className="np-mode-menu" role="listbox" aria-label="Player mode">
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={playerMode === "streamly"}
-                      className={playerMode === "streamly" ? "active" : ""}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onTouchStart={(e) => e.stopPropagation()}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleMode && onToggleMode("streamly");
-                        setModeDropdownOpen(false);
-                      }}
-                    >
-                      Streamly
-                    </button>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={playerMode === "embed"}
-                      className={playerMode === "embed" ? "active" : ""}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onTouchStart={(e) => e.stopPropagation()}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleMode && onToggleMode("embed");
-                        setModeDropdownOpen(false);
-                      }}
-                    >
-                      Embed
-                    </button>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={playerMode === "atlantic"}
-                      className={playerMode === "atlantic" ? "active" : ""}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onTouchStart={(e) => e.stopPropagation()}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleMode && onToggleMode("atlantic");
-                        setModeDropdownOpen(false);
-                      }}
-                    >
-                      4K (Atlantic)
-                    </button>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-
-          {/* Big center play button on paused state (.big) — only when paused and not loading */}
-          {playerMode !== "embed" && (
-          <button
-            type="button"
-            className="big"
-            id="big"
-            aria-label="Play"
-            onClick={(e) => {
-              if (IS_TOUCH) return;
-              togglePlay(e);
-            }}
-          >
-            <svg className="ic"><use href="#i-play" /></svg>
-          </button>
-          )}
-
-          {/* On-Screen Display pill (.osd). Keyed by hudSeq so every flash
-              REMOUNTS the node and its one-shot `osd` keyframe replays — a
-              class that simply stays applied silently dies after the first
-              900ms run (the "fast clicks show no HUD" report). */}
-          <div
-            key={`osd-${hudSeq || 0}`}
-            className={["osd", playerMode !== "embed" && ((hud && hud.kind !== "play" && hud.kind !== "pause") || hold2x) ? "show" : "", playerMode !== "embed" && hud?.kind === "seek" ? "osd-seek" : ""].filter(Boolean).join(" ")}
-            id="osd"
-            aria-live="polite"
-            style={{ left: hud?.kind === "seek" ? (hud.value < 0 ? "22%" : "78%") : "50%" }}
-          >
-            {hud?.kind === "volume" && (
-              <>
-                <svg className="ic"><use href={isMuted ? "#i-mute" : "#i-vol"} /></svg>
-                <span>{isMuted ? "Muted" : `${Math.round(volume * 100)}%`}</span>
-              </>
-            )}
-            {hud?.kind === "seek" && (
-              <>
-                <svg className="ic"><use href={hud.value < 0 ? "#i-rew" : "#i-fwd"} /></svg>
-                <span>{hud.value < 0 ? `\u2212${Math.abs(Math.round(hud.value))}s` : `+${Math.round(hud.value)}s`}</span>
-              </>
-            )}
-            {hud?.kind === "speed" && <span>{hud.value}</span>}
-            {hud?.kind === "subs" && (
-              <>
-                <svg className="ic"><use href="#i-subs" /></svg>
-                <span>{hud.value}</span>
-              </>
-            )}
-            {hold2x && (
-              <>
-                <svg className="ic"><use href="#i-fwd" /></svg>
-                <span>2x</span>
-              </>
-            )}
+                    allow="autoplay *; fullscreen *; picture-in-picture *; encrypted-media *"
+                    allowFullScreen
+                    referrerPolicy="origin"
+                  />
+                  {!embedLoaded && !embedTimedOut && (
+                    <div className="np-embed-loader">
+                      <div className="ld np-v4-loader" aria-hidden="true">
+                        <svg viewBox="0 0 100 100">
+                          <defs>
+                            <linearGradient id="lg-embed" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0" />
+                              <stop offset="1" stopColor="#fff" />
+                            </linearGradient>
+                          </defs>
+                          <circle className="lt" cx="50" cy="50" r="40" />
+                          <circle className="arc a1" cx="50" cy="50" r="40" pathLength="100" />
+                          <circle className="arc a2" cx="50" cy="50" r="28" pathLength="100" />
+                        </svg>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="np-embed-empty">
+                  This title has no playable embed.
+                </div>
+              )
+            ) : null}
           </div>
 
-          {/* Subtitle overlay (native only: the embed renders its own) */}
-          {playerMode !== "embed" && (
-            <SubtitleOverlay
-              text={activeSubtitle}
-              controlsVisible={controlsVisible}
-              size={subtitleSize}
-              background={subtitleBg}
-              subBgStyle={v4Appearance.subBgStyle}
-              fontFamily={subtitleFontFamily(prefs?.subtitleFont)}
-              color={v4Appearance.subColor || prefs?.subtitleColor || "#fff"}
-              scale={prefs?.subtitleSize}
-            />
-          )}
+          {/* UI Overlay */}
+          <div
+            className="ui"
+            id="ui"
 
-          {/* Top bar: back + title (+ the cloud mirror pill while Server 4 plays) */}
-          <ChromeTopBar
-            visible={controlsVisible}
-            title={displayTitle}
-            subtitle={displaySubtitle}
-            onBack={onExitPlayer}
-            onOpenCloud={
-              typeof onPickDaobanServer === "function"
-                ? () => {
-                    const next = !cloudOpen;
-                    setCloudOpen(next);
-                    // The panel annotates itself from a probe that costs one
-                    // request per Daoban mirror, so it is only asked for when
-                    // someone actually opens the list.
-                    if (next) onRequestAvailability?.();
-                  }
-                : undefined
-            }
-            cloudLabel={sourceLabel}
-            cloudOpen={cloudOpen}
-            cloudAvailable={daobanServers.length}
-            qualityLabel={qualityLabel}
-          />
-          <CloudPicker
-            open={
-              (cloudOpen || dropdownSwitch) &&
-              typeof onPickDaobanServer === "function"
-            }
-            activeSourceKey={activeSourceKey}
-            servers={daobanServers}
-            selected={daobanServer}
-            zxcServers={zxcServers}
-            zxcSelected={zxcServer}
-            rivoServers={rivoServers}
-            rivoSelected={rivoServer}
-            probingSubServer={probingSubServer}
-            busy={Boolean(buffering)}
-            availability={availability}
-            onPick={(id) => {
-              setCloudOpen(false);
-              onPickDaobanServer?.(id);
-            }}
-            onPickServer={(key) => {
-              setCloudOpen(false);
-              pickServer?.(key);
-            }}
-            onPickZxcServer={onPickZxcServer}
-            onPickRivoServer={onPickRivoServer}
-            onPickDaobanServer={onPickDaobanServer}
-            onClose={() => setCloudOpen(false)}
-          />
-
-          {/* Skip Intro & Skip Outro pills */}
-          <>
-            {playerMode !== "embed" && showSkipIntro && !sheetOpen && (
-              <SkipPill
-                key="np-skip"
-                label="Skip Intro"
-                ariaLabel="Skip the opening credits"
-                title="Stop the intro, come right back in"
-                onClick={doSkipIntro}
-                progress={skipIntroProgress}
-              />
-            )}
-          </>
-          <>
-            {playerMode !== "embed" && showSkipOutro && !sheetOpen && !showSkipIntro && (
-              <SkipPill
-                key="np-skip-outro"
-                label="Skip Credits"
-                ariaLabel="Skip the ending credits"
-                title="Jump to the end"
-                onClick={doSkipOutro}
-                progress={skipOutroProgress}
-              />
-            )}
-          </>
-
-          {/* Center stack: cold stage art during initial load / server switch & replay */}
-          {playerMode !== "embed" && (
-            <CenterStack
-              showStage={showStage}
-              stageNote={stageNote}
-              switchFrame={switchFrame}
-              displayTitle={displayTitle}
-              backdropUrl={backdropUrl}
-              posterUrl={posterUrl}
-              ended={ended}
-              onReplay={replay}
-            />
-          )}
-
-          {/* TapToUnmutePill removed per user request */}
-
-          {/* Bottom chrome: scrubber + controls */}
-          <PlayerTransport
-            visible={controlsVisible && playerMode !== "embed"}
-            scrubRef={scrubRef}
-            duration={safeDuration}
-            currentTime={currentTime}
-            effectiveRatio={effectiveRatio}
-            bufferedRatio={bufferedRatio}
-            hoverRatio={hoverRatio}
-            scrubDragging={scrubDragging}
-            previewUrl={previewUrl}
-            previewBox={previewBox}
-            fmtTime={fmtTime}
-            onScrubKeyDown={onScrubKeyDown}
-            onScrubDown={onScrubDown}
-            onScrubMove={onScrubMove}
-            onScrubUp={onScrubUp}
-            onScrubCancel={onScrubCancel}
-            onScrubLeave={onScrubLeave}
-            onScrubFocus={poke}
-            playing={playing}
-            onTogglePlay={togglePlay}
-            onBack10={onBack10}
-            onForward10={onForward10}
-            skipSeconds={skipSeconds}
-            onForwardHoldStart={onForwardHoldStart}
-            onForwardHoldRelease={desktopHoldRelease}
-            muted={muted}
-            volume={volume}
-            onToggleMute={toggleMute}
-            volHover={volHover}
-            onVolHoverChange={setVolHover}
-            onVolumeChange={onVolumeChange}
-            showEpisodesButton={showEpisodesButton}
-            panel={panel}
-            panelOpener={panelOpener}
-            onTogglePanel={onTogglePanel}
-            onToggleSettings={onToggleSettings}
-            showSubsButton={subtitleLanguages.length > 0 || isFetchingSubtitles || subtitleError}
-            pipSupported={pipSupported}
-            pipActive={pipActive}
-            onTogglePip={() => {
-              togglePip();
-              poke();
-            }}
-            isFullscreen={isFullscreen}
-            onFullscreen={goFullscreen}
-            mode={playerMode}
-            modeDropdownOpen={modeDropdownOpen}
-            setModeDropdownOpen={setModeDropdownOpen}
-            onToggleMode={onToggleMode}
-          />
-
-          {/* Resume offer card */}
-          <ResumeCard
-            offer={resumeOffer && !ended && !sheetOpen && playerMode !== "embed" ? resumeOffer : null}
-            fmtTime={fmtTime}
-            onResume={onResumeOffer}
-            onRestart={restartFromStart}
-          />
-
-          {/* Up Next card */}
-          <UpNextCard
-            upNext={ended && playerMode !== "embed" ? upNext : null}
-            upNextMs={upNextMs}
-            onPlayNow={(n) => chooseEpisode(n)}
-            onCancel={() => setUpNext(null)}
-          />
-
-          {/* Settings / audio / subs / servers / quality panel shell (native only) */}
-          {playerMode !== "embed" && (
-          <PlayerPanel
-            panel={panel}
-            panelOpener={panelOpener}
-            panelRef={panelRef}
-            direction={navDirection}
-            onClose={() => {
-              panelStackRef.current = [];
-              setNavDirection(0);
-              setPanel(null);
-            }}
-            onBackToSettings={handleBack}
-            season={season}
-            seasonsAvailable={seasonsAvailable}
-            onChangeSeason={onSelectSeason}
-            actionLabel={panel === "subs" ? "Customize" : null}
-            onAction={() => {
-              if (panel === "subs") {
-                setNavDirection(1);
-                panelStackRef.current = [...panelStackRef.current, "captions"];
-                setPanel("captions");
+            onTouchStart={(e) => {
+              if (e.target.closest?.(CHROME_TARGET_GUARD)) {
+                return;
               }
+              if (panel) return;
+              onVideoTouchStart(e);
+            }}
+            onTouchMove={(e) => {
+              if (e.target.closest?.(CHROME_TARGET_GUARD)) {
+                return;
+              }
+              if (panel) return;
+              handleGestureMove(e);
+            }}
+            onTouchEnd={(e) => {
+              if (e.target.closest?.(CHROME_TARGET_GUARD)) {
+                return;
+              }
+              if (panel) {
+                setPanel(null);
+                poke();
+                if (e.cancelable) e.preventDefault();
+                return;
+              }
+              handleVideoTouchEnd(e);
+            }}
+            onTouchCancel={handleHoldEnd}
+            onClick={(e) => {
+              if (e.target.closest?.(CHROME_TARGET_GUARD)) {
+                return;
+              }
+              if (panel) {
+                setPanel(null);
+                poke();
+                return;
+              }
+              onVideoClick(e);
+            }}
+            /* v4 desktop double-click: the sides seek ±skip, the middle toggles
+               fullscreen. Touch keeps its own gesture path; the click guard above
+               already ignores chrome targets, and two rapid single clicks cancel
+               each other's play toggle just like v4. */
+            onDoubleClick={(e) => {
+              if (IS_TOUCH || panel) return;
+              if (e.target.closest?.(CHROME_TARGET_GUARD)) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = (e.clientX - rect.left) / Math.max(1, rect.width);
               poke();
+              if (x < 1 / 3) onRewindSkip();
+              else if (x > 2 / 3) onForwardSkip();
+              else goFullscreen();
             }}
           >
-            <PlayerMenus
-              panel={panel}
-            panelOpener={panelOpener}
-              setPanel={handleSetPanel}
-              poke={poke}
-              activeSourceKey={activeSourceKey}
-              requestedServer={requestedServer}
-              currentAudioLabel={currentAudioLabel}
-              autoLevel={autoLevel}
-              qualities={qualities}
-              manualHeight={manualHeight}
-              currentHeight={currentHeight}
-              currentTime={currentTime}
-              safeDuration={safeDuration}
-              playbackRate={playbackRate}
-              onPickPlaybackRate={onPickPlaybackRate}
-              aspectRatioIndex={aspectRatioIndex}
-              setAspectRatioIndex={setAspectRatioIndex}
-              sourceVariants={sourceVariants}
-              sourceHeight={sourceHeight}
-              pickSourceQuality={pickSourceQuality}
-              cueBoundaries={cueBoundaries}
-              orderedSources={orderedSources}
-              pickServer={pickServer}
-              subtitleEnabled={subtitleEnabled}
-              selectSubtitle={selectSubtitle}
-              isFetchingSubtitles={isFetchingSubtitles}
-              subtitleLanguages={subtitleLanguages}
-              currentSubtitle={currentSubtitle}
-              imdbId={imdbId}
-              subtitleError={subtitleError}
-              subtitleSize={subtitleSize}
-              setSubtitleSize={setSubtitleSize}
-              subtitleBg={subtitleBg}
-              setSubtitleBg={setSubtitleBg}
-              qualityNote={qualityNote}
-              dubTracks={dubTracks}
-              activeDub={activeDub}
-              pickDub={pickDub}
-              audioTrackList={audioTrackList}
-              deadDubs={deadDubs}
-              audioTracks={audioTracks}
-              audioIndex={audioIndex}
-              pickAudio={pickAudio}
-              originalLanguage={originalLanguage}
-              isMasterMode={isMasterMode}
-              activeUri={activeUri}
-              pickQuality={pickQuality}
-              pickAuto={pickAuto}
-              autoplayEnabled={autoplayEnabled}
-              onToggleAutoplay={toggleAutoplay}
-              showEpisodesButton={showEpisodesButton}
-              episodes={episodes}
-              episode={episode}
-              chooseEpisode={chooseEpisode}
-              watchedEpisodes={watchedEpisodes}
-              resumePoint={resumePoint}
-              setBuffering={setBuffering}
-              setResumeOffer={setResumeOffer}
-              v4Appearance={v4Appearance}
-              ambientEnabled={ambientEnabled}
-              onToggleAmbient={onToggleAmbient}
+            {/* Dimmer for menu/panel opening */}
+            <div
+              className="dim"
+              id="dim"
+              aria-hidden="true"
+              onClick={panel && playerMode !== "embed" ? () => { setPanel(null); poke(); } : undefined}
             />
-          </PlayerPanel>
-          )}
 
-          {/* Streamly Still Watching prompt (native only) */}
-          <>
-            {playerMode !== "embed" && stillWatching && (
-              <StillWatching
-                key="still-watching"
-                onContinue={onStillWatchingContinue}
-                onExit={onStillWatchingExit}
+            {/* Double-tap radial edge flash ripples matching player v4 */}
+            <div
+              key={`dt-l-${hudSeq || 0}`}
+              className={["dt", "l", "dtl", playerMode !== "embed" && hud?.kind === "seek" && hud.value < 0 ? "show" : ""].filter(Boolean).join(" ")}
+              id="dtl"
+              aria-hidden="true"
+            />
+            <div
+              key={`dt-r-${hudSeq || 0}`}
+              className={["dt", "r", "dtr", playerMode !== "embed" && hud?.kind === "seek" && hud.value > 0 ? "show" : ""].filter(Boolean).join(" ")}
+              id="dtr"
+              aria-hidden="true"
+            />
+
+            {/* Player v4 Double-Arc Spinner (.ld) — hidden during initial logo image loader or embed */}
+            {!isInitialStage && !dropdownSwitch && playerMode !== "embed" ? (
+              <div className="ld" aria-hidden="true" />
+            ) : null}
+
+            {/* Mode selector dropdown - right side, visible above initial loader when not fullscreen */}
+            {!isFullscreen && (
+              <>
+                {modeDropdownOpen && (
+                  <div
+                    className="np-mode-menu-wrap"
+
+                    onClick={() => setModeDropdownOpen(false)}
+                    aria-hidden="true"
+                  />
+                )}
+                <div className="np-mode-dropdown-wrap">
+                  <button
+                    type="button"
+                    className="np-mode-select"
+
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onTouchStart={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setModeDropdownOpen(!modeDropdownOpen);
+                    }}
+                    aria-label="Player mode"
+                    aria-expanded={modeDropdownOpen}
+                    aria-haspopup="listbox"
+                  >
+                    <span>{playerMode === "embed" ? "Embed" : playerMode === "atlantic" ? "4K" : "Streamly"}</span>
+                    <svg className="np-mode-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+                  {modeDropdownOpen && (
+                    <div className="np-mode-menu" role="listbox" aria-label="Player mode">
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={playerMode === "streamly"}
+                        className={playerMode === "streamly" ? "active" : ""}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleMode && onToggleMode("streamly");
+                          setModeDropdownOpen(false);
+                        }}
+                      >
+                        Streamly
+                      </button>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={playerMode === "embed"}
+                        className={playerMode === "embed" ? "active" : ""}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleMode && onToggleMode("embed");
+                          setModeDropdownOpen(false);
+                        }}
+                      >
+                        Embed
+                      </button>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={playerMode === "atlantic"}
+                        className={playerMode === "atlantic" ? "active" : ""}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleMode && onToggleMode("atlantic");
+                          setModeDropdownOpen(false);
+                        }}
+                      >
+                        4K (Atlantic)
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* Big center play button on paused state (.big) — only when paused and not loading */}
+            {playerMode !== "embed" && (
+            <button
+              type="button"
+              className="big"
+              id="big"
+              aria-label="Play"
+              onClick={(e) => {
+                if (IS_TOUCH) return;
+                togglePlay(e);
+              }}
+            >
+              <svg className="ic"><use href="#i-play" /></svg>
+            </button>
+            )}
+
+            {/* On-Screen Display pill (.osd). Keyed by hudSeq so every flash
+                REMOUNTS the node and its one-shot `osd` keyframe replays — a
+                class that simply stays applied silently dies after the first
+                900ms run (the "fast clicks show no HUD" report). */}
+            <div
+              key={`osd-${hudSeq || 0}`}
+              className={["osd", playerMode !== "embed" && ((hud && hud.kind !== "play" && hud.kind !== "pause") || hold2x) ? "show" : "", playerMode !== "embed" && hud?.kind === "seek" ? "osd-seek" : ""].filter(Boolean).join(" ")}
+              id="osd"
+              aria-live="polite"
+              style={{ left: hud?.kind === "seek" ? (hud.value < 0 ? "22%" : "78%") : "50%" }}
+            >
+              {hud?.kind === "volume" && (
+                <>
+                  <svg className="ic"><use href={isMuted ? "#i-mute" : "#i-vol"} /></svg>
+                  <span>{isMuted ? "Muted" : `${Math.round(volume * 100)}%`}</span>
+                </>
+              )}
+              {hud?.kind === "seek" && (
+                <>
+                  <svg className="ic"><use href={hud.value < 0 ? "#i-rew" : "#i-fwd"} /></svg>
+                  <span>{hud.value < 0 ? `\u2212${Math.abs(Math.round(hud.value))}s` : `+${Math.round(hud.value)}s`}</span>
+                </>
+              )}
+              {hud?.kind === "speed" && <span>{hud.value}</span>}
+              {hud?.kind === "subs" && (
+                <>
+                  <svg className="ic"><use href="#i-subs" /></svg>
+                  <span>{hud.value}</span>
+                </>
+              )}
+              {hold2x && (
+                <>
+                  <svg className="ic"><use href="#i-fwd" /></svg>
+                  <span>2x</span>
+                </>
+              )}
+            </div>
+
+            {/* Subtitle overlay (native only: the embed renders its own) */}
+            {playerMode !== "embed" && (
+              <SubtitleOverlay
+                text={activeSubtitle}
+                controlsVisible={controlsVisible}
+                size={subtitleSize}
+                background={subtitleBg}
+                subBgStyle={v4Appearance.subBgStyle}
+                fontFamily={subtitleFontFamily(prefs?.subtitleFont)}
+                color={v4Appearance.subColor || prefs?.subtitleColor || "#fff"}
+                scale={prefs?.subtitleSize}
               />
             )}
-          </>
-        </div>
 
-        {/* Fatal banner outside sheet. Embed mode gets its own message: the
-            native banner names a native source and its "Try again" re-runs the
-            native resolve, so it must never sit on top of the iframe. */}
-        {(!panel || playerMode === "embed") && (
-          <>
-            {playerMode === "embed" ? (
-              embedTimedOut ? (
+            {/* Top bar: back + title (+ the cloud mirror pill while Server 4 plays) */}
+            <ChromeElement index={0} visible={controlsVisible}>
+              <ChromeTopBar
+                visible={controlsVisible}
+                title={displayTitle}
+                subtitle={displaySubtitle}
+                onBack={onExitPlayer}
+                onOpenCloud={
+                  typeof onPickDaobanServer === "function"
+                    ? () => {
+                        const next = !cloudOpen;
+                        setCloudOpen(next);
+                        // The panel annotates itself from a probe that costs one
+                        // request per Daoban mirror, so it is only asked for when
+                        // someone actually opens the list.
+                        if (next) onRequestAvailability?.();
+                      }
+                    : undefined
+                }
+                cloudLabel={sourceLabel}
+                cloudOpen={cloudOpen}
+                cloudAvailable={daobanServers.length}
+                qualityLabel={qualityLabel}
+              />
+            </ChromeElement>
+
+            <CloudPicker
+              open={
+                (cloudOpen || dropdownSwitch) &&
+                typeof onPickDaobanServer === "function"
+              }
+              activeSourceKey={activeSourceKey}
+              servers={daobanServers}
+              selected={daobanServer}
+              zxcServers={zxcServers}
+              zxcSelected={zxcServer}
+              rivoServers={rivoServers}
+              rivoSelected={rivoServer}
+              probingSubServer={probingSubServer}
+              busy={Boolean(buffering)}
+              availability={availability}
+              onPick={(id) => {
+                setCloudOpen(false);
+                onPickDaobanServer?.(id);
+              }}
+              onPickServer={(key) => {
+                setCloudOpen(false);
+                pickServer?.(key);
+              }}
+              onPickZxcServer={onPickZxcServer}
+              onPickRivoServer={onPickRivoServer}
+              onPickDaobanServer={onPickDaobanServer}
+              onClose={() => setCloudOpen(false)}
+            />
+
+            {/* Skip Intro & Skip Outro pills */}
+            <>
+              {playerMode !== "embed" && showSkipIntro && !sheetOpen && (
+                <ChromeElement index={1} visible={controlsVisible}>
+                  <SkipPill
+                    key="np-skip"
+                    label="Skip Intro"
+                    ariaLabel="Skip the opening credits"
+                    title="Stop the intro, come right back in"
+                    onClick={doSkipIntro}
+                    progress={skipIntroProgress}
+                  />
+                </ChromeElement>
+              )}
+            </>
+            <>
+              {playerMode !== "embed" && showSkipOutro && !sheetOpen && !showSkipIntro && (
+                <ChromeElement index={2} visible={controlsVisible}>
+                  <SkipPill
+                    key="np-skip-outro"
+                    label="Skip Credits"
+                    ariaLabel="Skip the ending credits"
+                    title="Jump to the end"
+                    onClick={doSkipOutro}
+                    progress={skipOutroProgress}
+                  />
+                </ChromeElement>
+              )}
+            </>
+
+            {/* Center stack: cold stage art during initial load / server switch & replay */}
+            {playerMode !== "embed" && (
+              <CenterStack
+                showStage={showStage}
+                stageNote={stageNote}
+                switchFrame={switchFrame}
+                displayTitle={displayTitle}
+                backdropUrl={backdropUrl}
+                posterUrl={posterUrl}
+                ended={ended}
+                onReplay={replay}
+              />
+            )}
+
+            {/* TapToUnmutePill removed per user request */}
+
+            {/* Immersive Timeline (replaces PlayerTransport scrubber) */}
+            <ChromeElement index={3} visible={controlsVisible && playerMode !== "embed"}>
+              <ImmersiveTimeline
+                duration={safeDuration}
+                currentTime={currentTime}
+                bufferedRatio={bufferedRatio}
+                hoverRatio={hoverRatio}
+                scrubDragging={scrubDragging}
+                previewUrl={previewUrl}
+                previewBox={previewBox}
+                fmtTime={fmtTime}
+                onScrubKeyDown={onScrubKeyDown}
+                onScrubDown={onScrubDown}
+                onScrubMove={onScrubMove}
+                onScrubUp={onScrubUp}
+                onScrubCancel={onScrubCancel}
+                onScrubLeave={onScrubLeave}
+                onScrubFocus={poke}
+                cueBoundaries={cueBoundaries}
+                scrubRef={scrubRef}
+                onChapterClick={() => { /* seek handled by onScrubUp */ }}
+                onSkipClick={() => { /* seek handled by onScrubUp */ }}
+              />
+            </ChromeElement>
+
+            {/* Transport Controls (play/pause, volume, speed, utilities) */}
+            <ChromeElement index={4} visible={controlsVisible && playerMode !== "embed"}>
+              <TransportControls
+                visible={controlsVisible && playerMode !== "embed"}
+                panelOpener={panelOpener}
+                playing={playing}
+                onTogglePlay={togglePlay}
+                onBack10={onBack10}
+                onForward10={onForward10}
+                onForwardHoldStart={onForwardHoldStart}
+                onForwardHoldRelease={desktopHoldRelease}
+                skipSeconds={skipSeconds}
+                muted={muted}
+                volume={volume}
+                volHover={volHover}
+                onToggleMute={toggleMute}
+                onVolHoverChange={setVolHover}
+                onVolumeChange={onVolumeChange}
+                showEpisodesButton={showEpisodesButton}
+                showSubsButton={subtitleLanguages.length > 0 || isFetchingSubtitles || subtitleError}
+                panel={panel}
+                onTogglePanel={onTogglePanel}
+                onToggleSettings={onToggleSettings}
+                pipSupported={pipSupported}
+                pipActive={pipActive}
+                onTogglePip={() => {
+                  togglePip();
+                  poke();
+                }}
+                isFullscreen={isFullscreen}
+                onFullscreen={goFullscreen}
+                playbackRate={playbackRate}
+                onPickPlaybackRate={onPickPlaybackRate}
+              />
+            </ChromeElement>
+
+            {/* Resume offer card */}
+            <ChromeElement index={5} visible={controlsVisible && playerMode !== "embed" && !!resumeOffer && !ended && !sheetOpen}>
+              <ResumeCard
+                offer={resumeOffer && !ended && !sheetOpen && playerMode !== "embed" ? resumeOffer : null}
+                fmtTime={fmtTime}
+                onResume={onResumeOffer}
+                onRestart={restartFromStart}
+              />
+            </ChromeElement>
+
+            {/* Up Next card */}
+            <ChromeElement index={6} visible={controlsVisible && playerMode !== "embed" && ended && !!upNext}>
+              <UpNextCard
+                upNext={ended && playerMode !== "embed" ? upNext : null}
+                upNextMs={upNextMs}
+                onPlayNow={(n) => chooseEpisode(n)}
+                onCancel={() => setUpNext(null)}
+              />
+            </ChromeElement>
+
+            {/* Settings / audio / subs / servers / quality panel shell (native only) */}
+            {playerMode !== "embed" && (
+            <PlayerPanel
+              panel={panel}
+              panelOpener={panelOpener}
+              panelRef={panelRef}
+              direction={navDirection}
+              onClose={() => {
+                panelStackRef.current = [];
+                setNavDirection(0);
+                setPanel(null);
+              }}
+              onBackToSettings={handleBack}
+              season={season}
+              seasonsAvailable={seasonsAvailable}
+              onChangeSeason={onSelectSeason}
+              actionLabel={panel === "subs" ? "Customize" : null}
+              onAction={() => {
+                if (panel === "subs") {
+                  setNavDirection(1);
+                  panelStackRef.current = [...panelStackRef.current, "captions"];
+                  setPanel("captions");
+                }
+                poke();
+              }}
+            >
+              <PlayerMenus
+                panel={panel}
+              panelOpener={panelOpener}
+                setPanel={handleSetPanel}
+                poke={poke}
+                activeSourceKey={activeSourceKey}
+                requestedServer={requestedServer}
+                currentAudioLabel={currentAudioLabel}
+                autoLevel={autoLevel}
+                qualities={qualities}
+                manualHeight={manualHeight}
+                currentHeight={currentHeight}
+                currentTime={currentTime}
+                safeDuration={safeDuration}
+                playbackRate={playbackRate}
+                onPickPlaybackRate={onPickPlaybackRate}
+                aspectRatioIndex={aspectRatioIndex}
+                setAspectRatioIndex={setAspectRatioIndex}
+                sourceVariants={sourceVariants}
+                sourceHeight={sourceHeight}
+                pickSourceQuality={pickSourceQuality}
+                cueBoundaries={cueBoundaries}
+                orderedSources={orderedSources}
+                pickServer={pickServer}
+                subtitleEnabled={subtitleEnabled}
+                selectSubtitle={selectSubtitle}
+                isFetchingSubtitles={isFetchingSubtitles}
+                subtitleLanguages={subtitleLanguages}
+                currentSubtitle={currentSubtitle}
+                imdbId={imdbId}
+                subtitleError={subtitleError}
+                subtitleSize={subtitleSize}
+                setSubtitleSize={setSubtitleSize}
+                subtitleBg={subtitleBg}
+                setSubtitleBg={setSubtitleBg}
+                qualityNote={qualityNote}
+                dubTracks={dubTracks}
+                activeDub={activeDub}
+                pickDub={pickDub}
+                audioTrackList={audioTrackList}
+                deadDubs={deadDubs}
+                audioTracks={audioTracks}
+                audioIndex={audioIndex}
+                pickAudio={pickAudio}
+                originalLanguage={originalLanguage}
+                isMasterMode={isMasterMode}
+                activeUri={activeUri}
+                pickQuality={pickQuality}
+                pickAuto={pickAuto}
+                autoplayEnabled={autoplayEnabled}
+                onToggleAutoplay={toggleAutoplay}
+                showEpisodesButton={showEpisodesButton}
+                episodes={episodes}
+                episode={episode}
+                chooseEpisode={chooseEpisode}
+                watchedEpisodes={watchedEpisodes}
+                resumePoint={resumePoint}
+                setBuffering={setBuffering}
+                setResumeOffer={setResumeOffer}
+                v4Appearance={v4Appearance}
+                ambientEnabled={ambientEnabled}
+                onToggleAmbient={onToggleAmbient}
+              />
+            </PlayerPanel>
+            )}
+
+            {/* Streamly Still Watching prompt (native only) */}
+            <>
+              {playerMode !== "embed" && stillWatching && (
+                <StillWatching
+                  key="still-watching"
+                  onContinue={onStillWatchingContinue}
+                  onExit={onStillWatchingExit}
+                />
+              )}
+            </>
+
+            {/* Quick Action Radial Menu */}
+            <QuickActionRadial
+              isOpen={radialOpen}
+              onClose={() => setRadialOpen(false)}
+              onAction={(action) => {
+                switch (action) {
+                  case "play-pause": togglePlay(); break;
+                  case "skip-back": onBack10(); break;
+                  case "skip-forward": onForward10(); break;
+                  case "volume-down": onVolumeChange(Math.max(0, volume - 0.1)); break;
+                  case "volume-up": onVolumeChange(Math.min(1, volume + 0.1)); break;
+                  case "speed": /* open speed menu */ break;
+                  case "pip": togglePip(); poke(); break;
+                  case "fullscreen": goFullscreen(); break;
+                  case "quality": onTogglePanel?.("quality"); break;
+                  case "settings": onToggleSettings?.(); break;
+                }
+                setRadialOpen(false);
+              }}
+              triggerRef={screenRef}
+              playerRef={videoRef}
+              isPlaying={playing}
+              isMuted={isMuted}
+              playbackRate={playbackRate}
+              qualities={qualities}
+              currentQuality={qualityLabel}
+              onQualityChange={pickSourceQuality}
+              onPipClick={() => { togglePip(); poke(); }}
+              onFullscreenClick={goFullscreen}
+              onSettingsClick={onToggleSettings}
+              reducedMotion={false}
+            />
+
+            {/* OSD Container */}
+            <OSDContainer prefersReducedMotion={false} reducedMotion={false} />
+
+            {/* Next Episode Crossfade */}
+            <NextEpisodeCrossfade
+              isActive={nextEpisodeCrossfade.isActive && !!nextEpisodeCrossfade.nextEpisode}
+              currentEpisode={episode}
+              nextEpisode={nextEpisodeCrossfade.nextEpisode}
+              onPlayNext={() => {
+                if (nextEpisodeCrossfade.nextEpisode) {
+                  chooseEpisode(nextEpisodeCrossfade.nextEpisode.id);
+                  setNextEpisodeCrossfade({ isActive: false, nextEpisode: null });
+                }
+              }}
+              onDismiss={() => setNextEpisodeCrossfade({ isActive: false, nextEpisode: null })}
+              onReplayCurrent={replay}
+              prefersReducedMotion={false}
+              reducedMotion={false}
+              autoPlay={false}
+            />
+
+            {/* Mini Player */}
+            <MiniPlayer
+              isOpen={isMiniPlayerOpen}
+              onClose={() => setIsMiniPlayerOpen(false)}
+              onMaximize={() => { setIsMiniPlayerOpen(false); goFullscreen(); }}
+              onPip={() => { togglePip(); poke(); }}
+              media={{ title: displayTitle, poster: posterUrl, episodeInfo: episode?.title ? `S${episode.seasonNumber}E${episode.episodeNumber}` : null, chapters: cueBoundaries?.chapters }}
+              currentTime={currentTime}
+              duration={safeDuration}
+              isPlaying={playing}
+              volume={volume}
+              isMuted={isMuted}
+              playbackRate={playbackRate}
+              onPlayPause={togglePlay}
+              onSkipForward={onForward10}
+              onSkipBack={onBack10}
+              onVolumeChange={onVolumeChange}
+              onSeek={(t) => { /* seek handled by engine */ }}
+              onRateChange={onPickPlaybackRate}
+              reducedMotion={false}
+              position="bottom-right"
+            />
+          </div>
+
+          {/* Fatal banner outside sheet. Embed mode gets its own message: the
+              native banner names a native source and its "Try again" re-runs the
+              native resolve, so it must never sit on top of the iframe. */}
+          {(!panel || playerMode === "embed") && (
+            <>
+              {playerMode === "embed" ? (
+                embedTimedOut ? (
+                  <FatalBanner
+                    message="The embed player didn't load. Check your connection, then try again."
+                    onRetry={retryEmbed}
+                    onBack={onExitPlayer}
+                  />
+                ) : null
+              ) : fatal ? (
                 <FatalBanner
-                  message="The embed player didn't load. Check your connection, then try again."
-                  onRetry={retryEmbed}
+                  message={fatal}
+                  onRetry={retryLoad}
                   onBack={onExitPlayer}
                 />
-              ) : null
-            ) : fatal ? (
-              <FatalBanner
-                message={fatal}
-                onRetry={retryLoad}
-                onBack={onExitPlayer}
-              />
-            ) : null}
-          </>
-        )}
-      </div>
-    </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      </ChromeRevealProvider>
+    </ContentAwareThemeProvider>
   );
 }

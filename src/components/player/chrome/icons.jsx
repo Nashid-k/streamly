@@ -124,3 +124,127 @@ export function IconStop({ size = 24, ...rest }) {
     </Base>
   );
 }
+
+// Alias for consistency with QuickActionRadial
+export const IconMute = IconVolumeMute;
+
+// ── Missing icons for Phase 2 ──
+
+export function IconSkipForward({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <path d="M4 4v16" />
+      <path d="M4 12l8 8V4" />
+      <path d="M12 4v16" />
+      <path d="M12 12l8 8V4" />
+    </Base>
+  );
+}
+
+export function IconSkipBack({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <path d="M20 4v16" />
+      <path d="M20 12l-8 8V4" />
+      <path d="M12 4v16" />
+      <path d="M12 12l-8 8V4" />
+    </Base>
+  );
+}
+
+export function IconVolumeUp({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <path fill="currentColor" stroke="none" d="M3 9.5v5h3.8l5.2 4.5V5L6.8 9.5H3z" />
+      <path d="M15.2 8.6a4.8 4.8 0 0 1 0 6.8M17.8 5.9a8.6 8.6 0 0 1 0 12.2" />
+    </Base>
+  );
+}
+
+export function IconVolumeDown({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <path fill="currentColor" stroke="none" d="M3 9.5v5h3.8l5.2 4.5V5L6.8 9.5H3z" />
+      <path d="M15.2 8.6a4.8 4.8 0 0 1 0 6.8" />
+    </Base>
+  );
+}
+
+export function IconSpeed({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <path d="M2 12l12-8v16L2 12z" />
+      <text x="12" y="17" textAnchor="middle" fontSize="8" fill="currentColor" dominantBaseline="middle">1x</text>
+    </Base>
+  );
+}
+
+export function IconPip({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+    </Base>
+  );
+}
+
+export function IconClose({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <path d="M18 6L6 18M6 6l12 12" />
+    </Base>
+  );
+}
+
+export function IconExpand({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />
+    </Base>
+  );
+}
+
+export function IconFullscreen({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <path d="M3 7V5a2 2 0 0 1 2-2h3M17 3h3a2 2 0 0 1 2 2v3M21 17v3a2 2 0 0 1-2 2h-3M7 21H5a2 2 0 0 1-2-2v-3" />
+    </Base>
+  );
+}
+
+export function IconSettings({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </Base>
+  );
+}
+
+export function IconQuality({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M7 12h10M12 7v10" />
+    </Base>
+  );
+}
+
+export function IconSubtitles({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M7 12h10M7 8h10M7 16h10" />
+    </Base>
+  );
+}
+
+export function IconAudioTrack({ size = 24, ...rest }) {
+  return (
+    <Base size={size} strokeWidth={2.2} {...rest}>
+      <path d="M12 3v7M9 6h6" />
+      <path d="M19 12v7M16 15h6" />
+      <path d="M5 12v7M2 15h6" />
+    </Base>
+  );
+}
