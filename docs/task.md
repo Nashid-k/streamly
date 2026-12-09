@@ -105,6 +105,22 @@
 - **Gates (2026-11-18):** `npm run lint` 0 errors, `npm run test` 126/127 passed (1517 passed / 2 skipped + `playerAudioSwitchStage.test.jsx` 8/8 green in isolation = 127/127, 1518 passed), `npm run build` exit 0.
 
 ## Open work queue (top-down)
+- [x] **Settings app consolidation — real Streamly sections added, placeholders removed (2026-12-09).**
+      User directive: analyse the settings and add the old-settings content into the settings
+      app (plenty of things live there) and remove the unwanted settings from the static app.
+      Design: `docs/superpowers/specs/2026-12-09-tvos-settings-consolidation-design.md`; plan:
+      `docs/superpowers/plans/2026-12-09-tvos-settings-consolidation.md`.
+      The tvOS `/settings` surface (and the Home dock settings app) now renders the real
+      Streamly sections: Screen Saver (tvOS-native), Playback, Subtitles, Servers, Account,
+      Notifications, Data, Appearance, Accessibility — with Playback/Subtitles/Notifications/
+      Appearance rows wired through `usePreferences` (`setPreference`), servers through the
+      priority list + reset, account through auth sign-in/out + cloud sync, data reset, and
+      accessibility Larger Text via the shell state. Placeholder-only demo sections (Remotes and
+      Devices, Video and Audio, System version) are gone. New `src/tvos/styles/settings.css`
+      gives the ported rows/switches/dropdowns/server list a tvOS treatment under `.tvos-stage`.
+      Gates: `npm run lint` exit 0, full Vitest suite 459/460 (1 pre-existing failure: the
+      `skeletons` hero-heading test, red on untouched `origin/main` too), `npm run build` exit 0.
+
 - [x] **UI/UX audit fix pass — person page, web shell, settings panel, style contracts (2026-12-09).**
       Audit follow-up: the 2026-12-06 tvOS consolidation left the person page, the web-shell
       routes and the Settings split without an owned surface. `src/pages/PersonDetailsPage.jsx`
