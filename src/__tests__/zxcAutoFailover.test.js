@@ -39,6 +39,7 @@ const MPD = `<?xml version="1.0" encoding="utf-8"?>
 let mpdStatus = {};
 let mintedServers = [];
 let emptyLinks = false;
+let mp4Links = false;
 
 function makeRes() {
   const res = {
@@ -91,6 +92,7 @@ beforeEach(() => {
   mpdStatus = {};
   mintedServers = [];
   emptyLinks = false;
+  mp4Links = false;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input, init) => {
@@ -114,6 +116,16 @@ beforeEach(() => {
         // `prefer` pick now mints its fall-through candidate concurrently, so a
         // mutable "last minted server" would map the wrong link to the wrong row.
         const server = new URL(url).pathname.split("/").pop();
+        if (mp4Links) {
+          return json({
+            success: true,
+            links: [
+              { link: b64(`https://93.184.216.34/${server}-4k.mp4`), type: "mp4", resolution: "4K" },
+              { link: b64(`https://93.184.216.34/${server}-1080p.mp4`), type: "mp4", resolution: "1080p" },
+              { link: b64(`https://93.184.216.34/${server}-480p.mp4`), type: "mp4", resolution: "480p" },
+            ],
+          });
+        }
         return json({
           success: true,
           links: emptyLinks ? [] : [{ link: b64(`https://93.184.216.34/${server}.mpd`), type: "dash", resolution: 1080 }],
@@ -265,5 +277,25 @@ describe("ZXC preferred server with fast fallback", () => {
     expect(r.ok).toBe(false);
     expect(r.code).toBe("bad-server");
     expect(mintedServers).toEqual([]);
+  });
+});
+
+/* Since 2026-12-09 the provider answers several backends (orion, centaurus,
+   milkyway) with a complete `type:"mp4"` file instead of an HLS/DASH manifest.
+   The player attaches progressive files directly (the Server 4 shape), so the
+   resolver must publish that branch instead of walking the manifest probe and
+   reporting "manifest unreadable". */
+describe("ZXC progressive mp4 rows", () => {
+  it("serves an mp4 row directly with its parsed quality ladder", async () => {
+    mp4Links = true;
+    const r = await call({ server: "orion" });
+
+    expect(r.ok).toBe(true);
+    expect(r.server).toBe("orion");
+    expect(r.source.kind).toBe("mp4");
+    expect(r.source.url).toBe("https://93.184.216.34/orion-4k.mp4");
+    // Provider resolutions are LABELS ("4K", "1080p", "480p"); the Quality
+    // menu needs real heights, tallest first.
+    expect(r.variants.map((v) => v.height)).toEqual([2160, 1080, 480]);
   });
 });

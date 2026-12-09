@@ -112,6 +112,14 @@ const MAX_REQUEST_BODY_BYTES = 512 * 1024;
                     the details GET became TOKENIZED (a bare GET answers 400
                     "missing params", which surfaced as "Could not load title
                     details" on every ZXC row).
+        2026-12-09  mint -> `/backend/fsdfsfdf34354fd4354` and the sealed
+                    frontend-token body key moved from the literal `pussy` to
+                    `fsdfsfdf34354fd4354` (the mint path's own tail). Param
+                    names, the details GET, the link passphrase and the roster
+                    discovery are unchanged. The same build now delivers most
+                    playback rows as progressive `type:"mp4"` links instead of
+                    HLS/DASH (measured on orion/centaurus/milkyway), so
+                    `resolveZxcOnServer` gained an mp4 branch.
 
       `meow` was never an endpoint at all: it is one of their SERVER names
       ("Ursa", `path=meow`). A 404 here fails the mint, so every ZXC row
@@ -204,7 +212,7 @@ const ZXC_ORIGIN = "https://vidstuck.cc";
 // value from the provider's shipped chunk; the block below is pinned by the
 // contract tests. Do not hand-edit inside the markers — update the seed through
 // the contract tests.
-const ZXC_MINT_PATH = "/backend/zzzzz";
+const ZXC_MINT_PATH = "/backend/fsdfsfdf34354fd4354";
 /* The title-details GET prefix, read off the shipped `useTmdbDetails` hook —
    upstream renames it alongside the mint. */
 const ZXC_DETAILS_PATH = "/backend/tmdb/details";
@@ -228,11 +236,13 @@ const ZXC_PARAM = {
    `imdb_id`, which the player keeps for ratings/subtitles and replays here. */
 const ZXC_IMDB_PARAM = "e25a8c419d736b02f154";
 const ZXC_LATEST_DATE_PARAM = "c73b5e918a264d70f142";
-/* The frontend token is no longer an obfuscated FIELD_MAP entry nor a salted
-   sha512: the mint body carries it under this LITERAL key, sealed with
-   `AES.encrypt(JSON.stringify(payload), ZXC_LINK_KEY)` — the same passphrase
-   the links themselves are sealed with. */
-const ZXC_FTOKEN_PARAM = "pussy";
+/* The frontend token is sealed with `AES.encrypt(JSON.stringify(payload),
+   ZXC_LINK_KEY)` and sent under a LITERAL body key — no longer an obfuscated
+   FIELD_MAP entry and no longer a salted sha512. That literal key ROTATES with
+   the mint path (2026-12-06 `pussy`, 2026-12-09 the mint path's own tail), so it
+   is discovered structurally from the mint body rather than pinned; the seed
+   below is only the last value a human read off the chunk. */
+const ZXC_FTOKEN_PARAM = "fsdfsfdf34354fd4354";
 // <zxc-contract:end>
 
 /* The AES passphrase the provider seals every link with. It has NEVER changed
@@ -525,6 +535,18 @@ function parseZxcDetailsPath(chunks) {
   return "";
 }
 
+/* The mint body carries exactly one pair whose value is a CALL over the sealed
+   payload `{id, media_type, path…}`; the pair's KEY is the frontend-token body
+   key the provider expects. It used to be pinned as the literal `pussy`, then
+   rotated to the mint path's own tail on 2026-12-09 — proving it is contract
+   data, not style. Structural parse: minifier names move, the shape does not. */
+function parseZxcTokenParam(win) {
+  const m = win.match(
+    /[,{]\s*(?:"([^"]{1,64})"|([A-Za-z_$][\w$]*))\s*:\s*[A-Za-z_$][\w$]*\(\s*\{\s*id\s*:/,
+  );
+  return m ? m[1] || m[2] : "";
+}
+
 /* Parse the param contract out of the shipped client chunks. Returns null unless
    EVERY field resolved — a partial parse must never replace a working contract. */
 export function deriveZxcContractFromChunks(chunks) {
@@ -546,10 +568,17 @@ export function deriveZxcContractFromChunks(chunks) {
   const fieldMap = fieldList.map(parseZxcFieldMap).find(Boolean);
   if (fieldMap) {
     let mintPath = "";
+    let tokenParam = "";
     for (const src of fieldList) {
       if (!src.includes("FIELD_MAP")) continue;
-      const m = src.match(/\.post\(\s*["'](\/backend\/[A-Za-z0-9_-]+)["']/);
-      if (m) { mintPath = m[1]; break; }
+      const at = src.search(/\.post\(\s*["']\/backend\/[A-Za-z0-9_-]+["']/);
+      if (at < 0) continue;
+      const post = src.slice(at).match(/\.post\(\s*["'](\/backend\/[A-Za-z0-9_-]+)["']/);
+      if (post) {
+        mintPath = post[1];
+        tokenParam = parseZxcTokenParam(src.slice(at, at + 1600));
+        break;
+      }
     }
     const fTokenSalt = parseZxcFrontendSalt(chunks);
     // Current contracts carry BOTH the fToken param and its salt. A half-read
@@ -563,7 +592,7 @@ export function deriveZxcContractFromChunks(chunks) {
         imdbParam: fieldMap.imdbParam,
         latestDateParam: fieldMap.latestDateParam,
         fTokenSalt,
-        fTokenParam: ZXC_FTOKEN_PARAM,
+        fTokenParam: tokenParam || fieldMap.params.fToken || ZXC_FTOKEN_PARAM,
         roster: parseZxcRoster(chunks),
       };
     }
@@ -658,9 +687,11 @@ export function deriveZxcContractFromChunks(chunks) {
         imdbParam,
         latestDateParam,
         fTokenSalt: "",
-        // The sealed-token body key is a literal, not an obfuscated param, so
-        // discovery can only ever confirm it — it is not renamed.
-        fTokenParam: ZXC_FTOKEN_PARAM,
+        // The sealed-token body key travels in the SAME mint body object as the
+        // hex params, and it rotates with the path (2026-12-09). Parse it from
+        // this post's window; a partial read falls back to the seed so a
+        // transient miss cannot blank a working contract.
+        fTokenParam: parseZxcTokenParam(win) || ZXC_FTOKEN_PARAM,
         // The live roster rides along so the caller adopts the provider's
         // current server order/dubs without a second parse pass.
         roster: parseZxcRoster(chunks),
@@ -1386,6 +1417,16 @@ async function zxcMint({ type, tmdbId, server, season, episode, refererPath }) {
   }
 }
 
+/* Provider link resolutions are LABELS, not numbers: `"2160p"`, `"4K"`,
+   `"1080"`, `"360p"`. Keep a real height so the Quality menu can rank and pin
+   the rungs (the old `Number(...)` turned every labelled rung into 0). */
+function zxcResolution(value) {
+  const text = String(value ?? "").trim();
+  if (/\b(?:4k|uhd)\b/i.test(text)) return 2160;
+  const match = /(\d{3,4})\s*p?/i.exec(text);
+  return match ? Number(match[1]) : 0;
+}
+
 /* Step 2: the servers endpoint. `link` is decrypted here so nothing upstream of
    this function ever sees ciphertext. */
 async function zxcServerLinks(meta, { server, dubCode, dubType, prefetchedToken } = {}) {
@@ -1481,7 +1522,7 @@ async function zxcServerLinks(meta, { server, dubCode, dubType, prefetchedToken 
       return {
         url,
         kind: String(l.type || "").toLowerCase(),
-        resolution: Number(l.resolution) || 0,
+        resolution: zxcResolution(l.resolution),
       };
     })
     .filter(Boolean);
@@ -1898,6 +1939,40 @@ async function resolveZxcOnServer(meta, server, prefetchedToken, sourceHeight) {
       code: "no-source",
       error: fetched.length > 0 ? `ZXC ${server} has no video playlist` : `ZXC ${server} HLS links unreadable`,
       hard: fetched.length === 0,
+    };
+  }
+
+  /* Progressive MP4 rows. Since 2026-12-09 the provider answers several
+     backends with a complete `type:"mp4"` file instead of a manifest
+     (measured on orion, centaurus and milkyway). That is the same shape Server
+     4 / Daoban already serves, and the player attaches it to the media element
+     directly, so publish the rungs as Quality rows and skip every manifest
+     probe. Dubs are deliberately not offered here: the provider swaps the whole
+     FILE for a dub, while this player's sibling-track switch is HLS-only. */
+  const mp4Links = data.links
+    .filter((l) => l.kind === "mp4")
+    .sort((a, b) => b.resolution - a.resolution);
+  if (!hasDash && mp4Links.length > 0) {
+    const best = mp4Links[0];
+    issueHost(best.url);
+    return {
+      ok: true,
+      payload: {
+        ok: true,
+        source: { kind: "mp4", url: best.url, refUrl },
+        variants: mp4Links.map((link) => ({
+          uri: link.url,
+          bandwidth: 0,
+          width: 0,
+          height: link.resolution || 0,
+          framerate: 0,
+          codecs: "",
+          hdr: false,
+        })),
+        server,
+        audioTracks: [],
+        audioOriginalLang: "",
+      },
     };
   }
 

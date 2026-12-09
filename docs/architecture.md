@@ -287,42 +287,49 @@ independent backends with different capabilities, not one source with quality
 rungs. **The roster ROTATES upstream**, so it is re-derived at runtime from the
 client chunk's shipped `ec=[…]` array (`parseZxcRoster` in `api/stream.js`:
 ordered `{name, server, dubSupport}`; the legacy `SERVERS` export is still
-parsed) and drives the menu order, the default, and the rotation tie-break. As of
-2026-11-01 the shipped chunks no longer carry a roster array at all (no server
-name appears in any chunk), so discovery returns `null` and the seed stands.
+parsed) and drives the menu order, the default, and the rotation tie-break. The
+roster is present again in the current build (verified 2026-12-09); when a build
+ships without one, discovery leaves the seed in place.
 `ZXC_ROSTER_SEED` in `api/stream.js` is only the seed for before-discovery and
-offline, kept in the provider's own order (re-verified live 2026-10-16: Orion,
-Valstrax, Atlas, Ursa, Alatreon, Daedalus — Orion is the provider's Server 1 and,
-with Atlas, one of its two multi-audio rows; `resshin` is a separate
-download-only row outside the roster array). Minting is
+offline (its order is the measured fallback order, not a live claim; the live
+roster on 2026-12-09 was Centaurus, Orion, Aquarius, Andromeda, Ursa, Milky Way,
+Atlas, Daedalus, with `resshin` a separate download-only row outside the array).
+Minting is
 a single `POST {ZXC_ORIGIN}{ZXC_MINT_PATH}` whose body
 carries the obfuscated field keys (`ZXC_PARAM`: `id`, `mediaType`, `path` for the
-server, plus `season`/`episode` for TV) **and the browser-proof `fToken`/`ts`
-pair** — `ts = Date.now()` and
-`fToken = sha512("<ts>:<salt>:<tmdbId>")[:64]` keyed by `ZXC_FTOKEN_SALT`.
-Missing any required key answers `400 {"error":"Invalid request"}`, so a
-half-read contract fails every row at once. The mint answers `{token, ts}`; the
-sources query replays the same `fToken` alongside the minted `token`/`ts`. The
-links are then fetched from `GET {ZXC_ORIGIN}/backend_/sources/{server}?<obfuscated query>`,
+server, plus `season`/`episode` for TV) **and the sealed frontend token** —
+`AES.encrypt(JSON.stringify({id, media_type, path[, season, episode]}),
+ZXC_LINK_KEY)` sent under a LITERAL body key that rotates with the contract
+(`pussy` on 2026-12-06, the mint path's own tail on 2026-12-09). Missing any
+required key answers `400 {"error":"Invalid request"}`, so a half-read contract
+fails every row at once. The mint answers `{token, ts}`; the sources query
+replays the minted `token`/`ts`. The links are then fetched from
+`GET {ZXC_ORIGIN}/backend/servers/{server}?<obfuscated query>`,
 which answers `{success, links:[{type, link, resolution}], dubs, cached, server}`
 — each `link` is AES-256-CBC sealed with `ZXC_LINK_KEY` (CryptoJS `Salted__`
 envelope) and decrypted by `decryptZxcLink`. The whole exchange runs server-side.
-`ZXC_ORIGIN` is `https://zxcstream.cc` (the v1 `vidstuck.xyz` origin, the
-`/backend/servers/` endpoint, and the dead `player.zxcprime.xyz`/`zxcstream.icu`
-hosts are all retired). **A rename or a param rotation cannot take the
-provider down:** the mint path, obfuscated param names, and fToken salt live in a
-mutable `zxcContract` (seeded from the constants) and a contract-shaped mint
+`ZXC_ORIGIN` is `https://vidstuck.cc` (the v1 `vidstuck.xyz` origin and the dead
+`player.zxcprime.xyz`/`zxcstream.icu` hosts are retired). `link.type` is read per
+response: `hls` playlists are probed, `dash` MPDs are transcoded to HLS, and
+since 2026-12-09 some rows (orion/centaurus/milkyway) answer a progressive
+`mp4` file, published as `kind:"mp4"` so the player attaches it directly.
+**A rename or a param rotation cannot take the
+provider down:** the mint path, obfuscated param names, the literal fToken body
+key and the discovered roster live in a mutable `zxcContract` (seeded from the constants) and a contract-shaped mint
 failure (HTTP 400/404 / non-JSON body / "no token") re-derives them from the
 provider's own shipped chunk and retries once. The parser accepts single- or
-double-quoted literals (minifiers flip quote style) and `let`/`const` salt
-declarations; discovery fetches the bundle chunk-by-chunk and retries only FAILED
+double-quoted literals (minifiers flip quote style), reads the fToken body key
+structurally (the mint-body pair whose value is the seal call, so the literal key
+survives its own rotation), and still understands the legacy `FIELD_MAP` object;
+discovery fetches the bundle chunk-by-chunk and retries only FAILED
 chunk paths once, because FIELD_MAP and the mint path ship in different chunks.
 Chunk names are NOT restricted to `[A-Za-z0-9._/-]` — the live mint chunk is
 `0f91~k5lj67ju.js`, so the enumeration regex accepts the full filename charset
 (a narrow class silently skipped the mint chunk and made a reachable provider
-look unreachable). Retired `ZXC_MINT_PATH` names: `meow → fuckyou →
-fuckoffniggawtf → scrapeurfckingmom → scrapeurfckingdad → fucku`; the CURRENT
-value lives only in the constant and the test pin, so a rename touches one place.
+look unreachable). Retired `ZXC_MINT_PATH` names include `fuckyou →
+fuckoffniggawtf → fuckoffniggawtaf → WRONGPATH → getthefuckoutniiguh → boobs →
+zzzzz`; the CURRENT value lives only in the constant and the seed pin, so a
+rename touches one place.
 Discovery is throttled three ways: 60s after a successful discovery, 10s after a
 failed one, and 10s for the sources-side forced path. A successful discovery
 clears the MPD and resolve caches so the old contract's URLs are never replayed,
@@ -331,8 +338,8 @@ longer apply. The FIELD_MAP parser anchors on the `FIELD_MAP` declaration itself
 (with the fToken literal, then mediaType, as fallbacks for a minified inline
 object), so a future contract without fToken is still readable instead of
 silently keeping a dead seed. The sources call has its own self-heal: after a
-successful mint, an HTTP **400** means the param names or fToken salt moved
-between the mint and that query, so the resolver forces one re-discovery,
+successful mint, an HTTP **400** means the param names moved between the mint
+and that query, so the resolver forces one re-discovery,
 re-mints under the new contract, and retries the query once. A sources 404
 ("no streams for this title"), timeout/429/5xx is not drift and must NOT trigger
 discovery. Minted tokens are tagged with the exact contract that minted them;
@@ -565,7 +572,7 @@ so the server-side `resolvezxc` resolver works and native playback is restored.
 native playback needs a relay on an allowed IP.** The provider put
 `/backend*` behind a Cloudflare WAF rule that answers **`403` (a hard "Attention
 Required!" block, not a JS challenge)** to datacenter IPs. Verified live: the
-same request (`POST /backend/zzzzz` with path `details`, then
+same request (`POST /backend/fsdfsfdf34354fd4354` with path `details`, then
 `GET /backend/tmdb/details/movie/27205?<path>=details&<ts>=…&<token>=…`; a bare
 GET now answers `400 "missing params"`) returns `200` from a residential IP but
 `403`/`502` from the Vercel function (`region: bom1`), from

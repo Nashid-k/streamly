@@ -1102,3 +1102,25 @@
       suite currently has 13 pre-existing failures in `styles/animations`,
       `styles/focus` and `skeletons` caused by the uncommitted `src/tvos/styles/*`
       work in the tree, not by this change.
+
+- [x] **ZXC provider mint rotation healed (2026-12-09, reverse-engineered).**
+      Re-derived the live vidstuck.cc contract from the shipped embed chunks:
+      the mint moved `/backend/zzzzz` -> `/backend/fsdfsfdf34354fd4354` AND the
+      AES-sealed frontend-token body key moved `pussy` ->
+      `fsdfsfdf34354fd4354` (the mint path's own tail), while the obfuscated
+      param names, the tokenized details GET, the link passphrase and the live
+      roster stayed put. Verified live: old path 404 (Next.js HTML), new path
+      200 `{token, ts}`; the full details -> mint -> `/backend/servers/orion`
+      chain returns `success:true` and the `xArD_`/`Salted__` links decrypt with
+      the unchanged `ZXC_LINK_KEY`. The same build also switched orion /
+      centaurus / milkyway to progressive `type:"mp4"` links (Range 206,
+      `video/mp4`, no CORS needed), which the resolver previously dropped as
+      "manifest unreadable". Fixes: refreshed the contract seed; discovery now
+      parses the rotating token body key structurally (the mint-body pair whose
+      value is the seal call) and reports it as drift so a future rename
+      self-heals; `zxcServerLinks` parses label resolutions ("4K"/"1080p") into
+      heights; `resolveZxcOnServer` publishes mp4 rows as `kind:"mp4"` with the
+      quality ladder. RIVO (`/api/servers?v=7`, roster 1-5 Oracle..Zenith) and
+      Daoban (`/api/streams`) were probed and are unchanged. Added
+      `src/__tests__/zxcContract.test.js` + an mp4 case in
+      `zxcAutoFailover.test.js`; updated `docs/architecture.md`.
