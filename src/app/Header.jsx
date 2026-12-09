@@ -297,11 +297,7 @@ function Header() {
           )}
         </>
 
-        <div
-          layout={!detailTransition.bypass}
-
-          className="app-brand-link-wrap"
-        >
+        <div className="app-brand-link-wrap">
           <Link to="/" className="app-brand-link" aria-label="Streamly home">
             <BrandWordmark className="logo-legible" />
           </Link>

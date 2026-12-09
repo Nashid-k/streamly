@@ -1,0 +1,83 @@
+/*
+ * Cross-page tvOS surface fixes from the 2026-12-09 UI audit.
+ * Kept separate from the incumbent global sheet so its in-flight mobile
+ * overrides stay byte-identical.
+ */
+
+/* Settings used to grow past the stage: `.tvos-split-420` is auto-height in
+   the shared sheet, so the glass panel's last rows were clipped at 900px with
+   no scrollbar to reach them. Constrain the split row on desktop and let the
+   panel own its scroll. */
+@media (min-width: 701px) {
+  .tvos-stage .tvos-settings-layout {
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  .tvos-stage .tvos-settings-layout > .tvos-settings-panel {
+    min-height: 0;
+    max-height: 100%;
+  }
+
+  .tvos-stage .tvos-settings-layout > .tvos-settings-nav {
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .tvos-stage .tvos-settings-layout > .tvos-settings-nav::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Up Next empty state: a bare paragraph read as an unstyled page. */
+.tvos-watchlist-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  width: min(640px, 100%);
+  padding: clamp(24px, 3vw, 40px);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-radius: clamp(18px, 1.8vw, 26px);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.tvos-watchlist-empty-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.tvos-watchlist-empty h3 {
+  font-family: var(--tvos-font-display);
+  font-size: clamp(20px, 1.8vw, 26px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.tvos-watchlist-empty p {
+  max-width: 46ch;
+  color: var(--tvos-text-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.tvos-watchlist-empty-cta {
+  min-height: 46px;
+  margin-top: 10px;
+  padding: 0 22px;
+  font-size: 15px;
+  font-weight: 650;
+}

@@ -32,7 +32,7 @@ export default function WatchlistPage() {
                 onClick={() => navigate("/")}
                 aria-label="Back to Home"
               >
-                <SystemSymbol name="chevron.left" size={20} />
+                <SystemSymbol name="chevronLeft" size={20} />
               </button>
               <h1 style={{ fontSize: "clamp(28px, 3vw, 44px)", fontWeight: 700 }}>Up Next</h1>
             </div>
@@ -76,9 +76,20 @@ export default function WatchlistPage() {
                 Watchlist ({upNext.length})
               </h2>
               {upNext.length === 0 ? (
-                <p style={{ color: "var(--tvos-text-secondary)", fontSize: "18px" }}>
-                  Nothing in Up Next yet. Add movies or shows from Top Shelf or Search.
-                </p>
+                <div className="tvos-watchlist-empty liquid-glass-surface">
+                  <span className="tvos-watchlist-empty-icon" aria-hidden="true">
+                    <SystemSymbol name="home" size={28} />
+                  </span>
+                  <h3>Nothing in Up Next yet</h3>
+                  <p>Add movies or shows from a title page and they will appear here.</p>
+                  <button
+                    type="button"
+                    className="tv-focusable liquid-glass-pill tvos-watchlist-empty-cta"
+                    onClick={() => navigate("/")}
+                  >
+                    Browse Home
+                  </button>
+                </div>
               ) : (
                 <div
                   style={{

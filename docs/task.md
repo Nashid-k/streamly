@@ -105,6 +105,27 @@
 - **Gates (2026-11-18):** `npm run lint` 0 errors, `npm run test` 126/127 passed (1517 passed / 2 skipped + `playerAudioSwitchStage.test.jsx` 8/8 green in isolation = 127/127, 1518 passed), `npm run build` exit 0.
 
 ## Open work queue (top-down)
+- [x] **UI/UX audit fix pass — person page, web shell, settings panel, style contracts (2026-12-09).**
+      Audit follow-up: the 2026-12-06 tvOS consolidation left the person page, the web-shell
+      routes and the Settings split without an owned surface. `src/pages/PersonDetailsPage.jsx`
+      was rebuilt onto a new `src/tvos/styles/person.css` (tvOS stage scroll root, profile
+      backdrop, hero grid, portrait, kicker/name/chips, biography glass panel with Read
+      more, Known For rail, Full Filmography grid with All/Acting/Crew tabs, shimmer
+      skeletons, error/state panels). Cards open titles via the `buildTitlePath` bridge so
+      taps land in the tvOS details transition. `src/app/Header.jsx` dropped the invalid
+      `layout` DOM attribute on the brand wrap (React warning gone); `src/tvos/styles/surfaces.css`
+      clamps the Settings split on desktop (panel scrolls internally, bottom rows no longer
+      clip at 900px); `src/pages/WatchlistPage.jsx` back icon (`chevronLeft`) and empty
+      state repaired. New `src/styles/web.css` re-enables the Tailwind utility layer plus a
+      scoped `.app-container` web shell (header, footer, bottom nav, ambient, content-page
+      scaffolding, empty state, buttons, pills, search, verify card, 404) so
+      `/explore/collections`, `/collections/:id`, `/verify-email` and unmatched routes
+      render with real chrome again. Style contracts: the test CSS reader now prefers base
+      rules over `@media (prefers-reduced-motion: reduce)` overrides, and two focus assertions
+      were aligned to the user-owned fluid icon-tile token edits. Gates: `npm run lint` exit 0,
+      full Vitest suite 458/459 (1 pre-existing failure: `skeletons` hero heading, red on
+      untouched `origin/main` too), `npm run build` exit 0.
+
 - [x] **Home Continue Watching rail, Watch History styling and player deck regression (2026-12-07).** The tvOS home rail was fed from `continueWatching` but its `.tvos-home-rail-track` had no `display: flex`, so every card collapsed to 0px beside the heading; the track is now a horizontal flex scroller, the heading keeps its `View all` control to `/history`, and resume cards keep their 16:9 art/progress. `/history` now owns a scrollable full-height surface with the header/back, frosted search, pill actions, day groups, 2:3 `HomeCard` poster cards (art, progress, hover resume, responsive grid), remove/select affordances, empty state and floating bulk bar. The player's ambient pass had added `position: relative` to `.np-root .ui`, collapsing the absolute overlay to zero height and pushing the whole `.bot` transport deck above the viewport on laptops; `.ui` is absolute again with `z-index: 10`, and `playerStage.test.js` now rejects any later position override. Gates: `npm run lint` exit 0 (331 warnings), targeted `npx vitest run src/__tests__/styles/playerStage.test.js src/__tests__/styles/global.test.js` 20/20 passed, full `npm run test -- --maxWorkers=4 --testTimeout=15000` 447/448 with the pre-existing `skeletons.test.jsx` hero-heading failure that also fails on untouched `origin/main`, `npm run build` exit 0. Browser probes: home 3/3 rail cards with no horizontal overflow; `/history` 3 cards across day groups; player `.bot` on-screen at y=764 with `.ui` absolute.
 
 - [x] **Apple tvOS 27 player UI/UX rebuild (2026-12-07).** User order: replace the

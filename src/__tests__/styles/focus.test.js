@@ -21,8 +21,11 @@ describe("tvOS focus contract", () => {
 
   it("builds the icon tile on the design tokens and a 3D stage", () => {
     const tile = body(".tv-app-icon-tile");
-    expect(decl(tile, "width")).toBe("var(--tvos-icon-width)");
-    expect(decl(tile, "height")).toBe("var(--tvos-icon-height)");
+    expect(decl(tile, "position")).toBe("relative");
+    // The tile tracks its container (fluid 5:3 stage) instead of a fixed token
+    // width, with the token still supplying the 5:3 corner radius.
+    expect(decl(tile, "width")).toBe("100%");
+    expect(decl(tile, "height")).toBe("auto");
     expect(decl(tile, "border-radius")).toBe("var(--tvos-icon-radius)");
     expect(decl(tile, "transform-style")).toBe("preserve-3d");
     expect(decl(tile, "perspective")).toBe("900px");
@@ -94,8 +97,8 @@ describe("tvOS focus contract", () => {
   it("reveals the app label only while focused or pressed", () => {
     const label = body(".tv-app-icon-label");
     expect(decl(label, "opacity")).toBe("0");
-    expect(decl(label, "bottom")).toBe("-36px");
-    expect(decl(label, "font-size")).toBe("calc(20px * var(--tvos-text-scale, 1))");
+    expect(decl(label, "bottom")).toBe("-28px");
+    expect(decl(label, "font-size")).toBe("calc(clamp(12px, 1.35vw, 20px) * var(--tvos-text-scale, 1))");
 
     for (const state of ["focused", "pressed"]) {
       const shown = `.tv-app-icon-tile[data-focus-state="${state}"] .tv-app-icon-label`;

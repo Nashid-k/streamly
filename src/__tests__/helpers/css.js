@@ -69,12 +69,21 @@ export function rules(css, selector) {
   return parseRules(css).filter((rule) => selectorsIn(rule).includes(selector));
 }
 
+/* The tvOS sheets carry `@media (prefers-reduced-motion: reduce)` overrides on
+   top of the base contract. Base-contract assertions must read the BASE rule,
+   not whichever declaration the naive parser saw last. */
+export function baseRules(css, selector) {
+  const found = rules(css, selector).filter((rule) => !rule.atRule);
+  if (!found.length) throw new Error(`No CSS rule for selector: ${selector}`);
+  return found;
+}
+
 export function maybeRule(css, selector) {
-  return rules(css, selector).at(-1);
+  return baseRules(css, selector).at(-1);
 }
 
 export function rule(css, selector) {
-  const found = rules(css, selector);
+  const found = baseRules(css, selector);
   if (!found.length) throw new Error(`No CSS rule for selector: ${selector}`);
   return found[found.length - 1];
 }

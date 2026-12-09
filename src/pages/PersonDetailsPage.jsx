@@ -1,22 +1,52 @@
-import { useState, useEffect } from "react";
-import { DURATION, EASE_OUT } from "../constants/motion";
-import { useParams, useNavigate } from "react-router-dom";
-import { ChevronLeft, Calendar, MapPin, RotateCw } from "lucide-react";
-import { motion } from "framer-motion";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Calendar, ChevronLeft, MapPin, RotateCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { movieService } from "../api/movieService";
-import HomeCard from "../components/home/HomeCard";
-import HomeRail from "../components/home/HomeRail";
-import HomeSkeletonRail from "../components/home/HomeSkeletonRail";
-import MovieCardSkeleton from "../components/MovieCardSkeleton";
-import EmptyState from "../components/EmptyState";
-import Button from "../components/Button";
-import ErrorBoundary from "../components/ErrorBoundary";
-import PillAction from "../components/browse/PillAction";
-import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 import { CdnImageAdapter } from "../api/cdnImageAdapter";
+import { buildTitlePath } from "../tvos/streamlyBridge";
+import { SystemSymbol } from "../tvos/components/SystemSymbol";
+import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 import SEO from "../components/SEO";
 
+const BIO_PREVIEW = 620;
+
+function formatDate(value) {
+  if (!value) return "";
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+function initialsFor(name = "") {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+}
+
+function creditKey(movie) {
+  return `${movie.mediaType || movie.type || "movie"}-${movie.tmdbId ?? movie.id}`;
+}
+
+function sortCredits(list) {
+  return [...list].sort((a, b) => {
+    const yearDelta = Number(b.year || 0) - Number(a.year || 0);
+    if (yearDelta !== 0) return yearDelta;
+    return Number(b.popularity || 0) - Number(a.popularity || 0);
+  });
+}
+
+/* `/person/:id` was left on the retired 1.0 markup when the tvOS shell moved
+   in: the page rendered as a raw document (no stage, no spacing, 20px tap
+   targets). It now owns the same glass/tvOS surface as the rest of the app,
+   while keeping the frozen person query and route contract. */
 export default function PersonDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -50,60 +80,65 @@ export default function PersonDetails() {
     }
   }, [loading, personError, id, person]);
 
+  const allCredits = useMemo(() => {
+    if (!person) return [];
+    const seen = new Map();
+    for (const movie of person.credits || []) {
+      const key = creditKey(movie);
+      if (!seen.has(key)) seen.set(key, movie);
+    }
+    return sortCredits([...seen.values()]);
+  }, [person]);
+
+  const topCredits = useMemo(() => {
+    if (!person) return [];
+    return [...allCredits]
+      .sort((a, b) => Number(b.popularity || 0) - Number(a.popularity || 0))
+      .slice(0, 12);
+  }, [person, allCredits]);
+
+  const openTitle = (movie) => {
+    const mediaType = movie.mediaType || (movie.isSeries ? "tv" : "movie");
+    const item = {
+      id: `tmdb-${mediaType}-${movie.tmdbId ?? movie.id}`,
+      tmdbId: movie.tmdbId,
+      mediaType,
+      title: movie.title,
+      subtitle: movie.overview || movie.description || "",
+      category: mediaType === "tv" ? "Series" : "Movie",
+      posterUrl: movie.posterUrl,
+      backdropUrl: movie.backdropUrl,
+      gradient: "linear-gradient(120deg, #101826 0%, #1d2f45 50%, #111924 100%)",
+      accentColor: "#0a84ff",
+    };
+    const { path, state } = buildTitlePath(item);
+    navigate(path, { state });
+  };
+
   if (loading) {
     return (
-      <div className="main-content content-page person-page person-page--loading" aria-busy="true">
+      <div className="pp-root" aria-busy="true" aria-label="Loading person">
         <SEO title="Person" noindex />
-        <div
-          aria-hidden="true"
-
-        />
-
-        <div className="content-page__inner">
-          <div>
-            <div className="sk" />
-          </div>
-
-          <div
-
-          >
-            <div
-              className="sk"
-
-            />
-            <div>
-              <div
-                className="sk"
-
-              />
-              <div
-
-              >
-                <div className="sk" />
-                <div className="sk" />
-                <div className="sk" />
-              </div>
-              <div className="sk" />
-              <div className="sk" />
-              <div className="sk" />
-              <div className="sk" />
+        <div className="pp-inner">
+          <div className="pp-skel pp-skel-back" />
+          <div className="pp-hero pp-hero--skeleton">
+            <div className="pp-skel pp-skel-portrait" />
+            <div className="pp-skel-copy">
+              <div className="pp-skel pp-skel-kicker" />
+              <div className="pp-skel pp-skel-name" />
+              <div className="pp-skel pp-skel-chips" />
+              <div className="pp-skel pp-skel-bio" />
+              <div className="pp-skel pp-skel-bio pp-skel-bio--short" />
             </div>
           </div>
-
-          <div className="home-rails-section content-grid-section">
-            <HomeSkeletonRail cards={4} label="Known For" scene="person" />
-          </div>
-
-          <section className="home-rails-section content-grid-section">
-            <div className="sh-head">
-              <div className="sk" />
-            </div>
-            <div className="gr">
-              {[...Array(8)].map((_, i) => (
-                <MovieCardSkeleton key={i} index={i} showInfo />
+          <div className="pp-section">
+            <div className="pp-skel pp-skel-heading" />
+            <div className="pp-rail pp-rail--skeleton">
+              {Array.from({ length: 6 }, (_, index) => (
+                <div className="pp-skel pp-skel-card" key={index} />
               ))}
             </div>
-          </section>
+          </div>
         </div>
       </div>
     );
@@ -113,164 +148,155 @@ export default function PersonDetails() {
   // verdict is for a settled, empty response. Surface the outage with a retry.
   if (personError) {
     return (
-      <div
-        className="main-content content-page"
-
-      >
+      <div className="pp-root pp-root--state">
         <SEO title="Couldn't load this person" noindex />
-        <EmptyState
-          icon="error"
-          title="Couldn't load this person"
-          description="Streamly couldn't reach the catalog right now. Try again, or come back in a moment."
-          actions={
-            <Button
-              variant="secondary"
-              pill
-              icon={RotateCw}
-              onClick={() => refetchPerson()}
-            >
+        <div className="pp-state liquid-glass-surface" role="alert">
+          <span className="pp-state-icon" aria-hidden="true">
+            <SystemSymbol name="info" size={30} />
+          </span>
+          <h1>Couldn't load this person</h1>
+          <p>Streamly couldn't reach the catalog right now. Try again, or come back in a moment.</p>
+          <div className="pp-state-actions">
+            <button type="button" className="pp-pill pp-pill--primary tv-focusable" onClick={() => refetchPerson()}>
+              <RotateCw size={17} />
               Try Again
-            </Button>
-          }
-        />
+            </button>
+            <button type="button" className="pp-pill tv-focusable" onClick={() => navigate(-1)}>
+              <ChevronLeft size={17} />
+              Go Back
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
 
   if (!person) {
     return (
-      <div
-        className="main-content content-page"
-
-      >
+      <div className="pp-root pp-root--state">
         <SEO title="Actor not found" noindex />
-        <EmptyState
-          icon="error"
-          title="Actor not found"
-          description="We couldn't find this person. They may have been removed, or the link is out of date."
-          actions={
-            <button type="button" className="lk page-back" onClick={() => navigate(-1)}>
-              <ChevronLeft size={16} strokeWidth={2} /> Go Back
+        <div className="pp-state liquid-glass-surface">
+          <span className="pp-state-icon" aria-hidden="true">
+            <SystemSymbol name="person" size={30} />
+          </span>
+          <h1>Actor not found</h1>
+          <p>We couldn't find this person. They may have been removed, or the link is out of date.</p>
+          <div className="pp-state-actions">
+            <button type="button" className="pp-pill pp-pill--primary tv-focusable" onClick={() => navigate(-1)}>
+              <ChevronLeft size={17} />
+              Go Back
             </button>
-          }
-        />
+          </div>
+        </div>
       </div>
     );
   }
 
-  const topCredits = person.credits
-    ? [...person.credits]
-        .sort((a, b) => (b.imdbRating || 0) - (a.imdbRating || 0))
-        .slice(0, 4)
-    : [];
+  const biography = person.biography?.trim() || "";
+  const bioTruncated = biography.length > BIO_PREVIEW && !bioExpanded;
+  const visibleBio = bioTruncated ? `${biography.slice(0, BIO_PREVIEW).trimEnd()}…` : biography;
 
   const hasMultipleRoles = Boolean(person.castCredits?.length > 0 && person.crewCredits?.length > 0);
-  const activeCredits =
+  const rawCredits =
     roleTab === "acting"
       ? person.castCredits || []
       : roleTab === "directing"
         ? person.crewCredits || []
         : person.credits || [];
+  const seen = new Map();
+  for (const movie of rawCredits) {
+    const key = creditKey(movie);
+    if (!seen.has(key)) seen.set(key, movie);
+  }
+  const activeCredits = sortCredits([...seen.values()]);
+  const activeCount = activeCredits.length;
+  const birthday = formatDate(person.birthday);
+  const deathday = formatDate(person.deathday);
+  const lifeSpan = birthday && deathday ? `${birthday} – ${deathday}` : birthday;
+  const knownFor = person.knownFor || person.knownForDepartment || "Acting";
 
   return (
-    <div className="main-content content-page person-page">
+    <div className="pp-root">
       <SEO
         title={person.name}
         description={`${person.name} — filmography, biography and credits on Streamly.`}
       />
-      {/* CDN-preblurred ambient backdrop — no per-frame GPU blur raster */}
+
       {person.profileUrl && (
         <div
-          className="person-page__backdrop"
+          className="pp-backdrop"
           aria-hidden="true"
-
+          style={{
+            backgroundImage: `url("${CdnImageAdapter.getTinyUrl(person.profileUrl, { blur: 28 })}")`,
+          }}
         />
       )}
 
-      <div className="content-page__inner">
-        {/* Navigation Breadcrumb */}
-        <div>
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="lk page-back"
-          >
-            <ChevronLeft size={16} strokeWidth={2} /> Back
-          </button>
-        </div>
-
-        <div
-
+      <div className="pp-inner">
+        <button
+          type="button"
+          className="pp-back tv-focusable"
+          onClick={() => navigate(-1)}
+          aria-label="Go back"
         >
-          {/* Profile Image */}
-          <div>
-            {person.profileUrl ? (
-              <img
-                src={person.profileUrl}
-                alt={person.name}
-                loading="lazy"
-                decoding="async"
+          <ChevronLeft size={18} strokeWidth={2} />
+          <span>Back</span>
+        </button>
 
-              />
-            ) : (
-              <div
-
-              >
-                <span>No Image</span>
-              </div>
-            )}
-          </div>
-
-          {/* Person Info */}
-          <div>
-            <h1 className="ph">
-              {person.name}
-            </h1>
-
-            <div
-
-            >
-              <span
-
-              >
-                {person.knownFor || "Acting"}
-              </span>
-              {person.birthday && (
-                <span
-
-                >
-                  <Calendar size={15} /> {person.birthday}
-                </span>
-              )}
-              {person.placeOfBirth && (
-                <span
-
-                >
-                  <MapPin size={15} /> {person.placeOfBirth}
+        <header className="pp-hero">
+          <div className="pp-portrait-wrap">
+            <div className="pp-portrait">
+              {person.profileUrl ? (
+                <img
+                  src={person.profileUrl}
+                  alt={person.name}
+                  loading="eager"
+                  decoding="async"
+                />
+              ) : (
+                <span className="pp-portrait-fallback" aria-hidden="true">
+                  {initialsFor(person.name)}
                 </span>
               )}
             </div>
+          </div>
 
-            {person.biography && (
-              <div>
-                <h3
+          <div className="pp-intro">
+            <p className="pp-eyebrow">{knownFor} · Filmography</p>
+            <h1 className="pp-name">{person.name}</h1>
 
-                >
-                  Biography
-                </h3>
-                <p
+            <div className="pp-meta">
+              <span className="pp-chip">
+                <SystemSymbol name="person" size={14} />
+                {knownFor}
+              </span>
+              {lifeSpan && (
+                <span className="pp-chip">
+                  <Calendar size={14} />
+                  {lifeSpan}
+                </span>
+              )}
+              {person.placeOfBirth && (
+                <span className="pp-chip">
+                  <MapPin size={14} />
+                  {person.placeOfBirth}
+                </span>
+              )}
+              <span className="pp-chip pp-chip--count">
+                {allCredits.length} credits
+              </span>
+            </div>
 
-                >
-                  {person.biography.length > 500 && !bioExpanded
-                    ? person.biography.substring(0, 500) + "…"
-                    : person.biography}
-                </p>
-                {person.biography.length > 500 && (
+            {biography && (
+              <div className="pp-bio liquid-glass-surface">
+                <h2>Biography</h2>
+                <p>{visibleBio}</p>
+                {biography.length > BIO_PREVIEW && (
                   <button
                     type="button"
-                    onClick={() => setBioExpanded(!bioExpanded)}
-                    className="browse-pill glass"
-
+                    className="pp-bio-toggle tv-focusable"
+                    onClick={() => setBioExpanded((value) => !value)}
+                    aria-expanded={bioExpanded}
                   >
                     {bioExpanded ? "Show less" : "Read more"}
                   </button>
@@ -278,76 +304,104 @@ export default function PersonDetails() {
               </div>
             )}
           </div>
-        </div>
+        </header>
 
-        {/* Known For Rail */}
         {topCredits.length > 0 && (
-          <div className="home-rails-section content-grid-section">
-            <ErrorBoundary>
-              <HomeRail
-                title="Known For"
-                movies={topCredits}
-                rowIndex={0}
-                renderItem={(movie, idx) => (
-                  <HomeCard
-                    key={`top-${movie.id}-${idx}`}
-                    movie={movie}
-                    index={idx}
-                    eager={idx < 4}
-                    detailToken={`person-top-${id}:${idx}:${movie.id}`}
-                  />
-                )}
-              />
-            </ErrorBoundary>
-          </div>
+          <section className="pp-section" aria-label="Known For">
+            <div className="pp-section-head">
+              <div>
+                <h2>Known For</h2>
+                <span className="pp-count">Most popular credits</span>
+              </div>
+            </div>
+            <div className="pp-rail no-scrollbar">
+              {topCredits.map((movie, index) => (
+                <button
+                  key={`known-${creditKey(movie)}`}
+                  type="button"
+                  className="pp-card pp-card--rail tv-focusable"
+                  onClick={() => openTitle(movie)}
+                  aria-label={`Open ${movie.title}`}
+                  style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+                >
+                  <span className="pp-card-art">
+                    {movie.posterUrl ? (
+                      <img src={movie.posterUrl} alt="" loading={index < 4 ? "eager" : "lazy"} decoding="async" />
+                    ) : (
+                      <span className="pp-card-fallback">{movie.title}</span>
+                    )}
+                    {Number(movie.imdbRating) > 0 && (
+                      <span className="pp-card-rating">★ {Number(movie.imdbRating).toFixed(1)}</span>
+                    )}
+                  </span>
+                  <span className="pp-card-title">{movie.title}</span>
+                  <span className="pp-card-meta">
+                    {[movie.year, movie.mediaType === "tv" || movie.isSeries ? "Series" : "Movie"]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
         )}
 
-        {/* Full Filmography Grid */}
-        {activeCredits && activeCredits.length > 0 && (
-          <section className="home-rails-section content-grid-section">
-            <div
-              className="sh-head"
-
-            >
-              <h2>Full Filmography</h2>
+        {activeCount > 0 && (
+          <section className="pp-section" aria-label="Full Filmography">
+            <div className="pp-section-head pp-section-head--filmography">
+              <div>
+                <h2>Full Filmography</h2>
+                <span className="pp-count">{activeCount} credits</span>
+              </div>
               {hasMultipleRoles && (
-                <div>
+                <div className="pp-tabs" role="group" aria-label="Filter credits by role">
                   {[
-                    { id: "all", label: `All (${person.credits?.length || 0})` },
-                    { id: "acting", label: `Acting (${person.castCredits?.length || 0})` },
-                    { id: "directing", label: `Directing & Crew (${person.crewCredits?.length || 0})` },
+                    { id: "all", label: "All", count: allCredits.length },
+                    { id: "acting", label: "Acting", count: person.castCredits?.length || 0 },
+                    { id: "directing", label: "Crew", count: person.crewCredits?.length || 0 },
                   ].map((tab) => (
-                    <PillAction
+                    <button
                       key={tab.id}
-                      active={roleTab === tab.id}
+                      type="button"
+                      className={`pp-tab tv-focusable${roleTab === tab.id ? " is-active" : ""}`}
+                      aria-pressed={roleTab === tab.id}
                       onClick={() => setRoleTab(tab.id)}
                     >
-                      {tab.label}
-                    </PillAction>
+                      {tab.label} <span>{tab.count}</span>
+                    </button>
                   ))}
                 </div>
               )}
             </div>
-            <ErrorBoundary>
-              <div className="gr">
-                {activeCredits.map((movie, idx) => (
-                  <div
-                    key={`${movie.id}-${idx}-${roleTab}`}
-
-
-
-
-                  >
-                    <HomeCard
-                      movie={movie}
-                      index={idx % 20}
-                      eager={idx < 12}
-                      detailToken={`person-${id}:${roleTab}:${idx}:${movie.id}`}
-                    />
-                  </div>
-                ))}
-              </div>
-            </ErrorBoundary>
+            <div className="pp-grid">
+              {activeCredits.map((movie, index) => (
+                <button
+                  key={`credit-${roleTab}-${creditKey(movie)}`}
+                  type="button"
+                  className="pp-card tv-focusable"
+                  onClick={() => openTitle(movie)}
+                  aria-label={`Open ${movie.title}`}
+                  style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}
+                >
+                  <span className="pp-card-art">
+                    {movie.posterUrl ? (
+                      <img src={movie.posterUrl} alt="" loading={index < 12 ? "eager" : "lazy"} decoding="async" />
+                    ) : (
+                      <span className="pp-card-fallback">{movie.title}</span>
+                    )}
+                    {Number(movie.imdbRating) > 0 && (
+                      <span className="pp-card-rating">★ {Number(movie.imdbRating).toFixed(1)}</span>
+                    )}
+                  </span>
+                  <span className="pp-card-title">{movie.title}</span>
+                  <span className="pp-card-meta">
+                    {[movie.year, movie.mediaType === "tv" || movie.isSeries ? "Series" : "Movie"]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </button>
+              ))}
+            </div>
           </section>
         )}
       </div>
