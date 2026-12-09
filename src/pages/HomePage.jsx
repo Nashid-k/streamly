@@ -307,8 +307,6 @@ function HomeShell() {
             <SettingsApp
               screenSaverCategory={screenSaverCategory}
               onChangeScreenSaverCategory={setScreenSaverCategory}
-              hiResLossless={hiResLossless}
-              onToggleHiRes={() => setHiResLossless((v) => !v)}
               largerText={largerText}
               onToggleLargerText={() => setLargerText((v) => !v)}
               onLaunchScreenSaver={() => {

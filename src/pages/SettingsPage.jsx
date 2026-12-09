@@ -9,7 +9,6 @@ function SettingsShell() {
   const navigate = useNavigate();
   const { replaceScope, setSystemCallbacks } = useFocusManager();
   const [screenSaverCategory, setScreenSaverCategory] = useState("aerials");
-  const [hiResLossless, setHiResLossless] = useState(true);
   const [largerText, setLargerText] = useState(false);
   const [showScreenSaver, setShowScreenSaver] = useState(false);
 
@@ -36,8 +35,6 @@ function SettingsShell() {
         <SettingsApp
           screenSaverCategory={screenSaverCategory}
           onChangeScreenSaverCategory={setScreenSaverCategory}
-          hiResLossless={hiResLossless}
-          onToggleHiRes={() => setHiResLossless((v) => !v)}
           largerText={largerText}
           onToggleLargerText={() => setLargerText((v) => !v)}
           onLaunchScreenSaver={() => setShowScreenSaver(true)}

@@ -11,6 +11,7 @@ import "./tvos/styles/skeletons.css";
 import "./tvos/styles/details.css";
 import "./tvos/styles/person.css";
 import "./tvos/styles/surfaces.css";
+import "./tvos/styles/settings.css";
 import "./styles/web.css";
 import { ToastProvider } from "./components/Toast.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";

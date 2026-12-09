@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import SettingsPage from "../../pages/SettingsPage";
+import { PreferencesProvider } from "../../context/PreferencesContext";
+import { ToastProvider } from "../../components/Toast.jsx";
 
 /* ── Settings route ────────────────────────────────────────────────────────
    The route composes the tvOS Settings app with the ambient screen saver and
@@ -13,10 +15,14 @@ import SettingsPage from "../../pages/SettingsPage";
 function renderPage() {
   render(
     <MemoryRouter initialEntries={["/settings"]}>
-      <Routes>
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/" element={<div>Home route</div>} />
-      </Routes>
+      <PreferencesProvider>
+        <ToastProvider>
+          <Routes>
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/" element={<div>Home route</div>} />
+          </Routes>
+        </ToastProvider>
+      </PreferencesProvider>
     </MemoryRouter>,
   );
 }
