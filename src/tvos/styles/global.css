@@ -2279,7 +2279,11 @@ body,
 .content-page--library {
   position: relative;
   width: 100%;
-  height: 100%;
+  /* The tvOS stage grows to its content (Layout switches it to auto height
+     outside the player), so `height: 100%` resolved to auto here and the page
+     became a 2600px block inside a clipped 100vh root: no scroll container,
+     and the header sat below the fold. Own the viewport height explicitly. */
+  height: 100dvh;
   overflow-x: hidden;
   overflow-y: auto;
   color: var(--tvos-text-primary);
@@ -2290,7 +2294,26 @@ body,
 }
 
 .content-page--library .ambient-sky {
+  /* The component marks this layer with Tailwind utility classes (`fixed
+     inset-0 w-full h-full`), but this app does not import Tailwind's
+     utilities. Without them the layer was a static 805px-tall block that
+     pushed the whole page body below the fold. Re-state the fixed backdrop
+     here so it paints behind the page instead of occupying its flow. */
+  position: fixed;
+  inset: 0;
   z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.content-page--library .ambient-sky > div {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
 .content-page--library .ambient-backdrop-img {

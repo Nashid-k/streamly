@@ -15,11 +15,21 @@
   will-change: transform, opacity;
 }
 
+.tv-focusable:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 2px;
+}
+
 /* Layered App Icon Container (5:3 aspect, 400x240 @1x reference) */
 .tv-app-icon-tile {
   position: relative;
-  width: var(--tvos-icon-width);
-  height: var(--tvos-icon-height);
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  height: auto;
   border-radius: var(--tvos-icon-radius);
   transform-style: preserve-3d;
   perspective: 900px;
@@ -154,10 +164,10 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -36px;
+  bottom: -28px;
   text-align: center;
   font-family: var(--tvos-font-text);
-  font-size: calc(20px * var(--tvos-text-scale, 1));
+  font-size: calc(clamp(12px, 1.35vw, 20px) * var(--tvos-text-scale, 1));
   font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--tvos-text-primary);
@@ -167,6 +177,8 @@
   transition: opacity 200ms ease, transform 200ms var(--tvos-spring-focus);
   pointer-events: none;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tv-app-icon-tile[data-focus-state="focused"] .tv-app-icon-label,
@@ -232,4 +244,20 @@
 .tv-focusable[data-focus-state="pressed"] .tv-card-art {
   transform: scale(1.01) translateZ(0);
   transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-app-icon-tile,
+  .tv-app-icon-frame,
+  .tv-icon-layer,
+  .tv-media-card,
+  .tv-card-art {
+    transition-duration: 0.01ms !important;
+  }
+
+  .tv-app-icon-tile[data-focus-state="focused"],
+  .tv-media-card[data-focus-state="focused"],
+  .tv-focusable[data-focus-state="focused"] .tv-card-art {
+    transform: none;
+  }
 }

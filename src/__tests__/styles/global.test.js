@@ -44,8 +44,17 @@ describe("tvOS global stage contract", () => {
   });
 
   it("gives the history route its own scrollable full-height surface", () => {
-    expect(value(".content-page--library", "height")).toBe("100%");
+    // The stage is auto-height outside the player, so a percentage height
+    // resolves to auto and the page cannot scroll inside the clipped root.
+    expect(value(".content-page--library", "height")).toBe("100dvh");
     expect(value(".content-page--library", "overflow-y")).toBe("auto");
+  });
+
+  it("keeps the history ambient layer out of the page flow", () => {
+    // Its fixed/inset utilities come from Tailwind, which this app does not
+    // load; without the local rule it becomes an 805px spacer above the header.
+    expect(value(".content-page--library .ambient-sky", "position")).toBe("fixed");
+    expect(value(".content-page--library .ambient-sky", "inset")).toBe("0");
   });
 
   it("keeps pointer affordance on every focusable control", () => {

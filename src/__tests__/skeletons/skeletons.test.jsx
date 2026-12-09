@@ -136,13 +136,13 @@ describe("SearchInterface loading state", () => {
 
 describe("HomeScreen loading state", () => {
   it("shows the hero skeleton and provider rail skeletons before TMDB answers", async () => {
-    let resolveTrending;
-    mocks.fetchTrendingAll.mockReset().mockReturnValue(
+    let resolveCatalog;
+    mocks.fetchProviderCatalog.mockReset().mockReturnValue(
       new Promise((resolve) => {
-        resolveTrending = resolve;
+        resolveCatalog = resolve;
       }),
     );
-    mocks.fetchProviderCatalog.mockReset().mockReturnValue(new Promise(() => {}));
+    mocks.fetchTrendingAll.mockReset().mockReturnValue(new Promise(() => {}));
 
     render(
       <FocusProvider initialScope="home">
@@ -161,18 +161,33 @@ describe("HomeScreen loading state", () => {
     // Six provider rails are pending; each one owns a skeleton rail.
     expect(document.querySelectorAll(".tvos-skel-rail")).toHaveLength(6);
 
-    resolveTrending([
-      {
-        id: 603,
-        mediaType: "movie",
-        title: "The Matrix",
-        overview: "Follow the white rabbit.",
-        backdropUrl: "https://image.tmdb.org/t/p/w1280/matrix.jpg",
-        posterUrl: null,
-        voteAverage: 8.2,
-        releaseYear: "1999",
-      },
-    ]);
+    resolveCatalog({
+      tv: [
+        {
+          id: 603,
+          mediaType: "movie",
+          title: "The Matrix",
+          overview: "Follow the white rabbit.",
+          backdropUrl: "https://image.tmdb.org/t/p/w1280/matrix.jpg",
+          posterUrl: null,
+          voteAverage: 8.2,
+          releaseYear: "1999",
+        },
+      ],
+      movies: [],
+      featured: [
+        {
+          id: 603,
+          mediaType: "movie",
+          title: "The Matrix",
+          overview: "Follow the white rabbit.",
+          backdropUrl: "https://image.tmdb.org/t/p/w1280/matrix.jpg",
+          posterUrl: null,
+          voteAverage: 8.2,
+          releaseYear: "1999",
+        },
+      ],
+    });
 
     expect(
       await screen.findByRole("heading", { name: "The Matrix", level: 1 }),

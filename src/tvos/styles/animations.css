@@ -263,3 +263,25 @@
   animation: tvosKenBurns 26s ease-in-out infinite;
   will-change: transform;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .tvos-home-layer {
+    transition: opacity 150ms ease;
+  }
+  .tvos-app-transition[data-anim="entering"],
+  .tvos-app-transition[data-anim="exiting"],
+  .tvos-overlay-backdrop[data-anim="entering"],
+  .tvos-overlay-backdrop[data-anim="exiting"],
+  .tvos-overlay-backdrop[data-anim="entering"] aside,
+  .tvos-overlay-backdrop[data-anim="exiting"] aside,
+  .tvos-modal-transition[data-anim="entering"],
+  .tvos-modal-transition[data-anim="exiting"],
+  .tvos-pane-fade {
+    animation-duration: 140ms !important;
+  }
+  .tvos-music-ambient,
+  .tvos-aerial-motion,
+  .tvos-eq-bar {
+    animation: none !important;
+  }
+}
