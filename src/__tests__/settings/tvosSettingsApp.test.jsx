@@ -3,19 +3,20 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { SettingsApp } from "../../tvos/components/SettingsApp";
 import { FocusProvider } from "../../tvos/focus/FocusManager";
+import { PreferencesProvider } from "../../context/PreferencesContext";
+import { ToastProvider } from "../../components/Toast.jsx";
+import { AuthProvider } from "../../context/AuthContext.jsx";
 
 /* ── tvOS Settings app ─────────────────────────────────────────────────────
-   Settings is now a full tvOS surface: a five-section glass sidebar with the
-   detail pane on the right. These tests pin what a viewer can actually reach
-   with a remote or pointer — section switching, the checkmark that moves with
-   the selected screen saver, the local toggles, and every exit. */
+   Settings is now a full tvOS surface: the real Streamly sections (Playback,
+   Subtitles, Servers, Account, Notifications, Data, Appearance) plus the
+   tvOS-native Screen Saver / Accessibility. Placeholder demo sections are gone.
+   These tests pin what a viewer can actually reach with a remote or pointer. */
 
 function renderSettings(overrides = {}) {
   const props = {
     screenSaverCategory: "aerials",
     onChangeScreenSaverCategory: vi.fn(),
-    hiResLossless: true,
-    onToggleHiRes: vi.fn(),
     largerText: false,
     onToggleLargerText: vi.fn(),
     onLaunchScreenSaver: vi.fn(),
@@ -24,9 +25,15 @@ function renderSettings(overrides = {}) {
   };
 
   render(
-    <FocusProvider initialScope="app-settings">
-      <SettingsApp {...props} />
-    </FocusProvider>,
+    <ToastProvider>
+      <AuthProvider>
+        <PreferencesProvider>
+          <FocusProvider initialScope="app-settings">
+            <SettingsApp {...props} />
+          </FocusProvider>
+        </PreferencesProvider>
+      </AuthProvider>
+    </ToastProvider>,
   );
 
   return props;
@@ -35,38 +42,55 @@ function renderSettings(overrides = {}) {
 const nav = (name) => screen.getByRole("button", { name });
 
 describe("tvOS Settings sections", () => {
-  it("opens on Screen Saver with all five sections in the sidebar", () => {
+  it("opens on Screen Saver with the real section rail", () => {
     renderSettings();
-
-    for (const label of [
-      "Screen Saver",
-      "Remotes and Devices",
-      "Video and Audio",
-      "Accessibility",
-      "System • tvOS 27.2",
-    ]) {
-      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
-    }
 
     expect(screen.getByRole("heading", { name: "Screen Saver" })).toBeInTheDocument();
     expect(screen.getByText(/Shuffle cycles Aerials, Memories, Portraits/)).toBeInTheDocument();
   });
 
+  it("renders the real Streamly settings sections", () => {
+    renderSettings();
+
+    for (const label of [
+      "Screen Saver",
+      "Playback",
+      "Subtitles",
+      "Servers",
+      "Account",
+      "Notifications",
+      "Data",
+      "Appearance",
+      "Accessibility",
+    ]) {
+      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+    }
+  });
+
+  it("removes the placeholder-only demo sections", () => {
+    renderSettings();
+
+    expect(screen.queryByRole("button", { name: /Remotes and Devices/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /System • tvOS 27.2/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Video and Audio/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/tvOS 27\.2 \(24K610\)/)).not.toBeInTheDocument();
+  });
+
   it("switches the detail pane without losing the sidebar", () => {
     renderSettings();
 
-    fireEvent.click(nav("Video and Audio"));
-    expect(screen.getByRole("heading", { name: "Video and Audio" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Apple Music Hi-Res Lossless/ }),
-    ).toBeInTheDocument();
+    fireEvent.click(nav("Playback"));
+    expect(screen.getByRole("heading", { name: "Playback" })).toBeInTheDocument();
 
-    fireEvent.click(nav("Remotes and Devices"));
-    expect(screen.getByRole("heading", { name: "Remotes and Devices" })).toBeInTheDocument();
+    fireEvent.click(nav("Subtitles"));
+    expect(screen.getByRole("heading", { name: "Subtitles" })).toBeInTheDocument();
 
-    fireEvent.click(nav("System • tvOS 27.2"));
-    expect(screen.getByRole("heading", { name: "About Apple TV 4K" })).toBeInTheDocument();
-    expect(screen.getByText("tvOS 27.2 (24K610)")).toBeInTheDocument();
+    fireEvent.click(nav("Servers"));
+    expect(screen.getByRole("heading", { name: "Servers" })).toBeInTheDocument();
+
+    fireEvent.click(nav("Accessibility"));
+    expect(screen.getByRole("heading", { name: "Accessibility" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Larger Text/ })).toBeInTheDocument();
   });
 
   it("marks the active screen saver with the selected state and a checkmark", () => {
@@ -100,12 +124,8 @@ describe("tvOS Settings sections", () => {
     expect(row).toHaveTextContent("Tap to pair iPhone");
   });
 
-  it("exposes the audio and accessibility toggles", () => {
+  it("exposes the larger-text toggle", () => {
     const props = renderSettings();
-
-    fireEvent.click(nav("Video and Audio"));
-    fireEvent.click(screen.getByRole("button", { name: /Apple Music Hi-Res Lossless/ }));
-    expect(props.onToggleHiRes).toHaveBeenCalledTimes(1);
 
     fireEvent.click(nav("Accessibility"));
     fireEvent.click(screen.getByRole("button", { name: /Larger Text/ }));
