@@ -21,7 +21,7 @@ import Hls from "hls.js";
 import { logDebug, logWarn } from "../../../utils/debugLogger";
 import { createStreamlyLoader, probeSourcePlayable } from "../../../api/nativeHlsLoader";
 import { takeWarmResolve } from "../../../api/warmResolve";
-import { PLAYER_SOURCES, AUTO_SOURCE, sourceByServer, sourceLabel } from "../../../constants/sources";
+import { PLAYER_SOURCES, AUTO_SOURCE, DEFAULT_SOURCE_KEY, sourceByKey, sourceByServer, sourceLabel } from "../../../constants/sources";
 import { pickInitialBandwidthBits } from "../../../utils/streamTuning";
 import { readSourceBandwidth, rememberSourceBandwidth } from "../../../utils/sourceBandwidth";
 import { LOAD_PHASE, reduceLoadingStage } from "./loadingStage";
@@ -563,11 +563,30 @@ export default function useSourceResolve({
             autoDef === AUTO_SOURCE
               ? takeWarmResolve(args, { sourceKey: requestedServerRef.current })
               : null;
-          resolved = warm || (await withSourceTimeout(
-            (signal) => def.resolve(args, { signal, bypass: bypassCache }),
-            sourceResolveTimeout(def.key),
-            `${def.label} resolve`,
-          ));
+          if (warm) {
+            try {
+              resolved = await warm;
+            } catch (error) {
+              if (stale()) return true;
+              // The details-page warm is START-ONLY (Server 1). If it died
+              // while the viewer was still on the details page, that failure
+              // must not become this play's verdict on Server 1: fall through
+              // and ask Server 1 live before the loop is allowed to advance to
+              // a fallback row (user rule: playback always starts Server 1).
+              logDebug("player", "Warm resolve failed; retrying the start server live.", {
+                sourceKey: def.key,
+                message: error?.message || String(error),
+              });
+              resolved = null;
+            }
+          }
+          if (!resolved) {
+            resolved = await withSourceTimeout(
+              (signal) => def.resolve(args, { signal, bypass: bypassCache }),
+              sourceResolveTimeout(def.key),
+              `${def.label} resolve`,
+            );
+          }
         } catch (error) {
           if (error?.code === "no-source") return "off";
           return false;
@@ -1313,11 +1332,15 @@ export default function useSourceResolve({
           def && def.key !== AUTO_SOURCE.key
             ? def
             : PLAYER_SOURCES.find((source) => source.key === requestedServerRef.current) || null;
+        // The no-pick start is ALWAYS Server 1 (`DEFAULT_SOURCE_KEY`), even if
+        // the catalogue is reordered or the viewer's drag order names another
+        // row. The drag order only governs the fallback below.
+        const startSource = sourceByKey(DEFAULT_SOURCE_KEY) || PLAYER_SOURCES[0];
         const candidates = selected
           ? [selected, ...orderedFallbacks.filter((source) => source.key !== selected.key)]
           : [
-              PLAYER_SOURCES[0],
-              ...orderedFallbacks.filter((source) => source.key !== PLAYER_SOURCES[0]?.key),
+              startSource,
+              ...orderedFallbacks.filter((source) => source.key !== startSource?.key),
             ];
 
         const attempted = new Set();

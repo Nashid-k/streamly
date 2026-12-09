@@ -221,34 +221,50 @@ export const AUTO_SOURCE = {
   tag: "Best available",
   provider: "RIVO → ZXC auto",
   fallbackSources: PLAYER_SOURCES,
-  /* Fast start, not a fixed queue. Server 1 and Server 2 are both asked, one
-     hedge delay apart, and whichever ANSWERS first starts playback. Measured
-     2026-12-01: Server 1 wins the episode (1741 ms vs 3197 ms) while Server 2
-     wins two films (2875/1258 ms vs 3086/1423 ms) and is the only row that has
-     tv 328722 at all — so no fixed order is fastest, and the sequential walk
-     charged the viewer for every loser. See `src/api/fastStartEngine.js`. */
+  /* Playback always OPENS on Server 1. The old fast-start race asked a
+     remembered row and Server 2 beside Server 1 and let whichever answered
+     first start, so an unpicked play could visibly begin on a later server
+     (the measured Server 2 film wins). Server 1 is the product's default and
+     the multi-audio row, so it now gets the first attempt alone. Only after
+     Server 1 actually fails do the remaining rows race as the fallback; the
+     remembered row still leads that fallback, but it can never pre-empt
+     Server 1. See `src/api/fastStartEngine.js`.
+
+     `startOnly` is the WARM contract (details-page prefetch): mint Server 1
+     and nothing else. A warm token outlives the click by minutes, so a
+     fallback row captured in it would become the START of a later play even
+     though Server 1 was never retried. A failed start-only warm simply clears
+     and the player's own attempt loop retries Server 1, then falls back. */
   resolve: async (a, o) => {
-    // The row that served THIS episode last time leads. Which row is fastest is
-    // a property of the title (measured: Server 1 won the episode, Server 2 won
-    // two films), so replaying the same fixed order every time would keep
-    // paying for the loser the engine exists to skip.
-    const remembered = preferredSourceKey(a);
-    const racers = [remembered, "rivo-1", "zxc-andromeda"]
-      .map((key) => (key ? sourceByKey(key) : null))
-      .filter(Boolean)
-      .filter((row, i, all) => all.findIndex((r) => r.key === row.key) === i);
-    // AbortError = resolve was cancelled (route change or manual server pick
-    // mid-flight). The engine rethrows it, so a stale run can never start a
-    // stream.
-    const { def, result } = await raceSources(racers, a, o);
-    if (def.key !== racers[0]?.key) {
-      logDebug("stream", "AUTO: raced to the faster row", {
+    const primary = sourceByKey(DEFAULT_SOURCE_KEY);
+    try {
+      // A single-row race keeps the engine's AbortError/winner-memory contract
+      // (and the caller's timeout) intact while guaranteeing the first attempt.
+      const { def, result } = await raceSources([primary], a, o);
+      return { ...result, server: result.server || def.server };
+    } catch (error) {
+      // AbortError = resolve was cancelled (route change or manual server pick
+      // mid-flight). A stale run must never fall through and start a stream.
+      if (error?.name === "AbortError") throw error;
+      // Never let a prefetched FALLBACK row become the start of a play.
+      if (o?.startOnly) throw error;
+      // Server 1 had no source or failed: race the remaining rows. The row that
+      // served this title last time leads them, then the fixed menu order.
+      const remembered = preferredSourceKey(a);
+      const racers = [remembered, ...PLAYER_SOURCES.map((row) => row.key)]
+        .map((key) => (key ? sourceByKey(key) : null))
+        .filter(Boolean)
+        .filter((row) => row.key !== DEFAULT_SOURCE_KEY)
+        .filter((row, i, all) => all.findIndex((r) => r.key === row.key) === i);
+      if (!racers.length) throw error;
+      const { def, result } = await raceSources(racers, a, o);
+      logDebug("stream", "Server 1 failed — fell back to another row", {
         won: def.key,
-        lost: racers[0]?.key,
+        error: error?.message,
       });
+      // Name the row that actually served, so the Servers menu can re-derive it.
+      return { ...result, server: result.server || def.server };
     }
-    // Name the row that actually served, so the Servers menu can re-derive it.
-    return { ...result, server: result.server || def.server };
   },
 };
 

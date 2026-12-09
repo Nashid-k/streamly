@@ -397,9 +397,11 @@ dead end. The response still echoes the backend that actually served it, so a
 fallen-through pick re-derives the real row and the player tells the viewer which
 server is playing. The strict form remains: `server:"<backend>"` tries ONLY that
 one and never silently another (kept for callers that need it, and pinned by
-test). The warm-resolve token (details page) is minted through the same auto path
-and is consumed only for the no-pick case (any explicit pick resolves its own
-server live).
+test). The warm-resolve token (details page) is minted **start-only**: Server 1 is
+the only row it can contain, so a fallback row can never become the start of a
+later play. The token is consumed only for the no-pick case (any explicit pick
+resolves its own server live); if the warm failed, the player retries Server 1
+live before its loop is allowed to advance to a fallback row.
 
 **A cold resolve runs the playback-token mint CONCURRENTLY with the metadata
 lookup.** Since the 2026-12-06 contract the details GET is itself tokenized:

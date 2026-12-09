@@ -1084,3 +1084,21 @@
       (`z-index: 0`) and frozen under reduced motion. Guards:
       `styles/playerStage.test.js`. Gates: `npm run lint` exit 0, `npm test`
       28 files / 420 passed, `npm run build` exit 0.
+
+- [x] **Playback always starts on Server 1 (2026-12-09, user-ordered).**
+      The details-page warm token was minted by `AUTO_SOURCE`, whose fast-start
+      race asked the remembered row / Server 2 beside Server 1 and returned
+      whichever answered first. The player consumes that token before its own
+      attempt loop, so an unpicked play could visibly begin on Server 2/3/4 even
+      when Server 1 was healthy. `AUTO_SOURCE.resolve` now gives Server 1
+      (`DEFAULT_SOURCE_KEY`) the first attempt alone and only races the
+      remaining rows after it fails; the warm token is `startOnly` so it can
+      never snapshot a fallback row, and a failed warm makes the player retry
+      Server 1 live before advancing. The player's no-pick candidate is now the
+      explicit `DEFAULT_SOURCE_KEY` row, not array position 0. Added
+      `src/__tests__/autoSource.test.js` + `src/__tests__/warmResolve.test.js`;
+      updated `docs/architecture.md`. Gates: `npm run lint` exit 0 (331
+      warnings, 0 errors); focused suites 14/14; `npm run build` exit 0. Full
+      suite currently has 13 pre-existing failures in `styles/animations`,
+      `styles/focus` and `skeletons` caused by the uncommitted `src/tvos/styles/*`
+      work in the tree, not by this change.
