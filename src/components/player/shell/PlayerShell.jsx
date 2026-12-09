@@ -22,7 +22,6 @@ import {
   ChromeRevealProvider,
   ChromeElement,
   ChromeFrost,
-  useChromeReveal,
   ContentAwareThemeProvider,
   TransportControls,
   ImmersiveTimeline,
@@ -471,9 +470,6 @@ export default function PlayerShell({
       }
     }
   }
-
-  // Chrome reveal hooks
-  const { containerRef } = useChromeReveal();
 
   return (
     <ContentAwareThemeProvider backdropUrl={backdropUrl} posterUrl={posterUrl} prefersReducedMotion={false} enabled={playerMode !== "embed"}>
