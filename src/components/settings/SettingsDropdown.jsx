@@ -100,9 +100,7 @@ export default function SettingsDropdown({
   const selectedOption = options.find((o) => o.value === value);
   const triggerText = renderTriggerValue ? renderTriggerValue(selectedOption) : (selectedOption?.label ?? "");
 
-  const triggerCls =
-    triggerClassName ||
-    "flex items-center gap-2 px-3 md:px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full transition-colors duration-300 backdrop-blur-md group min-w-[160px] justify-between";
+  const triggerCls = triggerClassName || "settings-dropdown-trigger";
 
   return (
     <div className="relative" ref={wrapRef}>
@@ -115,8 +113,8 @@ export default function SettingsDropdown({
         onClick={() => setOpen(!open)}
         className={triggerCls}
       >
-        <span className="min-w-0 text-sm font-medium text-white/90 truncate">{triggerText}</span>
-        <ChevronDown className={`w-4 h-4 text-white/50 transition-transform ${open ? "rotate-180" : ""}`} />
+        <span className="settings-dropdown-trigger-text">{triggerText}</span>
+        <ChevronDown className={`settings-dropdown-chevron ${open ? "is-open" : ""}`} />
       </button>
 
       <>
@@ -130,7 +128,19 @@ export default function SettingsDropdown({
 
 
 
-            className={`absolute right-0 ${openUp ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top"} ${menuWidth} max-h-60 overflow-y-auto rounded-2xl p-2 shadow-2xl z-50 flex flex-col gap-1 discovery-menu settings-dropdown`}
+            style={{
+              position: "absolute",
+              right: 0,
+              top: openUp ? "auto" : "100%",
+              bottom: openUp ? "100%" : "auto",
+              marginTop: openUp ? 0 : 8,
+              marginBottom: openUp ? 8 : 0,
+              transformOrigin: openUp ? "bottom" : "top",
+              minWidth: 160,
+              maxHeight: 240,
+              overflowY: "auto",
+            }}
+            className={`settings-dropdown-menu discovery-menu settings-dropdown ${menuWidth}`}
           >
             {options.map((opt) => {
               const selected = opt.value === value;
@@ -146,12 +156,10 @@ export default function SettingsDropdown({
                     setOpen(false);
                     triggerRef.current?.focus();
                   }}
-                  className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
-                    selected ? "settings-dropdown-item is-selected" : "settings-dropdown-item text-white/70 hover:text-white"
-                  }`}
+                  className={`settings-dropdown-item${selected ? " is-selected" : ""}`}
                 >
                   <span>{opt.label}</span>
-                  {selected && <Check className="w-3.5 h-3.5 text-white" />}
+                  {selected && <Check className="settings-dropdown-check" />}
                 </button>
               );
             })}
