@@ -26,6 +26,7 @@ import {
   FatalBanner,
   ResumeCard,
 } from "../chrome";
+import PlayerSvgSprite from "../chrome/PlayerSvgSprite";
 import StillWatching from "../../../components/StillWatching";
 import { aspectVideoStyle } from "../../../constants/playerUi";
 import { fmtTime } from "../nativePlayerHelpers";
@@ -44,6 +45,7 @@ const BG_OPTIONS = [
   { value: 3, label: "Line" },
 ];
 
+const POPUP_ORDER = { subtitles: 0, audio: 1, settings: 2 };
 const SIZE_TO_NAME = ["sm", "md", "lg", "lg"];
 const BG_TO_NAME = ["none", "glass", "solid", "outline"];
 
@@ -65,9 +67,9 @@ function chaptersFromCues(cueBoundaries) {
 
 function subtitleColorName(color) {
   const value = String(color || "").toLowerCase();
-  if (value.includes("ffff00") || value.includes("ffd60a")) return "yellow";
-  if (value.includes("00ffff") || value.includes("68d3ff")) return "cyan";
-  if (value.includes("95ff50") || value.includes("30d158")) return "green";
+  if (value.includes("ffff00") || value.includes("ffd60a") || value === "yellow") return "yellow";
+  if (value.includes("00ffff") || value.includes("68d3ff") || value === "cyan") return "cyan";
+  if (value.includes("95ff50") || value.includes("30d158") || value === "green") return "green";
   return "white";
 }
 
@@ -86,6 +88,7 @@ export default function ApplePlayerShell(props) {
     autoLevel,
     autoplayEnabled,
     autoMuted,
+    availability = null,
     backdropUrl,
     bufferedRanges,
     buffering,
@@ -96,6 +99,8 @@ export default function ApplePlayerShell(props) {
     currentHeight,
     currentSubtitle,
     currentTime,
+    daobanServer = "",
+    daobanServers = [],
     deadDubs,
     displayTitle,
     doSkipIntro,
@@ -120,7 +125,11 @@ export default function ApplePlayerShell(props) {
     onBack10,
     onExitPlayer,
     onForward10,
+    onPickDaobanServer,
     onPickPlaybackRate,
+    onPickRivoServer,
+    onPickZxcServer,
+    onRequestAvailability,
     onResumeOffer,
     onRewindSkip,
     onForwardSkip,
@@ -134,6 +143,7 @@ export default function ApplePlayerShell(props) {
     onSelectSeason,
     onStillWatchingContinue,
     onStillWatchingExit,
+    onToggleAmbient,
     onToggleMode,
     onTogglePanel,
     onToggleSettings,
@@ -155,10 +165,13 @@ export default function ApplePlayerShell(props) {
     prefs,
     previewBox,
     previewUrl,
+    probingSubServer = null,
     qualities = [],
     resumeOffer,
     restartFromStart,
     retryLoad,
+    rivoServer = "",
+    rivoServers = [],
     safeDuration,
     screenRef,
     scrubDragging,
@@ -189,6 +202,8 @@ export default function ApplePlayerShell(props) {
     videoRef,
     volume,
     watchedEpisodes,
+    zxcServer = "",
+    zxcServers = [],
     activeDub,
   } = props;
 
@@ -197,12 +212,17 @@ export default function ApplePlayerShell(props) {
   const [cloudOpen, setCloudOpen] = useState(false);
   const [settingsPage, setSettingsPage] = useState("root");
   const [pausePreview, setPausePreview] = useState(false);
+  const [pausePreviewDelay, setPausePreviewDelay] = useState(5);
   const [pauseTick, setPauseTick] = useState(0);
+  const [iconSize, setIconSize] = useState("md");
+  const [subtitleColorOverride, setSubtitleColorOverride] = useState(null);
+  const [popupDirection, setPopupDirection] = useState(0);
   const [centerAction, setCenterAction] = useState(null);
   const [rewindAction, setRewindAction] = useState(null);
   const [forwardAction, setForwardAction] = useState(null);
   const [nextDismissed, setNextDismissed] = useState(false);
   const actionSeq = useRef(0);
+  const prevPopupRef = useRef("none");
   const timers = useRef({ center: null, rewind: null, forward: null });
 
   const clearTimers = useCallback(() => {
@@ -303,6 +323,104 @@ export default function ApplePlayerShell(props) {
     };
   }, [currentSeasonEpisodes, episode, backdropUrl]);
 
+  /* ── Subserver list for the Cloud menu ─────────────────────────────────── */
+
+  const { subserverHeading, subservers, onPickSubserver } = useMemo(() => {
+    const activeName =
+      orderedSources.find((s) => s.key === activeSourceKey)?.label || "Server";
+
+    if (activeSourceKey === "daoban-1" && daobanServers.length > 0) {
+      const mirrors = Array.isArray(availability?.mirrors) ? availability.mirrors : [];
+      const rows = [
+        {
+          key: "",
+          label: "Auto",
+          tag: "provider pick",
+          available: null,
+          probing: false,
+          selected: daobanServer === "",
+        },
+        ...daobanServers.map((m) => {
+          const found = mirrors.find((x) => x.id === m.id);
+          return {
+            key: m.id,
+            label: m.name,
+            tag: m.language ? m.language.toUpperCase() : "",
+            available: found ? found.available : null,
+            probing: probingSubServer === `daoban:${m.id}`,
+            selected: daobanServer === m.id,
+          };
+        }),
+      ];
+      return {
+        subserverHeading: `${activeName} · Mirrors`,
+        subservers: rows,
+        onPickSubserver: async (id) => {
+          await onPickDaobanServer?.(id);
+          setCloudOpen(false);
+          poke?.();
+        },
+      };
+    }
+
+    if (activeSourceKey === "zxc-andromeda" && zxcServers.length > 0) {
+      const rows = zxcServers.map((b) => ({
+        key: b.server,
+        label: b.name,
+        tag: b.tag || "",
+        available: availability?.zxc?.[b.server] ?? null,
+        probing: probingSubServer === `zxc:${b.server}`,
+        selected: zxcServer === b.server,
+      }));
+      return {
+        subserverHeading: `${activeName} · Backends`,
+        subservers: rows,
+        onPickSubserver: async (srv) => {
+          await onPickZxcServer?.(srv);
+          setCloudOpen(false);
+          poke?.();
+        },
+      };
+    }
+
+    if ((activeSourceKey === "rivo-1" || !activeSourceKey) && rivoServers.length > 0) {
+      const rows = rivoServers.map((b) => ({
+        key: b.server,
+        label: b.name,
+        tag: b.tag || "",
+        available: availability?.rivoServers?.[b.server] ?? null,
+        probing: probingSubServer === `rivo:${b.server}`,
+        selected: rivoServer === b.server,
+      }));
+      return {
+        subserverHeading: `${activeName} · Backends`,
+        subservers: rows,
+        onPickSubserver: async (srv) => {
+          await onPickRivoServer?.(srv);
+          setCloudOpen(false);
+          poke?.();
+        },
+      };
+    }
+
+    return { subserverHeading: "", subservers: [], onPickSubserver: null };
+  }, [
+    orderedSources,
+    activeSourceKey,
+    daobanServers,
+    daobanServer,
+    zxcServers,
+    zxcServer,
+    rivoServers,
+    rivoServer,
+    availability,
+    probingSubServer,
+    onPickDaobanServer,
+    onPickZxcServer,
+    onPickRivoServer,
+    poke,
+  ]);
+
   /* ── Popup surface derived from the engine's panel state ────────────────── */
 
   const activePopup =
@@ -315,12 +433,21 @@ export default function ApplePlayerShell(props) {
           : "none";
 
   useEffect(() => {
+    const prev = prevPopupRef.current;
+    if (prev !== activePopup) {
+      if (prev !== "none" && activePopup !== "none") {
+        setPopupDirection(POPUP_ORDER[activePopup] >= POPUP_ORDER[prev] ? 1 : -1);
+      } else {
+        setPopupDirection(0);
+      }
+      prevPopupRef.current = activePopup;
+    }
     if (panel === "video") setSettingsPage("quality");
     else if (panel === "servers") setSettingsPage("source");
     else if (panel === "playback") setSettingsPage("playback");
     else if (panel === "appearance") setSettingsPage("appearance");
     else if (panel === "settings") setSettingsPage("root");
-  }, [panel]);
+  }, [panel, activePopup]);
 
   /* ── Chrome helpers ─────────────────────────────────────────────────────── */
 
@@ -396,6 +523,10 @@ export default function ApplePlayerShell(props) {
       setPausePreview(false);
       return;
     }
+    if (cloudOpen) {
+      setCloudOpen(false);
+      return;
+    }
     if (libraryOpen) {
       setLibraryOpen(false);
       return;
@@ -409,12 +540,13 @@ export default function ApplePlayerShell(props) {
       return;
     }
     onExitPlayer?.();
-  }, [pausePreview, libraryOpen, panel, activeTab, setPanel, onExitPlayer]);
+  }, [pausePreview, cloudOpen, libraryOpen, panel, activeTab, setPanel, onExitPlayer]);
 
   const handleTogglePopup = useCallback(
     (kind) => {
       setPausePreview(false);
       setPauseTick((t) => t + 1);
+      setCloudOpen(false);
       setActiveTab(null);
       if (kind === "subtitles") {
         if (activePopup === "subtitles") setPanel?.(null);
@@ -435,18 +567,52 @@ export default function ApplePlayerShell(props) {
     (tab) => {
       setPausePreview(false);
       setPauseTick((t) => t + 1);
+      setCloudOpen(false);
       if (panel) setPanel?.(null);
       setActiveTab((prev) => (prev === tab ? null : tab));
     },
     [panel, setPanel]
   );
 
+  const isInitialStage = Boolean((showStage || !everPlayed) && playerMode !== "embed");
+
   /* Auto pause-preview after the viewer leaves a paused title alone. */
   useEffect(() => {
-    if (playing || panel || libraryOpen || activeTab || pausePreview) return undefined;
-    const timer = window.setTimeout(() => setPausePreview(true), 5000);
+    if (
+      pausePreviewDelay <= 0 ||
+      playing ||
+      panel ||
+      libraryOpen ||
+      activeTab ||
+      pausePreview ||
+      cloudOpen ||
+      isInitialStage ||
+      resumeOffer ||
+      fatal ||
+      stillWatching ||
+      scrubDragging ||
+      playerMode === "embed"
+    ) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setPausePreview(true), pausePreviewDelay * 1000);
     return () => window.clearTimeout(timer);
-  }, [playing, panel, libraryOpen, activeTab, pausePreview, pauseTick]);
+  }, [
+    pausePreviewDelay,
+    playing,
+    panel,
+    libraryOpen,
+    activeTab,
+    pausePreview,
+    cloudOpen,
+    isInitialStage,
+    resumeOffer,
+    fatal,
+    stillWatching,
+    scrubDragging,
+    playerMode,
+    pauseTick,
+  ]);
 
   useEffect(() => {
     if (playerMode === "embed") setPausePreview(false);
@@ -494,17 +660,17 @@ export default function ApplePlayerShell(props) {
     [qualities, currentHeight, manualHeight]
   );
 
-  const aspectOptions = useMemo(() => {
-    const list = [
+  const aspectOptions = useMemo(
+    () => [
       { index: 0, short: "Fit", name: "Fit to Screen" },
       { index: 1, short: "Fill", name: "Fill Screen" },
       { index: 2, short: "Zoom", name: "Zoom 125%" },
       { index: 3, short: "21:9", name: "Cinema 21:9" },
       { index: 4, short: "16:10", name: "16:10" },
       { index: 5, short: "Stretch", name: "Stretch" },
-    ];
-    return list;
-  }, []);
+    ],
+    []
+  );
 
   const speedOptions = useMemo(
     () => [0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => ({ value: r, label: `${r}×` })),
@@ -622,7 +788,7 @@ export default function ApplePlayerShell(props) {
       ) {
         return;
       }
-      if (panel || libraryOpen) {
+      if (panel || libraryOpen || cloudOpen || activeTab) {
         closeTransient();
         return;
       }
@@ -642,6 +808,8 @@ export default function ApplePlayerShell(props) {
     [
       panel,
       libraryOpen,
+      cloudOpen,
+      activeTab,
       closeTransient,
       onRewindSkip,
       onForwardSkip,
@@ -654,16 +822,18 @@ export default function ApplePlayerShell(props) {
     return null;
   }
 
-  const isInitialStage = Boolean((showStage || !everPlayed) && playerMode !== "embed");
   const hideChrome = pausePreview || !controlsVisible || isInitialStage;
+  const hideTopBar = pausePreview || (!controlsVisible && !isInitialStage);
   const showUpNext =
     !pausePreview &&
     !libraryOpen &&
+    !isInitialStage &&
     activePopup === "none" &&
     activeTab === null &&
     nextEpisode &&
     remainingSeconds > 0 &&
     remainingSeconds <= upNextWindow;
+  const activeSubtitleColor = subtitleColorOverride || subtitleColorName(prefs?.subtitleColor);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -691,6 +861,8 @@ export default function ApplePlayerShell(props) {
           .filter(Boolean)
           .join(" ")}
       >
+        <PlayerSvgSprite />
+
         {/* Video stage */}
         <div className="stage">
           {ambientEnabled && playerMode !== "embed" ? (
@@ -702,8 +874,16 @@ export default function ApplePlayerShell(props) {
                   aria-hidden="true"
                 />
               ) : null}
-              <canvas ref={ambientOuterCanvasRef} className="np-ambient-canvas np-ambient-canvas--outer" aria-hidden="true" />
-              <canvas ref={ambientCanvasRef} className="np-ambient-canvas np-ambient-canvas--inner" aria-hidden="true" />
+              <canvas
+                ref={ambientOuterCanvasRef}
+                className="np-ambient-canvas np-ambient-canvas--outer"
+                aria-hidden="true"
+              />
+              <canvas
+                ref={ambientCanvasRef}
+                className="np-ambient-canvas np-ambient-canvas--inner"
+                aria-hidden="true"
+              />
             </>
           ) : null}
 
@@ -746,7 +926,7 @@ export default function ApplePlayerShell(props) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.5, ease: LIQUID_EASE }}
-              className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-dark-surface-container-lowest"
+              className="ap-cold-open"
             >
               {backdropUrl ? (
                 <img
@@ -756,15 +936,23 @@ export default function ApplePlayerShell(props) {
                   aria-hidden="true"
                 />
               ) : null}
-              <div className="relative z-10 flex flex-col items-center gap-4 px-8 text-center">
+              <div className="ap-cold-open-inner">
                 {posterUrl ? (
-                  <img src={posterUrl} alt={displayTitle} className="h-40 object-contain drop-shadow-2xl" />
+                  <img
+                    src={posterUrl}
+                    alt={displayTitle}
+                    className="h-40 object-contain drop-shadow-2xl"
+                  />
                 ) : (
-                  <h2 className="font-display text-headline-lg text-dark-on-surface">{displayTitle}</h2>
+                  <h2 className="font-display text-headline-lg text-dark-on-surface">
+                    {displayTitle}
+                  </h2>
                 )}
                 <div className="np-apple-loader" aria-hidden="true" />
                 {stageNote ? (
-                  <p className="font-label text-label-sm text-dark-on-surface-variant">{stageNote}</p>
+                  <p className="font-label text-label-sm text-dark-on-surface-variant">
+                    {stageNote}
+                  </p>
                 ) : null}
               </div>
             </motion.div>
@@ -788,7 +976,7 @@ export default function ApplePlayerShell(props) {
 
         {/* Overlay */}
         <div
-          className="apple-ui absolute inset-0 z-40"
+          className="apple-ui"
           onClick={handleStageClick}
           onTouchStart={(e) => {
             if (e.target.closest?.("[data-player-control-surface]")) return;
@@ -831,18 +1019,28 @@ export default function ApplePlayerShell(props) {
           />
 
           <motion.div
-            animate={{ opacity: hideChrome ? 0 : 1, y: hideChrome ? -16 : 0 }}
+            animate={{ opacity: hideTopBar ? 0 : 1, y: hideTopBar ? -16 : 0 }}
             transition={{ y: LIQUID_SPRING, opacity: { duration: 0.36, ease: LIQUID_EASE } }}
-            className={`pointer-events-none ${hideChrome ? "[&_*]:pointer-events-none" : ""}`}
+            className={`pointer-events-none ${hideTopBar ? "[&_*]:pointer-events-none" : ""}`}
           >
             <TopBar
               title={displayTitle}
               subtitle={metaLabel}
+              showTopTitle={playerMode === "embed"}
               cloudMenuOpen={cloudOpen}
-              onToggleCloudMenu={() => setCloudOpen((v) => !v)}
+              onToggleCloudMenu={() => {
+                setCloudOpen((v) => {
+                  const next = !v;
+                  if (next) onRequestAvailability?.();
+                  return next;
+                });
+              }}
               servers={sourceRows}
               activeServerKey={activeSourceKey}
               onPickServer={handlePickSource}
+              subservers={subservers}
+              subserverHeading={subserverHeading}
+              onPickSubserver={onPickSubserver}
               onBack={handleBack}
               cloudBusy={Boolean(buffering)}
               playerMode={playerMode}
@@ -855,7 +1053,7 @@ export default function ApplePlayerShell(props) {
           </motion.div>
 
           <AnimatePresence>
-            {!pausePreview && !libraryOpen ? (
+            {!pausePreview && !libraryOpen && !isInitialStage ? (
               <CenterActionOverlay
                 key="center-hud"
                 centerAction={centerAction}
@@ -880,7 +1078,7 @@ export default function ApplePlayerShell(props) {
                   ...LIQUID_SPRING,
                   opacity: { duration: 0.24, ease: LIQUID_EASE },
                 }}
-                className="liquid-glass absolute top-section left-1/2 -translate-x-1/2 z-40 px-gutter-lg py-gutter-sm rounded-full flex items-center gap-gutter-md pointer-events-none"
+                className="liquid-glass ap-volume-hud"
               >
                 <span className="font-mono text-mono-time text-dark-on-surface tabular-nums">
                   {isMuted ? "Muted" : `${Math.round((Number(volume) || 0) * 100)}%`}
@@ -901,7 +1099,7 @@ export default function ApplePlayerShell(props) {
             {showUpNext ? (
               <motion.div
                 key="up-next-anchor"
-                className="absolute right-section z-30 pointer-events-none"
+                className="ap-upnext-anchor"
                 animate={{ bottom: hideChrome ? 32 : 186 }}
                 transition={FLUID_MORPH_SPRING}
               >
@@ -923,30 +1121,37 @@ export default function ApplePlayerShell(props) {
             ) : null}
           </AnimatePresence>
 
-          {/* Bottom chrome */}
+          {/* Bottom stack: subtitles + skip intro stay visible while transport fades out */}
           {playerMode !== "embed" ? (
-            <motion.div
-              animate={{ opacity: hideChrome ? 0 : 1, y: hideChrome ? 24 : 0 }}
-              transition={{ y: LIQUID_SPRING, opacity: { duration: 0.38, ease: LIQUID_EASE } }}
-              className={`absolute inset-x-0 bottom-0 z-30 pointer-events-none ${
-                hideChrome ? "[&_*]:pointer-events-none" : ""
-              }`}
-            >
-              <SubtitleBanner
-                text={activeSubtitle}
-                size={SIZE_TO_NAME[Number(subtitleSize) || 0] || "md"}
-                color={subtitleColorName(prefs?.subtitleColor)}
-                background={BG_TO_NAME[Number(subtitleBg) || 0] || "glass"}
-                showSkipIntro={showSkipIntro && !isInitialStage}
-                showSkipOutro={showSkipOutro && !showSkipIntro && !isInitialStage}
-                hasPopupOpen={activePopup !== "none"}
-                onSkipIntro={doSkipIntro}
-                onSkipOutro={doSkipOutro}
-                focusedId=""
-                onFocusId={() => {}}
-              />
+            <div className="ap-bottom-stack">
+              <motion.div
+                animate={{
+                  opacity: pausePreview || libraryOpen || isInitialStage ? 0 : 1,
+                  y: hideChrome && !pausePreview ? 156 : 0,
+                }}
+                transition={{ y: LIQUID_SPRING, opacity: { duration: 0.32, ease: LIQUID_EASE } }}
+                className="pointer-events-none"
+              >
+                <SubtitleBanner
+                  text={activeSubtitle}
+                  size={SIZE_TO_NAME[Number(subtitleSize) || 0] || "md"}
+                  color={activeSubtitleColor}
+                  background={BG_TO_NAME[Number(subtitleBg) || 0] || "glass"}
+                  showSkipIntro={showSkipIntro && !isInitialStage}
+                  showSkipOutro={showSkipOutro && !showSkipIntro && !isInitialStage}
+                  hasPopupOpen={activePopup !== "none"}
+                  onSkipIntro={doSkipIntro}
+                  onSkipOutro={doSkipOutro}
+                  focusedId=""
+                  onFocusId={() => {}}
+                />
+              </motion.div>
 
-              <div className="relative px-section pb-section flex flex-col gap-gutter-lg pointer-events-none">
+              <motion.div
+                animate={{ opacity: hideChrome ? 0 : 1, y: hideChrome ? 24 : 0 }}
+                transition={{ y: LIQUID_SPRING, opacity: { duration: 0.38, ease: LIQUID_EASE } }}
+                className={`ap-transport-wrap ${hideChrome ? "[&_*]:pointer-events-none" : ""}`}
+              >
                 <TransportBar
                   title={displayTitle}
                   metaLabel={metaLabel}
@@ -958,6 +1163,7 @@ export default function ApplePlayerShell(props) {
                   isMuted={isMuted}
                   activeTab={activeTab}
                   activePopup={activePopup}
+                  iconSize={iconSize}
                   chapters={chapters}
                   previewUrl={previewUrl}
                   previewBox={previewBox}
@@ -983,11 +1189,13 @@ export default function ApplePlayerShell(props) {
                   onForward10={handleForward}
                   onSelectTab={handleSelectTab}
                   onTogglePopup={handleTogglePopup}
+                  showEpisodesButton={isSeries}
                   popupSlot={
-                    <AnimatePresence mode="popLayout" custom={0}>
+                    <AnimatePresence mode="popLayout" custom={popupDirection}>
                       {activePopup === "settings" ? (
                         <SettingsPopup
                           key="apple-settings"
+                          direction={popupDirection}
                           page={settingsPage}
                           onNavigate={setSettingsPage}
                           qualityValue={
@@ -1010,16 +1218,22 @@ export default function ApplePlayerShell(props) {
                           aspectRatioIndex={aspectRatioIndex}
                           aspectOptions={aspectOptions}
                           onPickAspect={handlePickAspect}
+                          pausePreviewDelay={pausePreviewDelay}
+                          onChangePausePreviewDelay={setPausePreviewDelay}
                           autoplay={autoplayEnabled}
                           onToggleAutoplay={toggleAutoplay}
                           subtitleSize={Number(subtitleSize) || 0}
+                          subtitleLabel={currentSubtitle?.language || "Off"}
+                          audioLabel={currentAudioLabel || "Tracks"}
                           sizeOptions={SIZE_OPTIONS}
                           onChangeSubtitleSize={setSubtitleSize}
                           subtitleBg={Number(subtitleBg) || 0}
                           bgOptions={BG_OPTIONS}
                           onChangeSubtitleBg={setSubtitleBg}
-                          ambientEnabled={ambientEnabled}
+                          ambientEnabled={Boolean(ambientEnabled)}
                           onToggleAmbient={onToggleAmbient}
+                          iconSize={iconSize}
+                          onChangeIconSize={setIconSize}
                           playerMode={playerMode}
                           onToggleMode={
                             typeof onToggleMode === "function"
@@ -1034,6 +1248,7 @@ export default function ApplePlayerShell(props) {
                       {activePopup === "audio" ? (
                         <AudioPopup
                           key="apple-audio"
+                          direction={popupDirection}
                           rows={audioRows}
                           onPick={handlePickTrack}
                         />
@@ -1042,6 +1257,7 @@ export default function ApplePlayerShell(props) {
                       {activePopup === "subtitles" ? (
                         <SubtitlesPopup
                           key="apple-subs"
+                          direction={popupDirection}
                           tracks={subtitleLanguages}
                           currentLanguage={currentSubtitle?.language || ""}
                           fetching={isFetchingSubtitles}
@@ -1049,6 +1265,8 @@ export default function ApplePlayerShell(props) {
                           sizeIndex={Number(subtitleSize) || 0}
                           sizeOptions={SIZE_OPTIONS}
                           onChangeSize={setSubtitleSize}
+                          colorName={activeSubtitleColor}
+                          onChangeColor={setSubtitleColorOverride}
                           bgIndex={Number(subtitleBg) || 0}
                           bgOptions={BG_OPTIONS}
                           onChangeBg={setSubtitleBg}
@@ -1088,16 +1306,7 @@ export default function ApplePlayerShell(props) {
                     />
                   ) : null}
                 </AnimatePresence>
-              </div>
-            </motion.div>
-          ) : null}
-
-          {/* Current chapter readout while paused but before the preview arrives */}
-          {!playing && !pausePreview && currentChapter && !hideChrome ? (
-            <div className="absolute bottom-[calc(env(safe-area-inset-bottom,0px)+360px)] left-1/2 -translate-x-1/2 pointer-events-none">
-              <span className="liquid-glass px-gutter-md py-1 rounded-full font-label text-label-sm text-dark-on-surface-variant">
-                {currentChapter.title}
-              </span>
+              </motion.div>
             </div>
           ) : null}
 

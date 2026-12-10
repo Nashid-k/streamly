@@ -105,6 +105,25 @@
 - **Gates (2026-11-18):** `npm run lint` 0 errors, `npm run test` 126/127 passed (1517 passed / 2 skipped + `playerAudioSwitchStage.test.jsx` 8/8 green in isolation = 127/127, 1518 passed), `npm run build` exit 0.
 
 ## Open work queue (top-down)
+- [x] **Apple-TV player UI/UX layout, border & padding repair (2026-12-10).**
+      Audited `new-player-ui-ux/` against `ApplePlayerShell.jsx`,
+      `src/components/player/apple/*`, `src/styles/apple-player.css`, and
+      `src/components/StillWatching.jsx`. Root cause: `src/tvos/styles/global.css`
+      carries an unlayered `* { margin: 0; padding: 0; }` reset that overrode
+      every Tailwind v4 `@layer utilities` spacing class inside `.np-apple`, and
+      `src/styles/web.css` omits Tailwind Preflight so `<button>` elements inside
+      popups, tabs, drawers, and overlays inherited browser default backgrounds
+      and outset borders. Moved all `.np-apple` spacing, padding, margins,
+      borders, button resets, scrollbars, and responsive layouts into unlayered
+      `.ap-*` rules in `src/styles/apple-player.css`; fixed `OptionRow` shared
+      `layoutId` pill glide, directional `popupDirection`, `onToggleAmbient`
+      prop destructuring, Cloud menu subserver/mirror support, `PausePreviewOverlay`
+      auto-trigger guards, `SubtitleBanner` visibility during chrome auto-hide,
+      `PlayerSvgSprite` mount for `ResumeCard`, `EpisodeLibraryOverlay` scroll
+      height & hover clear, and Liquid Glass styling on `StillWatching.jsx`.
+      Gates: `npm run lint` exit 0 (419 warnings, 0 errors), `npx vitest run --maxWorkers=4 --testTimeout=15000`
+      35/35 files / 466 passed, `npm run build` exit 0.
+
 - [x] **Settings app consolidation — real Streamly sections added, placeholders removed (2026-12-09).**
       User directive: analyse the settings and add the old-settings content into the settings
       app (plenty of things live there) and remove the unwanted settings from the static app.

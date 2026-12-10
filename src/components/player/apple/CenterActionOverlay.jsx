@@ -50,7 +50,7 @@ export function CenterActionOverlay({
         ) : null}
       </AnimatePresence>
 
-      <div className="absolute inset-0 flex items-center justify-between px-[9%] md:px-[12%] pb-14 pointer-events-none">
+      <div className="ap-center-stage">
         {/* LEFT: rewind */}
         <div className="w-[30%] flex items-center justify-center">
           <AnimatePresence>
@@ -67,10 +67,7 @@ export function CenterActionOverlay({
                 }}
                 className="relative flex items-center gap-3"
               >
-                <div
-                  aria-hidden="true"
-                  className="flex items-center -space-x-2.5 text-dark-primary/90 pointer-events-none"
-                >
+                <div aria-hidden="true" className="ap-chevron-stack">
                   {CHEVRON_INDICES.map((idx) => (
                     <motion.span
                       key={`rw-chev-${idx}-${rewindAction.id}`}
@@ -96,21 +93,21 @@ export function CenterActionOverlay({
                   whileHover={{ scale: 1.09, x: -4 }}
                   whileTap={{ scale: 0.89 }}
                   transition={BUTTON_LIQUID_SPRING}
-                  className="liquid-glass pointer-events-auto relative w-[86px] h-[86px] rounded-full flex flex-col items-center justify-center gap-0.5 text-dark-on-surface cursor-pointer"
+                  className="liquid-glass ap-side-orb"
                 >
                   <motion.span
                     key={`rw-ring-outer-${rewindAction.id}`}
                     initial={{ scale: 0.88, opacity: 0.6 }}
                     animate={{ scale: 1.95, opacity: 0 }}
                     transition={{ duration: 0.78, ease: LIQUID_EASE }}
-                    className="absolute inset-0 rounded-full border border-dark-primary/50 pointer-events-none"
+                    className="ap-ripple-ring ap-ripple-ring--primary"
                   />
                   <motion.span
                     key={`rw-ring-inner-${rewindAction.id}`}
                     initial={{ scale: 0.82, opacity: 0.55 }}
                     animate={{ scale: 1.48, opacity: 0 }}
                     transition={{ duration: 0.58, delay: 0.07, ease: LIQUID_EASE }}
-                    className="absolute inset-0 rounded-full border border-white/40 pointer-events-none"
+                    className="ap-ripple-ring ap-ripple-ring--white"
                   />
                   <motion.span
                     key={`rw-icon-${rewindAction.id}`}
@@ -161,21 +158,21 @@ export function CenterActionOverlay({
                 }}
                 whileHover={{ scale: 1.09 }}
                 whileTap={{ scale: 0.89 }}
-                className="liquid-glass pointer-events-auto relative w-[100px] h-[100px] rounded-full flex items-center justify-center text-dark-on-surface cursor-pointer"
+                className="liquid-glass ap-center-orb"
               >
                 <motion.span
                   key={`center-ring-1-${centerAction.id}`}
                   initial={{ scale: 0.88, opacity: 0.65 }}
                   animate={{ scale: 1.9, opacity: 0 }}
                   transition={{ duration: 0.78, ease: LIQUID_EASE }}
-                  className="absolute inset-0 rounded-full border border-white/45 pointer-events-none"
+                  className="ap-ripple-ring ap-ripple-ring--white"
                 />
                 <motion.span
                   key={`center-ring-2-${centerAction.id}`}
                   initial={{ scale: 0.82, opacity: 0.5 }}
                   animate={{ scale: 1.46, opacity: 0 }}
                   transition={{ duration: 0.6, delay: 0.08, ease: LIQUID_EASE }}
-                  className="absolute inset-0 rounded-full border border-dark-primary/45 pointer-events-none"
+                  className="ap-ripple-ring ap-ripple-ring--primary"
                 />
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
@@ -189,7 +186,11 @@ export function CenterActionOverlay({
                     }}
                     className="flex items-center"
                   >
-                    {centerAction.type === "pause" ? <Pause size={48} fill="currentColor" /> : <Play size={48} fill="currentColor" />}
+                    {centerAction.type === "pause" ? (
+                      <Pause size={48} fill="currentColor" />
+                    ) : (
+                      <Play size={48} fill="currentColor" />
+                    )}
                   </motion.span>
                 </AnimatePresence>
               </motion.button>
@@ -221,21 +222,21 @@ export function CenterActionOverlay({
                   whileHover={{ scale: 1.09, x: 4 }}
                   whileTap={{ scale: 0.89 }}
                   transition={BUTTON_LIQUID_SPRING}
-                  className="liquid-glass pointer-events-auto relative w-[86px] h-[86px] rounded-full flex flex-col items-center justify-center gap-0.5 text-dark-on-surface cursor-pointer"
+                  className="liquid-glass ap-side-orb"
                 >
                   <motion.span
                     key={`ff-ring-outer-${forwardAction.id}`}
                     initial={{ scale: 0.88, opacity: 0.6 }}
                     animate={{ scale: 1.95, opacity: 0 }}
                     transition={{ duration: 0.78, ease: LIQUID_EASE }}
-                    className="absolute inset-0 rounded-full border border-dark-primary/50 pointer-events-none"
+                    className="ap-ripple-ring ap-ripple-ring--primary"
                   />
                   <motion.span
                     key={`ff-ring-inner-${forwardAction.id}`}
                     initial={{ scale: 0.82, opacity: 0.55 }}
                     animate={{ scale: 1.48, opacity: 0 }}
                     transition={{ duration: 0.58, delay: 0.07, ease: LIQUID_EASE }}
-                    className="absolute inset-0 rounded-full border border-white/40 pointer-events-none"
+                    className="ap-ripple-ring ap-ripple-ring--white"
                   />
                   <motion.span
                     key={`ff-icon-${forwardAction.id}`}
@@ -262,10 +263,7 @@ export function CenterActionOverlay({
                   </div>
                 </motion.button>
 
-                <div
-                  aria-hidden="true"
-                  className="flex items-center -space-x-2.5 text-dark-primary/90 pointer-events-none"
-                >
+                <div aria-hidden="true" className="ap-chevron-stack">
                   {CHEVRON_INDICES.map((idx) => (
                     <motion.span
                       key={`ff-chev-${idx}-${forwardAction.id}`}

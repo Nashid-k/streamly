@@ -29,7 +29,8 @@ export function PausePreviewOverlay({
   onResume,
   onDismissToControls,
 }) {
-  const progressPercent = duration > 0 ? Math.min(100, Math.max(0, (currentSeconds / duration) * 100)) : 0;
+  const progressPercent =
+    duration > 0 ? Math.min(100, Math.max(0, (currentSeconds / duration) * 100)) : 0;
 
   return (
     <motion.div
@@ -42,12 +43,9 @@ export function PausePreviewOverlay({
       onClick={(e) => {
         if (e.target === e.currentTarget) onDismissToControls?.();
       }}
-      className="absolute inset-0 z-50 bg-gradient-to-r from-dark-surface-container-lowest/92 via-dark-surface-container-lowest/72 to-dark-surface-container-lowest/45 backdrop-blur-md flex items-center px-12 py-section cursor-pointer"
+      className="ap-pause-backdrop"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[1080px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-10 items-center cursor-default"
-      >
+      <div onClick={(e) => e.stopPropagation()} className="ap-pause-grid">
         <motion.div
           initial={{ opacity: 0, x: -24, y: 18, filter: "blur(12px)" }}
           animate={{ opacity: 1, x: 0, y: 0, filter: "blur(0px)" }}
@@ -57,28 +55,20 @@ export function PausePreviewOverlay({
             opacity: { duration: 0.44, ease: LIQUID_EASE },
             filter: { duration: 0.48, ease: LIQUID_EASE },
           }}
-          className="md:col-span-7 flex flex-col gap-4"
+          className="col-span-1 md:col-span-7 flex flex-col gap-4"
         >
-          <p className="font-label text-label-lg text-dark-primary tracking-wide">You&apos;re watching</p>
+          <p className="font-label text-label-lg text-dark-primary tracking-wide">
+            You&apos;re watching
+          </p>
 
-          <h2 className="font-display text-[44px] leading-[50px] tracking-[-0.6px] font-bold text-dark-on-surface text-balance">
-            {title}
-          </h2>
+          <h2 className="ap-pause-title">{title}</h2>
 
           <div className="flex flex-wrap items-center gap-2 font-label text-label-lg text-dark-on-surface-variant">
             {metaLabel ? <span>{metaLabel}</span> : null}
-            {qualityLabel ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{qualityLabel}</span>
-              </>
-            ) : null}
-            {audioLabel ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{audioLabel}</span>
-              </>
-            ) : null}
+            {metaLabel && qualityLabel ? <span aria-hidden="true">·</span> : null}
+            {qualityLabel ? <span>{qualityLabel}</span> : null}
+            {(metaLabel || qualityLabel) && audioLabel ? <span aria-hidden="true">·</span> : null}
+            {audioLabel ? <span>{audioLabel}</span> : null}
           </div>
 
           {synopsis ? (
@@ -87,9 +77,11 @@ export function PausePreviewOverlay({
             </p>
           ) : null}
 
-          <div className="flex flex-col gap-2 max-w-md pt-1">
+          <div className="ap-pause-progress-wrap">
             <div className="flex items-center justify-between font-mono text-mono-time text-dark-on-surface-variant tabular-nums">
-              <span className="font-label text-label-sm text-dark-on-surface/90">{chapterTitle}</span>
+              <span className="font-label text-label-sm text-dark-on-surface/90">
+                {chapterTitle}
+              </span>
               <span>
                 {fmt(currentSeconds)} / {fmt(duration)}
               </span>
@@ -104,14 +96,14 @@ export function PausePreviewOverlay({
             </div>
           </div>
 
-          <div className="flex items-center gap-gutter-lg pt-2">
+          <div className="ap-pause-actions">
             <motion.button
               type="button"
               {...liquidButtonMotion}
               onClick={onResume}
-              className="px-6 py-3 rounded-full bg-dark-on-surface text-dark-surface-container-lowest font-headline text-title-md flex items-center gap-2 shadow-xl cursor-pointer whitespace-nowrap"
+              className="ap-pause-primary-btn font-headline text-title-md"
             >
-              <Play size={24} fill="currentColor" aria-hidden="true" />
+              <Play size={22} fill="currentColor" aria-hidden="true" />
               <span>Resume Watching</span>
             </motion.button>
 
@@ -119,7 +111,7 @@ export function PausePreviewOverlay({
               type="button"
               {...liquidButtonMotion}
               onClick={onDismissToControls}
-              className="liquid-glass px-5 py-3 rounded-full font-label text-label-lg text-dark-on-surface cursor-pointer whitespace-nowrap"
+              className="liquid-glass ap-pause-secondary-btn font-label text-label-lg"
             >
               Show Controls
             </motion.button>
@@ -138,7 +130,7 @@ export function PausePreviewOverlay({
           }}
           className="hidden md:flex md:col-span-5 flex-col gap-3"
         >
-          <div className="liquid-glass rounded-xl p-2.5 shadow-2xl">
+          <div className="liquid-glass ap-pause-frame-card shadow-2xl">
             <div className="relative w-full aspect-video rounded-lg overflow-hidden">
               <CinemaImage
                 src={imageUrl}
@@ -150,7 +142,9 @@ export function PausePreviewOverlay({
               <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
                 <div>
                   <span className="font-label text-label-sm text-dark-primary block">Paused</span>
-                  <span className="font-headline text-title-md text-dark-on-surface">{chapterTitle}</span>
+                  <span className="font-headline text-title-md text-dark-on-surface">
+                    {chapterTitle}
+                  </span>
                 </div>
                 <span className="font-mono text-mono-time text-dark-on-surface/90 tabular-nums">
                   -{fmt(Math.max(0, duration - currentSeconds))}
@@ -159,7 +153,7 @@ export function PausePreviewOverlay({
             </div>
           </div>
 
-          <p className="font-label text-label-sm text-dark-on-surface-variant/75 text-right px-1">
+          <p className="font-label text-label-sm text-dark-on-surface-variant/75 text-right">
             {director ? `Directed by ${director} · ` : ""}Press Space to resume
           </p>
         </motion.div>

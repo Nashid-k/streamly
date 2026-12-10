@@ -35,19 +35,19 @@ export function SubtitleBanner({
 
   const bgClass =
     background === "solid"
-      ? "bg-dark-surface-container-lowest"
+      ? "ap-subtitle-pill--solid"
       : background === "none"
-        ? "bg-transparent"
+        ? "ap-subtitle-pill--none"
         : background === "outline"
-          ? "bg-transparent ring-1 ring-white/50"
-          : "bg-dark-surface-container-lowest/85";
+          ? "ap-subtitle-pill--outline"
+          : "ap-subtitle-pill--glass";
 
   const skipLabel = showSkipIntro ? "Skip Intro" : "Skip Credits";
   const skipId = showSkipIntro ? "skip-intro" : "skip-outro";
   const skipVisible = (showSkipIntro || showSkipOutro) && !hasPopupOpen;
 
   return (
-    <div className="relative z-20 px-section mb-gutter-md min-h-[34px] flex items-center justify-center pointer-events-none">
+    <div className="ap-subtitle-row">
       <AnimatePresence>
         {isVisible ? (
           <motion.div
@@ -56,7 +56,7 @@ export function SubtitleBanner({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.22, ease: LIQUID_EASE }}
-            className={`px-gutter-lg py-gutter-xs rounded-sm text-center max-w-[620px] pointer-events-none ${bgClass} ${colorClass}`}
+            className={`ap-subtitle-pill ${bgClass} ${colorClass}`}
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
@@ -92,7 +92,7 @@ export function SubtitleBanner({
               if (showSkipIntro) onSkipIntro?.();
               else onSkipOutro?.();
             }}
-            className={`tv-focus liquid-glass pointer-events-auto absolute right-section px-gutter-xl py-gutter-md rounded-full font-headline text-title-md text-dark-on-surface cursor-pointer whitespace-nowrap ${
+            className={`tv-focus liquid-glass ap-skip-btn font-headline text-title-md ${
               focusedId === skipId ? "is-focused" : ""
             }`}
           >

@@ -269,8 +269,11 @@ The shell is now `player/shell/ApplePlayerShell.jsx`: the design supplied in
 `new-player-ui-ux/` ported to `player/apple/` and wired to the real engine
 props. `PlayerShell` / `PlayerMenus` / `PlayerTransport` and the `player/chrome`
 leaves remain on disk as the previous "Pitch" surface but are no longer
-rendered. The design tokens live in `src/styles/web.css` (`@theme`) and the
-component classes in `src/styles/apple-player.css`, all scoped to `.np-apple`;
-`NativePlayerView` adds exactly one prop, `onSeekTo` (the scrubber's `safeSeek`)
-for chapter and episode jumps. `ResumeCard`, `StillWatching` and `FatalBanner`
-still render from `player/chrome` with their existing styles.
+rendered. Because `tvos/styles/global.css` carries an unlayered `* { margin: 0;
+padding: 0; }` reset (which beats Tailwind `@layer utilities`) and `styles/web.css`
+omits Tailwind Preflight, all `.np-apple` spacing, padding, margins, borders,
+button resets and layout primitives live as unlayered `.ap-*` classes in
+`src/styles/apple-player.css`. `NativePlayerView` adds exactly one prop,
+`onSeekTo` (the scrubber's `safeSeek`) for chapter and episode jumps. `ResumeCard`
+and `FatalBanner` render from `player/chrome` with their existing styles, and
+`StillWatching` renders with `.ap-still-*` Liquid Glass classes.

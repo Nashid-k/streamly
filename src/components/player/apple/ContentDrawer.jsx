@@ -50,7 +50,7 @@ export function ContentDrawer({
       }}
       className="pointer-events-none overflow-hidden"
     >
-      <div className="p-1 relative">
+      <div className="ap-drawer-inner">
         <AnimatePresence mode="popLayout" initial={false} custom={directionRef.current}>
           {activeTab === "info" ? (
             <motion.div
@@ -61,13 +61,13 @@ export function ContentDrawer({
               animate="center"
               exit="exit"
               data-player-control-surface="true"
-              className="liquid-glass pointer-events-auto rounded-xl p-gutter-lg"
+              className="liquid-glass ap-info-card"
             >
-              <div role="tabpanel" className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-center">
-                <div className="md:col-span-2 flex flex-col gap-gutter-sm">
-                  <div className="flex items-center gap-gutter-md flex-wrap">
+              <div role="tabpanel" className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+                <div className="md:col-span-2 flex flex-col gap-2">
+                  <div className="flex items-center gap-3 flex-wrap">
                     <h2 className="font-headline text-title-md text-dark-on-surface">
-                      About this episode
+                      About This Episode
                     </h2>
                     <motion.button
                       type="button"
@@ -75,13 +75,13 @@ export function ContentDrawer({
                       whileTap={{ scale: 0.94 }}
                       transition={BUTTON_LIQUID_SPRING}
                       onClick={onRestart}
-                      className="glass-track px-gutter-md py-1 rounded-full hover:bg-dark-on-surface hover:border-dark-on-surface hover:text-dark-surface-container-lowest font-label text-label-sm text-dark-on-surface transition-colors duration-200 cursor-pointer whitespace-nowrap"
+                      className="glass-track ap-restart-btn font-label text-label-sm"
                     >
                       Start from Beginning
                     </motion.button>
                   </div>
                   <p className="font-body text-body-md text-dark-on-surface-variant text-pretty line-clamp-4">
-                    {synopsis || "No synopsis is available for this episode yet."}
+                    {synopsis || "No synopsis is available for this title yet."}
                   </p>
                 </div>
 
@@ -92,7 +92,7 @@ export function ContentDrawer({
                     whileTap={{ scale: 0.97 }}
                     transition={BUTTON_LIQUID_SPRING}
                     onClick={() => onSelectNextEpisode?.(nextEpisode.id)}
-                    className="glass-track flex items-center gap-gutter-md p-gutter-sm rounded-lg text-left hover:bg-dark-surface-bright/40 transition-colors cursor-pointer group"
+                    className="glass-track ap-next-ep-card group"
                   >
                     <CinemaImage
                       src={nextEpisode.thumbnailUrl}
@@ -121,11 +121,11 @@ export function ContentDrawer({
               animate="center"
               exit="exit"
               data-player-control-surface="true"
-              className="pt-gutter-xs pointer-events-auto"
+              className="ap-chapters-wrap"
             >
-              <div role="tabpanel" className="grid grid-cols-3 gap-gutter-xl">
+              <div role="tabpanel" className="ap-chapters-grid np-apple-scroll">
                 {chapters.length === 0 ? (
-                  <p className="col-span-3 font-body text-body-md text-dark-on-surface-variant/80 px-1">
+                  <p className="col-span-3 font-body text-body-md text-dark-on-surface-variant/80">
                     No chapters were detected for this title.
                   </p>
                 ) : null}
@@ -146,17 +146,15 @@ export function ContentDrawer({
                       type="button"
                       initial={{ opacity: 0, y: 14, scale: 0.96 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{ ...LIQUID_SPRING, delay: idx * 0.045 }}
+                      transition={{ ...LIQUID_SPRING, delay: Math.min(idx, 6) * 0.045 }}
                       whileHover={{ y: -4, scale: 1.025 }}
                       whileTap={liquidButtonMotion.whileTap}
                       onClick={() => onSeekChapter?.(chapter.start)}
-                      className="group text-left flex flex-col gap-gutter-sm rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary cursor-pointer"
+                      className="group ap-chapter-card focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary"
                     >
                       <div
-                        className={`relative w-full aspect-video rounded-lg overflow-hidden transition-all duration-500 ease-out ${
-                          isCurrent
-                            ? "ring-2 ring-dark-primary shadow-[0_12px_36px_rgba(62,144,255,0.3)]"
-                            : "border border-dark-outline-variant/30 opacity-65 group-hover:opacity-90 group-hover:ring-1 group-hover:ring-dark-on-surface/40"
+                        className={`ap-chapter-frame ${
+                          isCurrent ? "ap-chapter-frame--current" : "ap-chapter-frame--idle"
                         }`}
                       >
                         <CinemaImage
@@ -181,7 +179,7 @@ export function ContentDrawer({
                               animate={{ opacity: 1, scale: 1 }}
                               exit={{ opacity: 0, scale: 0.85 }}
                               transition={BUTTON_LIQUID_SPRING}
-                              className="absolute top-2.5 left-2.5 px-gutter-sm py-0.5 rounded-full bg-dark-primary text-dark-on-primary-container font-label text-label-sm font-semibold shadow-md"
+                              className="ap-chapter-badge font-label text-label-sm shadow-md"
                             >
                               Playing
                             </motion.div>
@@ -199,7 +197,7 @@ export function ContentDrawer({
                         ) : null}
                       </div>
 
-                      <div className="flex items-center justify-between px-1 gap-2">
+                      <div className="ap-chapter-meta">
                         <span
                           className={`font-label text-label-lg truncate transition-colors duration-300 ${
                             isCurrent

@@ -30,10 +30,10 @@ export function UpNextCard({
         opacity: { duration: 0.34, ease: LIQUID_EASE },
         filter: { duration: 0.38, ease: LIQUID_EASE },
       }}
-      className="liquid-glass pointer-events-auto w-[340px] rounded-xl p-gutter-md flex flex-col gap-gutter-md shadow-2xl"
+      className="liquid-glass ap-upnext-card shadow-2xl"
     >
-      <div className="flex items-center gap-gutter-md">
-        <div className="relative w-28 aspect-video rounded-md overflow-hidden shrink-0 border border-white/15">
+      <div className="flex items-center gap-3">
+        <div className="ap-upnext-thumb">
           <CinemaImage
             src={nextEpisode.thumbnailUrl}
             alt={nextEpisode.title}
@@ -93,12 +93,12 @@ export function UpNextCard({
         </motion.button>
       </div>
 
-      <div className="flex items-center gap-gutter-sm">
+      <div className="flex items-center gap-2">
         <motion.button
           type="button"
           {...liquidButtonMotion}
           onClick={onWatchNow}
-          className="flex-1 py-2 px-gutter-md rounded-full bg-dark-on-surface text-dark-surface-container-lowest font-label text-label-lg font-semibold flex items-center justify-center gap-1.5 shadow-md cursor-pointer whitespace-nowrap"
+          className="ap-upnext-primary-btn font-label text-label-lg shadow-md"
         >
           <Play size={18} fill="currentColor" aria-hidden="true" />
           <span>Watch Now</span>
@@ -110,7 +110,7 @@ export function UpNextCard({
           whileTap={{ scale: 0.94 }}
           transition={BUTTON_LIQUID_SPRING}
           onClick={onDismiss}
-          className="glass-track py-2 px-gutter-md rounded-full hover:bg-dark-surface-bright/50 font-label text-label-sm text-dark-on-surface transition-colors cursor-pointer whitespace-nowrap"
+          className="glass-track ap-upnext-dismiss-btn font-label text-label-sm"
         >
           Dismiss
         </motion.button>

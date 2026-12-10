@@ -9,6 +9,26 @@ import {
   settingsPageVariants,
 } from "./motion";
 
+const ICON_SIZE_OPTIONS = [
+  { value: "sm", label: "Compact" },
+  { value: "md", label: "Default" },
+  { value: "lg", label: "Large" },
+];
+
+const PAUSE_DELAY_OPTIONS = [
+  { value: 5, label: "5s" },
+  { value: 10, label: "10s" },
+  { value: 15, label: "15s" },
+  { value: 0, label: "Off" },
+];
+
+const COLOR_OPTIONS = [
+  { value: "white", label: "White" },
+  { value: "yellow", label: "Yellow" },
+  { value: "cyan", label: "Cyan" },
+  { value: "green", label: "Green" },
+];
+
 /* ── Shared shell ─────────────────────────────────────────────────────────── */
 
 function PopupShell({ label, direction, children }) {
@@ -25,36 +45,32 @@ function PopupShell({ label, direction, children }) {
       role="dialog"
       aria-label={label}
       data-player-control-surface="true"
-      className="liquid-glass pointer-events-auto w-72 rounded-xl p-gutter-lg overflow-hidden"
+      className="liquid-glass ap-popup"
     >
       <div className="relative">{children}</div>
     </motion.div>
   );
 }
 
-function OptionRow({ selected, onSelect, label, meta, disabled }) {
+function OptionRow({ groupId, selected, onSelect, label, meta, disabled }) {
   return (
     <motion.button
       type="button"
-      whileHover={{ x: selected ? 0 : 2 }}
-      whileTap={{ scale: 0.97 }}
+      whileHover={disabled ? undefined : { x: selected ? 0 : 2 }}
+      whileTap={disabled ? undefined : { scale: 0.97 }}
       transition={BUTTON_LIQUID_SPRING}
       disabled={disabled}
       onClick={disabled ? undefined : onSelect}
       aria-pressed={selected}
-      className={`relative w-full px-gutter-sm py-1.5 rounded-md flex items-center justify-between gap-2 font-label text-label-sm transition-colors ${
+      className={`ap-option-row font-label text-label-sm ${
         disabled ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
-      } ${
-        selected
-          ? "text-dark-surface-container-lowest"
-          : "text-dark-on-surface hover:bg-dark-surface-bright/40"
-      }`}
+      } ${selected ? "ap-option-row--selected" : "ap-option-row--idle"}`}
     >
       {selected ? (
         <motion.span
-          layoutId={`apple-opt-pill-${label}`}
+          layoutId={`apple-opt-pill-${groupId}`}
           transition={PILL_GLIDE_SPRING}
-          className="absolute inset-0 rounded-md bg-dark-on-surface shadow-sm"
+          className="ap-option-pill"
         />
       ) : null}
       <span className="relative z-10 truncate text-left">{label}</span>
@@ -67,9 +83,14 @@ function OptionRow({ selected, onSelect, label, meta, disabled }) {
 }
 
 function Seg({ options, value, onChange, ariaLabel, columns = 4 }) {
-  const gridClass = columns === 3 ? "grid-cols-3" : columns === 2 ? "grid-cols-2" : "grid-cols-4";
+  const gridClass =
+    columns === 3 ? "grid-cols-3" : columns === 2 ? "grid-cols-2" : "grid-cols-4";
   return (
-    <div className={`glass-track p-1 rounded-full grid ${gridClass} gap-1`} role="radiogroup" aria-label={ariaLabel}>
+    <div
+      className={`glass-track ap-seg-group ${gridClass}`}
+      role="radiogroup"
+      aria-label={ariaLabel}
+    >
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -80,17 +101,15 @@ function Seg({ options, value, onChange, ariaLabel, columns = 4 }) {
             aria-checked={active}
             whileTap={{ scale: 0.94 }}
             onClick={() => onChange(o.value)}
-            className={`relative py-1 rounded-full font-label text-label-sm transition-colors cursor-pointer ${
-              active
-                ? "text-dark-surface-container-lowest"
-                : "text-dark-on-surface hover:bg-dark-surface-bright/40"
+            className={`ap-seg-btn font-label text-label-sm ${
+              active ? "ap-seg-btn--selected" : "ap-seg-btn--idle"
             }`}
           >
             {active ? (
               <motion.span
                 layoutId={`apple-seg-pill-${ariaLabel}`}
                 transition={PILL_GLIDE_SPRING}
-                className="absolute inset-0 rounded-full bg-dark-on-surface shadow-sm"
+                className="ap-seg-pill"
               />
             ) : null}
             <span className="relative z-10">{o.label}</span>
@@ -103,7 +122,7 @@ function Seg({ options, value, onChange, ariaLabel, columns = 4 }) {
 
 function SwitchRow({ label, checked, onToggle }) {
   return (
-    <div className="glass-track px-gutter-md py-1.5 rounded-lg flex items-center justify-between">
+    <div className="glass-track ap-switch-row">
       <span className="font-label text-label-sm text-dark-on-surface">{label}</span>
       <motion.button
         type="button"
@@ -112,15 +131,9 @@ function SwitchRow({ label, checked, onToggle }) {
         aria-label={label}
         whileTap={{ scale: 0.92 }}
         onClick={onToggle}
-        className={`w-10 h-6 rounded-full p-0.5 flex items-center transition-colors duration-200 cursor-pointer ${
-          checked ? "bg-apple-green justify-end" : "bg-dark-surface-bright justify-start"
-        }`}
+        className={`ap-switch ${checked ? "ap-switch--on" : "ap-switch--off"}`}
       >
-        <motion.span
-          layout
-          transition={PILL_GLIDE_SPRING}
-          className="w-5 h-5 rounded-full bg-dark-on-surface shadow"
-        />
+        <motion.span layout transition={PILL_GLIDE_SPRING} className="ap-switch-thumb" />
       </motion.button>
     </div>
   );
@@ -128,18 +141,18 @@ function SwitchRow({ label, checked, onToggle }) {
 
 function BackHeader({ pageLabel, onBack, meta }) {
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="ap-popup-head">
       <motion.button
         type="button"
         whileHover={{ x: -2 }}
         whileTap={{ scale: 0.96 }}
         transition={BUTTON_LIQUID_SPRING}
         onClick={onBack}
-        className="flex items-center gap-1 text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm w-fit cursor-pointer rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary"
+        className="ap-popup-back font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary"
       >
         <ChevronLeft size={16} aria-hidden="true" />
         <span>Settings</span>
-        <span className="text-dark-on-surface font-medium ml-1 truncate">· {pageLabel}</span>
+        <span className="ap-popup-back-page truncate">· {pageLabel}</span>
       </motion.button>
       {meta ? (
         <span className="font-mono text-mono-time text-dark-on-surface-variant tabular-nums shrink-0">
@@ -170,16 +183,22 @@ export function SettingsPopup({
   aspectRatioIndex = 0,
   aspectOptions = [],
   onPickAspect,
+  pausePreviewDelay = 5,
+  onChangePausePreviewDelay,
   autoplay = true,
   onToggleAutoplay,
   subtitleSize,
   subtitleBg,
+  subtitleLabel = "Off",
+  audioLabel = "Tracks",
   sizeOptions = [],
   onChangeSubtitleSize,
   bgOptions = [],
   onChangeSubtitleBg,
   ambientEnabled = false,
   onToggleAmbient,
+  iconSize = "md",
+  onChangeIconSize,
   playerMode,
   onToggleMode,
   onOpenSubtitles,
@@ -193,25 +212,34 @@ export function SettingsPopup({
     onNavigate?.(next);
   };
 
-  const aspectLabel = aspectOptions[aspectRatioIndex]?.short || aspectOptions[aspectRatioIndex]?.name || "";
+  const aspectLabel =
+    aspectOptions[aspectRatioIndex]?.short || aspectOptions[aspectRatioIndex]?.name || "";
   const summary = `${qualityValue} · ${Number(playbackRate).toFixed(2)}×`;
 
   const rootRows = [
     { id: "quality", label: "Quality", value: qualityValue },
-    { id: "source", label: "Source", value: sources.find((s) => s.key === activeSourceKey)?.label || "Auto" },
-    { id: "playback", label: "Playback Control", value: `${Number(playbackRate).toFixed(2)}× · ${aspectLabel}` },
+    {
+      id: "source",
+      label: "Source",
+      value: sources.find((s) => s.key === activeSourceKey)?.label || "Auto",
+    },
+    {
+      id: "playback",
+      label: "Playback Control",
+      value: `${Number(playbackRate).toFixed(2)}× · ${aspectLabel}`,
+    },
     {
       id: "appearance",
       label: "Player Appearance",
-      value: ambientEnabled ? "Glass" : "Minimal",
+      value: ambientEnabled ? "Ambient" : "Minimal",
     },
     {
       id: "subtitles",
       label: "Subtitles",
-      value: subtitleSize === "off" ? "Off" : "Customize",
+      value: subtitleLabel,
       action: onOpenSubtitles,
     },
-    { id: "audio", label: "Audio", value: "Tracks", action: onOpenAudio },
+    { id: "audio", label: "Audio", value: audioLabel, action: onOpenAudio },
   ];
 
   return (
@@ -225,16 +253,16 @@ export function SettingsPopup({
             initial="enter"
             animate="center"
             exit="exit"
-            className="flex flex-col gap-gutter-sm"
+            className="ap-popup-stack"
           >
-            <div className="flex items-center justify-between px-1">
+            <div className="ap-popup-head">
               <span className="font-label text-label-lg text-dark-on-surface">Settings</span>
               <span className="font-mono text-mono-time text-dark-on-surface-variant tabular-nums">
                 {summary}
               </span>
             </div>
 
-            <div className="glass-track p-1 rounded-lg flex flex-col gap-0.5">
+            <div className="glass-track ap-track-group">
               {rootRows.map((row) => {
                 const isHighlighted = highlightedRow === row.id;
                 return (
@@ -249,17 +277,15 @@ export function SettingsPopup({
                       if (row.action) row.action();
                       else navigate(row.id);
                     }}
-                    className={`relative w-full px-gutter-sm py-2 rounded-md flex items-center justify-between gap-2 font-label text-label-sm transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary ${
-                      isHighlighted
-                        ? "text-dark-surface-container-lowest"
-                        : "text-dark-on-surface"
+                    className={`ap-settings-row font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary ${
+                      isHighlighted ? "text-dark-surface-container-lowest" : "text-dark-on-surface"
                     }`}
                   >
                     {isHighlighted ? (
                       <motion.span
                         layoutId="apple-settings-highlight"
                         transition={PILL_GLIDE_SPRING}
-                        className="absolute inset-0 rounded-md bg-dark-on-surface shadow-sm"
+                        className="ap-option-pill"
                       />
                     ) : null}
                     <span className="relative z-10 shrink-0">{row.label}</span>
@@ -286,11 +312,12 @@ export function SettingsPopup({
             initial="enter"
             animate="center"
             exit="exit"
-            className="flex flex-col gap-gutter-sm"
+            className="ap-popup-stack"
           >
             <BackHeader pageLabel="Quality" onBack={() => navigate("root")} meta={qualityValue} />
-            <div className="glass-track p-1 rounded-lg flex flex-col gap-0.5">
+            <div className="glass-track ap-track-group ap-track-scroll np-apple-scroll">
               <OptionRow
+                groupId="quality"
                 selected={autoLevel !== false}
                 onSelect={() => onPickAuto?.()}
                 label="Auto"
@@ -299,6 +326,7 @@ export function SettingsPopup({
               {qualityOptions.map((q) => (
                 <OptionRow
                   key={`${q.height}`}
+                  groupId="quality"
                   selected={autoLevel === false && q.height === q.selectedHeight}
                   onSelect={() => onPickQuality?.(q)}
                   label={q.label}
@@ -317,13 +345,14 @@ export function SettingsPopup({
             initial="enter"
             animate="center"
             exit="exit"
-            className="flex flex-col gap-gutter-sm"
+            className="ap-popup-stack"
           >
             <BackHeader pageLabel="Source" onBack={() => navigate("root")} />
-            <div className="glass-track p-1 rounded-lg flex flex-col gap-0.5">
+            <div className="glass-track ap-track-group ap-track-scroll np-apple-scroll">
               {sources.map((s) => (
                 <OptionRow
                   key={s.key}
+                  groupId="source"
                   selected={s.key === activeSourceKey}
                   onSelect={() => onPickSource?.(s.key)}
                   label={s.label}
@@ -342,11 +371,11 @@ export function SettingsPopup({
             initial="enter"
             animate="center"
             exit="exit"
-            className="flex flex-col gap-gutter-sm"
+            className="ap-popup-stack"
           >
             <BackHeader pageLabel="Playback Control" onBack={() => navigate("root")} />
 
-            <div className="flex flex-col gap-1">
+            <div className="ap-popup-section">
               <span className="font-label text-label-sm text-dark-on-surface-variant">
                 Playback Speed
               </span>
@@ -359,28 +388,41 @@ export function SettingsPopup({
               />
             </div>
 
-            <div className="flex flex-col gap-1">
+            <div className="ap-popup-section">
               <span className="font-label text-label-sm text-dark-on-surface-variant">
                 Aspect Ratio
               </span>
               <Seg
                 ariaLabel="Aspect ratio"
-                columns={2}
+                columns={3}
                 options={aspectOptions.map((a) => ({ value: a.index, label: a.short || a.name }))}
                 value={aspectRatioIndex}
                 onChange={(v) => onPickAspect?.(v)}
               />
             </div>
 
+            <div className="ap-popup-section">
+              <span className="font-label text-label-sm text-dark-on-surface-variant">
+                Pause Preview Delay
+              </span>
+              <Seg
+                ariaLabel="Pause preview delay"
+                columns={4}
+                options={PAUSE_DELAY_OPTIONS}
+                value={pausePreviewDelay}
+                onChange={(v) => onChangePausePreviewDelay?.(v)}
+              />
+            </div>
+
             <SwitchRow label="Autoplay next episode" checked={autoplay} onToggle={onToggleAutoplay} />
 
             {typeof onToggleMode === "function" ? (
-              <div className="glass-track px-gutter-md py-1.5 rounded-lg flex items-center justify-between gap-2">
+              <div className="glass-track ap-switch-row">
                 <span className="font-label text-label-sm text-dark-on-surface">Player mode</span>
                 <button
                   type="button"
                   onClick={onToggleMode}
-                  className="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-dark-surface-bright/60 hover:bg-dark-surface-bright text-dark-on-surface cursor-pointer"
+                  className="font-label text-label-sm ap-restart-btn glass-track"
                 >
                   {playerMode === "embed" ? "Embed" : "Streamly"}
                 </button>
@@ -397,13 +439,26 @@ export function SettingsPopup({
             initial="enter"
             animate="center"
             exit="exit"
-            className="flex flex-col gap-gutter-sm"
+            className="ap-popup-stack"
           >
             <BackHeader pageLabel="Player Appearance" onBack={() => navigate("root")} />
 
             <SwitchRow label="Ambient Mode" checked={ambientEnabled} onToggle={onToggleAmbient} />
 
-            <div className="flex flex-col gap-1">
+            <div className="ap-popup-section">
+              <span className="font-label text-label-sm text-dark-on-surface-variant">
+                Icon Size
+              </span>
+              <Seg
+                ariaLabel="Icon size"
+                columns={3}
+                options={ICON_SIZE_OPTIONS}
+                value={iconSize}
+                onChange={(v) => onChangeIconSize?.(v)}
+              />
+            </div>
+
+            <div className="ap-popup-section">
               <span className="font-label text-label-sm text-dark-on-surface-variant">
                 Subtitle Size
               </span>
@@ -416,7 +471,7 @@ export function SettingsPopup({
               />
             </div>
 
-            <div className="flex flex-col gap-1">
+            <div className="ap-popup-section">
               <span className="font-label text-label-sm text-dark-on-surface-variant">
                 Subtitle Background
               </span>
@@ -440,22 +495,23 @@ export function SettingsPopup({
 export function AudioPopup({ direction = 0, rows = [], onPick }) {
   return (
     <PopupShell label="Audio options" direction={direction}>
-      <div className="flex flex-col gap-gutter-sm">
-        <div className="flex items-center justify-between px-1">
+      <div className="ap-popup-stack">
+        <div className="ap-popup-head">
           <span className="font-label text-label-lg text-dark-on-surface">Audio</span>
-          <span className="font-mono text-mono-time text-dark-on-surface-variant">
+          <span className="font-mono text-mono-time text-dark-on-surface-variant truncate max-w-[140px]">
             {rows.find((r) => r.selected)?.title || ""}
           </span>
         </div>
-        <div className="glass-track p-1 rounded-lg flex flex-col gap-0.5">
+        <div className="glass-track ap-track-group ap-track-scroll np-apple-scroll">
           {rows.length === 0 ? (
-            <p className="px-2 py-1.5 font-label text-label-sm text-dark-on-surface-variant">
+            <p className="ap-popup-empty font-label text-label-sm">
               Only the source&apos;s original track is available.
             </p>
           ) : null}
           {rows.map((r) => (
             <OptionRow
               key={r.key}
+              groupId="audio"
               selected={r.selected}
               disabled={r.disabled}
               onSelect={() => onPick?.(r)}
@@ -480,6 +536,8 @@ export function SubtitlesPopup({
   sizeIndex,
   sizeOptions = [],
   onChangeSize,
+  colorName = "white",
+  onChangeColor,
   bgIndex,
   bgOptions = [],
   onChangeBg,
@@ -488,51 +546,64 @@ export function SubtitlesPopup({
 }) {
   return (
     <PopupShell label="Subtitles" direction={direction}>
-      <div className="flex flex-col gap-gutter-sm">
-        <div className="flex items-center justify-between px-1">
+      <div className="ap-popup-stack">
+        <div className="ap-popup-head">
           <span className="font-label text-label-lg text-dark-on-surface">Subtitles</span>
-          <span className="font-mono text-mono-time text-dark-on-surface-variant">
+          <span className="font-mono text-mono-time text-dark-on-surface-variant truncate max-w-[140px]">
             {fetching ? "Searching…" : currentLanguage || "Off"}
           </span>
         </div>
 
         {error ? (
-          <p role="status" className="px-2 font-label text-label-sm text-dark-error">
+          <p role="status" className="ap-popup-empty font-label text-label-sm text-dark-error">
             {error}
           </p>
         ) : null}
 
-        <div className="glass-track p-1 rounded-lg flex flex-col gap-0.5 max-h-40 overflow-y-auto">
-          <OptionRow selected={!currentLanguage} onSelect={() => onTurnOff?.()} label="Off" />
+        <div className="glass-track ap-track-group ap-track-scroll np-apple-scroll">
+          <OptionRow
+            groupId="subtitles"
+            selected={!currentLanguage}
+            onSelect={() => onTurnOff?.()}
+            label="Off"
+          />
           {tracks.map((t) => (
             <OptionRow
               key={t.languageId || t.language}
+              groupId="subtitles"
               selected={t.language === currentLanguage}
               onSelect={() => onSelectTrack?.(t)}
               label={t.language}
             />
           ))}
           {!fetching && tracks.length === 0 ? (
-            <p className="px-2 py-1.5 font-label text-label-sm text-dark-on-surface-variant">
+            <p className="ap-popup-empty font-label text-label-sm">
               No subtitles found for this title.
             </p>
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-1">
-          <span className="font-label text-label-sm text-dark-on-surface-variant">Size</span>
+        <div className="ap-popup-divider">
+          <span className="font-label text-label-sm text-dark-on-surface-variant">
+            Subtitle Appearance
+          </span>
           <Seg
             ariaLabel="Subtitle size"
+            columns={4}
             options={sizeOptions}
             value={sizeIndex}
             onChange={(v) => onChangeSize?.(v)}
           />
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <span className="font-label text-label-sm text-dark-on-surface-variant">Background</span>
+          <Seg
+            ariaLabel="Subtitle color"
+            columns={4}
+            options={COLOR_OPTIONS}
+            value={colorName}
+            onChange={(v) => onChangeColor?.(v)}
+          />
           <Seg
             ariaLabel="Subtitle background"
+            columns={4}
             options={bgOptions}
             value={bgIndex}
             onChange={(v) => onChangeBg?.(v)}

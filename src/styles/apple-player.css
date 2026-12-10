@@ -1,27 +1,83 @@
 /*
- * Apple-TV player surface — component classes and scoped tokens.
+ * Apple-TV player surface — complete Liquid Glass design system & layout rules.
  *
- * Ported from new-player-ui-ux/src/index.css. The Tailwind theme tokens live in
- * styles/web.css (@theme) because that is the stylesheet that loads Tailwind's
- * utilities layer; this file only carries plain component/utility rules.
+ * Ported from new-player-ui-ux/src/index.css and component layouts.
  *
- * Every rule is scoped to `.np-apple` (the player root) so the rest of the app
- * keeps its own Apple-TV sheet untouched.
+ * IMPORTANT: src/tvos/styles/global.css carries an unlayered `* { margin: 0; padding: 0; }`
+ * reset, which overrides Tailwind v4 `@layer utilities` spacing classes. All spacing,
+ * padding, margins, borders, button resets and layout primitives for the Apple player
+ * therefore live here as unlayered `.np-apple` / `.ap-*` rules loaded after global.css
+ * and web.css so every padding, border, pill and focus state renders faithfully.
  */
 
 .np-apple {
-  /* The design's radii, scoped here so `rounded-xl` elsewhere in the app keeps
-     Tailwind's defaults. Utilities compile to var(--radius-*), so overriding
-     the vars inside the player is enough. */
+  --ap-blue: #0a84ff;
+  --ap-green: #30d158;
+  --ap-red: #ff453a;
+  --ap-primary: #aac7ff;
+  --ap-on-primary-container: #001e43;
+  --ap-secondary: #68d3ff;
+  --ap-tertiary: #ffb691;
+  --ap-error: #ffb4aa;
+  --ap-bg: #131315;
+  --ap-surface-lowest: #0e0e10;
+  --ap-surface-low: #1b1b1d;
+  --ap-surface-container: #1f1f21;
+  --ap-surface-bright: #39393b;
+  --ap-on-surface: #e4e2e4;
+  --ap-on-surface-variant: #c0c6d6;
+  --ap-outline-variant: #414754;
+
+  --ap-gutter-xs: 4px;
+  --ap-gutter-sm: 8px;
+  --ap-gutter-md: 12px;
+  --ap-gutter-lg: 16px;
+  --ap-gutter-xl: 24px;
+  --ap-section: 32px;
+
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 22px;
+
+  --ap-font-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  --ap-font-body: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --ap-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  font-family: var(--ap-font-body);
+  color: var(--ap-on-surface);
   cursor: default;
+}
+
+@media (max-width: 640px) {
+  .np-apple {
+    --ap-section: 16px;
+    --ap-gutter-xl: 16px;
+  }
 }
 
 .np-apple.idle {
   cursor: none;
+}
+
+/* Scoped preflight resets missing from web.css so native button chrome and UA
+   borders never leak into glass rows, segmented pills or card buttons. */
+.np-apple button {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background-color: transparent;
+  border: 0 solid transparent;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.np-apple h1,
+.np-apple h2,
+.np-apple h3,
+.np-apple h4,
+.np-apple p {
+  margin: 0;
 }
 
 /* The old sheet styles `.np-root .ui` as a pointer-transparent flex column and
@@ -36,54 +92,65 @@
 /* ── Typography scale ─────────────────────────────────────────────────────── */
 
 .np-apple .text-display-lg {
+  font-family: var(--ap-font-display);
   font-size: 40px;
   line-height: 46px;
   letter-spacing: -0.5px;
   font-weight: 700;
 }
 .np-apple .text-display-lg-mobile {
+  font-family: var(--ap-font-display);
   font-size: 28px;
   line-height: 34px;
   letter-spacing: -0.3px;
   font-weight: 700;
 }
 .np-apple .text-headline-lg {
+  font-family: var(--ap-font-display);
   font-size: 24px;
   line-height: 30px;
   letter-spacing: -0.25px;
   font-weight: 600;
 }
 .np-apple .text-title-md {
+  font-family: var(--ap-font-display);
   font-size: 17px;
   line-height: 22px;
   letter-spacing: -0.15px;
   font-weight: 600;
 }
 .np-apple .text-body-md {
+  font-family: var(--ap-font-body);
   font-size: 15px;
   line-height: 21px;
+  letter-spacing: 0;
   font-weight: 400;
 }
 .np-apple .text-label-lg {
+  font-family: var(--ap-font-body);
   font-size: 14px;
   line-height: 18px;
   letter-spacing: 0.1px;
   font-weight: 500;
 }
 .np-apple .text-label-sm {
+  font-family: var(--ap-font-body);
   font-size: 12px;
   line-height: 16px;
   letter-spacing: 0.2px;
   font-weight: 500;
 }
 .np-apple .text-mono-time {
+  font-family: var(--ap-font-mono);
   font-size: 12px;
   line-height: 16px;
+  letter-spacing: 0;
   font-weight: 400;
 }
 
 @media (min-width: 768px) {
   .np-apple .md\:text-display-lg {
+    font-family: var(--ap-font-display);
     font-size: 40px;
     line-height: 46px;
     letter-spacing: -0.5px;
@@ -93,6 +160,7 @@
 
 /* ── Liquid glass surfaces ───────────────────────────────────────────────── */
 
+.np-apple .liquid-glass,
 .liquid-glass {
   background-image: linear-gradient(
     155deg,
@@ -127,6 +195,7 @@
   );
 }
 
+.np-apple .glass-track,
 .glass-track {
   background-color: rgba(12, 14, 18, 0.38);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -135,6 +204,7 @@
 
 /* ── Focus ring (tvOS-style) ─────────────────────────────────────────────── */
 
+.np-apple .tv-focus,
 .tv-focus {
   transition:
     background-color 280ms cubic-bezier(0.32, 0.72, 0, 1),
@@ -143,11 +213,14 @@
     box-shadow 320ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+.np-apple .tv-focus:focus-visible,
+.np-apple .tv-focus.is-focused,
 .tv-focus:focus-visible,
 .tv-focus.is-focused {
   outline: 3px solid #ffffff;
   outline-offset: 3px;
-  background: rgba(255, 255, 255, 0.92);
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.92);
   color: #0e0e10;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
@@ -175,13 +248,38 @@
   .np-apple .cinema-playing {
     animation: none;
   }
+  .np-apple .tv-focus:focus-visible,
+  .np-apple .tv-focus.is-focused,
   .tv-focus:focus-visible,
   .tv-focus.is-focused {
     transform: none;
   }
 }
 
-/* ── Player loading ring ─────────────────────────────────────────────────── */
+/* ── Player loading ring & cold open ─────────────────────────────────────── */
+
+.np-apple .ap-cold-open {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background-color: var(--ap-surface-lowest);
+}
+
+.np-apple .ap-cold-open-inner {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-inline: 32px;
+  text-align: center;
+}
 
 .np-apple .np-apple-loader {
   width: 54px;
@@ -204,7 +302,1107 @@
   }
 }
 
-/* Subtitle text should never overflow the frame. */
 .np-apple .np-subtitle-line {
   text-wrap: balance;
+}
+
+/* ── Scrollbars inside Apple glass lists ─────────────────────────────────── */
+
+.np-apple .np-apple-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+.np-apple .np-apple-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.np-apple .np-apple-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.np-apple .np-apple-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 9999px;
+}
+
+/* ── Shared Apple player controls & glass primitives ─────────────────────── */
+
+.np-apple .ap-orb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.np-apple .ap-orb-btn--sm {
+  width: 44px;
+  height: 44px;
+}
+
+.np-apple .ap-orb-btn--md {
+  width: 48px;
+  height: 48px;
+}
+
+.np-apple .ap-orb-btn--lg {
+  width: 56px;
+  height: 56px;
+}
+
+.np-apple .ap-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: var(--ap-gutter-sm) var(--ap-gutter-lg);
+  border-radius: 9999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.np-apple .ap-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding-inline: var(--ap-gutter-md);
+  border-radius: 9999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.np-apple .ap-liquid-hover-invert {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease;
+}
+
+.np-apple .ap-liquid-hover-invert:hover {
+  background-image: none;
+  background-color: var(--ap-on-surface);
+  border-color: var(--ap-on-surface);
+  color: var(--ap-surface-lowest);
+}
+
+/* ── Top bar & Cloud server/mirror menu ──────────────────────────────────── */
+
+.np-apple .ap-topbar {
+  position: absolute;
+  top: var(--ap-section);
+  left: var(--ap-section);
+  right: var(--ap-section);
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ap-gutter-md);
+  pointer-events: none;
+}
+
+.np-apple .ap-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-gutter-md);
+  min-width: 0;
+}
+
+.np-apple .ap-topbar-right {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ap-gutter-xs);
+  pointer-events: auto;
+}
+
+.np-apple .ap-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-gutter-sm);
+}
+
+.np-apple .ap-cloud-menu {
+  width: min(264px, calc(100vw - 32px));
+  border-radius: var(--radius-xl);
+  padding: var(--ap-gutter-md);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(68vh, 420px);
+  overflow: hidden;
+}
+
+.np-apple .ap-cloud-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 4px;
+}
+
+.np-apple .ap-cloud-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.np-apple .ap-cloud-section-label {
+  padding-inline: 4px;
+  color: var(--ap-on-surface-variant);
+}
+
+.np-apple .ap-cloud-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.np-apple .ap-cloud-dot--on {
+  background-color: var(--ap-green);
+  box-shadow: 0 0 8px rgba(48, 209, 88, 0.55);
+}
+
+.np-apple .ap-cloud-dot--off {
+  background-color: rgba(255, 69, 58, 0.72);
+}
+
+.np-apple .ap-cloud-dot--unknown {
+  background-color: rgba(255, 255, 255, 0.36);
+}
+
+.np-apple .ap-cloud-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: currentColor;
+  animation: np-apple-spin 0.75s linear infinite;
+}
+
+/* ── Track containers, option rows, segmented controls & switches ────────── */
+
+.np-apple .ap-track-group {
+  padding: 4px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.np-apple .ap-track-scroll {
+  max-height: 176px;
+  overflow-y: auto;
+}
+
+.np-apple .ap-option-row {
+  position: relative;
+  width: 100%;
+  padding: 6px var(--ap-gutter-sm);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.np-apple .ap-option-row--selected {
+  color: var(--ap-surface-lowest);
+}
+
+.np-apple .ap-option-row--idle {
+  color: var(--ap-on-surface);
+}
+
+.np-apple .ap-option-row--idle:not(:disabled):hover {
+  background-color: rgba(57, 57, 59, 0.42);
+}
+
+.np-apple .ap-option-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+  background-color: var(--ap-on-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+}
+
+.np-apple .ap-settings-row {
+  position: relative;
+  width: 100%;
+  padding: 8px var(--ap-gutter-sm);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.np-apple .ap-seg-group {
+  padding: 4px;
+  border-radius: 9999px;
+  display: grid;
+  gap: 4px;
+}
+
+.np-apple .ap-seg-btn {
+  position: relative;
+  padding: 4px 6px;
+  border-radius: 9999px;
+  cursor: pointer;
+  text-align: center;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.np-apple .ap-seg-btn--selected {
+  color: var(--ap-surface-lowest);
+}
+
+.np-apple .ap-seg-btn--idle {
+  color: var(--ap-on-surface);
+}
+
+.np-apple .ap-seg-btn--idle:hover {
+  background-color: rgba(57, 57, 59, 0.42);
+}
+
+.np-apple .ap-seg-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: var(--ap-on-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+}
+
+.np-apple .ap-switch-row {
+  padding: 6px var(--ap-gutter-md);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.np-apple .ap-switch {
+  width: 40px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 200ms ease;
+}
+
+.np-apple .ap-switch--on {
+  background-color: var(--ap-green);
+  justify-content: flex-end;
+}
+
+.np-apple .ap-switch--off {
+  background-color: var(--ap-surface-bright);
+  justify-content: flex-start;
+}
+
+.np-apple .ap-switch-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background-color: var(--ap-on-surface);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+
+/* ── Popups (Settings / Audio / Subtitles) ───────────────────────────────── */
+
+.np-apple .ap-popup {
+  width: min(288px, calc(100vw - 32px));
+  border-radius: var(--radius-xl);
+  padding: var(--ap-gutter-lg);
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.np-apple .ap-popup-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-gutter-sm);
+}
+
+.np-apple .ap-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 4px;
+}
+
+.np-apple .ap-popup-back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ap-on-surface-variant);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  padding-block: 2px;
+  transition: color 160ms ease;
+}
+
+.np-apple .ap-popup-back:hover {
+  color: var(--ap-on-surface);
+}
+
+.np-apple .ap-popup-back-page {
+  color: var(--ap-on-surface);
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+.np-apple .ap-popup-divider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid rgba(65, 71, 84, 0.38);
+  padding-top: var(--ap-gutter-sm);
+}
+
+.np-apple .ap-popup-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.np-apple .ap-popup-empty {
+  padding: 6px 8px;
+  color: var(--ap-on-surface-variant);
+}
+
+/* ── Center action HUD ───────────────────────────────────────────────────── */
+
+.np-apple .ap-center-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12% 56px;
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .np-apple .ap-center-stage {
+    padding: 0 6% 48px;
+  }
+}
+
+.np-apple .ap-chevron-stack {
+  display: flex;
+  align-items: center;
+  color: rgba(170, 199, 255, 0.9);
+  pointer-events: none;
+}
+
+.np-apple .ap-chevron-stack > * + * {
+  margin-left: -10px;
+}
+
+.np-apple .ap-side-orb {
+  position: relative;
+  width: 86px;
+  height: 86px;
+  border-radius: 9999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--ap-on-surface);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.np-apple .ap-center-orb {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ap-on-surface);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.np-apple .ap-ripple-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.np-apple .ap-ripple-ring--primary {
+  border: 1px solid rgba(170, 199, 255, 0.5);
+}
+
+.np-apple .ap-ripple-ring--white {
+  border: 1px solid rgba(255, 255, 255, 0.42);
+}
+
+/* ── Volume HUD pill ─────────────────────────────────────────────────────── */
+
+.np-apple .ap-volume-hud {
+  position: absolute;
+  top: var(--ap-section);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  padding: var(--ap-gutter-sm) var(--ap-gutter-lg);
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  gap: var(--ap-gutter-md);
+  pointer-events: none;
+}
+
+/* ── Subtitle banner & Skip intro/credits pill ───────────────────────────── */
+
+.np-apple .ap-subtitle-row {
+  position: relative;
+  z-index: 20;
+  padding-inline: var(--ap-section);
+  margin-bottom: var(--ap-gutter-md);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.np-apple .ap-subtitle-pill {
+  padding: var(--ap-gutter-xs) var(--ap-gutter-lg);
+  border-radius: var(--radius-sm);
+  text-align: center;
+  max-width: min(620px, calc(100vw - 2 * var(--ap-section)));
+  pointer-events: none;
+}
+
+.np-apple .ap-subtitle-pill--solid {
+  background-color: var(--ap-surface-lowest);
+}
+
+.np-apple .ap-subtitle-pill--glass {
+  background-color: rgba(14, 14, 16, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.np-apple .ap-subtitle-pill--outline {
+  background-color: rgba(14, 14, 16, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.np-apple .ap-subtitle-pill--none {
+  background-color: transparent;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+
+.np-apple .ap-skip-btn {
+  position: absolute;
+  right: var(--ap-section);
+  padding: var(--ap-gutter-md) var(--ap-gutter-xl);
+  border-radius: 9999px;
+  color: var(--ap-on-surface);
+  cursor: pointer;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+/* ── Bottom transport & scrubber ─────────────────────────────────────────── */
+
+.np-apple .ap-bottom-stack {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.np-apple .ap-transport-wrap {
+  position: relative;
+  padding: 0 var(--ap-section) var(--ap-section);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-gutter-lg);
+  pointer-events: none;
+}
+
+.np-apple .ap-title-meta {
+  margin-bottom: 4px;
+  color: var(--ap-on-surface-variant);
+}
+
+.np-apple .ap-scrubber-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-gutter-lg);
+  pointer-events: auto;
+}
+
+.np-apple .ap-scrubber-hit {
+  position: relative;
+  flex: 1;
+  padding-block: 10px;
+  margin-block: -10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  outline: none;
+}
+
+.np-apple .ap-scrubber-track {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  border-radius: 9999px;
+  background-color: rgba(57, 57, 59, 0.62);
+  display: flex;
+  align-items: center;
+  transition: height 160ms ease;
+}
+
+.np-apple .ap-scrubber-hit:focus-visible .ap-scrubber-track {
+  box-shadow: 0 0 0 2px var(--ap-on-surface);
+}
+
+.np-apple .ap-scrubber-preview {
+  position: absolute;
+  bottom: 100%;
+  margin-bottom: 16px;
+  transform: translateX(-50%);
+  width: 192px;
+  border-radius: var(--radius-lg);
+  padding: 6px;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.np-apple .ap-scrubber-time-badge {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background-color: rgba(14, 14, 16, 0.85);
+}
+
+.np-apple .ap-scrubber-chapter-label {
+  padding: 6px 4px 2px;
+  color: var(--ap-on-surface);
+}
+
+.np-apple .ap-transport-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ap-gutter-lg);
+  flex-wrap: wrap;
+}
+
+.np-apple .ap-transport-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-gutter-md);
+  pointer-events: auto;
+}
+
+.np-apple .ap-transport-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ap-gutter-md);
+  pointer-events: auto;
+  flex-wrap: wrap;
+}
+
+.np-apple .ap-popup-anchor {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  margin-bottom: var(--ap-gutter-md);
+  z-index: 30;
+  pointer-events: none;
+}
+
+.np-apple .ap-volume-popover {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: var(--ap-gutter-md);
+  z-index: 40;
+}
+
+.np-apple .ap-volume-pill {
+  width: 48px;
+  border-radius: 9999px;
+  padding-block: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .np-apple .ap-transport-actions {
+    gap: 8px;
+  }
+  .np-apple .ap-orb-btn--md {
+    width: 42px;
+    height: 42px;
+  }
+  .np-apple .ap-orb-btn--lg {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* ── Content drawer (Info & Chapters) ────────────────────────────────────── */
+
+.np-apple .ap-drawer-inner {
+  padding: 4px;
+  position: relative;
+}
+
+.np-apple .ap-info-card {
+  pointer-events: auto;
+  border-radius: var(--radius-xl);
+  padding: var(--ap-gutter-lg);
+}
+
+.np-apple .ap-restart-btn {
+  padding: 4px var(--ap-gutter-md);
+  border-radius: 9999px;
+  color: var(--ap-on-surface);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+.np-apple .ap-restart-btn:hover {
+  background-color: var(--ap-on-surface);
+  border-color: var(--ap-on-surface);
+  color: var(--ap-surface-lowest);
+}
+
+.np-apple .ap-next-ep-card {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-gutter-md);
+  padding: var(--ap-gutter-sm);
+  border-radius: var(--radius-lg);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+
+.np-apple .ap-next-ep-card:hover {
+  background-color: rgba(57, 57, 59, 0.42);
+}
+
+.np-apple .ap-chapters-wrap {
+  padding-top: var(--ap-gutter-xs);
+  pointer-events: auto;
+}
+
+.np-apple .ap-chapters-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ap-gutter-xl);
+  padding: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+@media (max-width: 768px) {
+  .np-apple .ap-chapters-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .np-apple .ap-chapters-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.np-apple .ap-chapter-card {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-gutter-sm);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.np-apple .ap-chapter-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition:
+    opacity 320ms ease,
+    box-shadow 320ms ease,
+    border-color 320ms ease;
+}
+
+.np-apple .ap-chapter-frame--current {
+  border: 2px solid var(--ap-primary);
+  box-shadow: 0 12px 36px rgba(62, 144, 255, 0.3);
+}
+
+.np-apple .ap-chapter-frame--idle {
+  border: 1px solid rgba(65, 71, 84, 0.45);
+  opacity: 0.68;
+}
+
+.np-apple .ap-chapter-card:hover .ap-chapter-frame--idle {
+  opacity: 0.94;
+  border-color: rgba(228, 226, 228, 0.45);
+}
+
+.np-apple .ap-chapter-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 2px var(--ap-gutter-sm);
+  border-radius: 9999px;
+  background-color: var(--ap-primary);
+  color: var(--ap-on-primary-container);
+  font-weight: 600;
+}
+
+.np-apple .ap-chapter-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 4px;
+  gap: 8px;
+}
+
+/* ── Episode library overlay ─────────────────────────────────────────────── */
+
+.np-apple .ap-library-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background-color: rgba(14, 14, 16, 0.82);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--ap-section);
+}
+
+.np-apple .ap-library-panel {
+  max-width: 768px;
+  max-height: 86vh;
+  width: 100%;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-gutter-lg);
+  min-height: 0;
+}
+
+.np-apple .ap-library-seasons {
+  padding: 4px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.np-apple .ap-library-season-btn {
+  position: relative;
+  padding: 4px var(--ap-gutter-md);
+  border-radius: 9999px;
+  cursor: pointer;
+}
+
+.np-apple .ap-library-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ap-gutter-xl);
+  overflow-y: auto;
+  min-height: 0;
+  padding: 4px;
+}
+
+@media (max-width: 768px) {
+  .np-apple .ap-library-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.np-apple .ap-library-card {
+  border-radius: var(--radius-xl);
+  padding: var(--ap-gutter-md);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-gutter-sm);
+  cursor: pointer;
+}
+
+.np-apple .ap-library-card--active {
+  border-color: rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.65),
+    0 22px 58px rgba(0, 0, 0, 0.56);
+}
+
+.np-apple .ap-now-playing-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 2px var(--ap-gutter-sm);
+  border-radius: 9999px;
+  background-color: rgba(14, 14, 16, 0.85);
+}
+
+/* ── Idle pause preview overlay ──────────────────────────────────────────── */
+
+.np-apple .ap-pause-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background-image: linear-gradient(
+    90deg,
+    rgba(14, 14, 16, 0.92) 0%,
+    rgba(14, 14, 16, 0.72) 50%,
+    rgba(14, 14, 16, 0.45) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  display: flex;
+  align-items: center;
+  padding: var(--ap-section) 48px;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .np-apple .ap-pause-backdrop {
+    padding: 24px 20px;
+  }
+}
+
+.np-apple .ap-pause-grid {
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 40px;
+  align-items: center;
+  cursor: default;
+}
+
+@media (max-width: 767px) {
+  .np-apple .ap-pause-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+.np-apple .ap-pause-title {
+  font-family: var(--ap-font-display);
+  font-size: clamp(28px, 3.4vw, 44px);
+  line-height: 1.14;
+  letter-spacing: -0.6px;
+  font-weight: 700;
+  color: var(--ap-on-surface);
+  text-wrap: balance;
+}
+
+.np-apple .ap-pause-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 448px;
+  padding-top: 4px;
+}
+
+.np-apple .ap-pause-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ap-gutter-lg);
+  padding-top: 8px;
+}
+
+.np-apple .ap-pause-primary-btn {
+  padding: 12px 24px;
+  border-radius: 9999px;
+  background-color: var(--ap-on-surface);
+  color: var(--ap-surface-lowest);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+}
+
+.np-apple .ap-pause-secondary-btn {
+  padding: 12px 20px;
+  border-radius: 9999px;
+  color: var(--ap-on-surface);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.np-apple .ap-pause-frame-card {
+  border-radius: var(--radius-xl);
+  padding: 10px;
+}
+
+/* ── Up Next countdown card ──────────────────────────────────────────────── */
+
+.np-apple .ap-upnext-anchor {
+  position: absolute;
+  right: var(--ap-section);
+  z-index: 30;
+  pointer-events: none;
+}
+
+.np-apple .ap-upnext-card {
+  width: min(340px, calc(100vw - 2 * var(--ap-section)));
+  border-radius: var(--radius-xl);
+  padding: var(--ap-gutter-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-gutter-md);
+  pointer-events: auto;
+}
+
+.np-apple .ap-upnext-thumb {
+  position: relative;
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.np-apple .ap-upnext-primary-btn {
+  flex: 1;
+  padding: 8px var(--ap-gutter-md);
+  border-radius: 9999px;
+  background-color: var(--ap-on-surface);
+  color: var(--ap-surface-lowest);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.np-apple .ap-upnext-dismiss-btn {
+  padding: 8px var(--ap-gutter-md);
+  border-radius: 9999px;
+  color: var(--ap-on-surface);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.np-apple .ap-upnext-dismiss-btn:hover {
+  background-color: rgba(57, 57, 59, 0.55);
+}
+
+/* ── Still Watching prompt ───────────────────────────────────────────────── */
+
+.np-apple .ap-still-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(8, 9, 12, 0.72);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+}
+
+.np-apple .ap-still-card {
+  width: min(380px, calc(100vw - 32px));
+  padding: 28px 24px 22px;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.np-apple .ap-still-title {
+  font-family: var(--ap-font-display);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  color: var(--ap-on-surface);
+}
+
+.np-apple .ap-still-sub {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ap-on-surface-variant);
+}
+
+.np-apple .ap-still-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding-top: 4px;
+}
+
+.np-apple .ap-still-primary {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 9999px;
+  background-color: var(--ap-on-surface);
+  color: var(--ap-surface-lowest);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.np-apple .ap-still-secondary {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: 9999px;
+  color: var(--ap-on-surface);
+  cursor: pointer;
 }

@@ -76,6 +76,7 @@ export function TransportBar({
   focusedId,
   onFocusId,
   onOpenLibrary,
+  showEpisodesButton = true,
   isFullscreen = false,
   onToggleFullscreen,
 }) {
@@ -115,6 +116,7 @@ export function TransportBar({
     const el = volumeTrackRef.current;
     if (!el) return effectiveVolume;
     const rect = el.getBoundingClientRect();
+    if (rect.height <= 0) return effectiveVolume;
     const ratio = Math.min(1, Math.max(0, (rect.bottom - clientY) / rect.height));
     return Math.round(ratio * 100);
   };
@@ -133,16 +135,15 @@ export function TransportBar({
     ? { duration: 0.04, ease: "linear" }
     : { type: "spring", stiffness: 220, damping: 28, mass: 0.9 };
 
-  const trackClass =
-    "relative w-full h-2.5 rounded-full bg-dark-surface-bright/60 flex items-center group-focus-visible:ring-2 group-focus-visible:ring-dark-on-surface";
-
   const handleScrubberPointerDown = (e) => {
     setIsDragging(true);
     onScrubDown?.(e);
     const el = scrubberRef.current;
     if (el) {
       const rect = el.getBoundingClientRect();
-      setHoverPercent(Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100)));
+      if (rect.width > 0) {
+        setHoverPercent(Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100)));
+      }
     }
   };
 
@@ -150,7 +151,9 @@ export function TransportBar({
     const el = scrubberRef.current;
     if (el) {
       const rect = el.getBoundingClientRect();
-      setHoverPercent(Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100)));
+      if (rect.width > 0) {
+        setHoverPercent(Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100)));
+      }
     }
     onScrubMove?.(e);
   };
@@ -163,7 +166,7 @@ export function TransportBar({
   const VolumeIcon = volumeIcon;
 
   return (
-    <div className="relative z-20 flex flex-col gap-gutter-lg pointer-events-none">
+    <div className="relative z-20 flex flex-col gap-4 pointer-events-none">
       <div className="flex items-end justify-between">
         <AnimatePresence mode="wait">
           <motion.div
@@ -172,9 +175,12 @@ export function TransportBar({
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
             transition={{ duration: 0.3, ease: LIQUID_EASE }}
+            className="min-w-0 max-w-full"
           >
-            <p className="font-label text-label-lg text-dark-on-surface-variant mb-1">{metaLabel}</p>
-            <h1 className="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface">
+            {metaLabel ? (
+              <p className="font-label text-label-lg ap-title-meta truncate">{metaLabel}</p>
+            ) : null}
+            <h1 className="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface truncate">
               {title}
             </h1>
           </motion.div>
@@ -182,8 +188,8 @@ export function TransportBar({
       </div>
 
       {/* Scrubber */}
-      <div data-player-control-surface="true" className="flex items-center gap-gutter-lg pointer-events-auto">
-        <span className="font-mono text-mono-time text-dark-on-surface tabular-nums w-16">
+      <div data-player-control-surface="true" className="ap-scrubber-row">
+        <span className="font-mono text-mono-time text-dark-on-surface tabular-nums min-w-14 shrink-0">
           {formatTime(curNum)}
         </span>
 
@@ -207,9 +213,9 @@ export function TransportBar({
             if (!isDragging) setHoverPercent(null);
             onScrubLeave?.();
           }}
-          className="relative flex-1 py-2.5 -my-2.5 cursor-pointer flex items-center group focus:outline-none"
+          className="ap-scrubber-hit group"
         >
-          <div className={trackClass}>
+          <div className="ap-scrubber-track">
             <motion.div
               animate={{ width: `${bufferedPercent}%` }}
               transition={LIQUID_SPRING}
@@ -218,7 +224,7 @@ export function TransportBar({
             <motion.div
               animate={{ width: `${progressPercent}%` }}
               transition={scrubberTransition}
-              className="absolute left-0 top-0 bottom-0 rounded-full bg-dark-primary pointer-events-none"
+              className="absolute left-0 top-0 bottom-0 rounded-full bg-dark-on-surface pointer-events-none"
             />
 
             {chapters
@@ -252,7 +258,7 @@ export function TransportBar({
                     opacity: { duration: 0.22, ease: LIQUID_EASE },
                     filter: { duration: 0.24, ease: LIQUID_EASE },
                   }}
-                  className="liquid-glass absolute bottom-full mb-4 -translate-x-1/2 w-48 rounded-lg p-1.5 z-40 pointer-events-none shadow-2xl"
+                  className="liquid-glass ap-scrubber-preview"
                 >
                   <div className="relative w-full aspect-video rounded-sm overflow-hidden bg-dark-surface-container-lowest">
                     {previewUrl && previewBox ? (
@@ -275,12 +281,12 @@ export function TransportBar({
                       <div className="absolute inset-0 bg-gradient-to-br from-[#1b2333] to-[#0e0e10]" />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-dark-surface-container-lowest/85 via-transparent to-transparent" />
-                    <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-sm bg-dark-surface-container-lowest/85 font-mono text-[11px] text-dark-on-surface tabular-nums">
+                    <span className="ap-scrubber-time-badge font-mono text-[11px] text-dark-on-surface tabular-nums">
                       {formatTime(hoverSeconds)}
                     </span>
                   </div>
                   {hoveredChapter?.title ? (
-                    <p className="font-label text-label-sm text-dark-on-surface truncate px-1 pt-1.5 pb-0.5">
+                    <p className="ap-scrubber-chapter-label font-label text-label-sm truncate">
                       {hoveredChapter.title}
                     </p>
                   ) : null}
@@ -299,18 +305,18 @@ export function TransportBar({
           </div>
         </div>
 
-        <span className="font-mono text-mono-time text-dark-on-surface-variant tabular-nums w-16 text-right">
+        <span className="font-mono text-mono-time text-dark-on-surface-variant tabular-nums min-w-16 text-right shrink-0">
           -{formatTime(Math.max(0, durNum - curNum))}
         </span>
       </div>
 
       {/* Tabs + controls */}
-      <div className="flex items-center justify-between gap-gutter-lg">
+      <div className="ap-transport-row">
         <div
           role="tablist"
           aria-label="Player content tabs"
           data-player-control-surface="true"
-          className="flex items-center gap-gutter-md pointer-events-auto"
+          className="ap-transport-tabs"
         >
           {[
             { id: "info", label: "Info" },
@@ -329,7 +335,7 @@ export function TransportBar({
                   onFocusId?.("");
                   onSelectTab(tab.id);
                 }}
-                className={`tv-focus px-gutter-lg py-gutter-sm rounded-full liquid-glass font-label text-label-lg cursor-pointer whitespace-nowrap shrink-0 transition-colors duration-200 ${
+                className={`tv-focus liquid-glass ap-pill-btn font-label text-label-lg ${
                   focusedId === `tab-${tab.id}` || isActive ? "is-focused" : "text-dark-on-surface"
                 }`}
               >
@@ -339,13 +345,8 @@ export function TransportBar({
           })}
         </div>
 
-        <div
-          data-player-control-surface="true"
-          className="relative flex items-center gap-gutter-md pointer-events-auto"
-        >
-          <div className="absolute bottom-full right-0 mb-gutter-md z-30 pointer-events-none">
-            {popupSlot}
-          </div>
+        <div data-player-control-surface="true" className="ap-transport-actions">
+          <div className="ap-popup-anchor">{popupSlot}</div>
 
           <motion.button
             type="button"
@@ -357,7 +358,7 @@ export function TransportBar({
               onRewind10();
             }}
             aria-label="Rewind 10 seconds"
-            className={`tv-focus liquid-glass w-12 h-12 rounded-full flex items-center justify-center cursor-pointer ${
+            className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
               focusedId === "rw" ? "is-focused" : "text-dark-on-surface"
             }`}
           >
@@ -381,7 +382,7 @@ export function TransportBar({
               onTogglePlay();
             }}
             aria-label={isPlaying ? "Pause" : "Play"}
-            className={`tv-focus liquid-glass w-14 h-14 rounded-full flex items-center justify-center cursor-pointer ${
+            className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--lg ${
               focusedId === "play" ? "is-focused" : "text-dark-on-surface"
             }`}
           >
@@ -413,7 +414,7 @@ export function TransportBar({
               onForward10();
             }}
             aria-label="Forward 10 seconds"
-            className={`tv-focus liquid-glass w-12 h-12 rounded-full flex items-center justify-center cursor-pointer ${
+            className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
               focusedId === "ff" ? "is-focused" : "text-dark-on-surface"
             }`}
           >
@@ -453,9 +454,9 @@ export function TransportBar({
                     filter: { duration: 0.26, ease: LIQUID_EASE },
                   }}
                   style={{ transformOrigin: "bottom center" }}
-                  className="absolute bottom-full left-1/2 -translate-x-1/2 pb-gutter-md z-40"
+                  className="ap-volume-popover"
                 >
-                  <div className="liquid-glass w-12 rounded-full py-3 flex flex-col items-center gap-2.5 shadow-2xl">
+                  <div className="liquid-glass ap-volume-pill">
                     <span className="font-mono text-[11px] text-dark-on-surface/90 tabular-nums leading-none">
                       {effectiveVolume}
                     </span>
@@ -501,7 +502,9 @@ export function TransportBar({
                       <div className="relative w-1.5 h-full rounded-full bg-dark-surface-bright/80">
                         <motion.div
                           animate={{ height: `${effectiveVolume}%` }}
-                          transition={isDraggingVolume ? { duration: 0.03, ease: "linear" } : PILL_GLIDE_SPRING}
+                          transition={
+                            isDraggingVolume ? { duration: 0.03, ease: "linear" } : PILL_GLIDE_SPRING
+                          }
                           className="absolute inset-x-0 bottom-0 rounded-full bg-dark-on-surface pointer-events-none"
                         />
                         <motion.div
@@ -509,7 +512,9 @@ export function TransportBar({
                             bottom: `${effectiveVolume}%`,
                             scale: isDraggingVolume ? 1.25 : 1,
                           }}
-                          transition={isDraggingVolume ? { duration: 0.03, ease: "linear" } : PILL_GLIDE_SPRING}
+                          transition={
+                            isDraggingVolume ? { duration: 0.03, ease: "linear" } : PILL_GLIDE_SPRING
+                          }
                           className="absolute left-1/2 -translate-x-1/2 translate-y-1/2 w-3.5 h-3.5 rounded-full bg-dark-on-surface shadow-md pointer-events-none"
                         />
                       </div>
@@ -529,7 +534,7 @@ export function TransportBar({
                 onFocusId?.("");
                 onToggleMute();
               }}
-              className={`tv-focus liquid-glass w-12 h-12 rounded-full flex items-center justify-center cursor-pointer shrink-0 ${
+              className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
                 focusedId === "volume" ? "is-focused" : "text-dark-on-surface"
               }`}
             >
@@ -548,21 +553,23 @@ export function TransportBar({
             </motion.button>
           </div>
 
-          <motion.button
-            type="button"
-            data-focus-id="episodes"
-            aria-label="Episodes"
-            {...liquidButtonMotion}
-            onClick={() => {
-              onFocusId?.("");
-              onOpenLibrary?.();
-            }}
-            className={`tv-focus liquid-glass w-12 h-12 rounded-full flex items-center justify-center cursor-pointer ${
-              focusedId === "episodes" ? "is-focused" : "text-dark-on-surface"
-            }`}
-          >
-            <ListVideo size={utilityIconSize} />
-          </motion.button>
+          {showEpisodesButton ? (
+            <motion.button
+              type="button"
+              data-focus-id="episodes"
+              aria-label="Episodes"
+              {...liquidButtonMotion}
+              onClick={() => {
+                onFocusId?.("");
+                onOpenLibrary?.();
+              }}
+              className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
+                focusedId === "episodes" ? "is-focused" : "text-dark-on-surface"
+              }`}
+            >
+              <ListVideo size={utilityIconSize} />
+            </motion.button>
+          ) : null}
 
           <motion.button
             type="button"
@@ -573,7 +580,7 @@ export function TransportBar({
               onFocusId?.("");
               onToggleFullscreen?.();
             }}
-            className={`tv-focus liquid-glass w-12 h-12 rounded-full flex items-center justify-center cursor-pointer ${
+            className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
               focusedId === "fullscreen" ? "is-focused" : "text-dark-on-surface"
             }`}
           >
@@ -590,7 +597,7 @@ export function TransportBar({
               onTogglePopup("subtitles");
             }}
             aria-label="Subtitles"
-            className={`tv-focus liquid-glass w-12 h-12 rounded-full flex items-center justify-center cursor-pointer ${
+            className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
               focusedId === "cc" || activePopup === "subtitles" ? "is-focused" : "text-dark-on-surface"
             }`}
           >
@@ -607,7 +614,7 @@ export function TransportBar({
               onTogglePopup("audio");
             }}
             aria-label="Audio options"
-            className={`tv-focus liquid-glass w-12 h-12 rounded-full flex items-center justify-center cursor-pointer ${
+            className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
               focusedId === "audio" || activePopup === "audio" ? "is-focused" : "text-dark-on-surface"
             }`}
           >
@@ -630,7 +637,7 @@ export function TransportBar({
               onTogglePopup("settings");
             }}
             aria-label="Playback settings"
-            className={`tv-focus liquid-glass w-12 h-12 rounded-full flex items-center justify-center cursor-pointer ${
+            className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
               focusedId === "settings" || activePopup === "settings"
                 ? "is-focused"
                 : "text-dark-on-surface"

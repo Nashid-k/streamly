@@ -29,24 +29,24 @@ export function EpisodeLibraryOverlay({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="absolute inset-0 z-50 bg-dark-surface-container-lowest/80 flex flex-col justify-center px-section py-section"
+      className="ap-library-backdrop"
     >
       <motion.div
         initial={{ opacity: 0, y: 24, scale: 0.96, filter: "blur(8px)" }}
         animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
         exit={{ opacity: 0, y: 18, scale: 0.96, filter: "blur(8px)" }}
         transition={LIQUID_SPRING}
-        className="max-w-3xl w-full mx-auto flex flex-col gap-gutter-lg min-h-0"
+        className="ap-library-panel"
       >
-        <div className="flex items-center justify-between gap-gutter-md flex-wrap">
+        <div className="flex items-center justify-between gap-3 flex-wrap shrink-0">
           <div>
             <p className="font-label text-label-sm text-dark-on-surface-variant">Season {season}</p>
             <h2 className="font-display text-headline-lg text-dark-on-surface">Episodes</h2>
           </div>
 
-          <div className="flex items-center gap-gutter-sm flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
             {seasons.length > 1 ? (
-              <div className="glass-track p-1 rounded-full flex items-center gap-0.5">
+              <div className="glass-track ap-library-seasons">
                 {seasons.map((s) => {
                   const active = s === season;
                   return (
@@ -55,7 +55,7 @@ export function EpisodeLibraryOverlay({
                       type="button"
                       aria-pressed={active}
                       onClick={() => onSelectSeason?.(s)}
-                      className={`relative px-gutter-md py-1 rounded-full font-label text-label-sm transition-colors cursor-pointer ${
+                      className={`ap-library-season-btn font-label text-label-sm transition-colors ${
                         active
                           ? "text-dark-surface-container-lowest"
                           : "text-dark-on-surface hover:bg-dark-surface-bright/40"
@@ -65,7 +65,7 @@ export function EpisodeLibraryOverlay({
                         <motion.span
                           layoutId="apple-season-pill"
                           transition={BUTTON_LIQUID_SPRING}
-                          className="absolute inset-0 rounded-full bg-dark-on-surface shadow-sm"
+                          className="ap-seg-pill"
                         />
                       ) : null}
                       <span className="relative z-10">S{s}</span>
@@ -79,14 +79,14 @@ export function EpisodeLibraryOverlay({
               type="button"
               {...liquidButtonMotion}
               onClick={onClose}
-              className="liquid-glass px-gutter-lg py-gutter-sm rounded-full font-label text-label-lg text-dark-on-surface hover:bg-dark-on-surface hover:text-dark-surface-container-lowest transition-colors duration-200 cursor-pointer"
+              className="liquid-glass ap-pill-btn ap-liquid-hover-invert font-label text-label-lg text-dark-on-surface"
             >
               Resume Playback
             </motion.button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-xl overflow-y-auto np-apple-scroll min-h-0">
+        <div className="ap-library-grid np-apple-scroll">
           {episodes.length === 0 ? (
             <p className="col-span-2 font-body text-body-md text-dark-on-surface-variant">
               No episodes are listed for this season.
@@ -106,8 +106,8 @@ export function EpisodeLibraryOverlay({
                 whileHover={{ y: -4, scale: 1.02 }}
                 whileTap={{ scale: 0.975 }}
                 onClick={() => onSelectEpisode?.(number)}
-                className={`liquid-glass rounded-xl p-gutter-md text-left flex flex-col gap-gutter-sm cursor-pointer ${
-                  active ? "ring-2 ring-dark-on-surface" : ""
+                className={`liquid-glass ap-library-card ${
+                  active ? "ap-library-card--active" : ""
                 }`}
               >
                 <div className="relative w-full aspect-video rounded-lg overflow-hidden">
@@ -122,7 +122,7 @@ export function EpisodeLibraryOverlay({
                       initial={{ opacity: 0, scale: 0.85 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={BUTTON_LIQUID_SPRING}
-                      className="absolute top-2.5 left-2.5 px-gutter-sm py-0.5 rounded-full bg-dark-surface-container-lowest/85 font-label text-label-sm text-dark-on-surface"
+                      className="ap-now-playing-badge font-label text-label-sm text-dark-on-surface"
                     >
                       Now Playing
                     </motion.div>
@@ -133,7 +133,7 @@ export function EpisodeLibraryOverlay({
                     </div>
                   ) : null}
                 </div>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 w-full">
                   <span className="font-label text-label-sm text-dark-primary">
                     Episode {number}
                   </span>
