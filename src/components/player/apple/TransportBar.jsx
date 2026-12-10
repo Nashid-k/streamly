@@ -56,6 +56,8 @@ export function TransportBar({
   iconSize = "md",
   skipSeconds = 10,
   chapters = [],
+  isSeries = false,
+  episodeCount = 0,
   previewUrl,
   previewBox,
   hoverRatio,
@@ -237,16 +239,26 @@ export function TransportBar({
               className="absolute left-0 top-0 bottom-0 rounded-full bg-dark-on-surface pointer-events-none"
             />
 
+            {/* Chapter boundaries stay on the progress bar for series too, even
+                though the tab lists episodes there: the opening- and
+                closing-credits cuts are the most useful jumps in an episode. */}
             {chapters
               .filter((ch) => ch.start > 0 && durNum > 0)
-              .map((ch, idx) => (
-                <span
-                  key={`ch-${idx}-${ch.start}`}
-                  title={ch.title}
-                  className="absolute top-0 bottom-0 w-0.5 bg-white/80 shadow-[0_0_4px_rgba(0,0,0,0.65)] z-10 pointer-events-none"
-                  style={{ left: `${(ch.start / durNum) * 100}%` }}
-                />
-              ))}
+              .map((ch, idx) => {
+                const isCredits = /credit/i.test(String(ch.title || ""));
+                return (
+                  <span
+                    key={`ch-${idx}-${ch.start}`}
+                    title={ch.title}
+                    className={`absolute top-0 bottom-0 z-10 pointer-events-none ${
+                      isCredits
+                        ? "ap-credit-marker w-[3px] bg-dark-primary"
+                        : "w-0.5 bg-white/80 shadow-[0_0_4px_rgba(0,0,0,0.65)]"
+                    }`}
+                    style={{ left: `${(ch.start / durNum) * 100}%` }}
+                  />
+                );
+              })}
 
             <AnimatePresence>
               {pointerPercent !== null && hoverSeconds !== null ? (
@@ -331,7 +343,9 @@ export function TransportBar({
         >
           {[
             { id: "info", label: "Info" },
-            ...(chapters.length > 0 ? [{ id: "chapters", label: "Chapters" }] : []),
+            ...(chapters.length > 0 || (isSeries && episodeCount > 0)
+              ? [{ id: "chapters", label: isSeries ? "Episodes" : "Chapters" }]
+              : []),
           ].map((tab) => {
             const isActive = activePopup === "none" && activeTab === tab.id;
             return (

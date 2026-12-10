@@ -52,6 +52,15 @@ const BG_OPTIONS = [
 
 const POPUP_ORDER = { subtitles: 0, audio: 1, settings: 2 };
 const SIZE_TO_NAME = ["sm", "md", "lg", "xl"];
+/* Vertical pixel shift for the subtitle layer: 0 = low, 1 = standard, 2 = high.
+   A negative shift sits closer to the bottom edge (the default standard line
+   was too high above the transport). */
+const SUB_POS_SHIFT = [-30, 0, 44];
+const SUB_POS_OPTIONS = [
+  { value: 0, label: "Low" },
+  { value: 1, label: "Mid" },
+  { value: 2, label: "High" },
+];
 const BG_TO_NAME = ["none", "glass", "solid", "outline"];
 const EMBED_LOAD_TIMEOUT_MS = 20_000;
 const SUB_COLOR_STORAGE_KEY = "streamly_player_v4_cc";
@@ -266,6 +275,8 @@ export default function ApplePlayerShell(props) {
     subtitleError,
     subtitleLanguages = [],
     subtitleSize,
+    subtitlePos,
+    setSubtitlePos,
     switchFrame,
     toggleAutoplay,
     toggleMute,
@@ -303,7 +314,6 @@ export default function ApplePlayerShell(props) {
   const [embedLoadedKey, setEmbedLoadedKey] = useState("");
   const [embedTimedOutKey, setEmbedTimedOutKey] = useState("");
   const [hoveringControls, setHoveringControls] = useState(false);
-  const [skipNudgeX, setSkipNudgeX] = useState(0);
 
   const actionSeq = useRef(0);
   const prevPopupRef = useRef("none");
@@ -315,7 +325,6 @@ export default function ApplePlayerShell(props) {
     center: null,
     rewind: null,
     forward: null,
-    nudge: null,
     sideClick: null,
   });
 
@@ -558,9 +567,9 @@ export default function ApplePlayerShell(props) {
     (dir, step = skipStep) => {
       actionSeq.current += 1;
       setCenterAction(null);
-      setSkipNudgeX(dir === "rewind" ? 14 : -14);
-      if (timers.current.nudge) window.clearTimeout(timers.current.nudge);
-      timers.current.nudge = window.setTimeout(() => setSkipNudgeX(0), 260);
+      /* No stage translation here: the ambient light wave and the centre orbs
+         already communicate the jump, and nudging the video made the whole
+         frame slide on every skip. */
       if (dir === "rewind") {
         setForwardAction(null);
         setRewindAction((prev) => ({
@@ -815,7 +824,8 @@ export default function ApplePlayerShell(props) {
 
   /* ── Up Next countdown tick when episode has ended ───────────────────────── */
 
-  const effectiveTab = activeTab === "chapters" && chapters.length === 0 ? null : activeTab;
+  const hasChaptersTab = chapters.length > 0 || (isSeries && currentSeasonEpisodes.length > 0);
+  const effectiveTab = activeTab === "chapters" && !hasChaptersTab ? null : activeTab;
   const isOverlayOpen = Boolean(panel || effectiveTab || cloudOpen || libraryOpen || hoveringControls);
   const hideChrome = isPausePreviewVisible || (!controlsVisible && !isOverlayOpen) || isInitialStage;
   const hideTopBar = isPausePreviewVisible || (!controlsVisible && !isInitialStage && !isOverlayOpen);
@@ -1127,6 +1137,9 @@ export default function ApplePlayerShell(props) {
         ]
           .filter(Boolean)
           .join(" ")}
+        style={{
+          "--ap-subtitle-shift": `${SUB_POS_SHIFT[Number(subtitlePos) || 0] ?? 0}px`,
+        }}
       >
         <div
           className="stage"
@@ -1155,14 +1168,8 @@ export default function ApplePlayerShell(props) {
 
           <motion.div
             className="ap-video-stage"
-            animate={{
-              x: skipNudgeX,
-              scale: isPausePreviewVisible ? 1.032 : skipNudgeX !== 0 ? 1.012 : 1,
-            }}
-            transition={{
-              x: FLUID_MORPH_SPRING,
-              scale: LIQUID_SPRING,
-            }}
+            animate={{ scale: isPausePreviewVisible ? 1.032 : 1 }}
+            transition={{ scale: LIQUID_SPRING }}
           >
             <video
               ref={videoRef}
@@ -1479,10 +1486,12 @@ export default function ApplePlayerShell(props) {
               <motion.div
                 animate={{
                   opacity: isPausePreviewVisible || libraryOpen || isInitialStage ? 0 : 1,
-                  y: hideChrome && !isPausePreviewVisible ? 156 : 0,
                 }}
-                transition={{ y: LIQUID_SPRING, opacity: { duration: 0.32, ease: LIQUID_EASE } }}
-                className="pointer-events-none"
+                transition={{ opacity: { duration: 0.32, ease: LIQUID_EASE } }}
+                className="ap-subtitle-layer pointer-events-none"
+                data-idle={
+                  hideChrome && !isPausePreviewVisible && !isInitialStage ? "true" : undefined
+                }
               >
                 <SubtitleBanner
                   text={visibleSubtitleText}
@@ -1522,6 +1531,8 @@ export default function ApplePlayerShell(props) {
                   iconSize={iconSize}
                   skipSeconds={skipStep}
                   chapters={chapters}
+                  isSeries={isSeries}
+                  episodeCount={currentSeasonEpisodes.length}
                   previewUrl={previewUrl}
                   previewBox={previewBox}
                   hoverRatio={hoverRatio}
@@ -1601,6 +1612,9 @@ export default function ApplePlayerShell(props) {
                           subtitleBg={Number(subtitleBg) || 0}
                           bgOptions={BG_OPTIONS}
                           onChangeSubtitleBg={setSubtitleBg}
+                          subtitlePos={[0, 1, 2].includes(Number(subtitlePos)) ? Number(subtitlePos) : 1}
+                          posOptions={SUB_POS_OPTIONS}
+                          onChangeSubtitlePos={setSubtitlePos}
                           ambientEnabled={Boolean(ambientEnabled)}
                           onToggleAmbient={onToggleAmbient}
                           iconSize={iconSize}
@@ -1641,6 +1655,9 @@ export default function ApplePlayerShell(props) {
                           bgIndex={Number(subtitleBg) || 0}
                           bgOptions={BG_OPTIONS}
                           onChangeBg={setSubtitleBg}
+                          positionIndex={[0, 1, 2].includes(Number(subtitlePos)) ? Number(subtitlePos) : 1}
+                          positionOptions={SUB_POS_OPTIONS}
+                          onChangePosition={setSubtitlePos}
                           onSelectTrack={(track) => selectSubtitle?.(track)}
                           onTurnOff={() => selectSubtitle?.(null)}
                         />
@@ -1672,6 +1689,13 @@ export default function ApplePlayerShell(props) {
                       currentSeconds={currentTime}
                       duration={safeDuration}
                       chapters={chapters}
+                      episodes={currentSeasonEpisodes}
+                      currentEpisodeNumber={episode}
+                      onSelectEpisode={(number) => {
+                        chooseEpisode?.(number);
+                        setActiveTab(null);
+                        poke?.();
+                      }}
                       showEpisodeNav={showEpisodeNav}
                       prevDisabled={prevDisabled}
                       nextDisabled={nextDisabled}

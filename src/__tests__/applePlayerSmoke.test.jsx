@@ -162,15 +162,18 @@ describe("ApplePlayerShell", () => {
     expect(togglePip).toHaveBeenCalledTimes(1);
   });
 
-  it("opens Info and Chapters tabs inside the content drawer", () => {
+  it("opens Info and Episodes tabs inside the content drawer for a series", () => {
     render(<ApplePlayerShell {...BASE_PROPS} />);
     fireEvent.click(screen.getByRole("tab", { name: "Info" }));
     expect(screen.getByText("About This Episode")).toBeTruthy();
     expect(screen.getByText("Episode four.")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Chapters" }));
-    expect(screen.getAllByText("1. Volcanic Ridge").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("2. Observatory Dome").length).toBeGreaterThan(0);
+    // A series lists episodes in this tab, not scene-chapter cues; the credits
+    // cuts stay on the scrubber as tick marks.
+    fireEvent.click(screen.getByRole("tab", { name: "Episodes" }));
+    expect(screen.getAllByText("The Last Horizon").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Solaris Drift").length).toBeGreaterThan(0);
+    expect(screen.queryByText("1. Volcanic Ridge")).toBeNull();
   });
 
   it("respects subtitleEnabled and keeps subtitles rendered when chrome auto-hides", async () => {

@@ -28,6 +28,9 @@ export function ContentDrawer({
   currentSeconds,
   duration,
   chapters = [],
+  episodes = [],
+  currentEpisodeNumber,
+  onSelectEpisode,
   showEpisodeNav = false,
   prevDisabled = true,
   nextDisabled = true,
@@ -46,6 +49,40 @@ export function ContentDrawer({
   }
 
   const heading = infoHeading || (isSeries ? "About This Episode" : "About This Movie");
+
+  /* For a series the second tab lists episodes, not scene chapters — a viewer
+     picking a jump point wants the next episode, not "Opening Credits". The
+     scrubber keeps the chapter/credits tick marks either way. */
+  const isEpisodeMode = isSeries && episodes.length > 0;
+
+  const items = isEpisodeMode
+    ? episodes.map((ep) => ({
+        key: `ep-${ep.number}`,
+        type: "episode",
+        number: ep.number,
+        title: ep.title || `Episode ${ep.number}`,
+        image: ep.thumbnailUrl,
+        isCurrent: ep.number === currentEpisodeNumber,
+        meta: `E${ep.number}${ep.airLabel ? ` · ${ep.airLabel}` : ep.duration ? ` · ${ep.duration}` : ""}`,
+        progress: 0,
+      }))
+    : chapters.map((chapter, idx) => {
+        const nextStart = idx + 1 < chapters.length ? chapters[idx + 1].start : duration;
+        const chapterDuration = Math.max(1, nextStart - chapter.start);
+        const isCurrent = currentSeconds >= chapter.start && currentSeconds < nextStart;
+        return {
+          key: `ch-${chapter.start}-${chapter.title}`,
+          type: "chapter",
+          title: chapter.title,
+          image: chapter.thumbnailUrl,
+          isCurrent,
+          meta: `${fmt(chapter.start)} · ${Math.max(1, Math.round(chapterDuration / 60))}m`,
+          progress: isCurrent
+            ? Math.min(100, Math.max(4, ((currentSeconds - chapter.start) / chapterDuration) * 100))
+            : 0,
+          start: chapter.start,
+        };
+      });
 
   return (
     <motion.div
@@ -159,32 +196,29 @@ export function ContentDrawer({
               className="ap-chapters-wrap"
             >
               <div role="tabpanel" className="ap-chapters-grid np-apple-scroll">
-                {chapters.length === 0 ? (
+                {items.length === 0 ? (
                   <p className="col-span-3 font-body text-body-md text-dark-on-surface-variant/80">
-                    No chapters were detected for this title.
+                    {isSeries
+                      ? "No episodes are available for this season."
+                      : "No chapters were detected for this title."}
                   </p>
                 ) : null}
-                {chapters.map((chapter, idx) => {
-                  const nextStart = idx + 1 < chapters.length ? chapters[idx + 1].start : duration;
-                  const isCurrent = currentSeconds >= chapter.start && currentSeconds < nextStart;
-                  const chapterDuration = Math.max(1, nextStart - chapter.start);
-                  const chapterProgress = isCurrent
-                    ? Math.min(
-                        100,
-                        Math.max(4, ((currentSeconds - chapter.start) / chapterDuration) * 100)
-                      )
-                    : 0;
+                {items.map((item, idx) => {
+                  const isCurrent = item.isCurrent;
 
                   return (
                     <motion.button
-                      key={`${chapter.title}-${chapter.start}`}
+                      key={item.key}
                       type="button"
                       initial={{ opacity: 0, y: 14, scale: 0.96 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       transition={{ ...LIQUID_SPRING, delay: Math.min(idx, 6) * 0.045 }}
                       whileHover={{ y: -4, scale: 1.025 }}
                       whileTap={liquidButtonMotion.whileTap}
-                      onClick={() => onSeekChapter?.(chapter.start)}
+                      onClick={() => {
+                        if (item.type === "episode") onSelectEpisode?.(item.number);
+                        else onSeekChapter?.(item.start);
+                      }}
                       className="group ap-chapter-card focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary"
                     >
                       <div
@@ -193,9 +227,9 @@ export function ContentDrawer({
                         }`}
                       >
                         <CinemaImage
-                          src={chapter.thumbnailUrl}
-                          alt={chapter.title}
-                          fallbackTitle={chapter.title}
+                          src={item.image}
+                          alt={item.title}
+                          fallbackTitle={item.title}
                           className={`w-full h-full object-cover transition-all duration-500 ease-out group-hover:scale-105 ${
                             isCurrent
                               ? "saturate-[1.18] contrast-[1.04] brightness-105"
@@ -224,7 +258,7 @@ export function ContentDrawer({
                         {isCurrent ? (
                           <div className="absolute inset-x-0 bottom-0 h-1 bg-dark-surface-container-lowest/70">
                             <motion.div
-                              animate={{ width: `${chapterProgress}%` }}
+                              animate={{ width: `${item.progress}%` }}
                               transition={LIQUID_SPRING}
                               className="h-full bg-dark-primary"
                             />
@@ -240,7 +274,7 @@ export function ContentDrawer({
                               : "text-dark-on-surface-variant/55 group-hover:text-dark-on-surface/90"
                           }`}
                         >
-                          {chapter.title}
+                          {item.title}
                         </span>
                         <span
                           className={`font-mono text-mono-time tabular-nums shrink-0 transition-colors duration-300 ${
@@ -249,7 +283,7 @@ export function ContentDrawer({
                               : "text-dark-on-surface-variant/45 group-hover:text-dark-on-surface-variant"
                           }`}
                         >
-                          {fmt(chapter.start)} · {Math.max(1, Math.round(chapterDuration / 60))}m
+                          {item.meta}
                         </span>
                       </div>
                     </motion.button>

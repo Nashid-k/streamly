@@ -219,6 +219,9 @@ export function SettingsPopup({
   onToggleAutoplay,
   subtitleSize,
   subtitleBg,
+  subtitlePos,
+  posOptions = [],
+  onChangeSubtitlePos,
   subtitleLabel = "Off",
   audioLabel = "Tracks",
   sizeOptions = [],
@@ -538,6 +541,19 @@ export function SettingsPopup({
                 onChange={(v) => onChangeSubtitleBg?.(v)}
               />
             </div>
+
+            <div className="ap-popup-section">
+              <span className="font-label text-label-sm text-dark-on-surface-variant">
+                Subtitle Position
+              </span>
+              <Seg
+                ariaLabel="Subtitle position"
+                columns={3}
+                options={posOptions}
+                value={subtitlePos}
+                onChange={(v) => onChangeSubtitlePos?.(v)}
+              />
+            </div>
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -596,6 +612,9 @@ export function SubtitlesPopup({
   bgIndex,
   bgOptions = [],
   onChangeBg,
+  positionIndex,
+  positionOptions = [],
+  onChangePosition,
   onSelectTrack,
   onTurnOff,
 }) {
@@ -662,6 +681,13 @@ export function SubtitlesPopup({
             options={bgOptions}
             value={bgIndex}
             onChange={(v) => onChangeBg?.(v)}
+          />
+          <Seg
+            ariaLabel="Subtitle position"
+            columns={3}
+            options={positionOptions}
+            value={positionIndex}
+            onChange={(v) => onChangePosition?.(v)}
           />
         </div>
       </div>

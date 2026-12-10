@@ -27,6 +27,7 @@ import { findSubtitleTrack } from "../../../constants/settings";
 
 const SUB_SIZE_STORAGE_KEY = "streamly-native-sub-size";
 const SUB_BG_STORAGE_KEY = "streamly-native-sub-bg";
+const SUB_POS_STORAGE_KEY = "streamly-native-sub-pos";
 const rememberedKey = (id) => `streamly-native-subtitle-${id}`;
 
 /**
@@ -47,13 +48,17 @@ export default function useSubtitles({ videoRef, id, type, imdbId, title, prefs,
   const [currentSubtitle, setCurrentSubtitle] = useState(null); // the selected track object
   const [isFetchingSubtitles, setIsFetchingSubtitles] = useState(false);
   const [subtitleError, setSubtitleError] = useState(null);
-  /* Subtitle STYLING: size 0=S/1=M/2=L/3=XL, background 0=none/1=shadow/2=box/3=outline.
+  /* Subtitle STYLING: size 0=S/1=M/2=L/3=XL, background 0=none/1=shadow/2=box/3=outline,
+     position 0=low/1=standard/2=high (how far the line sits from the bottom edge).
      Presentation only — persisted separately from the track choice. */
   const [subtitleSize, setSubtitleSize] = useState(() =>
     readStoredNumber(SUB_SIZE_STORAGE_KEY, { min: 0, max: 3, fallback: 1 }),
   );
   const [subtitleBg, setSubtitleBg] = useState(() =>
     readStoredNumber(SUB_BG_STORAGE_KEY, { min: 0, max: 3, fallback: 1 }),
+  );
+  const [subtitlePos, setSubtitlePos] = useState(() =>
+    readStoredNumber(SUB_POS_STORAGE_KEY, { min: 0, max: 2, fallback: 1 }),
   );
 
   const subtitleEngineRef = useRef(null);
@@ -215,10 +220,11 @@ export default function useSubtitles({ videoRef, id, type, imdbId, title, prefs,
     try {
       window.localStorage.setItem(SUB_SIZE_STORAGE_KEY, String(subtitleSize));
       window.localStorage.setItem(SUB_BG_STORAGE_KEY, String(subtitleBg));
+      window.localStorage.setItem(SUB_POS_STORAGE_KEY, String(subtitlePos));
     } catch {
       // private mode — subtitle styling just won't persist
     }
-  }, [subtitleSize, subtitleBg]);
+  }, [subtitleSize, subtitleBg, subtitlePos]);
 
   return {
     subtitleLanguages,
@@ -235,6 +241,8 @@ export default function useSubtitles({ videoRef, id, type, imdbId, title, prefs,
     setSubtitleSize,
     subtitleBg,
     setSubtitleBg,
+    subtitlePos,
+    setSubtitlePos,
     selectSubtitle,
   };
 }

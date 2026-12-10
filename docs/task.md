@@ -30,6 +30,22 @@
 
 ## Open work queue (top-down)
 
+- [x] **Player: subtitle placement/customisation, no skip nudge, Episodes tab, credit ticks (2026-12-10).**
+      The subtitle line was the first flex child of the bottom stack, so it sat
+      above the title/scrubber; it is now an absolutely anchored
+      `.ap-subtitle-layer` (base `clamp(184px,24vh,232px)`, idle
+      `clamp(48px,9vh,90px)`) with a persisted Low/Mid/High position control
+      (`streamly-native-sub-pos`, wired through `useSubtitles`, the Subtitles
+      popup and Player Appearance) alongside the existing size/colour/background
+      options. Rewind/forward no longer translate the video stage — the ambient
+      light wave and centre orbs carry the feedback. For series the second drawer
+      tab is now **Episodes** and lists the season's episodes (selecting one
+      switches playback) instead of chapter cues; the scrubber keeps its tick
+      marks, and opening/closing-credits cuts render as brighter accent lines.
+      Smoke test updated for the series tab.
+      Gates: `npm run lint` 0 errors (225 warnings on 281 files),
+      `npm run test` 38/38 files / 545 passed, `npm run build` exit 0.
+
 - [x] **Navigation bug sweep: login link, watchlist Back, dangling collection URL (2026-12-10).**
       The account menu's "Log In" item navigated to `/settings` (opening the
       Screen Saver tab) instead of the sign-in modal — it now calls `openSignIn`,

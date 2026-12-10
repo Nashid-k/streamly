@@ -904,6 +904,8 @@ export default function NativePlayerView({
     setSubtitleSize,
     subtitleBg,
     setSubtitleBg,
+    subtitlePos,
+    setSubtitlePos,
     selectSubtitle,
   } = useSubtitles({ videoRef, id, type, imdbId, title, prefs, mode: localPlayerMode });
 
@@ -2924,6 +2926,7 @@ const showSkipOutro = shouldShowSkipOutro({
       setPanel={setPanel}
       setResumeOffer={setResumeOffer}
       setSubtitleBg={setSubtitleBg}
+      setSubtitlePos={setSubtitlePos}
       setSubtitleSize={setSubtitleSize}
       setUpNext={setUpNext}
       setVolHover={setVolHover}
@@ -2943,6 +2946,7 @@ const showSkipOutro = shouldShowSkipOutro({
       status={status}
       stillWatching={stillWatching}
       subtitleBg={subtitleBg}
+      subtitlePos={subtitlePos}
       subtitleEnabled={subtitleEnabled}
       subtitleError={subtitleError}
       subtitleLanguages={subtitleLanguages}
