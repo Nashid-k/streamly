@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Calendar, ChevronLeft, MapPin, RotateCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -50,11 +50,25 @@ function sortCredits(list) {
 export default function PersonDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [bioExpanded, setBioExpanded] = useState(false);
-  const [roleTab, setRoleTab] = useState("all");
+  const rootRef = useRef(null);
+  const [bioState, setBioState] = useState({ id: null, expanded: false });
+  const [roleState, setRoleState] = useState({ id: null, tab: "all" });
+  const bioExpanded = bioState.id === id ? bioState.expanded : false;
+  const roleTab = roleState.id === id ? roleState.tab : "all";
+  const setBioExpanded = (updater) =>
+    setBioState((prev) => {
+      const cur = prev.id === id ? prev.expanded : false;
+      const next = typeof updater === "function" ? updater(cur) : updater;
+      return { id, expanded: next };
+    });
+  const setRoleTab = (tab) => setRoleState({ id, tab });
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (rootRef.current) {
+      rootRef.current.scrollTop = 0;
+      rootRef.current.focus({ preventScroll: true });
+    }
   }, [id]);
 
   const {
@@ -83,7 +97,12 @@ export default function PersonDetails() {
   const allCredits = useMemo(() => {
     if (!person) return [];
     const seen = new Map();
-    for (const movie of person.credits || []) {
+    const combined = [
+      ...(person.credits || []),
+      ...(person.castCredits || []),
+      ...(person.crewCredits || []),
+    ];
+    for (const movie of combined) {
       const key = creditKey(movie);
       if (!seen.has(key)) seen.set(key, movie);
     }
@@ -202,7 +221,11 @@ export default function PersonDetails() {
       ? person.castCredits || []
       : roleTab === "directing"
         ? person.crewCredits || []
-        : person.credits || [];
+        : [
+            ...(person.credits || []),
+            ...(person.castCredits || []),
+            ...(person.crewCredits || []),
+          ];
   const seen = new Map();
   for (const movie of rawCredits) {
     const key = creditKey(movie);
@@ -216,7 +239,7 @@ export default function PersonDetails() {
   const knownFor = person.knownFor || person.knownForDepartment || "Acting";
 
   return (
-    <div className="pp-root">
+    <div className="pp-root" ref={rootRef} tabIndex={-1}>
       <SEO
         title={person.name}
         description={`${person.name} — filmography, biography and credits on Streamly.`}
@@ -401,6 +424,14 @@ export default function PersonDetails() {
                   </span>
                 </button>
               ))}
+            </div>
+          </section>
+        )}
+
+        {activeCount === 0 && (
+          <section className="pp-section" aria-label="No credits">
+            <div className="pp-bio liquid-glass-surface">
+              <p>No movies or series are listed for this person yet.</p>
             </div>
           </section>
         )}

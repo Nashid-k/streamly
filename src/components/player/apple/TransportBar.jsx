@@ -243,7 +243,7 @@ export function TransportBar({
                 <span
                   key={`ch-${idx}-${ch.start}`}
                   title={ch.title}
-                  className="absolute top-0 bottom-0 w-0.5 bg-dark-surface-container-lowest/90 z-10 pointer-events-none"
+                  className="absolute top-0 bottom-0 w-0.5 bg-white/80 shadow-[0_0_4px_rgba(0,0,0,0.65)] z-10 pointer-events-none"
                   style={{ left: `${(ch.start / durNum) * 100}%` }}
                 />
               ))}
@@ -252,15 +252,16 @@ export function TransportBar({
               {pointerPercent !== null && hoverSeconds !== null ? (
                 <motion.div
                   key="scrubber-thumbnail-preview"
-                  initial={{ opacity: 0, y: 12, scale: 0.9, filter: "blur(8px)" }}
+                  initial={{ opacity: 0, x: "-50%", y: 12, scale: 0.9, filter: "blur(8px)" }}
                   animate={{
                     opacity: 1,
+                    x: "-50%",
                     y: 0,
                     scale: 1,
                     filter: "blur(0px)",
                     left: `${clampedPreviewLeft}%`,
                   }}
-                  exit={{ opacity: 0, y: 10, scale: 0.92, filter: "blur(8px)" }}
+                  exit={{ opacity: 0, x: "-50%", y: 10, scale: 0.92, filter: "blur(8px)" }}
                   transition={{
                     left: { type: "spring", stiffness: 360, damping: 32, mass: 0.8 },
                     y: FLUID_MORPH_SPRING,
@@ -465,9 +466,9 @@ export function TransportBar({
               {isVolumePopoverOpen ? (
                 <motion.div
                   key="volume-vertical-popover"
-                  initial={{ opacity: 0, y: 12, scale: 0.88, filter: "blur(8px)" }}
-                  animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, y: 10, scale: 0.9, filter: "blur(8px)" }}
+                  initial={{ opacity: 0, x: "-50%", y: 12, scale: 0.88, filter: "blur(8px)" }}
+                  animate={{ opacity: 1, x: "-50%", y: 0, scale: 1, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, x: "-50%", y: 10, scale: 0.9, filter: "blur(8px)" }}
                   transition={{
                     ...FLUID_MORPH_SPRING,
                     opacity: { duration: 0.24, ease: LIQUID_EASE },

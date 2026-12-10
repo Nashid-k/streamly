@@ -51,7 +51,7 @@ const BG_OPTIONS = [
 ];
 
 const POPUP_ORDER = { subtitles: 0, audio: 1, settings: 2 };
-const SIZE_TO_NAME = ["sm", "md", "lg", "lg"];
+const SIZE_TO_NAME = ["sm", "md", "lg", "xl"];
 const BG_TO_NAME = ["none", "glass", "solid", "outline"];
 const EMBED_LOAD_TIMEOUT_MS = 20_000;
 const SUB_COLOR_STORAGE_KEY = "streamly_player_v4_cc";
@@ -302,6 +302,8 @@ export default function ApplePlayerShell(props) {
   const [embedNonce, setEmbedNonce] = useState(0);
   const [embedLoadedKey, setEmbedLoadedKey] = useState("");
   const [embedTimedOutKey, setEmbedTimedOutKey] = useState("");
+  const [hoveringControls, setHoveringControls] = useState(false);
+  const [skipNudgeX, setSkipNudgeX] = useState(0);
 
   const actionSeq = useRef(0);
   const prevPopupRef = useRef("none");
@@ -309,7 +311,13 @@ export default function ApplePlayerShell(props) {
   const prevPlayingRef = useRef(playing);
   const prevEverPlayedRef = useRef(everPlayed);
   const suppressNextTransitionHudRef = useRef(false);
-  const timers = useRef({ center: null, rewind: null, forward: null });
+  const timers = useRef({
+    center: null,
+    rewind: null,
+    forward: null,
+    nudge: null,
+    sideClick: null,
+  });
 
   const skipStep = Math.max(1, Number(skipSeconds) || 10);
 
@@ -550,6 +558,9 @@ export default function ApplePlayerShell(props) {
     (dir, step = skipStep) => {
       actionSeq.current += 1;
       setCenterAction(null);
+      setSkipNudgeX(dir === "rewind" ? 14 : -14);
+      if (timers.current.nudge) window.clearTimeout(timers.current.nudge);
+      timers.current.nudge = window.setTimeout(() => setSkipNudgeX(0), 260);
       if (dir === "rewind") {
         setForwardAction(null);
         setRewindAction((prev) => ({
@@ -805,7 +816,7 @@ export default function ApplePlayerShell(props) {
   /* ── Up Next countdown tick when episode has ended ───────────────────────── */
 
   const effectiveTab = activeTab === "chapters" && chapters.length === 0 ? null : activeTab;
-  const isOverlayOpen = Boolean(panel || effectiveTab || cloudOpen || libraryOpen);
+  const isOverlayOpen = Boolean(panel || effectiveTab || cloudOpen || libraryOpen || hoveringControls);
   const hideChrome = isPausePreviewVisible || (!controlsVisible && !isOverlayOpen) || isInitialStage;
   const hideTopBar = isPausePreviewVisible || (!controlsVisible && !isInitialStage && !isOverlayOpen);
 
@@ -1025,15 +1036,23 @@ export default function ApplePlayerShell(props) {
         closeTransient();
         return;
       }
-      if (e.detail > 1) return;
       const rect = e.currentTarget.getBoundingClientRect();
       const ratioX = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
       if (ratioX < 0.28) {
         onRewindSkip?.();
       } else if (ratioX > 0.72) {
         onForwardSkip?.();
+      } else if (e.detail >= 2) {
+        if (timers.current.sideClick) {
+          window.clearTimeout(timers.current.sideClick);
+          timers.current.sideClick = null;
+        }
       } else {
-        handleTogglePlay();
+        if (timers.current.sideClick) window.clearTimeout(timers.current.sideClick);
+        timers.current.sideClick = window.setTimeout(() => {
+          timers.current.sideClick = null;
+          handleTogglePlay();
+        }, 190);
       }
     },
     [
@@ -1078,6 +1097,7 @@ export default function ApplePlayerShell(props) {
         ref={screenRef}
         onPointerMove={reveal}
         onPointerEnter={reveal}
+        onPointerLeave={() => setHoveringControls(false)}
         onPointerDown={dismissStillWatching}
         onFocusCapture={reveal}
         onWheel={(e) => {
@@ -1134,23 +1154,36 @@ export default function ApplePlayerShell(props) {
             </>
           ) : null}
 
-          <video
-            ref={videoRef}
-            playsInline
-            onClick={onVideoClick}
-            onTouchStart={onVideoTouchStart}
-            onTouchMove={handleGestureMove}
-            onTouchEnd={handleVideoTouchEnd}
-            onTouchCancel={handleHoldEnd}
-            style={{
-              display: playerMode === "embed" ? "none" : "block",
-              ...aspectVideoStyle(aspectRatioIndex),
+          <motion.div
+            className="ap-video-stage"
+            animate={{
+              x: skipNudgeX,
+              scale: isPausePreviewVisible ? 1.032 : skipNudgeX !== 0 ? 1.012 : 1,
             }}
-          />
+            transition={{
+              x: FLUID_MORPH_SPRING,
+              scale: LIQUID_SPRING,
+            }}
+          >
+            <video
+              ref={videoRef}
+              playsInline
+              onClick={onVideoClick}
+              onTouchStart={onVideoTouchStart}
+              onTouchMove={handleGestureMove}
+              onTouchEnd={handleVideoTouchEnd}
+              onTouchCancel={handleHoldEnd}
+              style={{
+                display: playerMode === "embed" ? "none" : "block",
+                pointerEvents: playerMode === "embed" ? "none" : "auto",
+                ...aspectVideoStyle(aspectRatioIndex),
+              }}
+            />
 
-          {typeof switchFrame === "string" && switchFrame && playerMode !== "embed" ? (
-            <img src={switchFrame} alt="" className="ap-switch-frame" aria-hidden="true" />
-          ) : null}
+            {typeof switchFrame === "string" && switchFrame && playerMode !== "embed" ? (
+              <img src={switchFrame} alt="" className="ap-switch-frame" aria-hidden="true" />
+            ) : null}
+          </motion.div>
 
           {playerMode === "embed" ? (
             embedUrl ? (
@@ -1299,11 +1332,15 @@ export default function ApplePlayerShell(props) {
             if (e.target.closest?.("[data-player-control-surface]")) return;
             if (e.target.closest?.('[role$="dialog"]')) return;
             if (panel || libraryOpen) return;
+            if (timers.current.sideClick) {
+              window.clearTimeout(timers.current.sideClick);
+              timers.current.sideClick = null;
+            }
             const rect = e.currentTarget.getBoundingClientRect();
             const ratioX = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
-            if (ratioX < 1 / 3) onRewindSkip?.();
-            else if (ratioX > 2 / 3) onForwardSkip?.();
-            else goFullscreen?.();
+            if (ratioX >= 0.28 && ratioX <= 0.72) {
+              goFullscreen?.();
+            }
           }}
         >
           <div
@@ -1315,6 +1352,10 @@ export default function ApplePlayerShell(props) {
           <motion.div
             animate={{ opacity: hideTopBar ? 0 : 1, y: hideTopBar ? -16 : 0 }}
             transition={{ y: LIQUID_SPRING, opacity: { duration: 0.36, ease: LIQUID_EASE } }}
+            onPointerEnter={() => {
+              if (!hideTopBar) setHoveringControls(true);
+            }}
+            onPointerLeave={() => setHoveringControls(false)}
             className={`pointer-events-none ${hideTopBar ? "[&_*]:pointer-events-none" : ""}`}
           >
             <TopBar
@@ -1362,47 +1403,49 @@ export default function ApplePlayerShell(props) {
           </AnimatePresence>
 
           {/* Top-center transient HUD (Volume / Aspect / Speed / Subs / Hold 2×) */}
-          <AnimatePresence>
-            {showTopHudPill ? (
-              <motion.div
-                key={hold2x ? "apple-hold2x-hud" : `apple-hud-${hud?.kind}`}
-                initial={{ opacity: 0, y: -16, scale: 0.9, filter: "blur(8px)" }}
-                animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-                exit={{ opacity: 0, y: -12, scale: 0.92, filter: "blur(8px)" }}
-                transition={{
-                  ...LIQUID_SPRING,
-                  opacity: { duration: 0.24, ease: LIQUID_EASE },
-                }}
-                aria-live="polite"
-                className="liquid-glass ap-volume-hud"
-              >
-                {hold2x ? (
-                  <span className="font-mono text-mono-time text-dark-on-surface tabular-nums font-semibold">
-                    2× Speed
-                  </span>
-                ) : hud?.kind === "volume" ? (
-                  <>
-                    <span className="font-mono text-mono-time text-dark-on-surface tabular-nums">
-                      {isMuted ? "Muted" : `${Math.round((Number(volume) || 0) * 100)}%`}
+          <div className="ap-volume-hud-anchor">
+            <AnimatePresence>
+              {showTopHudPill ? (
+                <motion.div
+                  key={hold2x ? "apple-hold2x-hud" : `apple-hud-${hud?.kind}`}
+                  initial={{ opacity: 0, y: -16, scale: 0.9, filter: "blur(8px)" }}
+                  animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, y: -12, scale: 0.92, filter: "blur(8px)" }}
+                  transition={{
+                    ...LIQUID_SPRING,
+                    opacity: { duration: 0.24, ease: LIQUID_EASE },
+                  }}
+                  aria-live="polite"
+                  className="liquid-glass ap-volume-hud"
+                >
+                  {hold2x ? (
+                    <span className="font-mono text-mono-time text-dark-on-surface tabular-nums font-semibold">
+                      2× Speed
                     </span>
-                    <div className="relative w-28 h-1.5 rounded-full bg-dark-surface-bright/80 overflow-hidden">
-                      <motion.div
-                        animate={{
-                          width: `${isMuted ? 0 : Math.round((Number(volume) || 0) * 100)}%`,
-                        }}
-                        transition={LIQUID_SPRING}
-                        className="absolute inset-y-0 left-0 rounded-full bg-dark-on-surface"
-                      />
-                    </div>
-                  </>
-                ) : (
-                  <span className="font-label text-label-sm text-dark-on-surface">
-                    {String(hud?.value || "")}
-                  </span>
-                )}
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
+                  ) : hud?.kind === "volume" ? (
+                    <>
+                      <span className="font-mono text-mono-time text-dark-on-surface tabular-nums">
+                        {isMuted ? "Muted" : `${Math.round((Number(volume) || 0) * 100)}%`}
+                      </span>
+                      <div className="relative w-28 h-1.5 rounded-full bg-dark-surface-bright/80 overflow-hidden">
+                        <motion.div
+                          animate={{
+                            width: `${isMuted ? 0 : Math.round((Number(volume) || 0) * 100)}%`,
+                          }}
+                          transition={LIQUID_SPRING}
+                          className="absolute inset-y-0 left-0 rounded-full bg-dark-on-surface"
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <span className="font-label text-label-sm text-dark-on-surface">
+                      {String(hud?.value || "")}
+                    </span>
+                  )}
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </div>
 
           {/* Up next */}
           <AnimatePresence>
@@ -1444,7 +1487,7 @@ export default function ApplePlayerShell(props) {
               >
                 <SubtitleBanner
                   text={visibleSubtitleText}
-                  size={SIZE_TO_NAME[Number(subtitleSize) || 0] || "md"}
+                  size={SIZE_TO_NAME[[0, 1, 2, 3].includes(Number(subtitleSize)) ? Number(subtitleSize) : 1]}
                   color={activeSubtitleColor}
                   background={BG_TO_NAME[Number(subtitleBg) || 0] || "glass"}
                   showSkipIntro={showSkipIntro && !isInitialStage}
@@ -1460,6 +1503,10 @@ export default function ApplePlayerShell(props) {
               <motion.div
                 animate={{ opacity: hideChrome ? 0 : 1, y: hideChrome ? 24 : 0 }}
                 transition={{ y: LIQUID_SPRING, opacity: { duration: 0.38, ease: LIQUID_EASE } }}
+                onPointerEnter={() => {
+                  if (!hideChrome) setHoveringControls(true);
+                }}
+                onPointerLeave={() => setHoveringControls(false)}
                 className={`ap-transport-wrap ${hideChrome ? "[&_*]:pointer-events-none" : ""}`}
               >
                 <TransportBar
@@ -1547,7 +1594,7 @@ export default function ApplePlayerShell(props) {
                           onChangePausePreviewDelay={setPausePreviewDelay}
                           autoplay={autoplayEnabled}
                           onToggleAutoplay={toggleAutoplay}
-                          subtitleSize={Number(subtitleSize) || 0}
+                          subtitleSize={[0, 1, 2, 3].includes(Number(subtitleSize)) ? Number(subtitleSize) : 1}
                           subtitleLabel={activeSubtitleLanguage || "Off"}
                           audioLabel={currentAudioLabel || "Tracks"}
                           sizeOptions={SIZE_OPTIONS}
@@ -1587,7 +1634,7 @@ export default function ApplePlayerShell(props) {
                           currentLanguage={activeSubtitleLanguage}
                           fetching={isFetchingSubtitles}
                           error={subtitleError || ""}
-                          sizeIndex={Number(subtitleSize) || 0}
+                          sizeIndex={[0, 1, 2, 3].includes(Number(subtitleSize)) ? Number(subtitleSize) : 1}
                           sizeOptions={SIZE_OPTIONS}
                           onChangeSize={setSubtitleSize}
                           colorName={activeSubtitleColor}

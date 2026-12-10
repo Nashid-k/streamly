@@ -325,6 +325,30 @@
   text-wrap: balance;
 }
 
+.np-apple .np-subtitle-line--sm {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.np-apple .np-subtitle-line--md {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 400;
+}
+
+.np-apple .np-subtitle-line--lg {
+  font-size: 20px;
+  line-height: 27px;
+  font-weight: 600;
+}
+
+.np-apple .np-subtitle-line--xl {
+  font-size: clamp(24px, 2.2vw, 30px);
+  line-height: 1.28;
+  font-weight: 600;
+}
+
 /* ── Scrollbars inside Apple glass lists ─────────────────────────────────── */
 
 .np-apple .np-apple-scroll {
@@ -859,12 +883,18 @@
 
 /* ── Volume HUD pill ─────────────────────────────────────────────────────── */
 
-.np-apple .ap-volume-hud {
+.np-apple .ap-volume-hud-anchor {
   position: absolute;
   top: var(--ap-section);
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
   z-index: 40;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.np-apple .ap-volume-hud {
   padding: var(--ap-gutter-sm) var(--ap-gutter-lg);
   border-radius: 9999px;
   display: flex;
@@ -893,6 +923,11 @@
   text-align: center;
   max-width: min(620px, calc(100vw - 2 * var(--ap-section)));
   pointer-events: none;
+}
+
+.np-apple .ap-subtitle-pill--xl {
+  padding: 6px var(--ap-gutter-xl);
+  max-width: min(760px, calc(100vw - 2 * var(--ap-section)));
 }
 
 .np-apple .ap-subtitle-pill--solid {
@@ -981,6 +1016,11 @@
   transition: height 160ms ease;
 }
 
+.np-apple .ap-scrubber-hit:hover .ap-scrubber-track,
+.np-apple .ap-scrubber-hit:focus-visible .ap-scrubber-track {
+  height: 12px;
+}
+
 .np-apple .ap-scrubber-hit:focus-visible .ap-scrubber-track {
   box-shadow: 0 0 0 2px var(--ap-on-surface);
 }
@@ -989,7 +1029,6 @@
   position: absolute;
   bottom: 100%;
   margin-bottom: 16px;
-  transform: translateX(-50%);
   width: 192px;
   border-radius: var(--radius-lg);
   padding: 6px;
@@ -1048,7 +1087,6 @@
   position: absolute;
   bottom: 100%;
   left: 50%;
-  transform: translateX(-50%);
   padding-bottom: var(--ap-gutter-md);
   z-index: 40;
 }
@@ -1211,6 +1249,8 @@
   inset: 0;
   z-index: 50;
   background-color: rgba(14, 14, 16, 0.82);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1552,6 +1592,14 @@
 }
 
 /* ── Wired extras: switch frame, embed fallback, unaired & episode nav ───── */
+
+.np-apple .ap-video-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 
 .np-apple .ap-switch-frame {
   position: absolute;

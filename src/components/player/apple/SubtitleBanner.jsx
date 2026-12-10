@@ -19,10 +19,12 @@ export function SubtitleBanner({
 
   const sizeClass =
     size === "sm"
-      ? "font-label text-label-sm"
+      ? "np-subtitle-line--sm font-label"
       : size === "lg"
-        ? "font-headline text-title-md"
-        : "font-body text-body-md";
+        ? "np-subtitle-line--lg font-headline"
+        : size === "xl"
+          ? "np-subtitle-line--xl font-headline"
+          : "np-subtitle-line--md font-body";
 
   const colorClass =
     color === "yellow"
@@ -56,7 +58,7 @@ export function SubtitleBanner({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.22, ease: LIQUID_EASE }}
-            className={`ap-subtitle-pill ${bgClass} ${colorClass}`}
+            className={`ap-subtitle-pill ${size === "xl" ? "ap-subtitle-pill--xl" : ""} ${bgClass} ${colorClass}`}
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.span

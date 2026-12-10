@@ -105,6 +105,43 @@
 - **Gates (2026-11-18):** `npm run lint` 0 errors, `npm run test` 126/127 passed (1517 passed / 2 skipped + `playerAudioSwitchStage.test.jsx` 8/8 green in isolation = 127/127, 1518 passed), `npm run build` exit 0.
 
 ## Open work queue (top-down)
+- [x] **Player fluid mechanics / motion audit & Person Details credits + scrolling fix (2026-12-10).**
+      1) Audited and fixed player centering, stage motion, and UI fluidity across
+         `ApplePlayerShell.jsx`, `TransportBar.jsx`, `PlayerPopups.jsx`,
+         `EpisodeLibraryOverlay.jsx`, and `src/styles/apple-player.css`:
+         - Fixed Framer Motion overwriting CSS `translateX(-50%)` on `.ap-volume-hud`
+           (moved horizontal centering to flex `.ap-volume-hud-anchor`), `.ap-scrubber-preview`,
+           and `.ap-volume-popover` (pinned `x: "-50%"` in Framer Motion states);
+         - Wrapped `<video>` + `switchFrame` in `.ap-video-stage` so skip nudge (`±14px`) and
+           PausePreview settle zoom (`1.032`) animate cleanly via spring physics without
+           colliding with `<video>`'s `aspectVideoStyle` inline `transform`;
+         - Kept transport/TopBar visible while hovering controls (`hoveringControls`, cleared on
+           shell `onPointerLeave`), debounced center single-click (`190ms`) to prevent
+           play/pause flicker on center double-click fullscreen while keeping wing clicks
+           instant for `-10s`/`+10s` chaining, and ignored double-click fullscreen on side wings;
+         - Changed `PopupShell` to `layout="size"` so parent `popLayout` isn't fought by position
+           layout projections, added `ScrollTrack` to keep active items scrolled into view,
+           removed per-frame JS `backdropFilter` interpolation from `EpisodeLibraryOverlay`
+           in favor of static CSS `backdrop-filter: blur(22px)`, switched card thumbnail hover
+           to `group-hover:scale-105`, and added scrubber track hover growth (`10px -> 12px`)
+           plus high-contrast chapter ticks;
+      2) Fixed `/person/:id` missing filmography and non-scrolling page across
+         `src/api/movieService/person.js`, `src/pages/PersonDetailsPage.jsx`, and
+         `src/tvos/styles/person.css`:
+         - Sorted `credits.cast` & `credits.crew` by `popularity` DESC before slicing, inferred
+           missing `media_type` before `isBrowsableTitle`, combined both `castCredits` and
+           `crewCredits` into `credits` (fixing directors/writers/creators showing bio only),
+           and upgraded portrait imagery to `w500`;
+         - Locked `.pp-root` to `height: 100dvh; max-height: 100dvh; overflow-y: auto` so
+           `/person/:id` scrolls cleanly inside `.tvos-stage` (`overflow: hidden` root shell),
+           reset `rootRef.current.scrollTop` + focus on `:id` changes, and added a visible
+           empty-filmography fallback state;
+      3) Added `src/__tests__/personDetails.test.jsx` (3 tests) and `.ap-video-stage` /
+         `.ap-volume-hud-anchor` test in `src/__tests__/applePlayerSmoke.test.jsx`.
+         Gates: `rtk bypass npm run lint` 0 errors (429 warnings),
+         `rtk bypass npx vitest run --maxWorkers=4 --testTimeout=15000` 36/36 files / 480 passed,
+         `npm run build` exit 0.
+
 - [x] **Apple-TV player interaction, contrast, Cloud/Source, Info & Chapters polish (2026-12-10).**
       Fixed hover/active contrast, PausePreview Space/play dismissal, Server 1 Cloud menu scope,
       Settings → Source layout, movie Info metadata, and Chapters gating across

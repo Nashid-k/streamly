@@ -36,10 +36,10 @@ export function EpisodeLibraryOverlay({
     <motion.div
       role="dialog"
       aria-label="Episode library"
-      initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
-      animate={{ opacity: 1, backdropFilter: "blur(24px)" }}
-      exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
-      transition={{ duration: 0.3, ease: LIQUID_EASE }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.28, ease: LIQUID_EASE }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -151,7 +151,7 @@ export function EpisodeLibraryOverlay({
                 onClick={() => {
                   if (!unaired) onSelectEpisode?.(number);
                 }}
-                className={`liquid-glass ap-library-card ${
+                className={`group liquid-glass ap-library-card ${
                   active ? "ap-library-card--active" : ""
                 } ${unaired ? "cursor-not-allowed opacity-55" : ""}`}
               >
@@ -160,7 +160,7 @@ export function EpisodeLibraryOverlay({
                     src={ep.thumbnailUrl}
                     alt={ep.title}
                     fallbackTitle={ep.title}
-                    className="w-full h-full object-cover transition-transform duration-500 ease-out hover:scale-105"
+                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                   />
                   {active ? (
                     <motion.div

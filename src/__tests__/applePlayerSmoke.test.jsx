@@ -265,6 +265,29 @@ describe("ApplePlayerShell", () => {
     expect(screen.getByText("An astronaut embarks on a final deep-space mission.")).toBeTruthy();
   });
 
+  it("applies distinct classes for L and XL subtitle sizes", async () => {
+    const { rerender } = render(
+      <ApplePlayerShell
+        {...BASE_PROPS}
+        subtitleEnabled={true}
+        subtitleSize={2}
+        activeSubtitle="Large caption line."
+      />,
+    );
+    expect(screen.getByText("Large caption line.").className).toContain("np-subtitle-line--lg");
+
+    rerender(
+      <ApplePlayerShell
+        {...BASE_PROPS}
+        subtitleEnabled={true}
+        subtitleSize={3}
+        activeSubtitle="Extra large caption line."
+      />,
+    );
+    const xlLine = await screen.findByText("Extra large caption line.");
+    expect(xlLine.className).toContain("np-subtitle-line--xl");
+  });
+
   it("dismisses You're watching PausePreview immediately when playing resumes", async () => {
     vi.useFakeTimers();
     let rerender;
@@ -282,5 +305,18 @@ describe("ApplePlayerShell", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: /Paused preview/i })).toBeNull();
     });
+  });
+
+  it("wraps video in ap-video-stage and centers transient HUD in ap-volume-hud-anchor", () => {
+    const { container } = render(
+      <ApplePlayerShell {...BASE_PROPS} hud={{ kind: "volume" }} hudSeq={1} />,
+    );
+    const stageWrapper = container.querySelector(".ap-video-stage");
+    expect(stageWrapper).toBeTruthy();
+    expect(stageWrapper.querySelector("video")).toBeTruthy();
+
+    const hudAnchor = container.querySelector(".ap-volume-hud-anchor");
+    expect(hudAnchor).toBeTruthy();
+    expect(hudAnchor.querySelector(".ap-volume-hud")).toBeTruthy();
   });
 });

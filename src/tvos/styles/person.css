@@ -10,19 +10,33 @@
 .pp-root {
   position: relative;
   width: 100%;
-  height: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
   overflow-x: hidden;
   overflow-y: auto;
+  touch-action: pan-y pinch-zoom;
   background: #07080c;
   color: var(--tvos-text-primary);
   scroll-behavior: smooth;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  outline: none;
 }
 
 .pp-root::-webkit-scrollbar {
-  display: none;
+  width: 6px;
+}
+
+.pp-root::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pp-root::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.24);
+  border-radius: 9999px;
 }
 
 .pp-root--state {

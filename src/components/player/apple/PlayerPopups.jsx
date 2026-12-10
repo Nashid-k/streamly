@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BUTTON_LIQUID_SPRING,
   FLUID_MORPH_SPRING,
@@ -29,12 +29,29 @@ const COLOR_OPTIONS = [
   { value: "green", label: "Green" },
 ];
 
+function ScrollTrack({ scrollKey, children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const selected = root.querySelector('[aria-pressed="true"]');
+    if (selected && typeof selected.scrollIntoView === "function") {
+      selected.scrollIntoView({ block: "nearest", behavior: "auto" });
+    }
+  }, [scrollKey]);
+  return (
+    <div ref={ref} className="glass-track ap-track-group ap-track-scroll np-apple-scroll">
+      {children}
+    </div>
+  );
+}
+
 /* ── Shared shell ─────────────────────────────────────────────────────────── */
 
 function PopupShell({ label, direction, children }) {
   return (
     <motion.div
-      layout
+      layout="size"
       custom={direction}
       variants={popupSurfaceVariants}
       initial="initial"
@@ -327,7 +344,7 @@ export function SettingsPopup({
             {qualityNote ? (
               <p className="ap-quality-note font-label text-label-sm">{qualityNote}</p>
             ) : null}
-            <div className="glass-track ap-track-group ap-track-scroll np-apple-scroll">
+            <ScrollTrack scrollKey={`quality-${autoLevel}-${qualityOptions.length}`}>
               <OptionRow
                 groupId="quality"
                 selected={autoLevel !== false}
@@ -345,13 +362,13 @@ export function SettingsPopup({
                   meta={q.height >= 2160 ? "4K" : `${q.height}p`}
                 />
               ))}
-            </div>
+            </ScrollTrack>
             {Array.isArray(sourceVariants) && sourceVariants.length > 1 ? (
               <div className="ap-popup-divider">
                 <span className="font-label text-label-sm text-dark-on-surface-variant">
                   Source Stream
                 </span>
-                <div className="glass-track ap-track-group ap-track-scroll np-apple-scroll">
+                <ScrollTrack scrollKey={`source-q-${sourceHeight}`}>
                   <OptionRow
                     groupId="source-quality"
                     selected={sourceHeight == null}
@@ -369,7 +386,7 @@ export function SettingsPopup({
                       meta={v.label || ""}
                     />
                   ))}
-                </div>
+                </ScrollTrack>
               </div>
             ) : null}
           </motion.div>
@@ -386,7 +403,7 @@ export function SettingsPopup({
             className="ap-popup-stack"
           >
             <BackHeader pageLabel="Source" onBack={() => navigate("root")} />
-            <div className="glass-track ap-track-group ap-track-scroll np-apple-scroll">
+            <ScrollTrack scrollKey={`source-${activeSourceKey}`}>
               {sources.map((s) => (
                 <OptionRow
                   key={s.key}
@@ -397,7 +414,7 @@ export function SettingsPopup({
                   description={s.tag}
                 />
               ))}
-            </div>
+            </ScrollTrack>
           </motion.div>
         ) : null}
 
@@ -540,7 +557,7 @@ export function AudioPopup({ direction = 0, rows = [], onPick }) {
             {rows.find((r) => r.selected)?.title || ""}
           </span>
         </div>
-        <div className="glass-track ap-track-group ap-track-scroll np-apple-scroll">
+        <ScrollTrack scrollKey={`audio-${rows.find((r) => r.selected)?.key || ""}`}>
           {rows.length === 0 ? (
             <p className="ap-popup-empty font-label text-label-sm">
               Only the source&apos;s original track is available.
@@ -557,7 +574,7 @@ export function AudioPopup({ direction = 0, rows = [], onPick }) {
               meta={r.sub}
             />
           ))}
-        </div>
+        </ScrollTrack>
       </div>
     </PopupShell>
   );
@@ -598,7 +615,7 @@ export function SubtitlesPopup({
           </p>
         ) : null}
 
-        <div className="glass-track ap-track-group ap-track-scroll np-apple-scroll">
+        <ScrollTrack scrollKey={`subtitles-${currentLanguage || "off"}-${tracks.length}`}>
           <OptionRow
             groupId="subtitles"
             selected={!currentLanguage}
@@ -619,7 +636,7 @@ export function SubtitlesPopup({
               No subtitles found for this title.
             </p>
           ) : null}
-        </div>
+        </ScrollTrack>
 
         <div className="ap-popup-divider">
           <span className="font-label text-label-sm text-dark-on-surface-variant">
