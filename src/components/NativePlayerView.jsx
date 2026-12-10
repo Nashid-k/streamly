@@ -177,6 +177,7 @@ export default function NativePlayerView({
   episode = 1,
   title,
   subtitle,
+  overview = "",
   // IMDb id ({imdbId}/{imdb_id} from TMDB) for OpenSubtitles lookups; optional.
   imdbId = "",
   /* Title artwork for the loading stage. Optional: without it the stage falls
@@ -2826,6 +2827,8 @@ const showSkipOutro = shouldShowSkipOutro({
       dismissStillWatching={dismissStillWatching}
       displaySubtitle={displaySubtitle}
       displayTitle={displayTitle}
+      mediaType={type}
+      overview={overview}
       doSkipIntro={doSkipIntro}
       doSkipOutro={doSkipOutro}
       dubTracks={dubTracks}

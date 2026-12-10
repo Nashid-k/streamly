@@ -1,5 +1,6 @@
+import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { BUTTON_LIQUID_SPRING, LIQUID_EASE, LIQUID_SPRING, liquidButtonMotion } from "./motion";
 import { CinemaImage } from "./CinemaImage";
 
@@ -11,12 +12,25 @@ export function EpisodeLibraryOverlay({
   episodes = [],
   currentEpisodeNumber,
   watchedEpisodes = null,
+  showEpisodeNav = false,
+  prevDisabled = true,
+  nextDisabled = true,
+  onPrevEpisode,
+  onNextEpisode,
   onSelectEpisode,
   onClose,
 }) {
   const watchedSet = new Set(
     watchedEpisodes && Array.isArray(watchedEpisodes[season]) ? watchedEpisodes[season] : []
   );
+  const activeCardRef = useRef(null);
+
+  useEffect(() => {
+    const el = activeCardRef.current;
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, [season, currentEpisodeNumber]);
 
   return (
     <motion.div
@@ -45,6 +59,31 @@ export function EpisodeLibraryOverlay({
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            {showEpisodeNav ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={prevDisabled}
+                  onClick={onPrevEpisode}
+                  aria-label="Previous episode"
+                  className="glass-track ap-ep-nav-btn font-label text-label-sm"
+                >
+                  <ChevronLeft size={14} aria-hidden="true" />
+                  <span>Prev</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={nextDisabled}
+                  onClick={onNextEpisode}
+                  aria-label="Next episode"
+                  className="glass-track ap-ep-nav-btn font-label text-label-sm"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={14} aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
+
             {seasons.length > 1 ? (
               <div className="glass-track ap-library-seasons">
                 {seasons.map((s) => {
@@ -55,10 +94,10 @@ export function EpisodeLibraryOverlay({
                       type="button"
                       aria-pressed={active}
                       onClick={() => onSelectSeason?.(s)}
-                      className={`ap-library-season-btn font-label text-label-sm transition-colors ${
+                      className={`ap-library-season-btn font-label text-label-sm ${
                         active
-                          ? "text-dark-surface-container-lowest"
-                          : "text-dark-on-surface hover:bg-dark-surface-bright/40"
+                          ? "ap-library-season-btn--selected"
+                          : "ap-library-season-btn--idle"
                       }`}
                     >
                       {active ? (
@@ -96,19 +135,25 @@ export function EpisodeLibraryOverlay({
             const number = ep.number ?? ep.episodeNumber;
             const active = number === currentEpisodeNumber;
             const watched = watchedSet.has(number);
+            const unaired = ep.aired === false;
             return (
               <motion.button
                 key={`${ep.seasonNumber ?? "s"}-${number}`}
+                ref={active ? activeCardRef : undefined}
                 type="button"
+                disabled={unaired}
+                aria-current={active ? "true" : undefined}
                 initial={{ opacity: 0, y: 18, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
+                animate={{ opacity: unaired ? 0.55 : 1, y: 0, scale: 1 }}
                 transition={{ ...LIQUID_SPRING, delay: Math.min(idx, 10) * 0.05 }}
-                whileHover={{ y: -4, scale: 1.02 }}
-                whileTap={{ scale: 0.975 }}
-                onClick={() => onSelectEpisode?.(number)}
+                whileHover={unaired ? undefined : { y: -4, scale: 1.02 }}
+                whileTap={unaired ? undefined : { scale: 0.975 }}
+                onClick={() => {
+                  if (!unaired) onSelectEpisode?.(number);
+                }}
                 className={`liquid-glass ap-library-card ${
                   active ? "ap-library-card--active" : ""
-                }`}
+                } ${unaired ? "cursor-not-allowed opacity-55" : ""}`}
               >
                 <div className="relative w-full aspect-video rounded-lg overflow-hidden">
                   <CinemaImage
@@ -127,7 +172,11 @@ export function EpisodeLibraryOverlay({
                       Now Playing
                     </motion.div>
                   ) : null}
-                  {watched && !active ? (
+                  {unaired ? (
+                    <div className="ap-unaired-badge font-label text-label-sm">
+                      {ep.airLabel || "Upcoming"}
+                    </div>
+                  ) : watched && !active ? (
                     <div className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-dark-surface-container-lowest/85 flex items-center justify-center text-dark-on-surface">
                       <Check size={14} aria-hidden="true" />
                     </div>

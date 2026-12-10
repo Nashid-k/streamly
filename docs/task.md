@@ -105,6 +105,38 @@
 - **Gates (2026-11-18):** `npm run lint` 0 errors, `npm run test` 126/127 passed (1517 passed / 2 skipped + `playerAudioSwitchStage.test.jsx` 8/8 green in isolation = 127/127, 1518 passed), `npm run build` exit 0.
 
 ## Open work queue (top-down)
+- [x] **Apple-TV player interaction, contrast, Cloud/Source, Info & Chapters polish (2026-12-10).**
+      Fixed hover/active contrast, PausePreview Space/play dismissal, Server 1 Cloud menu scope,
+      Settings → Source layout, movie Info metadata, and Chapters gating across
+      `ApplePlayerShell.jsx`, `TopBar.jsx`, `TransportBar.jsx`, `PlayerPopups.jsx`,
+      `ContentDrawer.jsx`, `EpisodeLibraryOverlay.jsx`, `NativePlayerView.jsx`,
+      `TitleDetailsPage.jsx`, `src/constants/sources.js`, `src/constants/rivoServers.js`,
+      and `src/styles/apple-player.css`:
+      - Replaced Tailwind `@layer utilities` text-color reliance with unlayered `.tv-focus`
+        hover/focus-visible/`.is-focused`, `.ap-settings-row--active`/`--idle`, `.ap-option-row--selected`/`--idle`,
+        `.ap-library-season-btn--selected`/`--idle`, `.ap-muted-icon`, and primary/secondary button hover rules
+        so no button shows white text on white fill;
+      - Derived `isPausePreviewVisible` (`pausePreview && !playing && ...`) + synced `pausePreview` reset and
+        Play/Pause center orb transition HUD when resuming via Space/`k`/stage click, plus fixed embed-mode
+        `.apple-ui` pointer-events and `onWheel` volume scroll guards;
+      - Restricted TopBar Cloud dropdown to Server 1 backends only (`Node 1..4` with distinct descriptors)
+        without duplicating the server list underneath, and stacked `Settings → Source` rows (`Server 1..4`
+        with small grayed capability lines below) so labels never overflow or clip;
+      - Forwarded `mediaType` & `overview` to `ApplePlayerShell`, wired real Info synopsis/headings for both
+        movies and series, gated `Chapters` tab strictly to titles with chapters (never showing empty/fake
+        chapters on movies), and expanded `src/__tests__/applePlayerSmoke.test.jsx` to 15 tests.
+
+- [x] **Apple-TV player wireup completion & edge-case fixes (2026-12-10).**
+      Completed missing engine/UI wireups across `ApplePlayerShell.jsx`, `TransportBar.jsx`,
+      `CenterActionOverlay.jsx`, `PlayerPopups.jsx`, `ContentDrawer.jsx`,
+      `EpisodeLibraryOverlay.jsx`, and `src/styles/apple-player.css`:
+      - Resolved `AUTO_SOURCE` (`"__auto__"`) via `requestedServer` (`effectiveSourceKey`) for source highlights and subserver menus;
+      - Mirrored `usePlayerHud` (`hud` / `hudSeq`) and `hold2x` into the center overlay and top-center Liquid Glass HUD pill (`volume`, `aspect`, `speed`, `subs`, `hold2x`);
+      - Wired `panelBackRef.current` for Escape back-stepping from settings subpages (`effectiveSettingsPage`), popups, drawers, Cloud menu, and pause preview;
+      - Wired `dismissStillWatching` on shell pointer-down, `skipSeconds` into seek buttons and hold overlays, `subtitleEnabled` gating, `subtitleColorOverride` persistence to `streamly_player_v4_cc` (with `logWarn`), `switchFrame` preview + `dropdownSwitch`/`spinner` loader gating;
+      - Wired PiP toggle (`pipSupported`/`pipActive`/`onTogglePip`), forward button 2x hold pointer events (`onForwardHoldStart`/`onForwardHoldEnd`), `onVolumeHoverChange`, `onScrubFocus`, Quality tab `sourceVariants`/`sourceHeight`/`qualityNote`/`onPickSourceQuality`, Prev/Next episode buttons in Info tab + `EpisodeLibraryOverlay`, unaired episode disabling (`aired === false`), live ended Up Next countdown (`upNextRemaining`), and embed-mode load watchdog (`embedLoaded`/`embedTimedOut`/`retryEmbed`);
+      - Made `.np-apple` button/heading resets zero-specificity `:where(...)` in `src/styles/apple-player.css` so `.nxb`/`.np-restart-btn` author rules take precedence cleanly, and expanded `src/__tests__/applePlayerSmoke.test.jsx` to 12 tests.
+
 - [x] **Apple-TV player UI/UX layout, border & padding repair (2026-12-10).**
       Audited `new-player-ui-ux/` against `ApplePlayerShell.jsx`,
       `src/components/player/apple/*`, `src/styles/apple-player.css`, and

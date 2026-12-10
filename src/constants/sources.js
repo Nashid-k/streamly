@@ -136,7 +136,7 @@ export const PLAYER_SOURCES = [
     // The library is not always the row that answers: on 2026-11-19 it was
     // empty while server 3/5/6 served. Both capabilities are therefore
     // conditional, and the row is still RIVO either way.
-    tag: "Up to 4K when available · Multi audio when tagged",
+    tag: "Up to 4K · Multi-audio · 4 backends",
     provider: "RIVO",
     server: "1",
     /* Server 1 means RIVO, full stop. This row used to catch every RIVO miss
@@ -174,7 +174,7 @@ export const PLAYER_SOURCES = [
   {
     key: "zxc-andromeda",
     label: "Server 2",
-    tag: "Original audio · up to 1080p · 5 backends",
+    tag: "Up to 1080p · Original audio · 5 backends",
     provider: "ZXC",
     server: "andromeda",
     resolve: (a, o) =>
@@ -183,7 +183,7 @@ export const PLAYER_SOURCES = [
   {
     key: "zxc-orion",
     label: "Server 3",
-    tag: "Original audio",
+    tag: "Up to 1080p · Fast mirror · Original audio",
     provider: "ZXC Orion",
     server: "orion",
     resolve: (a, o) => streamResolve.resolveZxc({ ...a, prefer: "orion" }, o),
@@ -195,7 +195,7 @@ export const PLAYER_SOURCES = [
   {
     key: "daoban-1",
     label: "Server 4",
-    tag: "Cloud fleet · 15 mirrors · progressive MP4",
+    tag: "Up to 1080p · Cloud fleet · Direct MP4",
     provider: "Daoban",
     server: "daoban",
     resolve: (a, o) => streamResolve.resolveDaoban({ ...a, server: getDaobanServer() }, o),

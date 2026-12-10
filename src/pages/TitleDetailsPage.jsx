@@ -292,6 +292,7 @@ function TitleDetailsShell() {
               originalLanguage={playingItem.originalLanguage || ""}
               title={playingItem.title}
               subtitle={playingItem.subtitle}
+              overview={playingItem.subtitle || details?.overview || ""}
               backdropUrl={playingItem.backdropUrl || ""}
               posterUrl={details?.logoUrl || playingItem.posterUrl || item.posterUrl || ""}
               onClose={() => setPlayingItem(null)}

@@ -60,9 +60,9 @@
   cursor: none;
 }
 
-/* Scoped preflight resets missing from web.css so native button chrome and UA
-   borders never leak into glass rows, segmented pills or card buttons. */
-.np-apple button {
+/* Scoped preflight resets with zero specificity via :where() so native button
+   chrome never leaks in while author rules (including .nxb/.np-restart-btn) win. */
+:where(.np-apple button) {
   font: inherit;
   letter-spacing: inherit;
   color: inherit;
@@ -72,11 +72,7 @@
   -webkit-appearance: none;
 }
 
-.np-apple h1,
-.np-apple h2,
-.np-apple h3,
-.np-apple h4,
-.np-apple p {
+:where(.np-apple h1, .np-apple h2, .np-apple h3, .np-apple h4, .np-apple p) {
   margin: 0;
 }
 
@@ -206,26 +202,49 @@
 
 .np-apple .tv-focus,
 .tv-focus {
+  color: var(--ap-on-surface);
   transition:
-    background-color 280ms cubic-bezier(0.32, 0.72, 0, 1),
-    color 280ms cubic-bezier(0.32, 0.72, 0, 1),
-    outline-color 280ms cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow 320ms cubic-bezier(0.32, 0.72, 0, 1);
+    background-color 220ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 220ms cubic-bezier(0.32, 0.72, 0, 1),
+    color 220ms cubic-bezier(0.32, 0.72, 0, 1),
+    outline-color 220ms cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.np-apple .tv-focus:not(.is-focused):not(:disabled):hover {
+  background-image: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.14) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.44);
+  color: #ffffff;
 }
 
 .np-apple .tv-focus:focus-visible,
 .np-apple .tv-focus.is-focused,
+.np-apple .tv-focus.is-focused:hover,
 .tv-focus:focus-visible,
 .tv-focus.is-focused {
   outline: 3px solid #ffffff;
   outline-offset: 3px;
   background-image: none;
-  background-color: rgba(255, 255, 255, 0.92);
+  background-color: rgba(255, 255, 255, 0.94);
+  border-color: rgba(255, 255, 255, 0.98);
   color: #0e0e10;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     0 14px 40px rgba(0, 0, 0, 0.48),
     0 0 24px rgba(255, 255, 255, 0.25);
+}
+
+.np-apple .ap-muted-icon {
+  color: var(--ap-error);
+}
+
+.np-apple .tv-focus:focus-visible .ap-muted-icon,
+.np-apple .tv-focus.is-focused .ap-muted-icon {
+  color: #c81e1e;
 }
 
 /* ── Cinema drift on the playing frame ───────────────────────────────────── */
@@ -383,8 +402,8 @@
 
 .np-apple .ap-liquid-hover-invert:hover {
   background-image: none;
-  background-color: var(--ap-on-surface);
-  border-color: var(--ap-on-surface);
+  background-color: rgba(255, 255, 255, 0.94);
+  border-color: rgba(255, 255, 255, 0.98);
   color: var(--ap-surface-lowest);
 }
 
@@ -426,7 +445,7 @@
 }
 
 .np-apple .ap-cloud-menu {
-  width: min(264px, calc(100vw - 32px));
+  width: min(278px, calc(100vw - 32px));
   border-radius: var(--radius-xl);
   padding: var(--ap-gutter-md);
   display: flex;
@@ -497,13 +516,14 @@
 }
 
 .np-apple .ap-track-scroll {
-  max-height: 176px;
+  max-height: 224px;
   overflow-y: auto;
 }
 
 .np-apple .ap-option-row {
   position: relative;
   width: 100%;
+  min-width: 0;
   padding: 6px var(--ap-gutter-sm);
   border-radius: var(--radius-sm);
   display: flex;
@@ -515,8 +535,59 @@
     background-color 160ms ease;
 }
 
+.np-apple .ap-option-row--stacked {
+  padding-block: 7px;
+}
+
+.np-apple .ap-option-main {
+  position: relative;
+  z-index: 10;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+}
+
+.np-apple .ap-option-meta {
+  position: relative;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 48%;
+  flex-shrink: 0;
+}
+
+.np-apple .ap-option-sub {
+  font-size: 11px;
+  line-height: 14px;
+  opacity: 0.72;
+}
+
+.np-apple .ap-option-desc {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--ap-on-surface-variant);
+  opacity: 0.76;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .np-apple .ap-option-row--selected {
   color: var(--ap-surface-lowest);
+}
+
+.np-apple .ap-option-row--selected .ap-option-desc {
+  color: rgba(14, 14, 16, 0.72);
+  opacity: 1;
+}
+
+.np-apple .ap-option-row--selected .ap-option-sub {
+  opacity: 0.8;
 }
 
 .np-apple .ap-option-row--idle {
@@ -524,7 +595,8 @@
 }
 
 .np-apple .ap-option-row--idle:not(:disabled):hover {
-  background-color: rgba(57, 57, 59, 0.42);
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 
 .np-apple .ap-option-pill {
@@ -538,6 +610,7 @@
 .np-apple .ap-settings-row {
   position: relative;
   width: 100%;
+  min-width: 0;
   padding: 8px var(--ap-gutter-sm);
   border-radius: var(--radius-sm);
   display: flex;
@@ -545,7 +618,28 @@
   justify-content: space-between;
   gap: 8px;
   cursor: pointer;
-  transition: color 160ms ease;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.np-apple .ap-settings-row--active {
+  color: var(--ap-surface-lowest);
+}
+
+.np-apple .ap-settings-row--active .ap-settings-row-value {
+  color: rgba(14, 14, 16, 0.74);
+}
+
+.np-apple .ap-settings-row--idle {
+  color: var(--ap-on-surface);
+}
+
+.np-apple .ap-settings-row--idle:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.np-apple .ap-settings-row--idle .ap-settings-row-value {
+  color: var(--ap-on-surface-variant);
 }
 
 .np-apple .ap-seg-group {
@@ -575,7 +669,8 @@
 }
 
 .np-apple .ap-seg-btn--idle:hover {
-  background-color: rgba(57, 57, 59, 0.42);
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
 }
 
 .np-apple .ap-seg-pill {
@@ -628,7 +723,7 @@
 /* ── Popups (Settings / Audio / Subtitles) ───────────────────────────────── */
 
 .np-apple .ap-popup {
-  width: min(288px, calc(100vw - 32px));
+  width: min(308px, calc(100vw - 32px));
   border-radius: var(--radius-xl);
   padding: var(--ap-gutter-lg);
   overflow: hidden;
@@ -746,11 +841,12 @@
   pointer-events: auto;
 }
 
-.np-apple .ap-ripple-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  pointer-events: none;
+.np-apple .ap-side-orb:hover,
+.np-apple .ap-center-orb:hover {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #ffffff;
 }
 
 .np-apple .ap-ripple-ring--primary {
@@ -1145,6 +1241,20 @@
   padding: 4px var(--ap-gutter-md);
   border-radius: 9999px;
   cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.np-apple .ap-library-season-btn--selected {
+  color: var(--ap-surface-lowest);
+}
+
+.np-apple .ap-library-season-btn--idle {
+  color: var(--ap-on-surface);
+}
+
+.np-apple .ap-library-season-btn--idle:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
 }
 
 .np-apple .ap-library-grid {
@@ -1269,6 +1379,12 @@
   cursor: pointer;
   white-space: nowrap;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+  transition: background-color 160ms ease;
+}
+
+.np-apple .ap-pause-primary-btn:hover {
+  background-color: #ffffff;
+  color: var(--ap-surface-lowest);
 }
 
 .np-apple .ap-pause-secondary-btn {
@@ -1277,6 +1393,14 @@
   color: var(--ap-on-surface);
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.np-apple .ap-pause-secondary-btn:hover {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.36);
+  color: #ffffff;
 }
 
 .np-apple .ap-pause-frame-card {
@@ -1326,6 +1450,12 @@
   gap: 6px;
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 160ms ease;
+}
+
+.np-apple .ap-upnext-primary-btn:hover {
+  background-color: #ffffff;
+  color: var(--ap-surface-lowest);
 }
 
 .np-apple .ap-upnext-dismiss-btn {
@@ -1334,10 +1464,12 @@
   color: var(--ap-on-surface);
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .np-apple .ap-upnext-dismiss-btn:hover {
-  background-color: rgba(57, 57, 59, 0.55);
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
 }
 
 /* ── Still Watching prompt ───────────────────────────────────────────────── */
@@ -1396,6 +1528,12 @@
   color: var(--ap-surface-lowest);
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.np-apple .ap-still-primary:hover {
+  background-color: #ffffff;
+  color: var(--ap-surface-lowest);
 }
 
 .np-apple .ap-still-secondary {
@@ -1405,4 +1543,79 @@
   border-radius: 9999px;
   color: var(--ap-on-surface);
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.np-apple .ap-still-secondary:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+/* ── Wired extras: switch frame, embed fallback, unaired & episode nav ───── */
+
+.np-apple .ap-switch-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.np-apple .ap-embed-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 11, 15, 0.86);
+}
+
+.np-apple .ap-embed-card {
+  width: min(380px, calc(100vw - 32px));
+  padding: 24px;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.np-apple .ap-quality-note {
+  padding: 4px 6px;
+  color: var(--ap-on-surface-variant);
+}
+
+.np-apple .ap-ep-nav-btn {
+  padding: 6px 12px;
+  border-radius: 9999px;
+  color: var(--ap-on-surface);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background-color 160ms ease, opacity 160ms ease;
+}
+
+.np-apple .ap-ep-nav-btn:not(:disabled):hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.np-apple .ap-ep-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.np-apple .ap-unaired-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px var(--ap-gutter-sm);
+  border-radius: 9999px;
+  background-color: rgba(14, 14, 16, 0.82);
+  color: var(--ap-on-surface-variant);
 }

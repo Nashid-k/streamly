@@ -7,6 +7,7 @@ import {
   Maximize,
   Minimize,
   Pause,
+  PictureInPicture2,
   Play,
   RotateCcw,
   RotateCw,
@@ -53,6 +54,7 @@ export function TransportBar({
   activeTab,
   activePopup,
   iconSize = "md",
+  skipSeconds = 10,
   chapters = [],
   previewUrl,
   previewBox,
@@ -64,12 +66,16 @@ export function TransportBar({
   onScrubUp,
   onScrubCancel,
   onScrubLeave,
+  onScrubFocus,
   onScrubKeyDown,
   onChangeVolume,
+  onVolumeHoverChange,
   onToggleMute,
   onTogglePlay,
   onRewind10,
   onForward10,
+  onForwardHoldStart,
+  onForwardHoldEnd,
   onSelectTab,
   onTogglePopup,
   popupSlot,
@@ -77,6 +83,9 @@ export function TransportBar({
   onFocusId,
   onOpenLibrary,
   showEpisodesButton = true,
+  pipSupported = false,
+  pipActive = false,
+  onTogglePip,
   isFullscreen = false,
   onToggleFullscreen,
 }) {
@@ -201,6 +210,7 @@ export function TransportBar({
           aria-valuemax={Math.round(durNum)}
           aria-valuenow={Math.round(curNum)}
           tabIndex={0}
+          onFocus={() => onScrubFocus?.()}
           onKeyDown={(e) => onScrubKeyDown?.(e)}
           onPointerDown={handleScrubberPointerDown}
           onPointerMove={handleScrubberPointerMove}
@@ -320,7 +330,7 @@ export function TransportBar({
         >
           {[
             { id: "info", label: "Info" },
-            { id: "chapters", label: "Chapters" },
+            ...(chapters.length > 0 ? [{ id: "chapters", label: "Chapters" }] : []),
           ].map((tab) => {
             const isActive = activePopup === "none" && activeTab === tab.id;
             return (
@@ -336,7 +346,7 @@ export function TransportBar({
                   onSelectTab(tab.id);
                 }}
                 className={`tv-focus liquid-glass ap-pill-btn font-label text-label-lg ${
-                  focusedId === `tab-${tab.id}` || isActive ? "is-focused" : "text-dark-on-surface"
+                  focusedId === `tab-${tab.id}` || isActive ? "is-focused" : ""
                 }`}
               >
                 {tab.label}
@@ -357,9 +367,9 @@ export function TransportBar({
               setRwPulse((n) => n + 1);
               onRewind10();
             }}
-            aria-label="Rewind 10 seconds"
+            aria-label={`Rewind ${skipSeconds} seconds`}
             className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
-              focusedId === "rw" ? "is-focused" : "text-dark-on-surface"
+              focusedId === "rw" ? "is-focused" : ""
             }`}
           >
             <motion.span
@@ -383,7 +393,7 @@ export function TransportBar({
             }}
             aria-label={isPlaying ? "Pause" : "Play"}
             className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--lg ${
-              focusedId === "play" ? "is-focused" : "text-dark-on-surface"
+              focusedId === "play" ? "is-focused" : ""
             }`}
           >
             <AnimatePresence mode="wait" initial={false}>
@@ -408,14 +418,18 @@ export function TransportBar({
             type="button"
             data-focus-id="ff"
             {...liquidButtonMotion}
+            onPointerDown={(e) => onForwardHoldStart?.(e)}
+            onPointerUp={(e) => onForwardHoldEnd?.(e)}
+            onPointerLeave={(e) => onForwardHoldEnd?.(e)}
+            onPointerCancel={(e) => onForwardHoldEnd?.(e)}
             onClick={() => {
               onFocusId?.("");
               setFfPulse((n) => n + 1);
               onForward10();
             }}
-            aria-label="Forward 10 seconds"
+            aria-label={`Forward ${skipSeconds} seconds`}
             className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
-              focusedId === "ff" ? "is-focused" : "text-dark-on-surface"
+              focusedId === "ff" ? "is-focused" : ""
             }`}
           >
             <motion.span
@@ -432,8 +446,14 @@ export function TransportBar({
           {/* Volume */}
           <div
             className="relative flex items-center justify-center"
-            onMouseEnter={() => setVolumeHovered(true)}
-            onMouseLeave={() => setVolumeHovered(false)}
+            onMouseEnter={() => {
+              setVolumeHovered(true);
+              onVolumeHoverChange?.(true);
+            }}
+            onMouseLeave={() => {
+              setVolumeHovered(false);
+              onVolumeHoverChange?.(false);
+            }}
             onWheel={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -535,7 +555,7 @@ export function TransportBar({
                 onToggleMute();
               }}
               className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
-                focusedId === "volume" ? "is-focused" : "text-dark-on-surface"
+                focusedId === "volume" ? "is-focused" : ""
               }`}
             >
               <AnimatePresence mode="wait" initial={false}>
@@ -545,7 +565,7 @@ export function TransportBar({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.68 }}
                   transition={{ duration: 0.16, ease: LIQUID_EASE }}
-                  className={`flex items-center ${effectiveVolume === 0 ? "text-dark-error" : ""}`}
+                  className={`flex items-center ${effectiveVolume === 0 ? "ap-muted-icon" : ""}`}
                 >
                   <VolumeIcon size={utilityIconSize} />
                 </motion.span>
@@ -564,10 +584,29 @@ export function TransportBar({
                 onOpenLibrary?.();
               }}
               className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
-                focusedId === "episodes" ? "is-focused" : "text-dark-on-surface"
+                focusedId === "episodes" ? "is-focused" : ""
               }`}
             >
               <ListVideo size={utilityIconSize} />
+            </motion.button>
+          ) : null}
+
+          {pipSupported ? (
+            <motion.button
+              type="button"
+              data-focus-id="pip"
+              aria-label={pipActive ? "Exit picture-in-picture" : "Picture-in-picture"}
+              aria-pressed={pipActive}
+              {...liquidButtonMotion}
+              onClick={() => {
+                onFocusId?.("");
+                onTogglePip?.();
+              }}
+              className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
+                focusedId === "pip" || pipActive ? "is-focused" : ""
+              }`}
+            >
+              <PictureInPicture2 size={utilityIconSize} />
             </motion.button>
           ) : null}
 
@@ -581,7 +620,7 @@ export function TransportBar({
               onToggleFullscreen?.();
             }}
             className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
-              focusedId === "fullscreen" ? "is-focused" : "text-dark-on-surface"
+              focusedId === "fullscreen" ? "is-focused" : ""
             }`}
           >
             {isFullscreen ? <Minimize size={utilityIconSize} /> : <Maximize size={utilityIconSize} />}
@@ -598,7 +637,7 @@ export function TransportBar({
             }}
             aria-label="Subtitles"
             className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
-              focusedId === "cc" || activePopup === "subtitles" ? "is-focused" : "text-dark-on-surface"
+              focusedId === "cc" || activePopup === "subtitles" ? "is-focused" : ""
             }`}
           >
             <Captions size={utilityIconSize} fill={activePopup === "subtitles" ? "currentColor" : "none"} />
@@ -615,7 +654,7 @@ export function TransportBar({
             }}
             aria-label="Audio options"
             className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
-              focusedId === "audio" || activePopup === "audio" ? "is-focused" : "text-dark-on-surface"
+              focusedId === "audio" || activePopup === "audio" ? "is-focused" : ""
             }`}
           >
             <motion.span
@@ -640,7 +679,7 @@ export function TransportBar({
             className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
               focusedId === "settings" || activePopup === "settings"
                 ? "is-focused"
-                : "text-dark-on-surface"
+                : ""
             }`}
           >
             <motion.span

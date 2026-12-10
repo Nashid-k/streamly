@@ -41,7 +41,7 @@ export function TopBar({
           }}
           aria-label="Back"
           {...liquidButtonMotion}
-          className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--sm pointer-events-auto text-dark-on-surface ${
+          className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--sm pointer-events-auto ${
             focusedId === "back" ? "is-focused" : ""
           }`}
         >
@@ -74,7 +74,7 @@ export function TopBar({
               }}
               aria-label="Switch player mode"
               {...liquidButtonMotion}
-              className="tv-focus liquid-glass ap-mode-pill font-label text-label-sm text-dark-on-surface"
+              className="tv-focus liquid-glass ap-mode-pill font-label text-label-sm"
             >
               {playerMode === "embed" ? "Embed" : "Streamly"}
             </motion.button>
@@ -91,7 +91,7 @@ export function TopBar({
             aria-expanded={cloudMenuOpen}
             {...liquidButtonMotion}
             className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--sm ${
-              focusedId === "cloud" || cloudMenuOpen ? "is-focused" : "text-dark-on-surface"
+              focusedId === "cloud" || cloudMenuOpen ? "is-focused" : ""
             }`}
           >
             <motion.span
@@ -105,7 +105,7 @@ export function TopBar({
         </div>
 
         <AnimatePresence>
-          {cloudMenuOpen && (servers.length > 0 || subservers.length > 0) ? (
+          {cloudMenuOpen ? (
             <motion.div
               key="cloud-servers-menu"
               role="menu"
@@ -120,10 +120,8 @@ export function TopBar({
               <div className="ap-cloud-header">
                 <span className="font-label text-label-sm text-dark-on-surface-variant truncate">
                   {cloudBusy
-                    ? "Switching server…"
-                    : subservers.length > 0
-                      ? subserverHeading || "Mirrors"
-                      : "Stream servers"}
+                    ? "Switching backend…"
+                    : subserverHeading || "Server 1 · Backends"}
                 </span>
               </div>
 
@@ -162,10 +160,12 @@ export function TopBar({
                               className="ap-option-pill"
                             />
                           ) : null}
-                          <span className="relative z-10 truncate text-left">{sub.label}</span>
-                          <span className="relative z-10 flex items-center gap-1.5 shrink-0">
+                          <span className="relative z-10 min-w-0 truncate text-left">
+                            {sub.label}
+                          </span>
+                          <span className="ap-option-meta">
                             {sub.tag ? (
-                              <span className="text-[11px] opacity-70">{sub.tag}</span>
+                              <span className="ap-option-sub truncate">{sub.tag}</span>
                             ) : null}
                             {sub.probing ? (
                               <span className="ap-cloud-spinner" aria-hidden="true" />
@@ -179,58 +179,11 @@ export function TopBar({
                       );
                     })}
                   </div>
-                ) : null}
-
-                {servers.length > 0 ? (
-                  <>
-                    {subservers.length > 0 ? (
-                      <span className="ap-cloud-section-label font-label text-label-sm">
-                        Sources
-                      </span>
-                    ) : null}
-                    <div className="glass-track ap-track-group">
-                      {servers.map((srv, idx) => {
-                        const isSelected = srv.key === activeServerKey;
-                        return (
-                          <motion.button
-                            key={srv.key}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={isSelected}
-                            initial={{ opacity: 0, x: 8 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ ...BUTTON_LIQUID_SPRING, delay: idx * 0.025 }}
-                            whileHover={{ x: isSelected ? 0 : 2 }}
-                            whileTap={{ scale: 0.97 }}
-                            onClick={() => onPickServer?.(srv.key)}
-                            className={`ap-option-row font-label text-label-sm cursor-pointer ${
-                              isSelected ? "ap-option-row--selected" : "ap-option-row--idle"
-                            }`}
-                          >
-                            {isSelected ? (
-                              <motion.span
-                                layoutId="apple-server-active-pill"
-                                transition={PILL_GLIDE_SPRING}
-                                className="ap-option-pill"
-                              />
-                            ) : null}
-                            <span className="relative z-10 truncate">{srv.label}</span>
-                            {isSelected ? (
-                              <motion.span
-                                initial={{ scale: 0.4, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                transition={PILL_GLIDE_SPRING}
-                                className="relative z-10 flex items-center"
-                              >
-                                <Check size={14} aria-hidden="true" />
-                              </motion.span>
-                            ) : null}
-                          </motion.button>
-                        );
-                      })}
-                    </div>
-                  </>
-                ) : null}
+                ) : (
+                  <p className="ap-popup-empty font-label text-label-sm">
+                    No backends available for Server 1.
+                  </p>
+                )}
               </div>
             </motion.div>
           ) : null}

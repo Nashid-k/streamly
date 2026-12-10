@@ -16,6 +16,7 @@ export function CenterActionOverlay({
   centerAction,
   rewindAction,
   forwardAction,
+  skipSeconds = 10,
   onTogglePlay,
   onRewind10,
   onForward10,
@@ -88,7 +89,7 @@ export function CenterActionOverlay({
                 <motion.button
                   type="button"
                   data-player-control-surface="true"
-                  aria-label="Rewind 10 seconds"
+                  aria-label={`Rewind ${skipSeconds} seconds`}
                   onClick={onRewind10}
                   whileHover={{ scale: 1.09, x: -4 }}
                   whileTap={{ scale: 0.89 }}
@@ -121,14 +122,14 @@ export function CenterActionOverlay({
                   <div className="h-4 overflow-hidden flex items-center justify-center">
                     <AnimatePresence mode="popLayout" initial={false}>
                       <motion.span
-                        key={rewindAction.amountSeconds ?? 10}
+                        key={rewindAction.amountSeconds ?? skipSeconds}
                         initial={{ opacity: 0, x: 12, filter: "blur(3px)" }}
                         animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
                         exit={{ opacity: 0, x: -12, filter: "blur(3px)" }}
                         transition={{ duration: 0.24, ease: LIQUID_EASE }}
                         className="font-mono text-mono-time text-dark-on-surface/95 tabular-nums font-medium"
                       >
-                        -{rewindAction.amountSeconds ?? 10}s
+                        -{rewindAction.amountSeconds ?? skipSeconds}s
                       </motion.span>
                     </AnimatePresence>
                   </div>
@@ -217,7 +218,7 @@ export function CenterActionOverlay({
                 <motion.button
                   type="button"
                   data-player-control-surface="true"
-                  aria-label="Forward 10 seconds"
+                  aria-label={`Forward ${skipSeconds} seconds`}
                   onClick={onForward10}
                   whileHover={{ scale: 1.09, x: 4 }}
                   whileTap={{ scale: 0.89 }}
@@ -250,14 +251,14 @@ export function CenterActionOverlay({
                   <div className="h-4 overflow-hidden flex items-center justify-center">
                     <AnimatePresence mode="popLayout" initial={false}>
                       <motion.span
-                        key={forwardAction.amountSeconds ?? 10}
+                        key={forwardAction.amountSeconds ?? skipSeconds}
                         initial={{ opacity: 0, x: -12, filter: "blur(3px)" }}
                         animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
                         exit={{ opacity: 0, x: 12, filter: "blur(3px)" }}
                         transition={{ duration: 0.24, ease: LIQUID_EASE }}
                         className="font-mono text-mono-time text-dark-on-surface/95 tabular-nums font-medium"
                       >
-                        +{forwardAction.amountSeconds ?? 10}s
+                        +{forwardAction.amountSeconds ?? skipSeconds}s
                       </motion.span>
                     </AnimatePresence>
                   </div>

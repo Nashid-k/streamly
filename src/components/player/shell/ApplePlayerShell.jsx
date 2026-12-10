@@ -22,13 +22,18 @@ import {
 } from "../apple";
 import { AudioPopup, SettingsPopup, SubtitlesPopup } from "../apple/PlayerPopups";
 import { FLUID_MORPH_SPRING, LIQUID_EASE, LIQUID_SPRING } from "../apple/motion";
-import {
-  FatalBanner,
-  ResumeCard,
-} from "../chrome";
+import { FatalBanner, ResumeCard } from "../chrome";
 import PlayerSvgSprite from "../chrome/PlayerSvgSprite";
 import StillWatching from "../../../components/StillWatching";
 import { aspectVideoStyle } from "../../../constants/playerUi";
+import {
+  AUTO_SOURCE,
+  DEFAULT_SOURCE_KEY,
+  sourceByKey,
+  sourceByServer,
+} from "../../../constants/sources";
+import { logWarn } from "../../../utils/debugLogger";
+import { formatAirsDate, isEpAired } from "../../../utils/titleDetails";
 import { fmtTime } from "../nativePlayerHelpers";
 
 const SIZE_OPTIONS = [
@@ -48,19 +53,51 @@ const BG_OPTIONS = [
 const POPUP_ORDER = { subtitles: 0, audio: 1, settings: 2 };
 const SIZE_TO_NAME = ["sm", "md", "lg", "lg"];
 const BG_TO_NAME = ["none", "glass", "solid", "outline"];
+const EMBED_LOAD_TIMEOUT_MS = 20_000;
+const SUB_COLOR_STORAGE_KEY = "streamly_player_v4_cc";
 
-function chaptersFromCues(cueBoundaries) {
-  if (!Array.isArray(cueBoundaries)) return [];
-  const out = [];
-  for (const cue of cueBoundaries) {
-    const start = Number(cue?.start) || 0;
-    const end = Number(cue?.end) || 0;
-    if (end <= start) continue;
-    const type = String(cue?.type || "").toLowerCase();
-    const title = cue?.title || cue?.label || "";
-    if (type === "chapter" || (type === "" && title)) {
-      out.push({ start, end, title: title || `Chapter ${out.length + 1}` });
+function chaptersFromCues(cueBoundaries, { duration = 0, isSeries = false } = {}) {
+  if (Array.isArray(cueBoundaries)) {
+    const out = [];
+    for (const cue of cueBoundaries) {
+      const start = Number(cue?.start) || 0;
+      const end = Number(cue?.end) || 0;
+      if (end <= start) continue;
+      const type = String(cue?.type || "").toLowerCase();
+      const title = cue?.title || cue?.label || "";
+      if (type === "chapter" || (type === "" && title)) {
+        out.push({ start, end, title: title || `Chapter ${out.length + 1}` });
+      }
     }
+    return out;
+  }
+
+  // Only build boundary chapters for series when real intro/credits markers exist;
+  // movies without explicit chapter cues never show an empty or fabricated Chapters tab.
+  if (!isSeries || !cueBoundaries || typeof cueBoundaries !== "object") return [];
+  const dur = Number(duration) || 0;
+  const introEnd = Number(cueBoundaries.introEndSeconds) || 0;
+  const creditsStart = Number(cueBoundaries.creditsStartSeconds) || 0;
+  if (introEnd <= 0 && creditsStart <= 0) return [];
+
+  const out = [];
+  let bodyStart = 0;
+  if (introEnd > 0 && (dur <= 0 || introEnd < dur)) {
+    const introStart = Math.max(0, Number(cueBoundaries.introStartSeconds) || 0);
+    if (introStart > 0) {
+      out.push({ start: 0, end: introStart, title: "Cold Open" });
+    }
+    out.push({ start: introStart, end: introEnd, title: "Opening Credits" });
+    bodyStart = introEnd;
+  }
+  const bodyEnd =
+    creditsStart > bodyStart && (dur <= 0 || creditsStart < dur) ? creditsStart : dur;
+  if (bodyEnd > bodyStart) {
+    out.push({ start: bodyStart, end: bodyEnd, title: "Episode" });
+  }
+  if (creditsStart > bodyStart && (dur <= 0 || creditsStart < dur)) {
+    const creditsEnd = Math.max(creditsStart + 1, Number(cueBoundaries.creditsEndSeconds) || dur);
+    out.push({ start: creditsStart, end: creditsEnd, title: "Credits" });
   }
   return out;
 }
@@ -71,6 +108,15 @@ function subtitleColorName(color) {
   if (value.includes("00ffff") || value.includes("68d3ff") || value === "cyan") return "cyan";
   if (value.includes("95ff50") || value.includes("30d158") || value === "green") return "green";
   return "white";
+}
+
+function readStoredSubtitleColor() {
+  try {
+    const val = window.localStorage.getItem(SUB_COLOR_STORAGE_KEY);
+    return val ? subtitleColorName(val) : null;
+  } catch {
+    return null;
+  }
 }
 
 export default function ApplePlayerShell(props) {
@@ -102,29 +148,41 @@ export default function ApplePlayerShell(props) {
     daobanServer = "",
     daobanServers = [],
     deadDubs,
+    desktopHoldRelease,
+    dismissStillWatching,
+    displaySubtitle = "",
     displayTitle,
     doSkipIntro,
     doSkipOutro,
+    dropdownSwitch = false,
     dubTracks = [],
     embedRef,
     embedUrl,
+    ended = false,
     episode,
     episodes = [],
     everPlayed,
     fatal,
+    goEpNext,
+    goEpPrev,
     goFullscreen,
     handleGestureMove,
     handleHoldEnd,
     handleVideoTouchEnd,
+    hold2x = false,
     hoverRatio,
     hud,
+    hudSeq = 0,
     isFetchingSubtitles,
     isFullscreen,
     manualHeight,
+    mediaType,
     muted,
+    nextDisabled = true,
     onBack10,
     onExitPlayer,
     onForward10,
+    onForwardHoldStart,
     onPickDaobanServer,
     onPickPlaybackRate,
     onPickRivoServer,
@@ -151,22 +209,30 @@ export default function ApplePlayerShell(props) {
     onVideoTouchStart,
     onVolumeChange,
     orderedSources = [],
+    overview = "",
     panel,
+    panelBackRef,
     pickAudio,
     pickAuto,
     pickDub,
     pickQuality,
     pickServer,
+    pickSourceQuality,
+    pipActive = false,
+    pipSupported = false,
     playbackRate,
     playerMode,
     playing,
     poke,
     posterUrl,
     prefs,
+    prevDisabled = true,
     previewBox,
     previewUrl,
     probingSubServer = null,
     qualities = [],
+    qualityNote = "",
+    requestedServer,
     resumeOffer,
     restartFromStart,
     retryLoad,
@@ -184,18 +250,26 @@ export default function ApplePlayerShell(props) {
     setSubtitleBg,
     setSubtitleSize,
     setUpNext,
+    setVolHover,
+    showEpisodeNav = false,
     showSkipIntro,
     showSkipOutro,
     showStage,
+    skipSeconds = 10,
+    sourceHeight = null,
+    sourceVariants = [],
+    spinner = false,
     stageNote,
     stillWatching,
     subtitleBg,
+    subtitleEnabled = true,
     subtitleError,
     subtitleLanguages = [],
     subtitleSize,
     switchFrame,
     toggleAutoplay,
     toggleMute,
+    togglePip,
     togglePlay,
     upNext,
     upNextMs,
@@ -215,15 +289,29 @@ export default function ApplePlayerShell(props) {
   const [pausePreviewDelay, setPausePreviewDelay] = useState(5);
   const [pauseTick, setPauseTick] = useState(0);
   const [iconSize, setIconSize] = useState("md");
-  const [subtitleColorOverride, setSubtitleColorOverride] = useState(null);
+  const [subtitleColorOverride, setSubtitleColorOverride] = useState(readStoredSubtitleColor);
   const [popupDirection, setPopupDirection] = useState(0);
   const [centerAction, setCenterAction] = useState(null);
   const [rewindAction, setRewindAction] = useState(null);
   const [forwardAction, setForwardAction] = useState(null);
-  const [nextDismissed, setNextDismissed] = useState(false);
+  const episodeKey = `${season ?? ""}:${episode ?? ""}`;
+  const [dismissedEpisodeKey, setDismissedEpisodeKey] = useState(null);
+  const [endedTick, setEndedTick] = useState({ epKey: null, sec: 0 });
+  const nextDismissed = dismissedEpisodeKey === episodeKey;
+  const endedElapsedSec = endedTick.epKey === episodeKey ? endedTick.sec : 0;
+  const [embedNonce, setEmbedNonce] = useState(0);
+  const [embedLoadedKey, setEmbedLoadedKey] = useState("");
+  const [embedTimedOutKey, setEmbedTimedOutKey] = useState("");
+
   const actionSeq = useRef(0);
   const prevPopupRef = useRef("none");
+  const lastHudSeqRef = useRef(hudSeq);
+  const prevPlayingRef = useRef(playing);
+  const prevEverPlayedRef = useRef(everPlayed);
+  const suppressNextTransitionHudRef = useRef(false);
   const timers = useRef({ center: null, rewind: null, forward: null });
+
+  const skipStep = Math.max(1, Number(skipSeconds) || 10);
 
   const clearTimers = useCallback(() => {
     for (const key of Object.keys(timers.current)) {
@@ -234,21 +322,38 @@ export default function ApplePlayerShell(props) {
 
   useEffect(() => clearTimers, [clearTimers]);
 
+  /* ── Effective source resolution (never highlight `__auto__`) ──────────── */
+
+  const effectiveSourceKey = useMemo(() => {
+    const requested =
+      requestedServer && requestedServer !== AUTO_SOURCE.key ? requestedServer : null;
+    const committed =
+      activeSourceKey && activeSourceKey !== AUTO_SOURCE.key ? activeSourceKey : null;
+    const raw = requested || committed || DEFAULT_SOURCE_KEY;
+    const resolved = sourceByKey(raw) || sourceByServer(raw);
+    return resolved?.key || raw;
+  }, [requestedServer, activeSourceKey]);
+
   /* ── Data derived from the real player state ───────────────────────────── */
 
   /* `episodes` arrives as buildPlaybackEpisodes output
-     ({ number, title, name, still, overview, runtimeMinutes }), so every read
-     goes through one adapter rather than assuming TMDB's raw shape. */
+     ({ number, title, name, still, overview, runtimeMinutes, airDate }), so
+     every read goes through one adapter rather than assuming TMDB's raw shape. */
   const normalizedEpisodes = useMemo(
     () =>
-      (Array.isArray(episodes) ? episodes : []).map((e) => ({
-        ...e,
-        number: e.number ?? e.episodeNumber,
-        title: e.title || e.name || "",
-        thumbnailUrl: e.still || e.thumbnailUrl || null,
-        description: e.overview || e.description || "",
-        duration: e.duration || (e.runtimeMinutes ? `${e.runtimeMinutes}m` : ""),
-      })),
+      (Array.isArray(episodes) ? episodes : []).map((e) => {
+        const aired = e.aired !== undefined ? Boolean(e.aired) : isEpAired(e);
+        return {
+          ...e,
+          number: e.number ?? e.episodeNumber,
+          title: e.title || e.name || "",
+          thumbnailUrl: e.still || e.thumbnailUrl || null,
+          description: e.overview || e.description || "",
+          duration: e.duration || (e.runtimeMinutes ? `${e.runtimeMinutes}m` : ""),
+          aired,
+          airLabel: !aired && e.airDate ? `Airs ${formatAirsDate(e.airDate)}` : "",
+        };
+      }),
     [episodes]
   );
 
@@ -257,11 +362,18 @@ export default function ApplePlayerShell(props) {
     [normalizedEpisodes, episode]
   );
 
+  const isSeries =
+    mediaType === "tv" ||
+    normalizedEpisodes.length > 0 ||
+    Number(season) > 1 ||
+    Number(episode) > 1;
+  const metaLabel = isSeries ? `Season ${season} · Episode ${episode}` : "";
+
   const chapters = useMemo(() => {
-    const parsed = chaptersFromCues(cueBoundaries);
+    const parsed = chaptersFromCues(cueBoundaries, { duration: safeDuration, isSeries });
     const still = currentEpisode?.thumbnailUrl || backdropUrl || "";
     return parsed.map((c) => ({ ...c, thumbnailUrl: still }));
-  }, [cueBoundaries, currentEpisode, backdropUrl]);
+  }, [cueBoundaries, safeDuration, isSeries, currentEpisode, backdropUrl]);
 
   const currentChapter = useMemo(() => {
     if (!chapters.length) return null;
@@ -282,8 +394,11 @@ export default function ApplePlayerShell(props) {
     };
   }, [upNext, nextDismissed, backdropUrl]);
 
-  const remainingSeconds = Math.max(0, Math.round((Number(safeDuration) || 0) - (Number(currentTime) || 0)));
-  const upNextWindow = Math.max(1, Math.round((Number(upNextMs) || 0) / 1000));
+  const remainingSeconds = Math.max(
+    0,
+    Math.round((Number(safeDuration) || 0) - (Number(currentTime) || 0))
+  );
+  const upNextWindow = Math.max(1, Math.round((Number(upNextMs) || 10_000) / 1000));
 
   const isMuted = muted || autoMuted || volume === 0;
   const qualityLabel = currentHeight
@@ -294,13 +409,12 @@ export default function ApplePlayerShell(props) {
       ? `${manualHeight}p`
       : "";
 
-  /* `displaySubtitle` is the title's synopsis in this app, not an episode
-     label, so the series label is derived from the season/episode pair. */
-  const isSeries =
-    normalizedEpisodes.length > 0 || Number(season) > 1 || Number(episode) > 1;
-  const metaLabel = isSeries ? `Season ${season} · Episode ${episode}` : "";
-
-  const synopsis = currentEpisode?.description || "";
+  const normalizedOverview =
+    overview ||
+    (displaySubtitle && !/^S\d+:E\d+$/i.test(String(displaySubtitle).trim())
+      ? displaySubtitle
+      : "");
+  const synopsis = currentEpisode?.description || normalizedOverview || "";
   const currentSeasonEpisodes = useMemo(() => {
     if (!normalizedEpisodes.length) return [];
     const same = normalizedEpisodes.filter(
@@ -309,12 +423,10 @@ export default function ApplePlayerShell(props) {
     return same.length ? same : normalizedEpisodes;
   }, [normalizedEpisodes, season]);
 
-  /* The Info drawer can name the next episode during normal playback; the
-     engine's `upNext` only exists once the episode has ended. */
   const nextInSeries = useMemo(() => {
     const idx = currentSeasonEpisodes.findIndex((e) => e.number === episode);
     const next = idx >= 0 ? currentSeasonEpisodes[idx + 1] : null;
-    if (!next) return null;
+    if (!next || next.aired === false) return null;
     return {
       id: next.number,
       label: `Next · E${next.number}`,
@@ -323,79 +435,26 @@ export default function ApplePlayerShell(props) {
     };
   }, [currentSeasonEpisodes, episode, backdropUrl]);
 
-  /* ── Subserver list for the Cloud menu ─────────────────────────────────── */
+  /* ── Subserver list for the Cloud menu (Server 1 backends only) ────────── */
 
   const { subserverHeading, subservers, onPickSubserver } = useMemo(() => {
-    const activeName =
-      orderedSources.find((s) => s.key === activeSourceKey)?.label || "Server";
+    const server1Name =
+      orderedSources.find((s) => s.key === "rivo-1")?.label || "Server 1";
 
-    if (activeSourceKey === "daoban-1" && daobanServers.length > 0) {
-      const mirrors = Array.isArray(availability?.mirrors) ? availability.mirrors : [];
-      const rows = [
-        {
-          key: "",
-          label: "Auto",
-          tag: "provider pick",
-          available: null,
-          probing: false,
-          selected: daobanServer === "",
-        },
-        ...daobanServers.map((m) => {
-          const found = mirrors.find((x) => x.id === m.id);
-          return {
-            key: m.id,
-            label: m.name,
-            tag: m.language ? m.language.toUpperCase() : "",
-            available: found ? found.available : null,
-            probing: probingSubServer === `daoban:${m.id}`,
-            selected: daobanServer === m.id,
-          };
-        }),
-      ];
-      return {
-        subserverHeading: `${activeName} · Mirrors`,
-        subservers: rows,
-        onPickSubserver: async (id) => {
-          await onPickDaobanServer?.(id);
-          setCloudOpen(false);
-          poke?.();
-        },
-      };
-    }
-
-    if (activeSourceKey === "zxc-andromeda" && zxcServers.length > 0) {
-      const rows = zxcServers.map((b) => ({
-        key: b.server,
-        label: b.name,
-        tag: b.tag || "",
-        available: availability?.zxc?.[b.server] ?? null,
-        probing: probingSubServer === `zxc:${b.server}`,
-        selected: zxcServer === b.server,
-      }));
-      return {
-        subserverHeading: `${activeName} · Backends`,
-        subservers: rows,
-        onPickSubserver: async (srv) => {
-          await onPickZxcServer?.(srv);
-          setCloudOpen(false);
-          poke?.();
-        },
-      };
-    }
-
-    if ((activeSourceKey === "rivo-1" || !activeSourceKey) && rivoServers.length > 0) {
+    if (rivoServers.length > 0) {
       const rows = rivoServers.map((b) => ({
         key: b.server,
         label: b.name,
         tag: b.tag || "",
         available: availability?.rivoServers?.[b.server] ?? null,
         probing: probingSubServer === `rivo:${b.server}`,
-        selected: rivoServer === b.server,
+        selected: effectiveSourceKey === "rivo-1" && rivoServer === b.server,
       }));
       return {
-        subserverHeading: `${activeName} · Backends`,
+        subserverHeading: `${server1Name} · Backends`,
         subservers: rows,
         onPickSubserver: async (srv) => {
+          if (effectiveSourceKey !== "rivo-1") pickServer?.("rivo-1");
           await onPickRivoServer?.(srv);
           setCloudOpen(false);
           poke?.();
@@ -403,20 +462,15 @@ export default function ApplePlayerShell(props) {
       };
     }
 
-    return { subserverHeading: "", subservers: [], onPickSubserver: null };
+    return { subserverHeading: `${server1Name} · Backends`, subservers: [], onPickSubserver: null };
   }, [
     orderedSources,
-    activeSourceKey,
-    daobanServers,
-    daobanServer,
-    zxcServers,
-    zxcServer,
+    effectiveSourceKey,
     rivoServers,
     rivoServer,
     availability,
     probingSubServer,
-    onPickDaobanServer,
-    onPickZxcServer,
+    pickServer,
     onPickRivoServer,
     poke,
   ]);
@@ -442,18 +496,34 @@ export default function ApplePlayerShell(props) {
       }
       prevPopupRef.current = activePopup;
     }
-    if (panel === "video") setSettingsPage("quality");
-    else if (panel === "servers") setSettingsPage("source");
-    else if (panel === "playback") setSettingsPage("playback");
-    else if (panel === "appearance") setSettingsPage("appearance");
-    else if (panel === "settings") setSettingsPage("root");
   }, [panel, activePopup]);
 
-  /* ── Chrome helpers ─────────────────────────────────────────────────────── */
+  const effectiveSettingsPage =
+    panel === "video"
+      ? "quality"
+      : panel === "servers"
+        ? "source"
+        : panel === "playback"
+          ? "playback"
+          : panel === "appearance"
+            ? "appearance"
+            : panel === "settings"
+              ? settingsPage
+              : "root";
 
-  /* Pointer activity reveals chrome and defers the idle pause preview. It must
-     NOT dismiss an already-open preview (the pointer moves over it), and it must
-     not schedule a state update on every mouse move while playing. */
+  const handleSettingsNavigate = useCallback(
+    (nextPage) => {
+      setSettingsPage(nextPage);
+      if (nextPage === "root" && panel && panel !== "settings") {
+        setPanel?.("settings");
+      }
+      poke?.();
+    },
+    [panel, setPanel, poke]
+  );
+
+  /* ── Chrome & Action HUD helpers ────────────────────────────────────────── */
+
   const reveal = useCallback(() => {
     poke?.();
     if (!playing && !pausePreview) setPauseTick((t) => t + 1);
@@ -462,6 +532,7 @@ export default function ApplePlayerShell(props) {
   const closeTransient = useCallback(() => {
     setActiveTab(null);
     setCloudOpen(false);
+    setSettingsPage("root");
     setPauseTick((t) => t + 1);
     if (panel) setPanel?.(null);
   }, [panel, setPanel]);
@@ -475,48 +546,67 @@ export default function ApplePlayerShell(props) {
     timers.current.center = window.setTimeout(() => setCenterAction(null), 820);
   }, []);
 
-  const triggerDirection = useCallback((dir) => {
-    actionSeq.current += 1;
-    setCenterAction(null);
-    if (dir === "rewind") {
-      setForwardAction(null);
-      setRewindAction((prev) => ({
-        id: actionSeq.current,
-        type: "rewind",
-        amountSeconds: (prev?.amountSeconds ?? 0) + 10,
-      }));
-      if (timers.current.rewind) window.clearTimeout(timers.current.rewind);
-      timers.current.rewind = window.setTimeout(() => setRewindAction(null), 950);
-    } else {
-      setRewindAction(null);
-      setForwardAction((prev) => ({
-        id: actionSeq.current,
-        type: "forward",
-        amountSeconds: (prev?.amountSeconds ?? 0) + 10,
-      }));
-      if (timers.current.forward) window.clearTimeout(timers.current.forward);
-      timers.current.forward = window.setTimeout(() => setForwardAction(null), 950);
+  const triggerDirection = useCallback(
+    (dir, step = skipStep) => {
+      actionSeq.current += 1;
+      setCenterAction(null);
+      if (dir === "rewind") {
+        setForwardAction(null);
+        setRewindAction((prev) => ({
+          id: actionSeq.current,
+          type: "rewind",
+          amountSeconds: (prev?.amountSeconds ?? 0) + step,
+        }));
+        if (timers.current.rewind) window.clearTimeout(timers.current.rewind);
+        timers.current.rewind = window.setTimeout(() => setRewindAction(null), 950);
+      } else {
+        setRewindAction(null);
+        setForwardAction((prev) => ({
+          id: actionSeq.current,
+          type: "forward",
+          amountSeconds: (prev?.amountSeconds ?? 0) + step,
+        }));
+        if (timers.current.forward) window.clearTimeout(timers.current.forward);
+        timers.current.forward = window.setTimeout(() => setForwardAction(null), 950);
+      }
+    },
+    [skipStep]
+  );
+
+  /* Mirror keyboard / MediaSession / touch-gesture HUD flashes (`play`, `pause`,
+     `seek`) into the Apple CenterActionOverlay so keyboard shortcuts produce the
+     same fluid orbs as clicking the transport buttons. */
+  useEffect(() => {
+    if (!hud || hudSeq === lastHudSeqRef.current) return;
+    lastHudSeqRef.current = hudSeq;
+    if (hud.kind === "play" || hud.kind === "pause") {
+      setPausePreview(false);
+      triggerCenter(hud.kind);
+    } else if (hud.kind === "seek" && typeof hud.value === "number" && hud.value !== 0) {
+      setPausePreview(false);
+      triggerDirection(hud.value < 0 ? "rewind" : "forward", Math.abs(Math.round(hud.value)));
     }
-  }, []);
+  }, [hud, hudSeq, triggerCenter, triggerDirection]);
 
   const handleTogglePlay = useCallback(() => {
     setPausePreview(false);
     setPauseTick((t) => t + 1);
+    suppressNextTransitionHudRef.current = true;
     triggerCenter(playing ? "pause" : "play");
     togglePlay?.();
   }, [playing, togglePlay, triggerCenter]);
 
   const handleRewind = useCallback(() => {
     setPausePreview(false);
-    triggerDirection("rewind");
+    triggerDirection("rewind", skipStep);
     onBack10?.();
-  }, [onBack10, triggerDirection]);
+  }, [onBack10, skipStep, triggerDirection]);
 
   const handleForward = useCallback(() => {
     setPausePreview(false);
-    triggerDirection("forward");
+    triggerDirection("forward", skipStep);
     onForward10?.();
-  }, [onForward10, triggerDirection]);
+  }, [onForward10, skipStep, triggerDirection]);
 
   const handleBack = useCallback(() => {
     if (pausePreview) {
@@ -542,6 +632,45 @@ export default function ApplePlayerShell(props) {
     onExitPlayer?.();
   }, [pausePreview, cloudOpen, libraryOpen, panel, activeTab, setPanel, onExitPlayer]);
 
+  /* Wire Escape back-step for `usePlayerKeyboard` without mutating refs during render. */
+  useEffect(() => {
+    if (!panelBackRef) return undefined;
+    panelBackRef.current = () => {
+      if (activePopup === "settings" && effectiveSettingsPage !== "root") {
+        setSettingsPage("root");
+        setPanel?.("settings");
+        poke?.();
+        return;
+      }
+      if (panel) {
+        setSettingsPage("root");
+        setPanel?.(null);
+        poke?.();
+        return;
+      }
+      if (cloudOpen) {
+        setCloudOpen(false);
+        poke?.();
+        return;
+      }
+      if (libraryOpen) {
+        setLibraryOpen(false);
+        poke?.();
+        return;
+      }
+      if (activeTab) {
+        setActiveTab(null);
+        poke?.();
+        return;
+      }
+      if (pausePreview) {
+        setPausePreview(false);
+        poke?.();
+      }
+    };
+    return undefined;
+  }, [panelBackRef, activePopup, effectiveSettingsPage, panel, cloudOpen, libraryOpen, activeTab, pausePreview, setPanel, poke]);
+
   const handleTogglePopup = useCallback(
     (kind) => {
       setPausePreview(false);
@@ -555,8 +684,10 @@ export default function ApplePlayerShell(props) {
         if (activePopup === "audio") setPanel?.(null);
         else onTogglePanel?.("audio");
       } else if (activePopup === "settings") {
+        setSettingsPage("root");
         setPanel?.(null);
       } else {
+        setSettingsPage("root");
         onToggleSettings?.();
       }
     },
@@ -576,6 +707,37 @@ export default function ApplePlayerShell(props) {
 
   const isInitialStage = Boolean((showStage || !everPlayed) && playerMode !== "embed");
 
+  /* Keep PausePreview strictly synchronized with playback transitions (including
+     Space / k / external resume) and mirror keyboard Play/Pause transitions into
+     the fluid center orb. */
+  useEffect(() => {
+    if (playing && pausePreview) {
+      setPausePreview(false);
+      setPauseTick((t) => t + 1);
+    }
+    if (prevEverPlayedRef.current && everPlayed && !isInitialStage && prevPlayingRef.current !== playing) {
+      if (!suppressNextTransitionHudRef.current) {
+        triggerCenter(playing ? "play" : "pause");
+        poke?.();
+      }
+      suppressNextTransitionHudRef.current = false;
+    }
+    prevPlayingRef.current = playing;
+    prevEverPlayedRef.current = everPlayed;
+  }, [playing, everPlayed, isInitialStage, pausePreview, triggerCenter, poke]);
+
+  const isPausePreviewVisible = Boolean(
+    pausePreview &&
+      !playing &&
+      !libraryOpen &&
+      !isInitialStage &&
+      !resumeOffer &&
+      !fatal &&
+      !stillWatching &&
+      !ended &&
+      playerMode !== "embed"
+  );
+
   /* Auto pause-preview after the viewer leaves a paused title alone. */
   useEffect(() => {
     if (
@@ -591,6 +753,7 @@ export default function ApplePlayerShell(props) {
       fatal ||
       stillWatching ||
       scrubDragging ||
+      ended ||
       playerMode === "embed"
     ) {
       return undefined;
@@ -610,6 +773,7 @@ export default function ApplePlayerShell(props) {
     fatal,
     stillWatching,
     scrubDragging,
+    ended,
     playerMode,
     pauseTick,
   ]);
@@ -618,9 +782,58 @@ export default function ApplePlayerShell(props) {
     if (playerMode === "embed") setPausePreview(false);
   }, [playerMode]);
 
+  /* ── Embed load watchdog ─────────────────────────────────────────────────── */
+
+  const activeEmbedKey = playerMode === "embed" && embedUrl ? `${embedUrl}#${embedNonce}` : "";
+  const embedLoaded = Boolean(activeEmbedKey && embedLoadedKey === activeEmbedKey);
+  const embedTimedOut = Boolean(activeEmbedKey && embedTimedOutKey === activeEmbedKey && !embedLoaded);
+
   useEffect(() => {
-    setNextDismissed(false);
-  }, [episode]);
+    if (!activeEmbedKey || embedLoaded) return undefined;
+    const timer = window.setTimeout(() => {
+      setEmbedTimedOutKey(activeEmbedKey);
+    }, EMBED_LOAD_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [activeEmbedKey, embedLoaded]);
+
+  const retryEmbed = useCallback(() => {
+    setEmbedLoadedKey("");
+    setEmbedTimedOutKey("");
+    setEmbedNonce((n) => n + 1);
+  }, []);
+
+  /* ── Up Next countdown tick when episode has ended ───────────────────────── */
+
+  const effectiveTab = activeTab === "chapters" && chapters.length === 0 ? null : activeTab;
+  const isOverlayOpen = Boolean(panel || effectiveTab || cloudOpen || libraryOpen);
+  const hideChrome = isPausePreviewVisible || (!controlsVisible && !isOverlayOpen) || isInitialStage;
+  const hideTopBar = isPausePreviewVisible || (!controlsVisible && !isInitialStage && !isOverlayOpen);
+
+  const showUpNext = Boolean(
+    nextEpisode &&
+      !isPausePreviewVisible &&
+      !libraryOpen &&
+      !isInitialStage &&
+      activePopup === "none" &&
+      effectiveTab === null &&
+      (ended || remainingSeconds <= upNextWindow)
+  );
+
+  useEffect(() => {
+    if (!showUpNext || (!ended && remainingSeconds > 0)) return undefined;
+    const id = window.setInterval(() => {
+      setEndedTick((prev) => ({
+        epKey: episodeKey,
+        sec: Math.min(upNextWindow, (prev.epKey === episodeKey ? prev.sec : 0) + 1),
+      }));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [showUpNext, ended, remainingSeconds, upNextWindow, episodeKey]);
+
+  const upNextRemaining =
+    ended || remainingSeconds <= 0
+      ? Math.max(0, upNextWindow - endedElapsedSec)
+      : remainingSeconds;
 
   /* ── Buffered fraction from the element's ranges ────────────────────────── */
 
@@ -728,6 +941,14 @@ export default function ApplePlayerShell(props) {
     [pickQuality, poke]
   );
 
+  const handlePickSourceQuality = useCallback(
+    (height) => {
+      pickSourceQuality?.(height);
+      poke?.();
+    },
+    [pickSourceQuality, poke]
+  );
+
   const handlePickTrack = useCallback(
     (track) => {
       if (track.dubIndex !== undefined) pickDub?.(track.dubIndex);
@@ -766,8 +987,9 @@ export default function ApplePlayerShell(props) {
   const handlePickSpeed = useCallback(
     (rate) => {
       onPickPlaybackRate?.(rate);
+      poke?.();
     },
-    [onPickPlaybackRate]
+    [onPickPlaybackRate, poke]
   );
 
   const handlePickAspect = useCallback(
@@ -777,6 +999,17 @@ export default function ApplePlayerShell(props) {
     },
     [setAspectRatioIndex, poke]
   );
+
+  const handleChangeSubtitleColor = useCallback((nextColor) => {
+    setSubtitleColorOverride(nextColor);
+    try {
+      window.localStorage.setItem(SUB_COLOR_STORAGE_KEY, nextColor);
+    } catch (error) {
+      logWarn("player", "Could not persist subtitle color preference.", {
+        message: error?.message,
+      });
+    }
+  }, []);
 
   /* ── Stage click: 3-zone cinema stage like the design ───────────────────── */
 
@@ -797,10 +1030,8 @@ export default function ApplePlayerShell(props) {
       const ratioX = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
       if (ratioX < 0.28) {
         onRewindSkip?.();
-        triggerDirection("rewind");
       } else if (ratioX > 0.72) {
         onForwardSkip?.();
-        triggerDirection("forward");
       } else {
         handleTogglePlay();
       }
@@ -813,7 +1044,6 @@ export default function ApplePlayerShell(props) {
       closeTransient,
       onRewindSkip,
       onForwardSkip,
-      triggerDirection,
       handleTogglePlay,
     ]
   );
@@ -822,18 +1052,25 @@ export default function ApplePlayerShell(props) {
     return null;
   }
 
-  const hideChrome = pausePreview || !controlsVisible || isInitialStage;
-  const hideTopBar = pausePreview || (!controlsVisible && !isInitialStage);
-  const showUpNext =
-    !pausePreview &&
-    !libraryOpen &&
-    !isInitialStage &&
-    activePopup === "none" &&
-    activeTab === null &&
-    nextEpisode &&
-    remainingSeconds > 0 &&
-    remainingSeconds <= upNextWindow;
+  const activeSubtitleLanguage = subtitleEnabled ? currentSubtitle?.language || "" : "";
+  const visibleSubtitleText = subtitleEnabled ? activeSubtitle : "";
   const activeSubtitleColor = subtitleColorOverride || subtitleColorName(prefs?.subtitleColor);
+
+  const isLoadingRingVisible =
+    !isInitialStage &&
+    !dropdownSwitch &&
+    (buffering || spinner || Boolean(switchFrame)) &&
+    playerMode !== "embed";
+
+  const showTopHudPill =
+    !isPausePreviewVisible &&
+    !libraryOpen &&
+    playerMode !== "embed" &&
+    (hold2x ||
+      hud?.kind === "volume" ||
+      hud?.kind === "aspect" ||
+      hud?.kind === "speed" ||
+      hud?.kind === "subs");
 
   return (
     <MotionConfig reducedMotion="user">
@@ -841,9 +1078,18 @@ export default function ApplePlayerShell(props) {
         ref={screenRef}
         onPointerMove={reveal}
         onPointerEnter={reveal}
+        onPointerDown={dismissStillWatching}
         onFocusCapture={reveal}
         onWheel={(e) => {
-          if (panel) return;
+          if (
+            panel ||
+            libraryOpen ||
+            cloudOpen ||
+            effectiveTab ||
+            e.target.closest?.(".np-apple-scroll, [data-player-control-surface]")
+          ) {
+            return;
+          }
           e.preventDefault();
           const delta = e.deltaY < 0 ? 0.05 : -0.05;
           onVolumeChange?.(Math.min(1, Math.max(0, volume + delta)));
@@ -853,7 +1099,8 @@ export default function ApplePlayerShell(props) {
           "np-root",
           "np-apple",
           !playing ? "paused" : "",
-          hideChrome && playing && !pausePreview ? "idle" : "",
+          ended ? "ended" : "",
+          hideChrome && playing && !isPausePreviewVisible ? "idle" : "",
           panel ? "menu" : "",
           isMuted ? "is-muted" : "",
           isFullscreen ? "is-fs" : "",
@@ -901,16 +1148,62 @@ export default function ApplePlayerShell(props) {
             }}
           />
 
+          {typeof switchFrame === "string" && switchFrame && playerMode !== "embed" ? (
+            <img src={switchFrame} alt="" className="ap-switch-frame" aria-hidden="true" />
+          ) : null}
+
           {playerMode === "embed" ? (
             embedUrl ? (
-              <iframe
-                ref={embedRef}
-                src={embedUrl}
-                title="CineSrc embed player"
-                allow="autoplay *; fullscreen *; picture-in-picture *; encrypted-media *"
-                allowFullScreen
-                referrerPolicy="origin"
-              />
+              <>
+                <iframe
+                  key={activeEmbedKey}
+                  ref={embedRef}
+                  src={embedUrl}
+                  title="CineSrc embed player"
+                  onLoad={() => {
+                    setEmbedTimedOutKey("");
+                    setEmbedLoadedKey(activeEmbedKey);
+                  }}
+                  allow="autoplay *; fullscreen *; picture-in-picture *; encrypted-media *"
+                  allowFullScreen
+                  referrerPolicy="origin"
+                />
+                {!embedLoaded && !embedTimedOut ? (
+                  <div className="np-embed-loader">
+                    <div className="np-apple-loader" aria-hidden="true" />
+                  </div>
+                ) : null}
+                {embedTimedOut ? (
+                  <div className="ap-embed-fallback" role="alert">
+                    <div className="liquid-glass ap-embed-card">
+                      <p className="font-headline text-title-md text-dark-on-surface">
+                        Embed player took too long to respond
+                      </p>
+                      <p className="font-body text-body-md text-dark-on-surface-variant">
+                        Retry loading the embed or switch back to Streamly native playback.
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={retryEmbed}
+                          className="ap-upnext-primary-btn font-label text-label-lg"
+                        >
+                          Retry
+                        </button>
+                        {typeof onToggleMode === "function" ? (
+                          <button
+                            type="button"
+                            onClick={() => onToggleMode("streamly")}
+                            className="glass-track ap-upnext-dismiss-btn font-label text-label-sm"
+                          >
+                            Use Streamly
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </>
             ) : (
               <div className="np-embed-empty">This title has no playable embed.</div>
             )
@@ -959,9 +1252,9 @@ export default function ApplePlayerShell(props) {
           ) : null}
         </AnimatePresence>
 
-        {/* Buffering ring */}
+        {/* Buffering / stream-switch ring */}
         <AnimatePresence>
-          {!isInitialStage && (buffering || switchFrame) && playerMode !== "embed" ? (
+          {isLoadingRingVisible ? (
             <motion.div
               key="buffer-ring"
               initial={{ opacity: 0 }}
@@ -977,6 +1270,7 @@ export default function ApplePlayerShell(props) {
         {/* Overlay */}
         <div
           className="apple-ui"
+          style={playerMode === "embed" ? { pointerEvents: "none" } : undefined}
           onClick={handleStageClick}
           onTouchStart={(e) => {
             if (e.target.closest?.("[data-player-control-surface]")) return;
@@ -1035,8 +1329,8 @@ export default function ApplePlayerShell(props) {
                   return next;
                 });
               }}
-              servers={sourceRows}
-              activeServerKey={activeSourceKey}
+              servers={[]}
+              activeServerKey={effectiveSourceKey}
               onPickServer={handlePickSource}
               subservers={subservers}
               subserverHeading={subserverHeading}
@@ -1053,12 +1347,13 @@ export default function ApplePlayerShell(props) {
           </motion.div>
 
           <AnimatePresence>
-            {!pausePreview && !libraryOpen && !isInitialStage ? (
+            {!isPausePreviewVisible && !libraryOpen && !isInitialStage ? (
               <CenterActionOverlay
                 key="center-hud"
                 centerAction={centerAction}
                 rewindAction={rewindAction}
                 forwardAction={forwardAction}
+                skipSeconds={skipStep}
                 onTogglePlay={handleTogglePlay}
                 onRewind10={handleRewind}
                 onForward10={handleForward}
@@ -1066,11 +1361,11 @@ export default function ApplePlayerShell(props) {
             ) : null}
           </AnimatePresence>
 
-          {/* Keyboard volume HUD */}
+          {/* Top-center transient HUD (Volume / Aspect / Speed / Subs / Hold 2×) */}
           <AnimatePresence>
-            {hud?.kind === "volume" && !pausePreview && !libraryOpen ? (
+            {showTopHudPill ? (
               <motion.div
-                key="apple-volume-hud"
+                key={hold2x ? "apple-hold2x-hud" : `apple-hud-${hud?.kind}`}
                 initial={{ opacity: 0, y: -16, scale: 0.9, filter: "blur(8px)" }}
                 animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
                 exit={{ opacity: 0, y: -12, scale: 0.92, filter: "blur(8px)" }}
@@ -1078,18 +1373,33 @@ export default function ApplePlayerShell(props) {
                   ...LIQUID_SPRING,
                   opacity: { duration: 0.24, ease: LIQUID_EASE },
                 }}
+                aria-live="polite"
                 className="liquid-glass ap-volume-hud"
               >
-                <span className="font-mono text-mono-time text-dark-on-surface tabular-nums">
-                  {isMuted ? "Muted" : `${Math.round((Number(volume) || 0) * 100)}%`}
-                </span>
-                <div className="relative w-28 h-1.5 rounded-full bg-dark-surface-bright/80 overflow-hidden">
-                  <motion.div
-                    animate={{ width: `${isMuted ? 0 : Math.round((Number(volume) || 0) * 100)}%` }}
-                    transition={LIQUID_SPRING}
-                    className="absolute inset-y-0 left-0 rounded-full bg-dark-on-surface"
-                  />
-                </div>
+                {hold2x ? (
+                  <span className="font-mono text-mono-time text-dark-on-surface tabular-nums font-semibold">
+                    2× Speed
+                  </span>
+                ) : hud?.kind === "volume" ? (
+                  <>
+                    <span className="font-mono text-mono-time text-dark-on-surface tabular-nums">
+                      {isMuted ? "Muted" : `${Math.round((Number(volume) || 0) * 100)}%`}
+                    </span>
+                    <div className="relative w-28 h-1.5 rounded-full bg-dark-surface-bright/80 overflow-hidden">
+                      <motion.div
+                        animate={{
+                          width: `${isMuted ? 0 : Math.round((Number(volume) || 0) * 100)}%`,
+                        }}
+                        transition={LIQUID_SPRING}
+                        className="absolute inset-y-0 left-0 rounded-full bg-dark-on-surface"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <span className="font-label text-label-sm text-dark-on-surface">
+                    {String(hud?.value || "")}
+                  </span>
+                )}
               </motion.div>
             ) : null}
           </AnimatePresence>
@@ -1105,16 +1415,16 @@ export default function ApplePlayerShell(props) {
               >
                 <UpNextCard
                   nextEpisode={nextEpisode}
-                  remainingSeconds={remainingSeconds}
+                  remainingSeconds={upNextRemaining}
                   totalCountdownSeconds={upNextWindow}
                   onWatchNow={() => {
                     handleSelectNext(nextEpisode.id);
                     setUpNext?.(null);
-                    setNextDismissed(true);
+                    setDismissedEpisodeKey(episodeKey);
                   }}
                   onDismiss={() => {
                     setUpNext?.(null);
-                    setNextDismissed(true);
+                    setDismissedEpisodeKey(episodeKey);
                   }}
                 />
               </motion.div>
@@ -1126,14 +1436,14 @@ export default function ApplePlayerShell(props) {
             <div className="ap-bottom-stack">
               <motion.div
                 animate={{
-                  opacity: pausePreview || libraryOpen || isInitialStage ? 0 : 1,
-                  y: hideChrome && !pausePreview ? 156 : 0,
+                  opacity: isPausePreviewVisible || libraryOpen || isInitialStage ? 0 : 1,
+                  y: hideChrome && !isPausePreviewVisible ? 156 : 0,
                 }}
                 transition={{ y: LIQUID_SPRING, opacity: { duration: 0.32, ease: LIQUID_EASE } }}
                 className="pointer-events-none"
               >
                 <SubtitleBanner
-                  text={activeSubtitle}
+                  text={visibleSubtitleText}
                   size={SIZE_TO_NAME[Number(subtitleSize) || 0] || "md"}
                   color={activeSubtitleColor}
                   background={BG_TO_NAME[Number(subtitleBg) || 0] || "glass"}
@@ -1161,9 +1471,10 @@ export default function ApplePlayerShell(props) {
                   isPlaying={playing}
                   volume={volume}
                   isMuted={isMuted}
-                  activeTab={activeTab}
+                  activeTab={effectiveTab}
                   activePopup={activePopup}
                   iconSize={iconSize}
+                  skipSeconds={skipStep}
                   chapters={chapters}
                   previewUrl={previewUrl}
                   previewBox={previewBox}
@@ -1175,11 +1486,13 @@ export default function ApplePlayerShell(props) {
                   onScrubUp={onScrubUp}
                   onScrubCancel={onScrubCancel}
                   onScrubLeave={onScrubLeave}
+                  onScrubFocus={poke}
                   onScrubKeyDown={onScrubKeyDown}
                   onChangeVolume={(v) => {
                     onVolumeChange?.(Math.min(1, Math.max(0, v / 100)));
                     poke?.();
                   }}
+                  onVolumeHoverChange={(hovering) => setVolHover?.(hovering)}
                   onToggleMute={() => {
                     toggleMute?.();
                     poke?.();
@@ -1187,17 +1500,25 @@ export default function ApplePlayerShell(props) {
                   onTogglePlay={handleTogglePlay}
                   onRewind10={handleRewind}
                   onForward10={handleForward}
+                  onForwardHoldStart={onForwardHoldStart}
+                  onForwardHoldEnd={desktopHoldRelease}
                   onSelectTab={handleSelectTab}
                   onTogglePopup={handleTogglePopup}
                   showEpisodesButton={isSeries}
+                  pipSupported={Boolean(pipSupported)}
+                  pipActive={Boolean(pipActive)}
+                  onTogglePip={() => {
+                    togglePip?.();
+                    poke?.();
+                  }}
                   popupSlot={
                     <AnimatePresence mode="popLayout" custom={popupDirection}>
                       {activePopup === "settings" ? (
                         <SettingsPopup
                           key="apple-settings"
                           direction={popupDirection}
-                          page={settingsPage}
-                          onNavigate={setSettingsPage}
+                          page={effectiveSettingsPage}
+                          onNavigate={handleSettingsNavigate}
                           qualityValue={
                             autoLevel !== false
                               ? currentHeight
@@ -1207,10 +1528,14 @@ export default function ApplePlayerShell(props) {
                           }
                           qualityOptions={qualityRows}
                           autoLevel={autoLevel}
+                          qualityNote={qualityNote}
+                          sourceVariants={sourceVariants}
+                          sourceHeight={sourceHeight}
+                          onPickSourceQuality={handlePickSourceQuality}
                           onPickQuality={handlePickQuality}
                           onPickAuto={pickAuto}
                           sources={sourceRows}
-                          activeSourceKey={activeSourceKey}
+                          activeSourceKey={effectiveSourceKey}
                           onPickSource={handlePickSource}
                           playbackRate={playbackRate}
                           speedOptions={speedOptions}
@@ -1223,7 +1548,7 @@ export default function ApplePlayerShell(props) {
                           autoplay={autoplayEnabled}
                           onToggleAutoplay={toggleAutoplay}
                           subtitleSize={Number(subtitleSize) || 0}
-                          subtitleLabel={currentSubtitle?.language || "Off"}
+                          subtitleLabel={activeSubtitleLanguage || "Off"}
                           audioLabel={currentAudioLabel || "Tracks"}
                           sizeOptions={SIZE_OPTIONS}
                           onChangeSubtitleSize={setSubtitleSize}
@@ -1259,14 +1584,14 @@ export default function ApplePlayerShell(props) {
                           key="apple-subs"
                           direction={popupDirection}
                           tracks={subtitleLanguages}
-                          currentLanguage={currentSubtitle?.language || ""}
+                          currentLanguage={activeSubtitleLanguage}
                           fetching={isFetchingSubtitles}
                           error={subtitleError || ""}
                           sizeIndex={Number(subtitleSize) || 0}
                           sizeOptions={SIZE_OPTIONS}
                           onChangeSize={setSubtitleSize}
                           colorName={activeSubtitleColor}
-                          onChangeColor={setSubtitleColorOverride}
+                          onChangeColor={handleChangeSubtitleColor}
                           bgIndex={Number(subtitleBg) || 0}
                           bgOptions={BG_OPTIONS}
                           onChangeBg={setSubtitleBg}
@@ -1288,15 +1613,30 @@ export default function ApplePlayerShell(props) {
                 />
 
                 <AnimatePresence>
-                  {activePopup === "none" && activeTab ? (
+                  {activePopup === "none" && effectiveTab ? (
                     <ContentDrawer
                       key="apple-drawer"
+                      isSeries={isSeries}
+                      infoMeta={[metaLabel, qualityLabel, currentAudioLabel]
+                        .filter(Boolean)
+                        .join(" · ")}
                       synopsis={synopsis}
                       nextEpisode={nextInSeries}
-                      activeTab={activeTab}
+                      activeTab={effectiveTab}
                       currentSeconds={currentTime}
                       duration={safeDuration}
                       chapters={chapters}
+                      showEpisodeNav={showEpisodeNav}
+                      prevDisabled={prevDisabled}
+                      nextDisabled={nextDisabled}
+                      onPrevEpisode={() => {
+                        goEpPrev?.();
+                        setActiveTab(null);
+                      }}
+                      onNextEpisode={() => {
+                        goEpNext?.();
+                        setActiveTab(null);
+                      }}
                       onRestart={() => {
                         restartFromStart?.();
                         setActiveTab(null);
@@ -1321,6 +1661,17 @@ export default function ApplePlayerShell(props) {
                 episodes={currentSeasonEpisodes}
                 currentEpisodeNumber={episode}
                 watchedEpisodes={watchedEpisodes}
+                showEpisodeNav={showEpisodeNav}
+                prevDisabled={prevDisabled}
+                nextDisabled={nextDisabled}
+                onPrevEpisode={() => {
+                  goEpPrev?.();
+                  setLibraryOpen(false);
+                }}
+                onNextEpisode={() => {
+                  goEpNext?.();
+                  setLibraryOpen(false);
+                }}
                 onSelectEpisode={handleSelectEpisode}
                 onClose={() => setLibraryOpen(false)}
               />
@@ -1329,14 +1680,16 @@ export default function ApplePlayerShell(props) {
 
           {/* Pause preview */}
           <AnimatePresence>
-            {pausePreview && !libraryOpen ? (
+            {isPausePreviewVisible ? (
               <PausePreviewOverlay
                 key="apple-pause-preview"
                 title={displayTitle}
                 metaLabel={metaLabel}
                 synopsis={synopsis}
                 imageUrl={currentChapter?.thumbnailUrl || backdropUrl}
-                chapterTitle={currentChapter?.title || "Episode"}
+                chapterTitle={
+                  currentChapter?.title || (isSeries ? `Episode ${episode}` : displayTitle)
+                }
                 currentSeconds={currentTime}
                 duration={safeDuration}
                 qualityLabel={qualityLabel}
@@ -1348,6 +1701,7 @@ export default function ApplePlayerShell(props) {
                 onDismissToControls={() => {
                   setPausePreview(false);
                   setPauseTick((t) => t + 1);
+                  poke?.();
                 }}
               />
             ) : null}
@@ -1355,7 +1709,7 @@ export default function ApplePlayerShell(props) {
 
           {/* Resume card */}
           <AnimatePresence>
-            {resumeOffer && !pausePreview && !libraryOpen ? (
+            {resumeOffer && !isPausePreviewVisible && !libraryOpen ? (
               <ResumeCard
                 key="resume-card"
                 offer={resumeOffer}

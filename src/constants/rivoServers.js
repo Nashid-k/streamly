@@ -27,10 +27,10 @@
    subtitle set), so the tag says what it delivers rather than inventing a
    capability difference that was not measured. */
 export const RIVO_SUBSERVERS = Object.freeze([
-  { server: "1", name: "Oracle", tag: "HLS · auto quality" },
-  { server: "2", name: "Phoenix", tag: "HLS · auto quality" },
-  { server: "3", name: "Kraken", tag: "HLS · auto quality" },
-  { server: "4", name: "Titan", tag: "HLS · auto quality" },
+  { server: "1", name: "Node 1 · Aurora", tag: "Primary · Up to 4K" },
+  { server: "2", name: "Node 2 · Solstice", tag: "Fast · Adaptive" },
+  { server: "3", name: "Node 3 · Meridian", tag: "Balanced · Adaptive" },
+  { server: "4", name: "Node 4 · Horizon", tag: "Mirror · Adaptive" },
 ]);
 
 /* The family's default: id 1 / Oracle, the row Server 1 has always led with. */

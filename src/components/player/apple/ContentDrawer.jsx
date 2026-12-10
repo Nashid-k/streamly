@@ -19,12 +19,20 @@ function fmt(seconds) {
 
 /* Info / Chapters drawer that expands above the transport bar. */
 export function ContentDrawer({
+  isSeries = false,
+  infoHeading,
+  infoMeta = "",
   synopsis,
   nextEpisode,
   activeTab,
   currentSeconds,
   duration,
   chapters = [],
+  showEpisodeNav = false,
+  prevDisabled = true,
+  nextDisabled = true,
+  onPrevEpisode,
+  onNextEpisode,
   onRestart,
   onSelectNextEpisode,
   onSeekChapter,
@@ -36,6 +44,8 @@ export function ContentDrawer({
     directionRef.current = TAB_ORDER[activeTab] >= TAB_ORDER[prevTabRef.current] ? 1 : -1;
     prevTabRef.current = activeTab;
   }
+
+  const heading = infoHeading || (isSeries ? "About This Episode" : "About This Movie");
 
   return (
     <motion.div
@@ -64,11 +74,16 @@ export function ContentDrawer({
               className="liquid-glass ap-info-card"
             >
               <div role="tabpanel" className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-                <div className="md:col-span-2 flex flex-col gap-2">
+                <div className={nextEpisode ? "md:col-span-2 flex flex-col gap-2" : "md:col-span-3 flex flex-col gap-2"}>
                   <div className="flex items-center gap-3 flex-wrap">
                     <h2 className="font-headline text-title-md text-dark-on-surface">
-                      About This Episode
+                      {heading}
                     </h2>
+                    {infoMeta ? (
+                      <span className="font-mono text-mono-time text-dark-on-surface-variant">
+                        {infoMeta}
+                      </span>
+                    ) : null}
                     <motion.button
                       type="button"
                       whileHover={{ scale: 1.04 }}
@@ -79,6 +94,26 @@ export function ContentDrawer({
                     >
                       Start from Beginning
                     </motion.button>
+                    {showEpisodeNav ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={prevDisabled}
+                          onClick={onPrevEpisode}
+                          className="glass-track ap-ep-nav-btn font-label text-label-sm"
+                        >
+                          Previous Episode
+                        </button>
+                        <button
+                          type="button"
+                          disabled={nextDisabled}
+                          onClick={onNextEpisode}
+                          className="glass-track ap-ep-nav-btn font-label text-label-sm"
+                        >
+                          Next Episode
+                        </button>
+                      </>
+                    ) : null}
                   </div>
                   <p className="font-body text-body-md text-dark-on-surface-variant text-pretty line-clamp-4">
                     {synopsis || "No synopsis is available for this title yet."}

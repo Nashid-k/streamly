@@ -52,7 +52,7 @@ function PopupShell({ label, direction, children }) {
   );
 }
 
-function OptionRow({ groupId, selected, onSelect, label, meta, disabled }) {
+function OptionRow({ groupId, selected, onSelect, label, meta, description, disabled }) {
   return (
     <motion.button
       type="button"
@@ -62,7 +62,7 @@ function OptionRow({ groupId, selected, onSelect, label, meta, disabled }) {
       disabled={disabled}
       onClick={disabled ? undefined : onSelect}
       aria-pressed={selected}
-      className={`ap-option-row font-label text-label-sm ${
+      className={`ap-option-row ${description ? "ap-option-row--stacked" : ""} font-label text-label-sm ${
         disabled ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
       } ${selected ? "ap-option-row--selected" : "ap-option-row--idle"}`}
     >
@@ -73,11 +73,20 @@ function OptionRow({ groupId, selected, onSelect, label, meta, disabled }) {
           className="ap-option-pill"
         />
       ) : null}
-      <span className="relative z-10 truncate text-left">{label}</span>
-      <span className="relative z-10 flex items-center gap-1 shrink-0">
-        {meta ? <span className="opacity-70">{meta}</span> : null}
-        {selected ? <Check size={15} aria-hidden="true" /> : null}
-      </span>
+      {description ? (
+        <span className="ap-option-main">
+          <span className="truncate font-semibold">{label}</span>
+          <span className="ap-option-desc">{description}</span>
+        </span>
+      ) : (
+        <span className="relative z-10 min-w-0 truncate text-left">{label}</span>
+      )}
+      {meta || selected ? (
+        <span className="ap-option-meta">
+          {meta ? <span className="ap-option-sub truncate">{meta}</span> : null}
+          {selected ? <Check size={15} className="shrink-0" aria-hidden="true" /> : null}
+        </span>
+      ) : null}
     </motion.button>
   );
 }
@@ -172,6 +181,10 @@ export function SettingsPopup({
   qualityValue,
   qualityOptions = [],
   autoLevel = true,
+  qualityNote = "",
+  sourceVariants = [],
+  sourceHeight = null,
+  onPickSourceQuality,
   onPickQuality,
   onPickAuto,
   sources = [],
@@ -278,7 +291,7 @@ export function SettingsPopup({
                       else navigate(row.id);
                     }}
                     className={`ap-settings-row font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary ${
-                      isHighlighted ? "text-dark-surface-container-lowest" : "text-dark-on-surface"
+                      isHighlighted ? "ap-settings-row--active" : "ap-settings-row--idle"
                     }`}
                   >
                     {isHighlighted ? (
@@ -289,11 +302,7 @@ export function SettingsPopup({
                       />
                     ) : null}
                     <span className="relative z-10 shrink-0">{row.label}</span>
-                    <span
-                      className={`relative z-10 flex items-center gap-1 min-w-0 ${
-                        isHighlighted ? "opacity-80" : "text-dark-on-surface-variant"
-                      }`}
-                    >
+                    <span className="relative z-10 ap-settings-row-value flex items-center gap-1 min-w-0">
                       <span className="truncate">{row.value}</span>
                       <ChevronRight size={16} aria-hidden="true" className="shrink-0" />
                     </span>
@@ -315,6 +324,9 @@ export function SettingsPopup({
             className="ap-popup-stack"
           >
             <BackHeader pageLabel="Quality" onBack={() => navigate("root")} meta={qualityValue} />
+            {qualityNote ? (
+              <p className="ap-quality-note font-label text-label-sm">{qualityNote}</p>
+            ) : null}
             <div className="glass-track ap-track-group ap-track-scroll np-apple-scroll">
               <OptionRow
                 groupId="quality"
@@ -334,6 +346,32 @@ export function SettingsPopup({
                 />
               ))}
             </div>
+            {Array.isArray(sourceVariants) && sourceVariants.length > 1 ? (
+              <div className="ap-popup-divider">
+                <span className="font-label text-label-sm text-dark-on-surface-variant">
+                  Source Stream
+                </span>
+                <div className="glass-track ap-track-group ap-track-scroll np-apple-scroll">
+                  <OptionRow
+                    groupId="source-quality"
+                    selected={sourceHeight == null}
+                    onSelect={() => onPickSourceQuality?.(null)}
+                    label="Auto"
+                    meta="Provider"
+                  />
+                  {sourceVariants.map((v) => (
+                    <OptionRow
+                      key={`sv-${v.height}`}
+                      groupId="source-quality"
+                      selected={sourceHeight === v.height}
+                      onSelect={() => onPickSourceQuality?.(v.height)}
+                      label={v.height >= 2160 ? "4K" : `${v.height}p`}
+                      meta={v.label || ""}
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </motion.div>
         ) : null}
 
@@ -356,7 +394,7 @@ export function SettingsPopup({
                   selected={s.key === activeSourceKey}
                   onSelect={() => onPickSource?.(s.key)}
                   label={s.label}
-                  meta={s.tag}
+                  description={s.tag}
                 />
               ))}
             </div>
