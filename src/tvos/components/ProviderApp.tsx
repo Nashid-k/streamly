@@ -13,6 +13,7 @@ import { TvSkeletonHero, TvSkeletonPosterGrid } from './TvSkeleton';
 interface ProviderAppProps {
   app: AppDefinition;
   initialTab?: 'home' | 'movies' | 'tv';
+  onTabChange?: (tab: 'home' | 'movies' | 'tv') => void;
   onPlayMedia: (item: MediaPlaybackItem) => void;
   onMoreInfo: (item: TopShelfHeroItem) => void;
   onOpenSearch: () => void;
@@ -28,6 +29,7 @@ const PROVIDER_TABS = [
 export const ProviderApp: React.FC<ProviderAppProps> = ({
   app,
   initialTab = 'home',
+  onTabChange,
   onPlayMedia,
   onMoreInfo,
   onOpenSearch,
@@ -99,7 +101,9 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
   };
 
   const handleSelectTab = (nextTab: 'home' | 'movies' | 'tv') => {
+    if (nextTab === activeTab) return;
     setActiveTab(nextTab);
+    onTabChange?.(nextTab);
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

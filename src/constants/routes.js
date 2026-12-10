@@ -179,15 +179,21 @@ export function isTvosViewportRoute(pathname = "") {
     pathname === ROUTES.DISCOVER ||
     pathname === ROUTES.MOVIES ||
     pathname === ROUTES.SERIES ||
+    pathname === ROUTES.SERIES_ALIAS ||
     pathname === ROUTES.SEARCH ||
     pathname === ROUTES.MUSIC ||
     pathname === ROUTES.SETTINGS ||
+    pathname === ROUTES.SETTINGS_ALIAS ||
     pathname === ROUTES.WATCHLIST ||
+    ROUTES.WATCHLIST_ALIASES.includes(pathname) ||
     pathname === ROUTES.HISTORY ||
+    pathname === ROUTES.HISTORY_ALIAS ||
     isProviderRoute(pathname) ||
     isTitleRoute(pathname) ||
     isPersonRoute(pathname) ||
     pathname.startsWith("/category/") ||
-    pathname.startsWith("/genre/")
+    pathname.startsWith("/categories/") ||
+    pathname.startsWith("/genre/") ||
+    pathname.startsWith("/genres/")
   );
 }

@@ -95,9 +95,9 @@ function TitleDetailsShell() {
   }, [playingItem, replaceScope]);
 
   const goBack = useCallback(() => {
-    if (window.history.length > 1) navigate(-1);
+    if (location.key !== "default") navigate(-1);
     else navigate(ROUTES.HOME);
-  }, [navigate]);
+  }, [location.key, navigate]);
 
   const closePlayer = useCallback(() => {
     setPlayingItem(null);

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { DURATION, EASE_OUT } from "../constants/motion";
 import { Compass } from "lucide-react";
@@ -16,12 +16,14 @@ import SearchField from "../components/browse/SearchField";
    search for whatever they were looking for. */
 export default function NotFoundPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [query, setQuery] = useState("");
 
   const goBack = () => {
-    // A deep-linked 404 is often the FIRST history entry, where navigate(-1)
-    // leaves the app entirely (or does nothing); fall back to Home.
-    if (window.history.length > 1) navigate(-1);
+    // `location.key === "default"` is the only reliable "this is the first
+    // entry in this tab" signal; window.history.length survives a refresh and
+    // would send the viewer back out of the app.
+    if (location.key !== "default") navigate(-1);
     else navigate(ROUTES.HOME);
   };
 

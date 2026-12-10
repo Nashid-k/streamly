@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import SEO from "../components/SEO";
 import { ROUTES, buildProviderHref } from "../constants/routes";
 import { APPS } from "../tvos/data/apps";
@@ -11,6 +11,7 @@ const VALID_TYPES = new Set(["all", "movie", "tv", "music", "apps"]);
 
 function SearchShell() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { setSystemCallbacks } = useFocusManager();
 
@@ -19,9 +20,9 @@ function SearchShell() {
   const initialCategory = VALID_TYPES.has(rawType) ? rawType : "all";
 
   const goBack = useCallback(() => {
-    if (window.history.length > 1) navigate(-1);
+    if (location.key !== "default") navigate(-1);
     else navigate(ROUTES.HOME);
-  }, [navigate]);
+  }, [location.key, navigate]);
 
   useEffect(() => {
     setSystemCallbacks({

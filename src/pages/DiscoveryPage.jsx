@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import SEO from "../components/SEO";
 import { ROUTES } from "../constants/routes";
 import { APPS } from "../tvos/data/apps";
@@ -13,10 +13,28 @@ const MODE_META = {
   all: { tab: "home", title: "Discover" },
 };
 
+/* Tabs are routes, not hidden state: switching to TV Shows must put /series
+   in the address bar (and light the Shows nav pill) so refresh/back restore
+   the same surface. */
+const TAB_ROUTES = {
+  home: ROUTES.DISCOVER,
+  movies: ROUTES.MOVIES,
+  tv: ROUTES.SERIES,
+};
+
 function DiscoveryShell({ mode = "all" }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setSystemCallbacks } = useFocusManager();
   const meta = MODE_META[mode] || MODE_META.all;
+
+  const handleTabChange = useCallback(
+    (tab) => {
+      const next = TAB_ROUTES[tab];
+      if (next && next !== location.pathname) navigate(next, { replace: true });
+    },
+    [location.pathname, navigate],
+  );
 
   useEffect(() => {
     setSystemCallbacks({
@@ -49,6 +67,7 @@ function DiscoveryShell({ mode = "all" }) {
         <ProviderApp
           app={APPS[0]}
           initialTab={meta.tab}
+          onTabChange={handleTabChange}
           onPlayMedia={handlePlayMedia}
           onMoreInfo={handleMoreInfo}
           onOpenSearch={() => navigate(ROUTES.SEARCH)}

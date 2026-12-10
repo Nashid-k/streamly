@@ -30,6 +30,25 @@
 
 ## Open work queue (top-down)
 
+- [x] **Route-level Suspense fallbacks shaped like every live page (2026-12-10).**
+      Rewrote `src/components/RouteFallback.jsx` so every lazy route paints its
+      own current surface instead of the retired 2.0 web shells: Home (top-right
+      glass controls + Top Shelf + dock/icon grid + rails), Provider/Discover/
+      Movies/Series (sticky glass toolbar, 460px hero, two 12-card headed grids
+      on the narrower card track), Search, Music (sidebar + search + horizontal
+      audio-engine card), Settings, Watchlist, History, Collections, Public
+      Collection (folder tile + title/subtitle), Category, Genre (header fitter
+      chips + three 8-card discovery rails), Person (`PersonSkeleton`) and 404.
+      Added `src/__tests__/skeletons/routeFallback.test.jsx` (shape + selector
+      contract for every route and legacy alias), `cardAspect` support in
+      `TvSkeletonPosterGrid`, the `--tvos-icon-aspect: 5 / 3` token (fixes the
+      undefined-token assertion), the 5/3 `.tvos-skel-app-tile` ratio, and the
+      scoped `.sk`/`.gr`/rail compatibility rules the surviving content pages
+      need. Back-navigation now keys off `location.key` on every tvOS page and
+      provider tabs are URL-backed (`/discover` `/movies` `/series`).
+      Gates: `npm run lint` 0 errors (226 warnings on 281 files),
+      `npm run test` 38/38 files / 540 passed, `npm run build` exit 0.
+
 - [x] **Master legacy cleanup across code, docs, tests, and packages (2026-12-10).**
       Removed 72 unreachable legacy 1.0/v4 source files and 4 dead folders
       (`src/components/detail/`, `src/components/overlays/`, `src/components/rails/`,

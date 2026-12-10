@@ -84,6 +84,17 @@ describe("route registry & path builders", () => {
     expect(isTvosViewportRoute("/providers/netflix")).toBe(true);
     expect(isTvosViewportRoute("/title/tmdb-movie-1/a")).toBe(true);
     expect(isTvosViewportRoute("/watch/tmdb-tv-2/b")).toBe(true);
+    // Legacy aliases must keep the tvOS shell during the redirect frame on a
+    // cold load; otherwise the web Header/Footer flash before Navigate fires.
+    expect(isTvosViewportRoute("/shows")).toBe(true);
+    expect(isTvosViewportRoute("/mylist")).toBe(true);
+    expect(isTvosViewportRoute("/up-next")).toBe(true);
+    expect(isTvosViewportRoute("/preferences")).toBe(true);
+    expect(isTvosViewportRoute("/continue-watching")).toBe(true);
+    expect(isTvosViewportRoute("/categories/action")).toBe(true);
+    expect(isTvosViewportRoute("/genres/drama")).toBe(true);
+    expect(isTvosViewportRoute("/collections")).toBe(false);
+    expect(isTvosViewportRoute("/verify-email")).toBe(false);
   });
 
   it("wires streamlyBridge, NAV_ITEMS, and routeWarmup consistently", () => {

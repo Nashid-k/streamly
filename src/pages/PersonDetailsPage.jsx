@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Calendar, ChevronLeft, MapPin, RotateCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { movieService } from "../api/movieService";
@@ -7,6 +7,7 @@ import { CdnImageAdapter } from "../api/cdnImageAdapter";
 import { buildTitlePath } from "../tvos/streamlyBridge";
 import { ROUTES } from "../constants/routes";
 import { SystemSymbol } from "../tvos/components/SystemSymbol";
+import PersonSkeleton from "../components/person/PersonSkeleton";
 import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 import SEO from "../components/SEO";
 
@@ -51,13 +52,14 @@ function sortCredits(list) {
 export default function PersonDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const rootRef = useRef(null);
   const [bioState, setBioState] = useState({ id: null, expanded: false });
   const [roleState, setRoleState] = useState({ id: null, tab: "all" });
   const bioExpanded = bioState.id === id ? bioState.expanded : false;
   const roleTab = roleState.id === id ? roleState.tab : "all";
   const goBack = () => {
-    if (window.history.length > 1) navigate(-1);
+    if (location.key !== "default") navigate(-1);
     else navigate(ROUTES.HOME);
   };
   const setBioExpanded = (updater) =>
@@ -141,30 +143,10 @@ export default function PersonDetails() {
 
   if (loading) {
     return (
-      <div className="pp-root" aria-busy="true" aria-label="Loading person">
+      <>
         <SEO title="Person" noindex />
-        <div className="pp-inner">
-          <div className="pp-skel pp-skel-back" />
-          <div className="pp-hero pp-hero--skeleton">
-            <div className="pp-skel pp-skel-portrait" />
-            <div className="pp-skel-copy">
-              <div className="pp-skel pp-skel-kicker" />
-              <div className="pp-skel pp-skel-name" />
-              <div className="pp-skel pp-skel-chips" />
-              <div className="pp-skel pp-skel-bio" />
-              <div className="pp-skel pp-skel-bio pp-skel-bio--short" />
-            </div>
-          </div>
-          <div className="pp-section">
-            <div className="pp-skel pp-skel-heading" />
-            <div className="pp-rail pp-rail--skeleton">
-              {Array.from({ length: 6 }, (_, index) => (
-                <div className="pp-skel pp-skel-card" key={index} />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+        <PersonSkeleton />
+      </>
     );
   }
 

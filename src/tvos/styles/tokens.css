@@ -42,6 +42,7 @@
   --tvos-icon-gap: clamp(12px, 2.25vw, 44px);
   --tvos-icon-width: calc((100vw - (2 * var(--tvos-safe-horizontal)) - (5 * var(--tvos-icon-gap))) / 6);
   --tvos-icon-height: calc(var(--tvos-icon-width) * 0.6);
+  --tvos-icon-aspect: 5 / 3;
   --tvos-icon-radius: clamp(12px, 1.15vw, 24px);
   --tvos-grid-card-min: clamp(132px, 14vw, 220px);
   --tvos-grid-poster-min: clamp(120px, 13vw, 210px);

@@ -905,9 +905,24 @@
 }
 
 .mi-skel-poster {
+  position: relative;
   width: 100%;
   aspect-ratio: 2 / 3;
+  overflow: hidden;
   border-radius: clamp(16px, 1.4vw, 26px);
+}
+
+.mi-skel-poster__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mi-topbar .mi-skel-pill {
+  height: 46px;
 }
 
 .mi-skel-still {

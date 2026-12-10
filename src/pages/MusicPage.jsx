@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import SEO from "../components/SEO";
 import { ROUTES } from "../constants/routes";
 import { MediaPlayer } from "../tvos/components/MediaPlayer";
@@ -8,15 +8,16 @@ import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
 
 function MusicShell() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { replaceScope, setSystemCallbacks } = useFocusManager();
   const [hiResLossless, setHiResLossless] = useState(true);
   const [autoMix, setAutoMix] = useState(false);
   const [musicTrack, setMusicTrack] = useState(null);
 
   const goBack = useCallback(() => {
-    if (window.history.length > 1) navigate(-1);
+    if (location.key !== "default") navigate(-1);
     else navigate(ROUTES.HOME);
-  }, [navigate]);
+  }, [location.key, navigate]);
 
   useEffect(() => {
     replaceScope(musicTrack ? "media-player" : "app-apple-music");

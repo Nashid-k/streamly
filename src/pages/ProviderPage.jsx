@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import SEO from "../components/SEO";
 import { ROUTES } from "../constants/routes";
 import { APPS } from "../tvos/data/apps";
@@ -11,7 +11,8 @@ const VALID_TABS = new Set(["home", "movies", "tv"]);
 
 function ProviderShell() {
   const { providerId } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const { setSystemCallbacks } = useFocusManager();
 
@@ -27,15 +28,30 @@ function ProviderShell() {
   const requestedTab = searchParams.get("tab") || "home";
   const initialTab = VALID_TABS.has(requestedTab) ? requestedTab : "home";
 
+  const handleTabChange = useCallback(
+    (tab) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (tab === "home") next.delete("tab");
+          else next.set("tab", tab);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
   useEffect(() => {
     setSystemCallbacks({
       onBack: () => {
-        if (window.history.length > 1) navigate(-1);
+        if (location.key !== "default") navigate(-1);
         else navigate(ROUTES.HOME);
         return true;
       },
     });
-  }, [navigate, setSystemCallbacks]);
+  }, [location.key, navigate, setSystemCallbacks]);
 
   const handlePlayMedia = useCallback(
     (item) => {
@@ -61,6 +77,7 @@ function ProviderShell() {
           <ProviderApp
             app={app}
             initialTab={initialTab}
+            onTabChange={handleTabChange}
             onPlayMedia={handlePlayMedia}
             onMoreInfo={handleMoreInfo}
             onOpenSearch={() => navigate(ROUTES.SEARCH)}

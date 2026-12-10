@@ -56,18 +56,30 @@ export const TvSkeletonPosterRail: React.FC<{
   </section>
 );
 
-/** Responsive poster grid with an optional heading bar. */
+/** Responsive poster or square-album grid with an optional heading bar. */
 export const TvSkeletonPosterGrid: React.FC<{
   count?: number;
   label?: string;
   heading?: boolean;
-}> = ({ count = 12, label = 'Loading titles', heading = true }) => (
-  <div className="tvos-skel-grid-wrap" aria-label={label} aria-busy="true">
-    {heading && <span className="tvos-skel tvos-skel-grid__head" aria-hidden="true" />}
-    <div className="tvos-skel-grid" aria-hidden="true">
-      {Array.from({ length: count }, (_, index) => (
-        <span className="tvos-skel tvos-skel-card tvos-skel-card--grid" key={index} />
-      ))}
+  cardAspect?: 'poster' | 'square';
+}> = ({ count = 12, label = 'Loading titles', heading = true, cardAspect = 'poster' }) => {
+  const isSquare = cardAspect === 'square';
+  return (
+    <div className="tvos-skel-grid-wrap" aria-label={label} aria-busy="true">
+      {heading && <span className="tvos-skel tvos-skel-grid__head" aria-hidden="true" />}
+      <div
+        className={`tvos-skel-grid${isSquare ? ' tvos-skel-grid--square' : ''}`}
+        aria-hidden="true"
+      >
+        {Array.from({ length: count }, (_, index) => (
+          <span
+            className={`tvos-skel tvos-skel-card tvos-skel-card--grid${
+              isSquare ? ' tvos-skel-card--square' : ''
+            }`}
+            key={index}
+          />
+        ))}
+      </div>
     </div>
-  </div>
-);
+  );
+};
