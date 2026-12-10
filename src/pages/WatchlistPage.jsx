@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import SEO from "../components/SEO";
 import { ROUTES } from "../constants/routes";
 import { useAppAuth } from "../context/auth";
@@ -9,9 +9,18 @@ import { buildTitlePath, toTopShelfItem } from "../tvos/streamlyBridge";
 
 export default function WatchlistPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { myList, continueWatching } = useAppAuth();
   const upNext = Array.isArray(myList) ? myList : [];
   const watching = Array.isArray(continueWatching) ? continueWatching : [];
+
+  /* Same rule as every other tvOS page: a deep link/refresh has no previous
+     entry, so Back must land on Home; otherwise it returns where the viewer
+     came from instead of always throwing them out of the app's history. */
+  const goBack = () => {
+    if (location.key !== "default") navigate(-1);
+    else navigate(ROUTES.HOME);
+  };
 
   const openItem = (movie) => {
     const item = toTopShelfItem(movie);
@@ -30,8 +39,8 @@ export default function WatchlistPage() {
                 type="button"
                 className="tv-focusable liquid-glass-pill"
                 style={{ width: "52px", height: "52px", padding: 0 }}
-                onClick={() => navigate(ROUTES.HOME)}
-                aria-label="Back to Home"
+                onClick={goBack}
+                aria-label="Go back"
               >
                 <SystemSymbol name="chevronLeft" size={20} />
               </button>

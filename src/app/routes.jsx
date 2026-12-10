@@ -103,6 +103,13 @@ function AppRoutes() {
             path={ROUTES.COLLECTION_SINGULAR_ALIAS}
             element={<ParamRedirect param="publicId" build={buildCollectionHref} />}
           />
+          {/* Older shared links used /public-collection/:id; the registry,
+              matcher and skeleton already promise it, so resolve it to the
+              canonical /collections/:id instead of a 404. */}
+          <Route
+            path={ROUTES.LEGACY_PUBLIC_COLLECTION}
+            element={<ParamRedirect param="publicId" build={buildCollectionHref} />}
+          />
           <Route path={ROUTES.HISTORY} element={<HistoryPage />} />
           <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
           {/* Lands from the emailed link, usually in a cold tab. Deliberately

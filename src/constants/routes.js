@@ -33,6 +33,7 @@ export const ROUTES = Object.freeze({
   COLLECTIONS: "/collections",
   COLLECTION_DETAIL: "/collections/:publicId",
   COLLECTION_SINGULAR_ALIAS: "/collection/:publicId",
+  LEGACY_PUBLIC_COLLECTION: "/public-collection/:publicId",
   LEGACY_EXPLORE_COLLECTIONS: "/explore/collections",
   LEGACY_EXPLORE: "/explore",
   HISTORY: "/history",

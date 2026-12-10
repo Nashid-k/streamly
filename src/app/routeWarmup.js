@@ -51,6 +51,7 @@ const PREFIX = [
   ["/person/", pageLoaders.personDetails],
   ["/collections/", pageLoaders.publicCollection],
   ["/collection/", pageLoaders.publicCollection],
+  ["/public-collection/", pageLoaders.publicCollection],
   ["/providers/", pageLoaders.provider],
   ["/provider/", pageLoaders.provider],
 ];

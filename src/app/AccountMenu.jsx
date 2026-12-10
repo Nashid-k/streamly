@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Popover from "../components/Popover";
 import { useI18n } from "../i18n/index.jsx";
 import { useAppAuth } from "../context/auth";
-import { ROUTES } from "../constants/routes";
+import { ROUTES, buildSettingsHref } from "../constants/routes";
 
 /* Settings dropdown (Cinejoy .head-menu): Login / Settings / Watch History.
    Rendered as a sibling of the nav pill so it isn't clipped by overflow:hidden
@@ -12,7 +12,7 @@ import { ROUTES } from "../constants/routes";
 function AccountMenu({ open, onClose, triggerRef, position }) {
   const navigate = useNavigate();
   const { t } = useI18n();
-  const { user } = useAppAuth();
+  const { user, openSignIn } = useAppAuth();
 
   return (
     <Popover
@@ -30,7 +30,7 @@ function AccountMenu({ open, onClose, triggerRef, position }) {
             type="button"
             role="menuitem"
             className="head-menu-item head-menu-item--account"
-            onClick={() => navigate(ROUTES.SETTINGS)}
+            onClick={() => navigate(buildSettingsHref("account"))}
           >
             {user.picture ? (
               <img
@@ -58,7 +58,10 @@ function AccountMenu({ open, onClose, triggerRef, position }) {
             type="button"
             role="menuitem"
             className="head-menu-item"
-            onClick={() => navigate(ROUTES.SETTINGS)}
+            onClick={() => {
+              onClose();
+              openSignIn("signin");
+            }}
           >
             <LogIn size={16} className="head-menu-item-icon" />
             <span>{t("nav.login")}</span>
@@ -70,7 +73,7 @@ function AccountMenu({ open, onClose, triggerRef, position }) {
         type="button"
         role="menuitem"
         className="head-menu-item"
-        onClick={() => navigate("/settings")}
+        onClick={() => navigate(ROUTES.SETTINGS)}
       >
         <Settings size={16} className="head-menu-item-icon" />
         <span>{t("nav.settings")}</span>

@@ -139,6 +139,7 @@ describe("route behavior & page wiring", () => {
     ["/preferences", "/settings"],
     ["/provider/8", "/providers/netflix"],
     ["/collection/abc", "/collections/abc"],
+    ["/public-collection/abc", "/collections/abc"],
     ["/movie/27205/inception", "/title/tmdb-movie-27205/inception"],
   ])("redirects legacy alias %s -> %s", async (from, expected) => {
     render(

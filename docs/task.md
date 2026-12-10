@@ -30,6 +30,18 @@
 
 ## Open work queue (top-down)
 
+- [x] **Navigation bug sweep: login link, watchlist Back, dangling collection URL (2026-12-10).**
+      The account menu's "Log In" item navigated to `/settings` (opening the
+      Screen Saver tab) instead of the sign-in modal — it now calls `openSignIn`,
+      the profile row deep-links to `/settings?tab=account`, and the Settings item
+      uses `ROUTES.SETTINGS` instead of a literal path. `WatchlistPage`'s Back pill
+      always jumped Home; it now honours history the way every other tvOS page
+      does. `/public-collection/:publicId` was promised by `isCollectionsRoute`,
+      the route fallback and the warm-up map but had no route, so shared links
+      404'd; it now redirects to `/collections/:publicId`.
+      Gates: `npm run lint` 0 errors (225 warnings on 281 files),
+      `npm run test` 38/38 files / 545 passed, `npm run build` exit 0.
+
 - [x] **Home dock/grid opens real routes; unknown provider slugs 404 (2026-12-10).**
       `HomePage` used to mount `ProviderApp`, `MusicApp` and `SettingsApp` as
       in-page state, so clicking Netflix/Music/Settings changed the screen while
