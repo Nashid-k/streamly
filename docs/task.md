@@ -1161,3 +1161,24 @@
       Daoban (`/api/streams`) were probed and are unchanged. Added
       `src/__tests__/zxcContract.test.js` + an mp4 case in
       `zxcAutoFailover.test.js`; updated `docs/architecture.md`.
+
+- [x] **Apple-TV player surface replaces the Pitch chrome (2026-12-10).**
+  The player's view layer is now the design shipped in `new-player-ui-ux/`,
+  ported to `src/components/player/apple/` and composed by
+  `src/components/player/shell/ApplePlayerShell.jsx` (NativePlayerView renders
+  it instead of `PlayerShell`). The engine — source resolve, HLS, scrubber,
+  subtitle search, audio/quality switching, keyboard map, still-watching — is
+  untouched and still receives the same props. Replaced surfaces: liquid-glass
+  top bar with a server orb (real `orderedSources`), centre play/rewind/forward
+  HUD, tvOS transport with chapter markers and a floating preview, Info/Chapters
+  drawer, episode library (season pills, real episode cards), idle pause
+  preview, Up Next countdown, and settings / audio / subtitles popups driven by
+  real quality, source, track, speed, aspect, autoplay, ambient and subtitle
+  style state. Design tokens live in `styles/web.css` (`@theme`) with component
+  classes in `styles/apple-player.css`, scoped to `.np-apple`. No demo data,
+  `lumen*` keys or hardcoded TMDB key were imported. `onSeekTo` is the one new
+  prop (absolute seek for chapter/episode jumps). The old `PlayerShell`,
+  `PlayerMenus` and `player/chrome` leaves are still on disk but no longer
+  rendered; `ResumeCard`, `StillWatching` and `FatalBanner` keep their 1.0
+  styling. Added `src/__tests__/applePlayerSmoke.test.jsx`; lint (0 errors),
+  full suite (461) and build green.

@@ -262,3 +262,15 @@ when the preference is off or the player is in embed mode, pauses with the
 media element, and uses `requestVideoFrameCallback` with a throttled animation
 frame fallback. The canvas is deliberately small and CSS-blurred so it does
 not require full-resolution frame processing or React renders per video frame.
+
+## Apple-TV surface (2026-12-10)
+
+The shell is now `player/shell/ApplePlayerShell.jsx`: the design supplied in
+`new-player-ui-ux/` ported to `player/apple/` and wired to the real engine
+props. `PlayerShell` / `PlayerMenus` / `PlayerTransport` and the `player/chrome`
+leaves remain on disk as the previous "Pitch" surface but are no longer
+rendered. The design tokens live in `src/styles/web.css` (`@theme`) and the
+component classes in `src/styles/apple-player.css`, all scoped to `.np-apple`;
+`NativePlayerView` adds exactly one prop, `onSeekTo` (the scrubber's `safeSeek`)
+for chapter and episode jumps. `ResumeCard`, `StillWatching` and `FatalBanner`
+still render from `player/chrome` with their existing styles.

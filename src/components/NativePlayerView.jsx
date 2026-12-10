@@ -75,7 +75,7 @@ import useSourceResolve from "./player/engine/useSourceResolve";
 import { loadingStageMessage } from "./player/engine/loadingStage";
 import usePlayerKeyboard from "./player/hooks/usePlayerKeyboard";
 import useMediaElementEvents from "./player/hooks/useMediaElementEvents";
-import PlayerShell from "./player/shell/PlayerShell";
+import ApplePlayerShell from "./player/shell/ApplePlayerShell";
 import AtlanticEmbedPlayer from "./AtlanticEmbedPlayer";
 import { HOLD_2X_DELAY_MS } from "./player/nativePlayerGestures";
 import { resolveTouchRelease } from "./player/nativePlayerHold";
@@ -2785,7 +2785,8 @@ const showSkipOutro = shouldShowSkipOutro({
   }
 
   return (
-    <PlayerShell
+    <ApplePlayerShell
+      onSeekTo={safeSeek}
       activeDub={activeDub}
       activeSourceKey={cloudActiveKey}
       daobanServers={daobanServers}

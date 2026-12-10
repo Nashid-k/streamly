@@ -15,6 +15,62 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
+/* Apple-TV player design tokens (ported from new-player-ui-ux). These are
+   registered in the Tailwind theme so utilities such as `bg-dark-surface`,
+   `text-dark-on-surface` and `p-gutter-xl` exist for the player surface. Each
+   colour/spacing name is unique to that design, so nothing else in the app is
+   restyled; radii are scoped under `.np-apple` in apple-player.css. */
+@theme {
+  --color-apple-blue: #0a84ff;
+  --color-apple-green: #30d158;
+  --color-apple-red: #ff453a;
+
+  --color-dark-primary: #aac7ff;
+  --color-dark-on-primary: #003064;
+  --color-dark-primary-container: #3e90ff;
+  --color-dark-on-primary-container: #001e43;
+  --color-dark-secondary: #68d3ff;
+  --color-dark-on-secondary: #003546;
+  --color-dark-secondary-container: #139cc7;
+  --color-dark-on-secondary-container: #002836;
+  --color-dark-tertiary: #ffb691;
+  --color-dark-on-tertiary: #552000;
+  --color-dark-error: #ffb4aa;
+  --color-dark-on-error: #690004;
+  --color-dark-error-container: #930007;
+  --color-dark-on-error-container: #ffdad5;
+  --color-dark-background: #131315;
+  --color-dark-on-background: #e4e2e4;
+  --color-dark-surface: #131315;
+  --color-dark-surface-dim: #131315;
+  --color-dark-surface-bright: #39393b;
+  --color-dark-surface-container-lowest: #0e0e10;
+  --color-dark-surface-container-low: #1b1b1d;
+  --color-dark-surface-container: #1f1f21;
+  --color-dark-surface-container-high: #2a2a2c;
+  --color-dark-surface-container-highest: #353437;
+  --color-dark-on-surface: #e4e2e4;
+  --color-dark-surface-variant: #414754;
+  --color-dark-on-surface-variant: #c0c6d6;
+  --color-dark-outline: #8b91a0;
+  --color-dark-outline-variant: #414754;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 24px;
+  --spacing-section: 32px;
+  --spacing-page-margin: 20px;
+
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-headline: "Inter", system-ui, sans-serif;
+  --font-title: "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-label: "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
 .app-container {
   position: relative;
   width: 100%;

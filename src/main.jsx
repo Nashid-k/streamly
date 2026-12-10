@@ -13,6 +13,7 @@ import "./tvos/styles/person.css";
 import "./tvos/styles/surfaces.css";
 import "./tvos/styles/settings.css";
 import "./styles/web.css";
+import "./styles/apple-player.css";
 import { ToastProvider } from "./components/Toast.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { PreferencesProvider } from "./context/PreferencesContext.jsx";
