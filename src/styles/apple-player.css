@@ -894,6 +894,35 @@
   pointer-events: none;
 }
 
+.np-apple .ap-volume-boost {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: stretch;
+}
+
+.np-apple .ap-volume-boost__btn {
+  min-width: 34px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: var(--ap-on-surface-variant);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.np-apple .ap-volume-boost__btn:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: var(--ap-on-surface);
+}
+
+.np-apple .ap-volume-boost__btn.is-active {
+  background-color: var(--ap-on-surface);
+  color: #0b0b0d;
+  font-weight: 600;
+}
+
 .np-apple .ap-volume-hud {
   padding: var(--ap-gutter-sm) var(--ap-gutter-lg);
   border-radius: 9999px;
@@ -921,6 +950,12 @@
 
 .np-apple .ap-subtitle-layer[data-idle="true"] {
   bottom: calc(clamp(48px, 9vh, 90px) + var(--ap-subtitle-shift, 0px));
+}
+
+/* An open Info/Episodes drawer sits above the transport, so the line lifts
+   clear of it instead of being covered. */
+.np-apple .ap-subtitle-layer[data-raised="true"] {
+  bottom: calc(clamp(184px, 24vh, 232px) + 104px + var(--ap-subtitle-shift, 0px));
 }
 
 .np-apple .ap-subtitle-row {
@@ -1187,6 +1222,21 @@
 .np-apple .ap-chapters-wrap {
   padding-top: var(--ap-gutter-xs);
   pointer-events: auto;
+}
+
+/* Series episodes scroll horizontally as one rail; the chapter grid stays. */
+.np-apple .ap-episodes-rail {
+  display: flex;
+  gap: var(--ap-gutter-md);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 4px 12px;
+  scroll-snap-type: x proximity;
+}
+
+.np-apple .ap-episodes-rail .ap-chapter-card--episode {
+  flex: 0 0 clamp(220px, 24vw, 300px);
+  scroll-snap-align: start;
 }
 
 .np-apple .ap-chapters-grid {

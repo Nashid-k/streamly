@@ -142,6 +142,10 @@ const DUB_PROBE_TIMEOUT_MS = 12000;
 const INITIAL_BW_BITS = 10 * 1000 * 1000;
 const VOLUME_STORAGE_KEY = "streamly-native-volume";
 const MUTED_STORAGE_KEY = "streamly-native-muted";
+const VOLUME_BOOST_STORAGE_KEY = "streamly-native-volume-boost";
+/* Boost is a Web Audio gain multiplier on top of the element's own 0–1 volume;
+   the element cannot exceed 1, so quiet sources need an actual gain stage. */
+const VOLUME_BOOST_LEVELS = [1, 1.5, 2];
 const ASPECT_STORAGE_KEY = "streamly-native-aspect";
 /* Brightness is GONE (user call): a CSS filter is not the device backlight —
    it dims the video while the OS brightness setting stays where it was, which
@@ -952,6 +956,15 @@ export default function NativePlayerView({
       return false;
     }
   });
+  const [volumeBoost, setVolumeBoost] = useState(() => {
+    try {
+      const stored = Number(window.localStorage.getItem(VOLUME_BOOST_STORAGE_KEY));
+      return VOLUME_BOOST_LEVELS.includes(stored) ? stored : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const audioBoostRef = useRef({ ctx: null, gain: null });
   const [volHover, setVolHover] = useState(false);
   // Streamly-style HUD pill (volume / aspect) that pops then self-fades.
   const [autoMuted, setAutoMuted] = useState(false); // autoplay-block → muted play + hint
@@ -1707,10 +1720,51 @@ export default function NativePlayerView({
     try {
       window.localStorage.setItem(VOLUME_STORAGE_KEY, String(volume));
       window.localStorage.setItem(MUTED_STORAGE_KEY, muted ? "1" : "0");
+      window.localStorage.setItem(VOLUME_BOOST_STORAGE_KEY, String(volumeBoost));
     } catch {
       // private mode — volume just won't persist
     }
-  }, [volume, muted, autoMuted]);
+  }, [volume, muted, autoMuted, volumeBoost]);
+
+  /* Volume boost: attach one MediaElementSource + GainNode to the video and
+     drive its gain from the picked level. The graph is created lazily (the
+     first time boost is enabled) and kept for the session so toggling back to
+     1× just resets the gain instead of re-attaching a second source, which the
+     platform forbids. A browser that refuses the graph falls back to 1×. */
+  useEffect(() => {
+    const wantsBoost = Number(volumeBoost) > 1;
+    if (!wantsBoost && !audioBoostRef.current.gain) return;
+    const video = videoRef.current;
+    if (!video) return;
+    try {
+      if (!audioBoostRef.current.gain) {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return;
+        const ctx = new AudioCtor();
+        const source = ctx.createMediaElementSource(video);
+        const gain = ctx.createGain();
+        source.connect(gain);
+        gain.connect(ctx.destination);
+        audioBoostRef.current = { ctx, gain };
+      }
+      const { ctx, gain } = audioBoostRef.current;
+      gain.gain.value = wantsBoost ? Number(volumeBoost) : 1;
+      if (wantsBoost && ctx.state === "suspended") ctx.resume?.().catch(() => {});
+    } catch (error) {
+      logWarn("player", "Volume boost unavailable — Web Audio could not attach.", {
+        message: error?.message || String(error),
+      });
+      setVolumeBoost(1);
+    }
+  }, [volumeBoost, videoRef]);
+
+  /* Autoplay policies start an AudioContext suspended; resume it as soon as
+     playback runs so a prepared boost is audible. */
+  useEffect(() => {
+    if (!playing) return;
+    const ctx = audioBoostRef.current.ctx;
+    if (ctx?.state === "suspended") ctx.resume?.().catch(() => {});
+  }, [playing]);
 
   /* Pending timers on unmount. These fire long after the player is gone if left
      armed: a desktop hold timer could arm 2x on a torn-down element. (The HUD
@@ -2858,6 +2912,8 @@ const showSkipOutro = shouldShowSkipOutro({
       isMasterMode={isMasterMode}
       manualHeight={manualHeight}
       muted={muted}
+      volumeBoost={volumeBoost}
+      onChangeVolumeBoost={setVolumeBoost}
       nextDisabled={nextDisabled}
       onBack10={onBack10}
       onCenterTogglePlay={onCenterTogglePlay}

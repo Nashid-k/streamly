@@ -90,6 +90,37 @@ function TitleDetailsShell() {
     setPlayingItem(initialPlaybackFromRoute);
   }, [item.id, watchModeRoute, initialPlaybackFromRoute]);
 
+  /* A series started straight from a watch link has no episode list: the only
+     caller of `fetchTvSeasonEpisodes` was the in-player season switch, so the
+     player's Episodes tab fell back to chapter cues (Cold Open / Credits). Load
+     the open season's episodes as soon as playback starts. */
+  useEffect(() => {
+    if (!playingItem || playingItem.mediaType !== "tv" || !playingItem.tmdbId) return undefined;
+    if (Array.isArray(playingItem.episodes) && playingItem.episodes.length > 0) return undefined;
+    const seasonNumber = playingItem.season || 1;
+    let cancelled = false;
+    fetchTvSeasonEpisodes(playingItem.tmdbId, seasonNumber)
+      .then((seasonEpisodes) => {
+        if (cancelled) return;
+        setPlayingItem((previous) => {
+          if (!previous || previous.mediaType !== "tv") return previous;
+          if ((previous.season || 1) !== seasonNumber) return previous;
+          return { ...previous, episodes: buildPlaybackEpisodes(seasonEpisodes) };
+        });
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        logError("TitleDetailsPage", `Episode list for season ${seasonNumber} failed.`, error, {
+          tmdbId: playingItem.tmdbId,
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Episode identity only: `playingItem` is rebuilt on every progress tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playingItem?.id, playingItem?.mediaType, playingItem?.tmdbId, playingItem?.season]);
+
   useEffect(() => {
     replaceScope(playingItem ? "media-player" : "more-info");
   }, [playingItem, replaceScope]);

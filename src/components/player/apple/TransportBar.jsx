@@ -3,7 +3,6 @@ import { useMemo, useRef, useState } from "react";
 import {
   AudioLines,
   Captions,
-  ListVideo,
   Maximize,
   Minimize,
   Pause,
@@ -83,13 +82,13 @@ export function TransportBar({
   popupSlot,
   focusedId,
   onFocusId,
-  onOpenLibrary,
-  showEpisodesButton = true,
   pipSupported = false,
   pipActive = false,
   onTogglePip,
   isFullscreen = false,
   onToggleFullscreen,
+  volumeBoost = 1,
+  onChangeVolumeBoost,
 }) {
   // The engine owns `scrubRef` for hit-testing; the transport only attaches it.
   const scrubberRef = scrubRef;
@@ -494,6 +493,7 @@ export function TransportBar({
                   <div className="liquid-glass ap-volume-pill">
                     <span className="font-mono text-[11px] text-dark-on-surface/90 tabular-nums leading-none">
                       {effectiveVolume}
+                      {volumeBoost > 1 ? ` · ${volumeBoost}×` : ""}
                     </span>
                     <div
                       ref={volumeTrackRef}
@@ -554,6 +554,22 @@ export function TransportBar({
                         />
                       </div>
                     </div>
+                    <div className="ap-volume-boost" role="group" aria-label="Volume boost">
+                      {[1, 1.5, 2].map((level) => (
+                        <button
+                          key={level}
+                          type="button"
+                          aria-pressed={volumeBoost === level}
+                          aria-label={level === 1 ? "No boost" : `${level} times volume`}
+                          onClick={() => onChangeVolumeBoost?.(level)}
+                          className={`ap-volume-boost__btn font-label text-[11px] ${
+                            volumeBoost === level ? "is-active" : ""
+                          }`}
+                        >
+                          {level}×
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </motion.div>
               ) : null}
@@ -587,24 +603,6 @@ export function TransportBar({
               </AnimatePresence>
             </motion.button>
           </div>
-
-          {showEpisodesButton ? (
-            <motion.button
-              type="button"
-              data-focus-id="episodes"
-              aria-label="Episodes"
-              {...liquidButtonMotion}
-              onClick={() => {
-                onFocusId?.("");
-                onOpenLibrary?.();
-              }}
-              className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--md ${
-                focusedId === "episodes" ? "is-focused" : ""
-              }`}
-            >
-              <ListVideo size={utilityIconSize} />
-            </motion.button>
-          ) : null}
 
           {pipSupported ? (
             <motion.button

@@ -277,6 +277,8 @@ export default function ApplePlayerShell(props) {
     subtitleSize,
     subtitlePos,
     setSubtitlePos,
+    volumeBoost = 1,
+    onChangeVolumeBoost,
     switchFrame,
     toggleAutoplay,
     toggleMute,
@@ -1431,7 +1433,11 @@ export default function ApplePlayerShell(props) {
                   ) : hud?.kind === "volume" ? (
                     <>
                       <span className="font-mono text-mono-time text-dark-on-surface tabular-nums">
-                        {isMuted ? "Muted" : `${Math.round((Number(volume) || 0) * 100)}%`}
+                        {isMuted
+                          ? "Muted"
+                          : `${Math.round((Number(volume) || 0) * 100)}%${
+                              Number(volumeBoost) > 1 ? ` · ${volumeBoost}×` : ""
+                            }`}
                       </span>
                       <div className="relative w-28 h-1.5 rounded-full bg-dark-surface-bright/80 overflow-hidden">
                         <motion.div
@@ -1492,6 +1498,7 @@ export default function ApplePlayerShell(props) {
                 data-idle={
                   hideChrome && !isPausePreviewVisible && !isInitialStage ? "true" : undefined
                 }
+                data-raised={effectiveTab || libraryOpen ? "true" : undefined}
               >
                 <SubtitleBanner
                   text={visibleSubtitleText}
@@ -1561,7 +1568,6 @@ export default function ApplePlayerShell(props) {
                   onForwardHoldEnd={desktopHoldRelease}
                   onSelectTab={handleSelectTab}
                   onTogglePopup={handleTogglePopup}
-                  showEpisodesButton={isSeries}
                   pipSupported={Boolean(pipSupported)}
                   pipActive={Boolean(pipActive)}
                   onTogglePip={() => {
@@ -1615,6 +1621,8 @@ export default function ApplePlayerShell(props) {
                           subtitlePos={[0, 1, 2].includes(Number(subtitlePos)) ? Number(subtitlePos) : 1}
                           posOptions={SUB_POS_OPTIONS}
                           onChangeSubtitlePos={setSubtitlePos}
+                          volumeBoost={volumeBoost}
+                          onChangeVolumeBoost={onChangeVolumeBoost}
                           ambientEnabled={Boolean(ambientEnabled)}
                           onToggleAmbient={onToggleAmbient}
                           iconSize={iconSize}
@@ -1666,13 +1674,10 @@ export default function ApplePlayerShell(props) {
                   }
                   focusedId=""
                   onFocusId={() => {}}
-                  onOpenLibrary={() => {
-                    setLibraryOpen(true);
-                    setActiveTab(null);
-                    setPanel?.(null);
-                  }}
                   isFullscreen={isFullscreen}
                   onToggleFullscreen={goFullscreen}
+                  volumeBoost={volumeBoost}
+                  onChangeVolumeBoost={onChangeVolumeBoost}
                 />
 
                 <AnimatePresence>

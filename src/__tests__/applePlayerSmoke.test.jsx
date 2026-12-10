@@ -218,11 +218,16 @@ describe("ApplePlayerShell", () => {
     expect(screen.getByRole("complementary", { name: /Up next: Solaris Drift/i })).toBeTruthy();
   });
 
-  it("disables unaired episodes inside EpisodeLibraryOverlay", () => {
+  it("lists the season's episodes in the Episodes tab and disables unaired ones", () => {
     render(<ApplePlayerShell {...BASE_PROPS} />);
-    fireEvent.click(screen.getByRole("button", { name: "Episodes" }));
+    // The separate right-hand Episodes orb is gone; the tab is the only entry.
+    expect(screen.queryByRole("button", { name: "Episodes" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Episodes" }));
     const futureBtn = screen.getByRole("button", { name: /Future Signal/i });
     expect(futureBtn.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: /Solaris Drift/i }).hasAttribute("disabled")).toBe(
+      false,
+    );
   });
 
   it("steps back from Settings subpage via panelBackRef on Escape", () => {

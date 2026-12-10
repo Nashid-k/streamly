@@ -63,6 +63,7 @@ export function ContentDrawer({
         title: ep.title || `Episode ${ep.number}`,
         image: ep.thumbnailUrl,
         isCurrent: ep.number === currentEpisodeNumber,
+        disabled: ep.aired === false,
         meta: `E${ep.number}${ep.airLabel ? ` · ${ep.airLabel}` : ep.duration ? ` · ${ep.duration}` : ""}`,
         progress: 0,
       }))
@@ -195,7 +196,10 @@ export function ContentDrawer({
               data-player-control-surface="true"
               className="ap-chapters-wrap"
             >
-              <div role="tabpanel" className="ap-chapters-grid np-apple-scroll">
+              <div
+                role="tabpanel"
+                className={`${isEpisodeMode ? "ap-episodes-rail" : "ap-chapters-grid"} np-apple-scroll`}
+              >
                 {items.length === 0 ? (
                   <p className="col-span-3 font-body text-body-md text-dark-on-surface-variant/80">
                     {isSeries
@@ -210,16 +214,20 @@ export function ContentDrawer({
                     <motion.button
                       key={item.key}
                       type="button"
+                      disabled={item.disabled === true}
                       initial={{ opacity: 0, y: 14, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      animate={{ opacity: item.disabled ? 0.45 : 1, y: 0, scale: 1 }}
                       transition={{ ...LIQUID_SPRING, delay: Math.min(idx, 6) * 0.045 }}
-                      whileHover={{ y: -4, scale: 1.025 }}
-                      whileTap={liquidButtonMotion.whileTap}
+                      whileHover={item.disabled ? undefined : { y: -4, scale: 1.025 }}
+                      whileTap={item.disabled ? undefined : liquidButtonMotion.whileTap}
                       onClick={() => {
+                        if (item.disabled) return;
                         if (item.type === "episode") onSelectEpisode?.(item.number);
                         else onSeekChapter?.(item.start);
                       }}
-                      className="group ap-chapter-card focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary"
+                      className={`group ap-chapter-card focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary${
+                        isEpisodeMode ? " ap-chapter-card--episode" : ""
+                      }${item.disabled ? " cursor-not-allowed" : ""}`}
                     >
                       <div
                         className={`ap-chapter-frame ${

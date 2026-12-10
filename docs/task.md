@@ -30,6 +30,21 @@
 
 ## Open work queue (top-down)
 
+- [x] **Player: real episode list, drawer subtitle lift, volume boost (2026-12-10).**
+      The Episodes tab only ever had data after an in-player season switch, so a
+      normal watch link still showed Cold Open / Opening Credits chapter cues;
+      `TitleDetailsPage` now loads the open season's episodes when playback
+      starts and the drawer renders them as a horizontal snap rail (unaired
+      episodes disabled). Subtitles lift above an open Info/Episodes drawer via
+      the layer's `data-raised` state and settle back when it closes. The
+      separate Episodes orb next to the volume control is removed — the tab is
+      the single entry point. Volume gained a persisted 1× / 1.5× / 2× boost
+      (Web Audio `MediaElementSource` + `GainNode`, lazily attached, resets to 1×
+      if the graph is refused) exposed in the volume popover, Settings →
+      Playback and the volume HUD.
+      Gates: `npm run lint` 0 errors (224 warnings on 281 files),
+      `npm run test` 38/38 files / 545 passed, `npm run build` exit 0.
+
 - [x] **Player: subtitle placement/customisation, no skip nudge, Episodes tab, credit ticks (2026-12-10).**
       The subtitle line was the first flex child of the bottom stack, so it sat
       above the title/scrubber; it is now an absolutely anchored

@@ -215,6 +215,8 @@ export function SettingsPopup({
   onPickAspect,
   pausePreviewDelay = 5,
   onChangePausePreviewDelay,
+  volumeBoost = 1,
+  onChangeVolumeBoost,
   autoplay = true,
   onToggleAutoplay,
   subtitleSize,
@@ -469,6 +471,23 @@ export function SettingsPopup({
                 options={PAUSE_DELAY_OPTIONS}
                 value={pausePreviewDelay}
                 onChange={(v) => onChangePausePreviewDelay?.(v)}
+              />
+            </div>
+
+            <div className="ap-popup-section">
+              <span className="font-label text-label-sm text-dark-on-surface-variant">
+                Volume Boost
+              </span>
+              <Seg
+                ariaLabel="Volume boost"
+                columns={3}
+                options={[
+                  { value: 1, label: "1×" },
+                  { value: 1.5, label: "1.5×" },
+                  { value: 2, label: "2×" },
+                ]}
+                value={volumeBoost}
+                onChange={(v) => onChangeVolumeBoost?.(v)}
               />
             </div>
 
