@@ -2,11 +2,7 @@
 // - Dark obsidian container (#0d1219, subtle border, shadow)
 // - role="alert" message
 // - .nxt-a actions: .nxb (Try again / Retry) and .nxb.sec (Back to browse)
-import { motion, useReducedMotion } from "framer-motion";
-import { useMotionTokens } from "../../../constants/motion";
-
 export default function FatalBanner({ message, onRetry, onBack }) {
-  const M = useMotionTokens(useReducedMotion());
   if (!message) return null;
   return (
     <div

@@ -22,8 +22,8 @@ import {
 } from "../apple";
 import { AudioPopup, SettingsPopup, SubtitlesPopup } from "../apple/PlayerPopups";
 import { FLUID_MORPH_SPRING, LIQUID_EASE, LIQUID_SPRING } from "../apple/motion";
-import { FatalBanner, ResumeCard } from "../chrome";
-import PlayerSvgSprite from "../chrome/PlayerSvgSprite";
+import FatalBanner from "../chrome/FatalBanner";
+import ResumeCard from "../chrome/ResumeCard";
 import StillWatching from "../../../components/StillWatching";
 import { aspectVideoStyle } from "../../../constants/playerUi";
 import {
@@ -1128,10 +1128,9 @@ export default function ApplePlayerShell(props) {
           .filter(Boolean)
           .join(" ")}
       >
-        <PlayerSvgSprite />
-
-        {/* Video stage */}
-        <div className="stage">
+        <div
+          className="stage"
+        >
           {ambientEnabled && playerMode !== "embed" ? (
             <>
               {ambientSamplingBlocked && backdropUrl ? (

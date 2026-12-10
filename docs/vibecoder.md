@@ -66,7 +66,7 @@ layout is still in scope.
    consumer keys exactly (`prefetchAdapter.js`).
 5. **Small, conventional commits** (`feat|fix|style|perf|refactor|chore|docs|test:
    ...`). One logical change per commit; `git add -p` for
-   `CustomVideoPlayer.jsx` / `TitleDetailsPage.jsx` / `index.css`.
+   `ApplePlayerShell.jsx` / `TitleDetailsPage.jsx`.
 6. **Verify before finishing**: `npm run lint`, `npm run test`, `npm run build`.
     No JS runtime here? Say so explicitly instead of claiming a pass.
 

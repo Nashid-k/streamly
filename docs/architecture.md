@@ -12,7 +12,7 @@
 | Routing | `react-router-dom` | `7.18.2` |
 | Data | `@tanstack/react-query` | `5.102.1` |
 | Motion | `framer-motion` | `13.1.0` |
-| Player (lazy iframe) | `CustomVideoPlayer.jsx` | in-repo, `React.lazy` on `/watch` (native HTML5 + server iframes; no player library) |
+| Player | `ApplePlayerShell.jsx` + `NativePlayerView.jsx` | in-repo, mounted on `/watch` & `/title` (native HLS via `hls.js` + `AtlanticEmbedPlayer` iframe fallback) |
 | Icons | `lucide-react` | `1.31.0` |
 | SEO | `react-helmet-async` | `3.0.0` |
 | Slugs | `slugify` | `1.6.9` |
@@ -673,75 +673,52 @@ Streamly supports clean `@/` root path aliasing mapped to `src/` (configured in 
   `publicCollections.js` (same-origin anonymous public-collection fetch; throws
   typed errors on failure so the Explore page can render a retry state — never
   silently `[]`).
-- `src/pages/` — one file per route (see table). Pages own query keys and
-  log every `error` + empty-data state via `reportQueryError`/`logEmptyData`.
-- `src/components/` — reusable UI (`@/components`). `index.js` categorized barrel. Rail primitives
-  (`CastRail`, `DiscoveryRails`, `ContinueWatchingRail`, `LeavingSoonBanner`),
-  cards (`MovieCard`), player subsystem (`PlayerPreview`,
-  `ProviderEmbedPlayer` — the provider-embed iframe player,
-  `YoutubeRawTrailer`, `NativePlayerView` — the native playback engine, and
-  `player/` — the engine's pure interaction helpers (`nativePlayerHelpers.js`:
-  the transport clock, quality-ladder dedupe/ordering and tap zones;
-  `nativePlayerGestures.js`: tap-vs-hold arbitration and its timings;
-  `nativePlayerHold.js`: what a touch release or a Space keyup means once the
-  hold arm, the volume drag and the 2x latch have had their say, including the
-  rate to restore;
-  `nativePlayerKeys.js`: the keyboard action map), the extracted chrome under
-  `player/chrome/`, and the transient HUDs (`*HUD`, `index.js`)),
-  feature-grouped subfolders (`browse/` — `FilterPill`, `MenuItem`, `SearchField`,
-  `PillAction`; `detail/` — `SeasonDropdown`,
-  `ProductionCompaniesBlock`; `rails/` — `FadeInSection`, `MovieRail`, `RailMenu`
-  (shared row-head dropdown), `BecauseSelector`, `ProviderRail`,
-  `RotatingRails`, `HomeRails`; `overlays/` — `CollectionNameDialog`, `AddTitlesDialog`;
-  `settings/` — `LanguageFlag`, `Toggle`, `SegmentControl`, `SettingRow`,
-  `ServerOrderList`), modals (`TitleInfoModal`, `GlobalShortcuts`), and
-  primitives (`Button`, `Chip`, `Toast`, `ConfirmDialog`, `Loader`, `EmptyState`,
-  `SEO`, `ErrorBoundary`).
-
-  The transient player HUDs (`player/*HUD`) are positioned **from the measured
-  frame, never from the viewport or a magic percentage**: `hudMetrics(width, height)`
-  in `src/constants/playerUi.js` turns the box measured by `useContainerSize(screenRef)`
-  into every offset, icon size and font size, and each leaf reads those numbers. The
-  player is frequently a phone-width box on a desktop viewport, so `vw` units and a
-  fixed `top` percentage both misplace the overlay. Volume/brightness/aspect sit in a
-  top-anchored band; the seek-pill HUD (`usePlayerHud` seek paths) anchors the rewind
-  badge to the left edge and the forward badge to the right, vertically above centre,
-  and `seekRelative` raises it for every seek path (keys, the transport buttons,
-- `src/hooks/` - custom React hooks (`@/hooks`). `useUserData.js` (localStorage lists, logs corrupt/quota
-  failures), `useDetailView` (page-vs-modal gateway), `useRailArrows`,
-  `useScrollRestoration`, `useVirtualRenderAdapter` (IntersectionObserver adapter for heavy elements),
-  `useNearViewport` (one shared "am I within N px of the viewport?" gate - returns `[ref, inView]`,
-  treats a browser without `IntersectionObserver` as visible so a missing API can never silently
-  suppress a query), `useContainerSize`.
-- `src/context/` - React contexts (`@/context`). `AuthContext.jsx` + `auth.js`
-  (merges user data hooks), `PreferencesContext.jsx` + `preferences.js` (settings + `setting-*`).
-- `src/constants/` — app-level constant single sources (`@/constants`): `navigation`,
-  `playerUi`, `settings`, `playback` (`PROVIDER_EMBED_PLAYBACK` — the provider-embed
-  playback switch). Imported per module (there is no barrel).
-  `navigation.js` (`NAV_ITEMS`), `settings.js` (live single source for `THEMES`,
-  `LANGUAGES`, `SEEK_TIMES`, `SUBTITLE_FONTS`, `SUBTITLE_COLORS`, `DEFAULT_SERVER_ORDER`, `TABS`,
-  `SECTION_SEARCH_TERMS`), `playerUi.js` (`PLAYER_SPEEDS`, `ASPECT_RATIOS` — each
-  entry carries a player-standard `name` plus a one-line `sub` for the menu, and
-  `AR_GLYPH` stays index-aligned to it — and `SPRING_SNAPPY`).
-- `src/styles/` — global CSS sliced by concern and imported from `main.jsx` in cascade order
-  (`{tokens,header,primitives,hero,buttons,grids,skeleton,rails,responsive,search,collections,
-  settings,ui-kit,player,settings-ui,modals,discovery,provider}.css`) plus `motion-themes.css`
-  for View Transition/shared-element rules, `home.css` for the 2.0 Home shell,
-  and `detail.css` for the 2.0 `.dp`/`.sk-detail` details surface. Tailwind v4 `@source "../"` roots
-  content detection back at `src/`. Visual/motion values are governed by root
-  `streamly_2.0.html` (see invariant 7 and `vibecoder.md` §6), not by the old
-  1.0-era design notes.
-- `src/utils/` — shared utilities (`@/utils`). `index.js` barrel. `debugLogger.js` (**all console output
-  goes through here**), `index.js` (`asArray`/`EMPTY_ARRAY` null-safety + re-exports), `timezone`,
-  `searchRanking`, `genreResults`, `releaseCalendar`, `ratings`, `notificationEngine`, `subtitleEngine`,
-  `hlsPlaylist` (pure HLS master/media playlist parser + quality/HDR labels;
-  renamed from downloadQuality.js),
-  `platforms`, `metaFacts`, `chunkRecovery`.
-- `src/__tests__/` — vitest suites pinned to the tvOS rewrite: the style and
-  motion contracts in `styles/` (tokens, opening choreography, focus, liquid
-  glass, global stage, player stage), the tvOS Settings app and preferences
-  store in `settings/`, and the security/api/player-engine guards kept from the
-  1.0 tree. `src/test/setup.js` holds the shared jsdom shims.
+- `src/pages/` — one file per route (`HomePage`, `DiscoveryPage`, `ProviderPage`,
+  `MusicPage`, `TitleDetailsPage`, `PersonDetailsPage`, `SearchPage`, `CategoryPage`,
+  `GenrePage`, `WatchlistPage`, `ExploreCollectionsPage`, `PublicCollectionPage`,
+  `HistoryPage`, `SettingsPage`, `VerifyEmailPage`, `NotFoundPage`). Pages own
+  query keys and log every `error` + empty-data state via `reportQueryError`/`logEmptyData`.
+- `src/components/` — reusable UI and player modules:
+  - **Apple-TV Player:** `NativePlayerView.jsx` (native HLS engine, failover,
+    subtitles, audio tracks, resume) driving `player/shell/ApplePlayerShell.jsx`
+    + `player/apple/` (`TopBar`, `TransportBar`, `PlayerPopups`, `ContentDrawer`,
+    `EpisodeLibraryOverlay`, `PausePreviewOverlay`, `SubtitleBanner`, `UpNextCard`,
+    `CenterActionOverlay`, `CinemaImage`, `motion.js`), minimal chrome dialogs
+    (`player/chrome/FatalBanner.jsx`, `ResumeCard.jsx`), `player/engine/`
+    (`loadingStage.js`, `useAudioSwitch.js`, `useQualitySwitch.js`,
+    `useSourceResolve.js`), `player/hooks/`, and `AtlanticEmbedPlayer.jsx`.
+  - **Shared UI & browse/settings:** `home/HomeCard.jsx`, `home/HomeRail.jsx`,
+    `DiscoveryRails.jsx`, `TitleInfoModal.jsx`, `StillWatching.jsx`, `Toast.jsx`,
+    `ConfirmDialog.jsx`, `Popover.jsx`, `GlobalShortcuts.jsx`, `EmptyState.jsx`,
+    `RouteFallback.jsx`, `ErrorBoundary.jsx`, `SEO.jsx`, `settings/` (`Toggle`,
+    `SegmentControl`, `SettingRow`, `SettingsDropdown`, `ServerOrderList`),
+    and `browse/` (`SearchField`, `PillAction`).
+- `src/hooks/` — custom React hooks: `useUserData.js`, `useDetailView.jsx`,
+  `useRailArrows.js`, `useScrollRestoration.js`, `useVirtualRenderAdapter.js`,
+  `useFeedSentinel.js`, `useTitleLogo.js`, `useDialogA11y.js`, `useContainerSize.js`,
+  `collectionMorph.js`.
+- `src/context/` — React contexts: `AuthContext.jsx` + `auth.js`,
+  `PreferencesContext.jsx` + `preferences.js`, `NotificationsContext.jsx` + `notifications.js`.
+- `src/constants/` — canonical single sources: `routes.js` (`ROUTES` + semantic
+  path builders/matchers), `navigation.js` (`NAV_ITEMS`), `settings.js`,
+  `playerUi.js` (`PLAYER_SPEEDS`, `ASPECT_RATIOS`, `hudMetrics`), `sources.js`,
+  `rivoServers.js`, `daobanServers.js`, `zxcServers.js`, `motion.js`, `theme.js`.
+- `src/tvos/` — primary tvOS 27 surface components (`HomeScreen`, `MoreInfoPage`,
+  `ProviderApp`, `MusicApp`, `SearchInterface`, `SettingsApp`, `ControlCenter`,
+  `MediaPlayer`, `ScreenSaver`, `FocusManager`), services (`tmdb`, `music`,
+  `ambient`, `weather`), `streamlyBridge.js`, and `src/tvos/styles/*`.
+- `src/styles/` — `web.css` (web shell / collection / error / verify-email styling)
+  and `apple-player.css` (Liquid Glass player layout + animation styles).
+- `src/utils/` — shared utilities (`debugLogger.js`, `index.js`, `artwork.js`,
+  `audioLabels.js`, `chunkRecovery.js`, `color.js`, `contentTags.js`,
+  `genreResults.js`, `highlightMatch.js`, `hlsCueTags.js`, `hlsPlaylist.js`,
+  `mergeRemote.js`, `metaFacts.js`, `notificationEngine.js`, `platforms.js`,
+  `posterCache.js`, `preferencesSnapshot.js`, `ratings.js`, `resumeProgress.js`,
+  `safeJson.js`, `searchRanking.js`, `skipMarkers.js`, `sourceBandwidth.js`,
+  `storedNumber.js`, `streamTuning.js`, `subtitleEngine.js`, `titleDetails.js`).
+- `src/__tests__/` — vitest suites covering routes, person details, Apple-TV
+  player, tvOS details & settings, style contracts, HLS loader, API functions,
+  and security guards (`src/test/setup.js` holds shared jsdom shims).
   `src/queryClient.js` — QueryClient + global `QueryCache.onError` logger. `src/main.jsx` — boot
   diagnostics + global error hooks.
 - `api/` — Vercel serverless functions (not bundled to the client). **Every `.js`
@@ -861,13 +838,11 @@ when they come near the viewport and hide themselves below six titles.
    screen" always has a console trail.
 6. **Fluid motion is compositor-only + reduced-motion first** — UI animation
    rule: `transform`/`opacity` only in motion (no `width`/`height`/`left`/
-   `top`/`filter`/`box-shadow` in loops), explicit CSS transition property
-   lists (never `transition: all`), and `will-change` only on elements an
-   animation actually runs. `MotionConfig` is reducedMotion-aware app-wide
-   (`App.jsx`); hot components (`Button`, `Chip`, `CountdownBadge`,
-   `MovieCard`, `FadeInSection`, `DiscoveryPage`) additionally branch on
-   `useReducedMotion`. Skeleton shimmer, countdown ring, ambient hero blobs
-   and the card curtain stay GPU-friendly by design. (Task 91.)
+   `top`/`filter`/`box-shadow` in continuous loops), explicit CSS transition
+   property lists (never `transition: all`), and `will-change` only on elements
+   an animation actually runs. `MotionConfig` is reducedMotion-aware app-wide
+   (`App.jsx`), and key controls (`Button`, `Chip`, `DiscoveryPage`, player
+   overlays) branch cleanly on reduced motion.
 7. **The visual/motion contract is `streamly_2.0.html`** — root file is the
    target UI, not a reference (user order 2026-11-25). Exact values:
    `220/300/400/640ms` state/tap/reveal/content, `620ms` root View Transition,

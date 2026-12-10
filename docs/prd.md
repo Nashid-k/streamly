@@ -32,19 +32,23 @@ persistence is MongoDB (Atlas) reached exclusively from those functions.
 
 ## 3. Top 5 features (ranked — build/protect in this order)
 
-1. **Home discovery (hero + rails)** — `src/pages/HomePage.jsx`. Trending hero
-   rotation, then Continue Watching → Movies on `<provider>` → TV Series on
-   `<provider>` (service dropdowns) → Because you watched → My List → Trending
-   Movies → Trending Series → ten date-rotated domain rails. No Top 10 row and
-   no genre showcase. If this is empty, nothing else matters.
-2. **Title details + playback** — `src/pages/TitleDetailsPage.jsx` +
-   `src/components/NativePlayerView.jsx` (being replaced by the PLAYER V2
-   rewrite, §6). Metadata, cast, seasons/episodes, trailer curation, 8 iframe
-   servers (never auto-switched — the viewer's Server menu choice is final; a
-   dead source shows a Retry / pick-another fallback), resume.
-3. **Search + genre/category browsing** — `SearchPage`, `GenrePage`,
-   `CategoryPage`, `DiscoveryRails`. Debounced live search, relevance ranking,
-   did-you-mean, filters/sorts.
+1. **Home discovery (tvOS home + top shelf + dock)** — `src/pages/HomePage.jsx`
+   + `src/tvos/components/HomeScreen.tsx`. Top-shelf hero rotation, Continue
+   Watching resume rail, Up Next watchlist, tvOS app dock/grid (`Apple TV+`,
+   `Netflix`, `Disney+`, `Prime Video`, `Max`, `Hulu`, `Music`, `Settings`), and
+   provider catalog rows.
+2. **Title details + Apple-TV playback** — `src/pages/TitleDetailsPage.jsx`
+   (`/title/:id/:slug?` details + `/watch/:id/:slug?` direct playback),
+   `src/tvos/components/MoreInfoPage.tsx`, and
+   `src/components/NativePlayerView.jsx` -> `ApplePlayerShell.jsx` +
+   `src/components/player/apple/`. Includes cast/crew, seasons/episodes,
+   trailer curation, native HLS / multi-server switching (`Server 1..4` with
+   provider subservers/mirrors), PiP, subtitles (S/M/L/XL + color/bg), chapters,
+   skip intro/outro, and resume prompts.
+3. **Discover, Providers, Music, Search & Genre/Category browsing** —
+   `DiscoveryPage` (`/discover`, `/movies`, `/series`), `ProviderPage`
+   (`/providers/:providerId`), `MusicPage` (`/music`), `SearchPage` (`/search`),
+   `GenrePage` (`/genre/:genre`), `CategoryPage` (`/category/:name`).
 4. **My List + Continue Watching** — `src/hooks/useUserData.js`,
    `AuthContext`. Local-first, instant, offline-capable, cross-tab synced. This
    is the retention loop. Anonymous visitors read and play freely and their
@@ -89,49 +93,23 @@ audio picker) are superseded by PLAYER V2, which is web-only.
 - ❌ **Any mobile target** (user decision, 2026-10-01). The Flutter app was
   deleted; responsive *web* layout is in scope, a native app is not.
 
-## 6. PLAYER V2 scope — what changes for the viewer
+## 6. Apple-TV player surface (shipped)
 
-`src/components/NativePlayerView.jsx` is 5,279 lines and grew by accretion: a
-a transient-HUD vocabulary, spring animations, and decorative arcs layered onto a
-player whose control surface never got a clean design. The rewrite replaces the
-**UI**, not the capability set. Non-negotiable: **no feature regression.** Every
-current capability is carried over deliberately; the rewrite earns the right to
-delete code by passing the Phase 6 parity checklist, not by assuming parity.
+The player is split cleanly into engine/hooks (`src/components/NativePlayerView.jsx`,
+`src/components/player/engine/*`, `src/components/player/hooks/*`) and the
+Liquid Glass Apple-TV view layer (`src/components/player/shell/ApplePlayerShell.jsx`,
+`src/components/player/apple/*`, `src/styles/apple-player.css`):
 
-This does **not** contradict §5: "no design-system rewrite" now means no
-unplanned visual churn outside the canonical target. The old "dark cinematic
-theme stays" wording is superseded for UI/UX by §7 and `streamly_2.0.html`;
-Tailwind v4 tooling and token discipline stay, and every colour in the new
-player remains a token (`--accent-primary` lime) rather than a new palette.
-What changes here is one component's internal structure, aligned with the 2.0
-fade/idle HUD vocabulary.
-
-**Kept:** every source/server option, resume, prev/next episode across seasons,
-subtitle language + font/size/colour, audio/dub + delay sync, quality, PiP,
-hold-2x, Playwright-free volume/brightness HUDs, seek/buffer/preview scrubbing,
-and the blurred-art loader (centre logo, horizontal bar).
-
-**Added** — the four gaps the audit confirmed were missing, not just clumsy:
-- **Picture-in-Picture** for native streams.
-- **Touch volume** — vertical swipe on the right zone, which currently only
-  seeks.
-- **In-player shortcut reference** (the `Shift+?` modal is blocked while a
-  player is open).
-- **Chapter / credit ticks** on the scrubber.
-
-**Also fixed while in there** (real bugs found in the audit, not redesign):
-volume/aspect/rate were stored in a second key space that Settings never wrote;
-`seekTime` was ignored (`SKIP_SECONDS = 10` hardcoded in 15 places); the
-subtitle font/size/colour settings were honoured by the Settings preview but
-ignored by playback; `Back-to-top` and `Shift+?` were permanently broken during
-playback because they detected the player via iframes.
-
-**Deliberately dropped:** fun-fact rotator, the fake "Original" audio badge,
-hand-rolled decorative arcs, and spring/scroll-jacking motion.
-
-**Rollout:** new player is the default; `VITE_PLAYER_LEGACY` +
-`localStorage["streamly-player-legacy"]` can only force the *old* player back,
-and both are deleted in Phase 6 — see `architecture.md` §2b.
+- **Controls & chrome:** fade/idle HUD, Liquid Glass TopBar (`Server 1` Cloud
+  backend picker + `More` menu), scrim scrubber with chapter ticks & thumbnail
+  preview, `Info` & gated `Chapters` bottom drawer, `Episodes` grid overlay,
+  floating `Subtitles` / `Audio` / `Settings` (`Quality`, `Source`, `Playback
+  Control`, `Player Appearance`) popups, `PausePreview` settle overlay, and
+  `ResumeCard` / `StillWatching` / `FatalBanner` dialogs.
+- **Capabilities:** multi-server failover + subservers/mirrors, `Up Next`
+  countdown, PiP, `Hold 2x` forward speed gesture, keyboard shortcuts (`Space`/
+  `K`/`M`/`F`/arrows/`Escape`), `S/M/L/XL` subtitle sizing + colors/backgrounds,
+  and embedded playback fallback (`AtlanticEmbedPlayer.jsx`).
 
 ## 7. Canonical UI/UX target — `streamly_2.0.html`
 

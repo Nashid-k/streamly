@@ -21,7 +21,6 @@ import {
   isWatchRoute,
 } from "../constants/routes";
 import { NAV_ITEMS } from "../constants/navigation";
-import { getRouteVariant } from "../constants/routeMotion";
 import { pageLoaders } from "../app/routeLoaders";
 import { WARM_ORDER, routeLoaderForPath } from "../app/routeWarmup";
 import AppRoutes from "../app/routes";
@@ -87,7 +86,7 @@ describe("route registry & path builders", () => {
     expect(isTvosViewportRoute("/watch/tmdb-tv-2/b")).toBe(true);
   });
 
-  it("wires streamlyBridge, NAV_ITEMS, routeMotion, and routeWarmup consistently", () => {
+  it("wires streamlyBridge, NAV_ITEMS, and routeWarmup consistently", () => {
     const show = { tmdbId: 95396, mediaType: "tv", title: "Severance" };
     expect(buildTitlePath(show).path).toBe("/title/tmdb-tv-95396/severance");
     expect(buildWatchPath(show).path).toBe("/watch/tmdb-tv-95396/severance");
@@ -97,10 +96,6 @@ describe("route registry & path builders", () => {
     expect(moviesNav.match("/title/tmdb-movie-1/x")).toBe(true);
     expect(showsNav.match("/title/tmdb-tv-2/y")).toBe(true);
     expect(showsNav.match("/watch/tmdb-tv-2/y")).toBe(true);
-
-    expect(getRouteVariant("/title/tmdb-movie-1/x")).toBe("fade-up");
-    expect(getRouteVariant("/music")).toBe("fade-up-subtle");
-    expect(getRouteVariant("/providers/netflix")).toBe("fade-up-subtle");
 
     expect(routeLoaderForPath("/discover")).toBe(pageLoaders.discovery);
     expect(routeLoaderForPath("/music")).toBe(pageLoaders.music);

@@ -181,88 +181,57 @@ src/
 ├── main.jsx                         ← React root: QueryClient, PreferencesProvider, ToastProvider
 ├── App.jsx                          ← Thin composition root (routes, layout, providers)
 ├── queryClient.js                   ← TanStack Query client config
-├── app/                             ← App shell: routes (lazy pages), Layout, Header,
-│                                       MobileBottomNav, AccountMenu
-├── styles/                          ← Global CSS sliced by concern (tokens, header,
-│                                       hero, buttons, rails, settings, player, …)
-│                                       imported from main.jsx in cascade order
-├── utils/                           ← debugLogger ([Streamly][scope] logging),
-│                                       subtitleEngine, ratings, searchRanking,
-│                                       releaseCalendar, timezone, index (asArray)
+├── app/                             ← App shell: routes (lazy pages), routeWarmup, Layout,
+│                                       Header, MobileBottomNav, AccountMenu
+├── tvos/                            ← tvOS 27 Glass surface (HomeScreen, MoreInfoPage,
+│                                       ProviderApp, MusicApp, SearchInterface, SettingsApp,
+│                                       ControlCenter, ScreenSaver, FocusManager, styles/*)
+├── styles/                          ← `web.css` (web-shell routes) + `apple-player.css`
+│                                       (Liquid Glass Apple-TV player layout & motion)
+├── utils/                           ← debugLogger ([Streamly][scope] logging), subtitleEngine,
+│                                       ratings, searchRanking, genreResults, skipMarkers,
+│                                       hlsPlaylist, metaFacts, chunkRecovery, mergeRemote
 ├── api/
 │   ├── tmdbClient.js                ← proxy-first fetch + 10s timeout + direct fallback
 │   ├── movieService/                ← TMDB domain facade split by concern
-│   │                                   (core, normalize, search, featured, detail,
-│   │                                   discover, editorial, person, index)
-│   ├── omdbClient.js                ← OMDb IMDb/RT ratings lookup
-│   ├── ratingService.js             ← ratings aggregation with 24h cache
-│   ├── subtitleFetcher.js           ← OpenSubtitles-style SRT/VTT lookup
-│   ├── cdnImageAdapter.js           ← TMDB image URL building + sizes
-│   ├── streamResolve.js             ← streaming server resolver + manifest relay
-│   ├── nativeHlsLoader.js           ← custom hls.js loader (relay + streak logic)
-│   ├── previewThumbs.js             ← scrubber thumbnail decoder (off-screen HLS)
-│   ├── skipProviderSource.js        ← provider-measured intro/outro windows
-│   ├── videoSourceAdapter.js        ← iframe server registry + server ordering
-│   └── prefetchAdapter.js           ← QueryClient cache prefetching
-├── constants/                       ← App-level single sources: navigation,
-│                                       settings (themes/languages/seek times),
-│                                       playerUi (PLAYER_SPEEDS, aspect ratios)
+│   ├── omdbClient.js / ratingService.js / subtitleFetcher.js / cdnImageAdapter.js
+│   ├── streamResolve.js / nativeHlsLoader.js / previewThumbs.js / skipProviderSource.js
+│   └── publicCollections.js / prefetchAdapter.js / warmResolve.js
+├── constants/                       ← Single sources: routes.js (ROUTES & URL builders),
+│                                       navigation, settings, playerUi, sources, rivo/daoban/zxcServers
 ├── context/
-│   ├── AuthContext.jsx              ← AppProvider + useAppAuth() — myList +
-│   │                                  continueWatching merged into one context
-│   └── PreferencesContext.jsx       ← settings engine (localStorage `setting-*`)
-├── hooks/
-│   ├── useUserData.js               ← useMyList, useContinueWatching (localStorage)
-│   ├── useDetailView.jsx            ← one gateway for "open details" (page vs modal)
-│   ├── useRailArrows.js             ← Rail scroll-arrow enable/disable
-│   ├── useScrollRestoration.js      ← Scroll position restore across navigation
-│   ├── useNearViewport.js           ← Shared "near viewport?" gate for lazy work
-│   ├── useVirtualRenderAdapter.js   ← IntersectionObserver virtual-list rendering
-│   ├── useFeedSentinel.js           ← Sentinel-driven pagination for feeds
-│   ├── collectionMorph.js           ← storage v2 morph for collections (frozen)
-│   ├── useTitleLogo.js              ← Title logo image fetch + fallback
-│   ├── useDialogA11y.js             ← Focus trap + Esc + focus restore for dialogs
-│   └── useContainerSize.js          ← Player container size observation
+│   ├── AuthContext.jsx              ← AppProvider + useAppAuth() (myList + continueWatching + auth)
+│   ├── PreferencesContext.jsx       ← settings engine (localStorage `setting-*`)
+│   └── NotificationsContext.jsx     ← Notification feed state
+├── hooks/                           ← useUserData, useDetailView, useRailArrows,
+│                                       useScrollRestoration, useVirtualRenderAdapter,
+│                                       useFeedSentinel, collectionMorph, useTitleLogo,
+│                                       useDialogA11y, useContainerSize
 ├── components/
-│   ├── player/                      ← Native streaming player: shell/ + chrome/ +
-│   │                                  engine/ + hooks/ layers (PlayerShell,
-│   │                                  chrome leaves: ResumeCard, SkipPill,
-│   │                                  UpNextCard, SubtitleOverlay)
-│   ├── browse/                      ← FilterPill, MenuItem, SearchField, PillAction
-│   ├── detail/                      ← SeasonDropdown, ProductionCompaniesBlock
-│   ├── rails/                       ← FadeInSection, MovieRail, RailMenu
-│   │                                  (row-head dropdown), BecauseSelector,
-│   │                                  ProviderRail, RotatingRails, HomeRails
-│   ├── overlays/                    ← CollectionNameDialog, AddTitlesDialog
-│   ├── settings/                    ← LanguageFlag, Toggle, SegmentControl,
-│   │                                  SettingRow, ServerOrderList
-│   ├── MovieCard.jsx                ← Cinematic hover card + Quick View modal
-│   ├── ContinueWatchingRail.jsx     ← Cinejoy-style continue watching rail
-│   ├── DiscoveryRails.jsx           ← Trend/Airing/Popular banner rails
-│   ├── CastRail.jsx                 ← Cast / directors rail
-│   ├── PlayerPreview.jsx            ← Live subtitle preview (lazy, Subtitles tab)
-│   ├── RailArrow.jsx                ← Canonical scroll arrow (coarse-pointer aware)
-│   ├── TitleInfoModal.jsx           ← Quick View modal
-│   ├── Popover.jsx / ConfirmDialog.jsx / Toast.jsx / Chip.jsx / Button.jsx
-│   ├── auth/SignInDialog.jsx        ← Shared email sign-in / sign-up + login gate prompt
-│   ├── ContentPageHeader.jsx / GenreShowcase.jsx / Footer.jsx
-│   ├── GlobalShortcuts.jsx / Loader.jsx / BackToTop.jsx / ErrorBoundary.jsx
-│   └── EmptyState.jsx / SectionHeader.jsx / HeroTitleLogo.jsx / RatingsCluster.jsx /
-│       RatingsTable.jsx / CountdownBadge.jsx / LeavingSoonBanner.jsx / SEO.jsx
+│   ├── NativePlayerView.jsx         ← HLS playback engine + multi-server resolution
+│   ├── player/apple/ & shell/       ← ApplePlayerShell + Liquid Glass overlays/popups
+│   ├── player/engine/ & hooks/      ← source/quality/audio switch, scrubber, subs, HUD
+│   ├── AtlanticEmbedPlayer.jsx      ← Embed fallback player
+│   ├── home/ (HomeCard, HomeRail)   ← Catalog cards & rails + DiscoveryRails
+│   ├── browse/ (SearchField, PillAction) & settings/ (Toggle, SegmentControl, ServerOrderList)
+│   └── TitleInfoModal, Toast, ConfirmDialog, GlobalShortcuts, ErrorBoundary, RouteFallback, SEO
 └── pages/
-    ├── HomePage.jsx                 ← Landing: hero, trending + provider rail
-    │                                  order, rotating domain rails
-    ├── TitleDetailsPage.jsx         ← Player + metadata, season/episode picker
-    ├── DiscoveryPage.jsx            ← /movies & /series browsing (hero + rails)
-    ├── SearchPage.jsx               ← Search results with filters
-    ├── GenrePage.jsx                ← Genre-filtered catalog
-    ├── CategoryPage.jsx             ← Single category drill-down
-    ├── ExploreCollectionsPage.jsx   ← Public collections browser
-    ├── PublicCollectionPage.jsx     ← A published collection
-    ├── PersonDetailsPage.jsx        ← Actor / director filmography
-    ├── WatchlistPage.jsx            ← My List
-    ├── HistoryPage.jsx              ← Continue Watching / history
-    └── SettingsPage.jsx             ← Themes, playback, servers, subtitles, account
+    ├── HomePage.jsx                 ← tvOS Home shell (Top Shelf, dock, personal rails)
+    ├── DiscoveryPage.jsx            ← `/discover`, `/movies`, `/series`
+    ├── ProviderPage.jsx             ← `/providers/:providerId` streaming service catalogs
+    ├── MusicPage.jsx                ← `/music` charts, radio & Spatial Audio search
+    ├── TitleDetailsPage.jsx         ← `/title/:id/:slug?` metadata & `/watch/:id/:slug?` playback
+    ├── SearchPage.jsx               ← `/search?q=&type=` live unified search
+    ├── GenrePage.jsx                ← `/genre/:genre` genre-filtered catalog
+    ├── CategoryPage.jsx             ← `/category/:name` single category drill-down
+    ├── ExploreCollectionsPage.jsx   ← `/collections` public collections browser
+    ├── PublicCollectionPage.jsx     ← `/collections/:publicId` published collection
+    ├── PersonDetailsPage.jsx        ← `/person/:id/:slug?` actor / director filmography
+    ├── WatchlistPage.jsx            ← `/watchlist` saved Up Next / watchlist
+    ├── HistoryPage.jsx              ← `/history` Continue Watching / watch history
+    ├── SettingsPage.jsx             ← `/settings?tab=` themes, playback, servers, subs, account
+    ├── VerifyEmailPage.jsx          ← `/verify-email` single-use verification confirmation
+    └── NotFoundPage.jsx             ← `*` 404 fallback
 ```
 
 ---
@@ -271,54 +240,44 @@ src/
 
 | Route | Page | Description |
 |---|---|---|
-| `/` | HomePage | Featured hero, category rails |
-| `/movies` | DiscoveryPage | Movies browsing |
-| `/series` | DiscoveryPage | TV shows browsing |
-| `/search?q=` | SearchPage | Search with `?q=` query param |
-| `/genre/:genre` | GenrePage | Genre-filtered catalog |
-| `/category/:name` | CategoryPage | Single category drill-down |
-| `/watch/:id/:slug?` | TitleDetailsPage | Player + metadata (`movie-<n>` / `tv-<n>`) |
-| `/person/:id/:slug?` | PersonDetailsPage | Actor/director page |
-| `/watchlist` | WatchlistPage | Saved titles |
-| `/history` | HistoryPage | Continue watching / history |
-| `/continue-watching` | → redirects to `/history` | Alias |
-| `/explore/collections` | ExploreCollectionsPage | Browse public collections |
-| `/collections/:publicId` | PublicCollectionPage | A published collection |
-| `/settings` | SettingsPage | Preferences (themes, playback, servers, subtitles, account) |
+| `/` | HomePage | tvOS Home shell, top shelf, app dock, personal rails |
+| `/discover`, `/movies`, `/series` | DiscoveryPage | Combined discover, movies (`mode="movies"`), TV shows (`mode="series"`; `/shows` redirects) |
+| `/providers/:providerId?` | ProviderPage | Branded provider catalog (`/provider/*` redirects cleanly) |
+| `/music` | MusicPage | Charts, new releases, radio, and audio search |
+| `/search?q=&type=` | SearchPage | Unified search synced with URL query params |
+| `/genre/:genre` | GenrePage | Genre-filtered catalog (`/genres/:genre` redirects) |
+| `/category/:name` | CategoryPage | Category drill-down (`/categories/:name` redirects) |
+| `/title/:id/:slug?` | TitleDetailsPage | Title metadata, cast/crew, seasons, trailers |
+| `/watch/:id/:slug?` | TitleDetailsPage | Direct native/embed playback (`/movie/*` & `/tv/*` redirect) |
+| `/person/:id/:slug?` | PersonDetailsPage | Actor / director filmography & biography |
+| `/watchlist` | WatchlistPage | Saved titles (`/mylist`, `/up-next` redirect) |
+| `/history` | HistoryPage | Watch history (`/continue-watching` redirects) |
+| `/collections` | ExploreCollectionsPage | Public collections directory (`/explore`, `/explore/collections` redirect) |
+| `/collections/:publicId` | PublicCollectionPage | Published collection (`/collection/:publicId` redirects) |
+| `/settings?tab=` | SettingsPage | Preferences, server priority, subtitles, sync, account (`/preferences` redirects) |
+| `/verify-email` | VerifyEmailPage | Email verification confirmation |
 
 ---
 
 ## 🧩 Components
 
-### `NativePlayerView`
-- Single fixed player chrome (obsidian slate + `#8652bb` accent); play/pause,
-  volume (hover-reveal slider), subtitles, audio, quality, aspect ratio,
-  playback speed, fullscreen
-- HLS streaming through hls.js with the manifest relay + warm sibling servers
-- Touch gestures: vertical volume drag, double-tap seek, hold-to-2x
-- Skip intro/outro pills, resume card, Up Next countdown, Still Watching check
-- Keyboard: Space/K play-pause, arrows seek/volume, M mute, F fullscreen,
-  N/Shift+P next/previous episode
-- Custom subtitle engine with per-viewer font, size, color, and blur
+### `NativePlayerView` & `ApplePlayerShell`
+- Liquid Glass Apple-TV chrome (`src/components/player/apple/`, `src/styles/apple-player.css`);
+  play/pause, volume popover, Server 1 Cloud backends, `Subtitles` (`S/M/L/XL` + color/bg),
+  `Audio`, `Settings` (`Quality`, `Source`, `Playback Control`, `Player Appearance`), `Episodes`
+- HLS streaming through hls.js with the manifest relay + warm sibling servers + embed fallback
+- Touch gestures, hold-to-2×, skip intro/outro pills, resume card, Up Next countdown, Still Watching
+- Keyboard: Space/K play-pause, arrows seek/volume, M mute, F fullscreen, N/Shift+P episode nav
 
-### `PlayerPreview`
-- Truthful mini player mirroring the fixed player chrome (demo video +
-  live subtitle styles); shown in the Subtitles settings as `showChrome={false}`
-
-### `MovieCard`
-- Cinematic curtain hover effect (Framer Motion `whileHover`)
-- Quick View modal (`detailViewType: "modal"`) with Play Now / Full Details
-
-### `RailArrow`
-- Canonical ghost scroll arrow for every rail/hero/back button; always visible
-  on coarse pointers (`@media (pointer: coarse)`) instead of hover-gated
+### `HomeCard` & `TitleInfoModal`
+- 2:3 poster cards with 3D tilt, quick-play/add overlays, View Transitions, and quick-info modal (`Full Details` -> `/title/...`, `Play` -> `/watch/...`)
 
 ### `Toast`
 - Notification system with queue management, auto-dismiss, success/error/info
 
 ### `GlobalShortcuts`
 - `Ctrl+K` / `Cmd+K` — focus search
-- `?` — open keyboard shortcuts modal
+- `Shift+?` — open keyboard shortcuts modal
 - Arrow keys — navigate search dropdown results
 
 ---

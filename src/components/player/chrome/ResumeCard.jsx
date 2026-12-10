@@ -1,14 +1,5 @@
-// Center-screen Resume Watching prompt.
-//
-// Displayed when the title/episode has a saved watch position. Pauses the video
-// and gives the viewer two clear choices on the center of the screen:
-//   1. "Resume Watching" (seeks to the saved timestamp and starts playback)
-//   2. "Start Over" (starts playback from 0:00)
-//
-// Follows player-v4 design tokens: dark charcoal background, subtle border,
-// smooth spring animation, theme accent, and accessible button semantics.
 import { useEffect, useRef } from "react";
-import { IconPlay } from "./icons";
+import { Play, RotateCcw } from "lucide-react";
 
 export default function ResumeCard({ offer, fmtTime, onResume, onRestart }) {
   const resumeBtnRef = useRef(null);
@@ -32,7 +23,7 @@ export default function ResumeCard({ offer, fmtTime, onResume, onRestart }) {
           >
             {/* Accent-tinted play badge */}
             <div className="np-resume-badge">
-              <IconPlay size={24} />
+              <Play size={24} fill="currentColor" aria-hidden="true" />
             </div>
 
             <h3 className="np-resume-title">Resume Watching?</h3>
@@ -50,7 +41,7 @@ export default function ResumeCard({ offer, fmtTime, onResume, onRestart }) {
                 onClick={() => onResume(offer.at)}
                 aria-label={`Resume from ${fmtTime(offer.at)}`}
               >
-                <IconPlay size={16} />
+                <Play size={16} fill="currentColor" aria-hidden="true" />
                 Resume from {fmtTime(offer.at)}
               </button>
 
@@ -60,9 +51,7 @@ export default function ResumeCard({ offer, fmtTime, onResume, onRestart }) {
                 onClick={onRestart}
                 aria-label="Restart from the beginning"
               >
-                <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                  <use href="#i-rew" />
-                </svg>
+                <RotateCcw size={16} aria-hidden="true" />
                 Start Over
               </button>
             </div>
