@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
@@ -27,8 +27,11 @@ import AppRoutes from "../app/routes";
 import { PreferencesProvider } from "../context/PreferencesContext";
 import { ToastProvider } from "../components/Toast.jsx";
 import { buildTitlePath, buildWatchPath } from "../tvos/streamlyBridge";
+import { AuthProvider } from "../context/AuthContext.jsx";
 import DiscoveryPage from "../pages/DiscoveryPage";
+import HomePage from "../pages/HomePage";
 import MusicPage from "../pages/MusicPage";
+import ProviderPage from "../pages/ProviderPage";
 import SearchPage from "../pages/SearchPage";
 import SettingsPage from "../pages/SettingsPage";
 
@@ -174,6 +177,50 @@ describe("route behavior & page wiring", () => {
     const tvTab = screen.getByRole("button", { name: "TV Shows" });
     expect(tvTab.getAttribute("data-selected")).toBe("true");
     expect(screen.getByText(/Popular Series on Apple TV\+/i)).toBeTruthy();
+  });
+
+  /* The tvOS Home dock/grid used to mount Music, Settings and every provider
+     as in-page state, so the screen changed but the URL stayed "/" — a refresh
+     there dropped the viewer back on Home. Each tile must be a real route. */
+  it.each([
+    ["Netflix", "/providers/netflix"],
+    ["Music", "/music"],
+    ["Settings", "/settings"],
+  ])("opens the %s tile from Home at %s", async (tile, expected) => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={["/"]}>
+          <AuthProvider>
+            <Routes>
+              <Route path={ROUTES.HOME} element={<HomePage />} />
+              <Route path={ROUTES.PROVIDER_DETAIL} element={<div>provider</div>} />
+              <Route path={ROUTES.MUSIC} element={<div>music</div>} />
+              <Route path={ROUTES.SETTINGS} element={<div>settings</div>} />
+            </Routes>
+          </AuthProvider>
+          <LocationEcho />
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: tile }));
+    expect(screen.getByTestId("location-echo").textContent).toBe(expected);
+  });
+
+  it("404s an unknown provider slug instead of showing another provider", async () => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={["/providers/not-a-provider"]}>
+          <Routes>
+            <Route path={ROUTES.PROVIDER_DETAIL} element={<ProviderPage />} />
+          </Routes>
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+
+    expect(
+      await screen.findByText("This page is off the map"),
+    ).toBeInTheDocument();
   });
 
   it("hydrates SearchPage input from ?q= URL parameter and SettingsPage from ?tab=", () => {

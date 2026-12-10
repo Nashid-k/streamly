@@ -30,6 +30,19 @@
 
 ## Open work queue (top-down)
 
+- [x] **Home dock/grid opens real routes; unknown provider slugs 404 (2026-12-10).**
+      `HomePage` used to mount `ProviderApp`, `MusicApp` and `SettingsApp` as
+      in-page state, so clicking Netflix/Music/Settings changed the screen while
+      the address bar stayed on `/` — refreshing or sharing that screen landed on
+      Home. Those tiles now navigate to `/providers/:providerId`, `/music` and
+      `/settings`, and the duplicated inline overlay (plus its dead state,
+      timers and back/play-pause branches) is gone. `ProviderPage` now renders the
+      404 for an explicit unknown slug instead of silently showing Apple TV+'s
+      catalogue; `/providers` without a slug still leads the hub. Added routing
+      tests for the three tiles and the unknown-provider case.
+      Gates: `npm run lint` 0 errors (225 warnings on 281 files),
+      `npm run test` 38/38 files / 544 passed, `npm run build` exit 0.
+
 - [x] **Route-level Suspense fallbacks shaped like every live page (2026-12-10).**
       Rewrote `src/components/RouteFallback.jsx` so every lazy route paints its
       own current surface instead of the retired 2.0 web shells: Home (top-right

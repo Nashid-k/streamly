@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import SEO from "../components/SEO";
+import NotFoundPage from "./NotFoundPage";
 import { ROUTES } from "../constants/routes";
 import { APPS } from "../tvos/data/apps";
 import { ProviderApp } from "../tvos/components/ProviderApp";
@@ -16,13 +17,18 @@ function ProviderShell() {
   const navigate = useNavigate();
   const { setSystemCallbacks } = useFocusManager();
 
+  // `/providers` with no slug is the provider hub (Apple TV+ leads it); an
+  // explicit slug must resolve to a real provider, or the URL is a lie and the
+  // visitor gets a truthful 404 instead of some other provider's catalogue.
   const app = useMemo(() => {
-    const match = APPS.find(
-      (a) =>
-        a.tmdbProviderId != null &&
-        (a.id === providerId || String(a.tmdbProviderId) === String(providerId)),
+    if (!providerId) return APPS[0];
+    return (
+      APPS.find(
+        (a) =>
+          a.tmdbProviderId != null &&
+          (a.id === providerId || String(a.tmdbProviderId) === String(providerId)),
+      ) || null
     );
-    return match || APPS[0];
   }, [providerId]);
 
   const requestedTab = searchParams.get("tab") || "home";
@@ -44,6 +50,7 @@ function ProviderShell() {
   );
 
   useEffect(() => {
+    if (!app) return undefined;
     setSystemCallbacks({
       onBack: () => {
         if (location.key !== "default") navigate(-1);
@@ -51,7 +58,7 @@ function ProviderShell() {
         return true;
       },
     });
-  }, [location.key, navigate, setSystemCallbacks]);
+  }, [app, location.key, navigate, setSystemCallbacks]);
 
   const handlePlayMedia = useCallback(
     (item) => {
@@ -68,6 +75,8 @@ function ProviderShell() {
     },
     [navigate],
   );
+
+  if (!app) return <NotFoundPage />;
 
   return (
     <>
