@@ -1,7 +1,7 @@
 import { useCallback, useState, useEffect, useMemo, useRef, memo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Check, Star, Play } from "lucide-react";
-import slugify from "slugify";
+import { buildWatchHref } from "../constants/routes";
 import { highlightSegments } from "../utils/highlightMatch";
 import { buildMovieAddedNotification, fireListMilestone } from "../utils/notificationEngine";
 import CountdownBadge from "./CountdownBadge";
@@ -178,10 +178,7 @@ const MovieCard = memo(function MovieCard({
   // Direct play affordance: the watch route auto-resumes, so Play lands the
   // viewer on the title's playback page whatever the Detail View Type is
   // (same contract as the hero banner's Play button and CW's Resume pill).
-  const watchTo = `/watch/${movie.id}/${slugify(movie.title || "watch", {
-    lower: true,
-    strict: true,
-  })}`;
+  const watchTo = buildWatchHref(movie);
   const navigateToDetails = useCallback(
     (event) => {
       const sourceElement =

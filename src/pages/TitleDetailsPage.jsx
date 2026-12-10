@@ -8,6 +8,7 @@ import { buildPlaybackEpisodes } from "../tvos/details/detailModel";
 import { fetchTvSeasonEpisodes } from "../tvos/services/tmdb";
 import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
 import { buildTitlePath, toStreamlyMovie } from "../tvos/streamlyBridge";
+import { ROUTES, buildPersonHref, buildTitleHref, isWatchRoute } from "../constants/routes";
 import { warmResolve } from "../api/warmResolve";
 import { logError } from "../utils/debugLogger";
 
@@ -70,9 +71,24 @@ function TitleDetailsShell() {
     setDetails(null);
   }, [item.id, item.mediaType, item.tmdbId]);
 
-  const [playingItem, setPlayingItem] = useState(() =>
-    location.state?.autoPlay ? toPlaybackItem(item) : null,
-  );
+  const watchModeRoute = isWatchRoute(location.pathname);
+  const initialPlaybackFromRoute = useMemo(() => {
+    if (!watchModeRoute && !location.state?.autoPlay) return null;
+    const params = new URLSearchParams(location.search);
+    const s = Number(params.get("season") || params.get("s"));
+    const e = Number(params.get("episode") || params.get("e"));
+    return toPlaybackItem({
+      ...item,
+      ...(s > 0 ? { season: s } : {}),
+      ...(e > 0 ? { episode: e } : {}),
+    });
+  }, [item, location.search, location.state?.autoPlay, watchModeRoute]);
+
+  const [playingItem, setPlayingItem] = useState(() => initialPlaybackFromRoute);
+
+  useEffect(() => {
+    setPlayingItem(initialPlaybackFromRoute);
+  }, [item.id, watchModeRoute, initialPlaybackFromRoute]);
 
   useEffect(() => {
     replaceScope(playingItem ? "media-player" : "more-info");
@@ -80,21 +96,31 @@ function TitleDetailsShell() {
 
   const goBack = useCallback(() => {
     if (window.history.length > 1) navigate(-1);
-    else navigate("/");
+    else navigate(ROUTES.HOME);
   }, [navigate]);
+
+  const closePlayer = useCallback(() => {
+    setPlayingItem(null);
+    if (isWatchRoute(location.pathname)) {
+      navigate(buildTitleHref(item), {
+        replace: true,
+        state: { ...(location.state || {}), autoPlay: false, item },
+      });
+    }
+  }, [item, location.pathname, location.state, navigate]);
 
   useEffect(() => {
     setSystemCallbacks({
       onBack: () => {
         if (playingItem) {
-          setPlayingItem(null);
+          closePlayer();
           return true;
         }
         goBack();
         return true;
       },
     });
-  }, [goBack, playingItem, setSystemCallbacks]);
+  }, [closePlayer, goBack, playingItem, setSystemCallbacks]);
 
   const streamlyMovie = useMemo(() => toStreamlyMovie(item), [item]);
   const inUpNext = streamlyMovie ? isInList(streamlyMovie.id) : false;
@@ -146,7 +172,7 @@ function TitleDetailsShell() {
 
   const handleSelectCast = useCallback(
     (member) => {
-      if (member?.id) navigate(`/person/${member.id}`);
+      if (member?.id) navigate(buildPersonHref(member));
     },
     [navigate],
   );
@@ -295,7 +321,7 @@ function TitleDetailsShell() {
               overview={playingItem.subtitle || details?.overview || ""}
               backdropUrl={playingItem.backdropUrl || ""}
               posterUrl={details?.logoUrl || playingItem.posterUrl || item.posterUrl || ""}
-              onClose={() => setPlayingItem(null)}
+              onClose={closePlayer}
             />
           </div>
         )}

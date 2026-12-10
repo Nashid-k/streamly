@@ -7,6 +7,7 @@
  */
 import { getPlatformName, normalizePlatformKey } from "./platforms";
 
+import { ROUTES } from "../constants/routes";
 export const NOTIF_TYPES = {
   MOVIE_ADDED: "movie_added",
   SERIES_ADDED: "series_added",
@@ -58,7 +59,7 @@ export function buildMilestoneNotification({ type, count, title }) {
     title: title || `🎉 Milestone Reached`,
     message: messages[type] || `You've reached a new milestone!`,
     detail: null,
-    link: "/watchlist",
+    link: ROUTES.WATCHLIST,
     createdAt: Date.now(),
     isRead: false,
     priority: "low",

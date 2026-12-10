@@ -1,18 +1,26 @@
 import React, { useCallback, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import SEO from "../components/SEO";
+import { ROUTES, buildProviderHref } from "../constants/routes";
 import { APPS } from "../tvos/data/apps";
 import { SearchInterface } from "../tvos/components/SearchInterface";
 import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
 import { buildTitlePath, buildWatchPath } from "../tvos/streamlyBridge";
 
+const VALID_TYPES = new Set(["all", "movie", "tv", "music", "apps"]);
+
 function SearchShell() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { setSystemCallbacks } = useFocusManager();
+
+  const initialQuery = searchParams.get("q") || "";
+  const rawType = searchParams.get("type") || "all";
+  const initialCategory = VALID_TYPES.has(rawType) ? rawType : "all";
 
   const goBack = useCallback(() => {
     if (window.history.length > 1) navigate(-1);
-    else navigate("/");
+    else navigate(ROUTES.HOME);
   }, [navigate]);
 
   useEffect(() => {
@@ -24,18 +32,40 @@ function SearchShell() {
     });
   }, [goBack, setSystemCallbacks]);
 
+  const handleQueryStateChange = useCallback(
+    (nextQuery, nextCategory) => {
+      setSearchParams(
+        (prev) => {
+          const curQ = prev.get("q") || "";
+          const curType = prev.get("type") || "all";
+          if (curQ === nextQuery && curType === nextCategory) return prev;
+          const next = new URLSearchParams();
+          if (nextQuery) next.set("q", nextQuery);
+          if (nextCategory && nextCategory !== "all") next.set("type", nextCategory);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
   const handleOpenApp = useCallback(
     (appId) => {
       if (appId === "settings") {
-        navigate("/settings");
+        navigate(ROUTES.SETTINGS);
+        return;
+      }
+      if (appId === "apple-music") {
+        navigate(ROUTES.MUSIC);
         return;
       }
       const app = APPS.find((a) => a.id === appId);
       if (app?.tmdbProviderId) {
-        navigate(`/provider/${app.tmdbProviderId}`);
+        navigate(buildProviderHref(app));
         return;
       }
-      navigate("/discover");
+      navigate(ROUTES.DISCOVER);
     },
     [navigate],
   );
@@ -60,6 +90,9 @@ function SearchShell() {
     <div className="tvos-stage">
       <div className="tvos-modal-transition" data-anim="entering">
         <SearchInterface
+          initialQuery={initialQuery}
+          initialCategory={initialCategory}
+          onQueryStateChange={handleQueryStateChange}
           onOpenApp={handleOpenApp}
           onMoreInfo={handleMoreInfo}
           onPlayMedia={handlePlayMedia}

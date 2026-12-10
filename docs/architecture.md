@@ -36,15 +36,18 @@ Firebase SDK in the bundle.
 | User action | Route | Loader (React Query key → service) | DB / store |
 |---|---|---|---|
 | Open app | `/` | `featuredMovies` → `getFeaturedMovies` (`/trending/all/week` only — the hero paints from list data, and each wordmark is resolved lazily and cached through `titleLogo:<id>` → `getTitleLogo` (`/{movie\|tv}/<id>/images`), with the styled text title as the fallback); `categories` → `getCategories` (`/trending/movie|tv/week`) — its two feeds are ALSO the home feed's first two rails (Trending Movies / Trending Series), so they cost no extra request; `home-provider-rail:<movie\|tv>:<providerId>` → `getDiscover` with `providerId` (the "Movies on X" / "TV Series on X" dropdown rows); `home-rail:<day>:<recipe>` → `getDiscoverRail` (the ten rotating domain rows, date-seeded); regional Indian feeds feed the hero pool (`upcoming-regional` → `getRegionalUpcoming`, `/discover/movie` for `with_original_language=ta|hi|ml|te`, future window) and (`airing-regional` → `getRegionalAiring`, `/discover/tv` air-date window + per-title `next_episode_to_air`) | network only |
-| Movies / Shows tabs | `/movies`, `/series` | same as `/`, client-filtered by `isSeries`; the top `discover-rail` merges `getRegionalUpcoming(365)` into the movies slate and `getRegionalAiring(10)` into the series rail | network only |
-| Search | `/search?q=` | `search:<q>` → `searchMovies` (`/search/multi`, movie+tv only) | + `aios_search_history` (local) |
-| Genre | `/genre/:genre` | `genre-search:<genre>` → `searchMovies` + `selectGenreResults` | network only |
-| Collection | `/category/:name` | `categories` (exact→fuzzy→token match) or `location.state.movies` | network / nav state |
-| Watch title | `/watch/:id/:slug?` (`movie-<n>` / `tv-<n>`) | `movie:<id>` → `getMovieDetails` (credits+videos+images, external_ids best-effort); `similar:<id>`; `episodes:<id>:<season>` → `getSeasonEpisodes` | + `aios_continue_watching` (resume) |
-| Person | `/person/:id/:slug?` | `person:<id>` → `getPersonDetails` (`/person`, `/combined_credits`, top-40) | network only |
-| My List | `/watchlist` (`/mylist` redirects) | local only | `aios_my_list`, `aios_my_collections` (local) |
-| History | `/history` | local only | `aios_continue_watching` (local) |
-| Settings | `/settings` (+ optional `?tab=<section>`) | local only | `setting-*` keys (local) |
+| Discover / Movies / Shows | `/discover`, `/movies`, `/series` (`/shows` redirects) | `DiscoveryPage` (`mode: all|movies|series` → `ProviderApp` initial tab `home|movies|tv`) | network only |
+| Providers | `/providers/:providerId?` (slugs e.g. `/providers/netflix`, `/provider/:id` redirects) | `fetchProviderCatalog` for the resolved provider | network only |
+| Music | `/music` | `MusicPage` → `MusicApp` (`fetchMusicCharts`, `fetchNewMusicTracks`, `fetchRadioStations`) | network only |
+| Search | `/search?q=&type=` | `SearchPage` synced with `?q=` / `?type=` → `SearchInterface` | + `aios_search_history` (local) |
+| Genre | `/genre/:genre` (`/genres/:genre` redirects) | `genre-search:<genre>` → `searchMovies` + `selectGenreResults` | network only |
+| Collection | `/category/:name` (`/categories/:name` redirects) | `categories` (exact→fuzzy→token match) or `location.state.movies` | network / nav state |
+| Title Details / Watch | `/title/:id/:slug?` (details) & `/watch/:id/:slug?` (direct playback, `/movie/*` & `/tv/*` redirect) | `movie:<id>` → `getMovieDetails` (credits+videos+images, external_ids best-effort); `similar:<id>`; `episodes:<id>:<season>` → `getSeasonEpisodes` | + `aios_continue_watching` (resume) |
+| Person | `/person/:id/:slug?` | `person:<id>` → `getPersonDetails` (`/person`, `/combined_credits`, sorted cast+crew combined) | network only |
+| My List | `/watchlist` (`/mylist`, `/up-next` redirect) | local only | `aios_my_list`, `aios_my_collections` (local) |
+| Public Collections | `/collections`, `/collections/:publicId` (`/explore`, `/explore/collections`, `/collection/:id` redirect) | `/api/publicCollections` | `aios_my_collections` (local) + remote |
+| History | `/history` (`/continue-watching` redirects) | local only | `aios_continue_watching` (local) |
+| Settings | `/settings` (+ optional `?tab=<section>`, `/preferences` redirects) | local only | `setting-*` keys (local) |
 
 The `?tab=` query param on `/settings` is a navigation affordance only: it
 selects the section filter (`section-all|playback|subtitles|servers|account|

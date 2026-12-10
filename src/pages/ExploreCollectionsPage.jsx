@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CloudOff, FolderOpen, RotateCcw, ArrowLeft } from "lucide-react";
 import AmbientBackground from "../components/AmbientBackground";
 import SEO from "../components/SEO";
+import { ROUTES, buildCollectionHref } from "../constants/routes";
 import { useI18n } from "../i18n";
 import { useMyCollections, useMyList } from "../hooks/useUserData";
 import { fetchPublicCollections, ExploreError } from "../api/publicCollections";
@@ -72,7 +73,7 @@ export default function ExploreCollectionsPage() {
       <div className="main-content content-page content-page--collection">
         <div className="content-page__inner">
           <div>
-            <Link to="/watchlist" className="lk page-back">
+            <Link to={ROUTES.WATCHLIST} className="lk page-back">
               <ArrowLeft size={15} />
               {t("nav.myList") || "My List"}
             </Link>
@@ -124,7 +125,7 @@ export default function ExploreCollectionsPage() {
 
                 >
                   <Link
-                    to={`/collections/${collection.publicId}`}
+                    to={buildCollectionHref(collection.publicId)}
                     className="flex items-center gap-3.5 rounded-[18px] border border-white/10 bg-white/[0.045] p-4 backdrop-blur-xl transition-colors duration-300 hover:bg-white/[0.09] hover:border-white/20"
 
                   >

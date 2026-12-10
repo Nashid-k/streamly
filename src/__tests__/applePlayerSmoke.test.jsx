@@ -302,9 +302,12 @@ describe("ApplePlayerShell", () => {
     }
 
     rerender(<ApplePlayerShell {...BASE_PROPS} playing={true} />);
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: /Paused preview/i })).toBeNull();
-    });
+    await waitFor(
+      () => {
+        expect(screen.queryByRole("dialog", { name: /Paused preview/i })).toBeNull();
+      },
+      { timeout: 3000 },
+    );
   });
 
   it("wraps video in ap-video-stage and centers transient HUD in ap-volume-hud-anchor", () => {

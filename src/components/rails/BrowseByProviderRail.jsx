@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { BROWSE_PROVIDERS } from "../../data/homeRailDomains";
+import { buildProviderHref } from "../../constants/routes";
 import useRailArrows from "../../hooks/useRailArrows";
 import { getRailScrollBehavior } from "../home/HomeRail";
 
@@ -64,7 +65,7 @@ const BrowseByProviderRail = memo(function BrowseByProviderRail({ rowIndex = 0 }
             className="provider-icon"
 
             data-initial={provider.name.charAt(0)}
-            to={`/provider/${provider.id}`}
+            to={buildProviderHref(provider.id)}
             aria-label={provider.name}
             title={provider.name}
           >

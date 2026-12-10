@@ -1,31 +1,30 @@
-import { motion } from "framer-motion";
-import { DURATION, EASE_OUT } from "../constants/motion";
 import MovieCardSkeleton from "./MovieCardSkeleton";
 import MovieDetailsSkeleton from "./MovieDetailsSkeleton";
 import HomeSkeletonRail from "./home/HomeSkeletonRail";
+import { ROUTES, isPersonRoute, isProviderRoute, isTitleRoute } from "../constants/routes";
 
 /* Shape-matched 2.0 Suspense fallback for lazy route chunks mirroring
    `streamly_2.0.html` (.hero.sk-hero, HomeSkeletonRail, MovieDetailsSkeleton,
    .ph.sk.sk-ph + .gr). */
 
-const GUTTER = "clamp(20px, 4.5vw, 76px)";
-const TOP = "var(--header-clearance, 6rem)";
 const HERO_DOT_COUNT = 5;
 
 const shapeFor = (pathname = "") => {
-  if (pathname === "/") return "home";
-  if (pathname === "/movies") return "movies";
-  if (pathname === "/series") return "series";
-  if (pathname.startsWith("/watch/")) return "details";
-  if (pathname.startsWith("/person/")) return "person";
-  if (pathname.startsWith("/search")) return "search";
+  if (pathname === ROUTES.HOME) return "home";
+  if (pathname === ROUTES.MOVIES) return "movies";
+  if (pathname === ROUTES.SERIES) return "series";
+  if (pathname === ROUTES.DISCOVER || isProviderRoute(pathname)) return "movies";
+  if (isTitleRoute(pathname)) return "details";
+  if (isPersonRoute(pathname)) return "person";
+  if (pathname.startsWith(ROUTES.SEARCH)) return "search";
   if (pathname.startsWith("/category") || pathname.startsWith("/genre"))
     return "grid";
-  if (pathname.startsWith("/watchlist") || pathname.startsWith("/history"))
+  if (pathname.startsWith(ROUTES.WATCHLIST) || pathname.startsWith(ROUTES.HISTORY))
     return "list";
-  if (pathname.startsWith("/explore/collections")) return "collections";
-  if (pathname.startsWith("/collections/")) return "collection";
-  if (pathname.startsWith("/settings")) return "settings";
+  if (pathname === ROUTES.COLLECTIONS || pathname.startsWith(ROUTES.LEGACY_EXPLORE_COLLECTIONS))
+    return "collections";
+  if (pathname.startsWith("/collections/") || pathname.startsWith("/collection/")) return "collection";
+  if (pathname.startsWith(ROUTES.SETTINGS)) return "settings";
   return "grid";
 };
 

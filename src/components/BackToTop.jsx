@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { PRESS_SCALE } from "../constants/motion";
 import { MotionLeaf } from "./MotionLeaf";
 import { ChevronUp } from "lucide-react";
+import { isTitleRoute } from "../constants/routes";
 
 /**
  * BackToTop button — appears after scrolling 600px down, but stays hidden
@@ -16,7 +17,7 @@ export default function BackToTop() {
   const { pathname } = useLocation();
   const [visible, setVisible] = useState(false);
   const L = MotionLeaf();
-  const isPlayerActive = pathname.startsWith("/watch/");
+  const isPlayerActive = isTitleRoute(pathname);
   const scrollBehavior = L.reduced ? "auto" : "smooth";
 
   useEffect(() => {

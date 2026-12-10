@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { movieService } from "../api/movieService";
 import { CdnImageAdapter } from "../api/cdnImageAdapter";
 import { buildTitlePath } from "../tvos/streamlyBridge";
+import { ROUTES } from "../constants/routes";
 import { SystemSymbol } from "../tvos/components/SystemSymbol";
 import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 import SEO from "../components/SEO";
@@ -55,6 +56,10 @@ export default function PersonDetails() {
   const [roleState, setRoleState] = useState({ id: null, tab: "all" });
   const bioExpanded = bioState.id === id ? bioState.expanded : false;
   const roleTab = roleState.id === id ? roleState.tab : "all";
+  const goBack = () => {
+    if (window.history.length > 1) navigate(-1);
+    else navigate(ROUTES.HOME);
+  };
   const setBioExpanded = (updater) =>
     setBioState((prev) => {
       const cur = prev.id === id ? prev.expanded : false;
@@ -180,7 +185,7 @@ export default function PersonDetails() {
               <RotateCw size={17} />
               Try Again
             </button>
-            <button type="button" className="pp-pill tv-focusable" onClick={() => navigate(-1)}>
+            <button type="button" className="pp-pill tv-focusable" onClick={goBack}>
               <ChevronLeft size={17} />
               Go Back
             </button>
@@ -201,7 +206,7 @@ export default function PersonDetails() {
           <h1>Actor not found</h1>
           <p>We couldn't find this person. They may have been removed, or the link is out of date.</p>
           <div className="pp-state-actions">
-            <button type="button" className="pp-pill pp-pill--primary tv-focusable" onClick={() => navigate(-1)}>
+            <button type="button" className="pp-pill pp-pill--primary tv-focusable" onClick={goBack}>
               <ChevronLeft size={17} />
               Go Back
             </button>
@@ -259,7 +264,7 @@ export default function PersonDetails() {
         <button
           type="button"
           className="pp-back tv-focusable"
-          onClick={() => navigate(-1)}
+          onClick={goBack}
           aria-label="Go back"
         >
           <ChevronLeft size={18} strokeWidth={2} />

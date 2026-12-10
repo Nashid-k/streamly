@@ -1,27 +1,37 @@
 import React, { useCallback, useEffect, useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import SEO from "../components/SEO";
+import { ROUTES } from "../constants/routes";
 import { APPS } from "../tvos/data/apps";
 import { ProviderApp } from "../tvos/components/ProviderApp";
 import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
 import { buildTitlePath, buildWatchPath } from "../tvos/streamlyBridge";
 
+const VALID_TABS = new Set(["home", "movies", "tv"]);
+
 function ProviderShell() {
   const { providerId } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { setSystemCallbacks } = useFocusManager();
 
   const app = useMemo(() => {
     const match = APPS.find(
-      (a) => a.id === providerId || String(a.tmdbProviderId) === String(providerId),
+      (a) =>
+        a.tmdbProviderId != null &&
+        (a.id === providerId || String(a.tmdbProviderId) === String(providerId)),
     );
     return match || APPS[0];
   }, [providerId]);
 
+  const requestedTab = searchParams.get("tab") || "home";
+  const initialTab = VALID_TABS.has(requestedTab) ? requestedTab : "home";
+
   useEffect(() => {
     setSystemCallbacks({
       onBack: () => {
-        navigate("/");
+        if (window.history.length > 1) navigate(-1);
+        else navigate(ROUTES.HOME);
         return true;
       },
     });
@@ -50,10 +60,11 @@ function ProviderShell() {
         <div className="tvos-app-transition" data-anim="entering">
           <ProviderApp
             app={app}
+            initialTab={initialTab}
             onPlayMedia={handlePlayMedia}
             onMoreInfo={handleMoreInfo}
-            onOpenSearch={() => navigate("/search")}
-            onClose={() => navigate("/")}
+            onOpenSearch={() => navigate(ROUTES.SEARCH)}
+            onClose={() => navigate(ROUTES.HOME)}
           />
         </div>
       </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { ScreenSaverCategory } from '../data/content';
 import { useFocusable } from '../focus/FocusManager';
 import { SystemSymbol } from './SystemSymbol';
@@ -13,6 +13,8 @@ import SettingsDropdown from '../../components/settings/SettingsDropdown';
 import ServerOrderList from '../../components/settings/ServerOrderList';
 
 export interface SettingsAppProps {
+  initialSection?: string;
+  onSectionChange?: (section: string) => void;
   screenSaverCategory: ScreenSaverCategory;
   onChangeScreenSaverCategory: (cat: ScreenSaverCategory) => void;
   largerText: boolean;
@@ -226,6 +228,8 @@ const ThemeRow: React.FC<{
 };
 
 export const SettingsApp: React.FC<SettingsAppProps> = ({
+  initialSection = 'screen-saver',
+  onSectionChange,
   screenSaverCategory,
   onChangeScreenSaverCategory,
   largerText,
@@ -233,7 +237,19 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({
   onLaunchScreenSaver,
   onClose,
 }) => {
-  const [section, setSection] = useState<string>('screen-saver');
+  const validInitial = SECTIONS.some((s) => s.id === initialSection) ? initialSection : 'screen-saver';
+  const [section, setSection] = useState<string>(validInitial);
+
+  useEffect(() => {
+    if (SECTIONS.some((s) => s.id === initialSection)) {
+      setSection(initialSection);
+    }
+  }, [initialSection]);
+
+  const selectSection = (nextSection: string) => {
+    setSection(nextSection);
+    onSectionChange?.(nextSection);
+  };
   const [iphonePhotosLinked, setIphonePhotosLinked] = useState(true);
   const preferences = usePreferences();
   const auth = useAppAuth();
@@ -284,7 +300,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({
               id={`set-nav-${entry.id}`}
               label={entry.label}
               selected={section === entry.id}
-              onActivate={() => setSection(entry.id)}
+              onActivate={() => selectSection(entry.id)}
             />
           </React.Fragment>
         ))}

@@ -7,6 +7,7 @@ import { useAppAuth } from "../context/auth";
 import { useI18n } from "../i18n";
 import { MotionLeaf } from "../components/MotionLeaf";
 import SEO from "../components/SEO";
+import { buildSettingsHref, ROUTES } from "../constants/routes";
 
 /* ── /verify-email ──────────────────────────────────────────────────────────
    Where the emailed link lands. The account is created by the button press, not
@@ -94,7 +95,7 @@ export default function VerifyEmailPage() {
             ) : (
               // Opened by hand (no token) rather than from an email: the only
               // way forward is to sign up again for a real link.
-              <Link className="verify-card__action" to="/settings">
+              <Link className="verify-card__action" to={buildSettingsHref("account")}>
                 {t("authEmail.verifyGoToSignIn")}
               </Link>
             )}
@@ -128,7 +129,7 @@ export default function VerifyEmailPage() {
             <h1 className="verify-card__title">{t(titleKey)}</h1>
             <p className="verify-card__body">{t(bodyKey)}</p>
             <div className="verify-card__actions">
-              <Link className="verify-card__action" to="/">
+              <Link className="verify-card__action" to={ROUTES.HOME}>
                 {t("common.done")}
               </Link>
             </div>
@@ -141,13 +142,13 @@ export default function VerifyEmailPage() {
             <h1 className="verify-card__title">{t(titleKey)}</h1>
             <p className="verify-card__body">{t(bodyKey)}</p>
             <div className="verify-card__actions">
-              <Link className="verify-card__action" to="/settings">
+              <Link className="verify-card__action" to={buildSettingsHref("account")}>
                 {t("authEmail.verifyGoToSignIn")}
               </Link>
               {/* Nothing was ever written for a link that did not verify, so
                   "sign up again" is a clean start — there is no half-account to
                   clean up and no need to explain a resend button here. */}
-              <Link className="verify-card__action verify-card__action--ghost" to="/">
+              <Link className="verify-card__action verify-card__action--ghost" to={ROUTES.HOME}>
                 {t("common.back")}
               </Link>
             </div>

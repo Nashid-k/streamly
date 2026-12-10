@@ -3,6 +3,7 @@ import { Snowfall as FallingSnow } from "falling-snow/react";
 import { useLocation } from "react-router-dom";
 import { usePreferenceValue } from "../context/preferences";
 import { useReducedMotion } from "framer-motion";
+import { isTitleRoute } from "../constants/routes";
 import { resolveSeasonalEffect } from "../utils/seasonal";
 
 /* Seasonal snowfall — powered by the `falling-snow` package (4.4 KB gzipped,
@@ -43,7 +44,7 @@ export default function Snowfall() {
     effect === "snow" &&
     !reduceMotion &&
     !lowPower &&
-    !pathname.startsWith("/watch/");
+    !isTitleRoute(pathname);
 
   /* Suspend once the banner moment is scrolled away: the renderer clears and
      redraws a full-viewport canvas every animation frame, and snow only reads

@@ -3,6 +3,7 @@ import { FallingLeaves as FallingLeavesLib } from "falling-leaves/react";
 import { useLocation } from "react-router-dom";
 import { usePreferenceValue } from "../context/preferences";
 import { useReducedMotion } from "framer-motion";
+import { isTitleRoute } from "../constants/routes";
 import { resolveSeasonalEffect } from "../utils/seasonal";
 
 /* Seasonal falling-leaves — powered by the `falling-leaves` package (8 KB,
@@ -31,7 +32,7 @@ export default function FallingLeaves() {
     typeof navigator !== "undefined" &&
     (navigator.hardwareConcurrency <= 4 ||
       (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4));
-  const enabled = effect === "leaves" && !reduceMotion && !lowPower && !pathname.startsWith("/watch/");
+  const enabled = effect === "leaves" && !reduceMotion && !lowPower && !isTitleRoute(pathname);
   const [scrolledOut, setScrolledOut] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {

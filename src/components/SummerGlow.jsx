@@ -3,6 +3,7 @@ import { Snowfall as FallingSnow } from "falling-snow/react";
 import { useLocation } from "react-router-dom";
 import { usePreferenceValue } from "../context/preferences";
 import { useReducedMotion } from "framer-motion";
+import { isTitleRoute } from "../constants/routes";
 import { resolveSeasonalEffect } from "../utils/seasonal";
 
 /* Seasonal summer glow — golden sun motes / pollen drifting over every page,
@@ -29,7 +30,7 @@ export default function SummerGlow() {
     typeof navigator !== "undefined" &&
     (navigator.hardwareConcurrency <= 4 ||
       (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4));
-  const enabled = effect === "glow" && !reduceMotion && !lowPower && !pathname.startsWith("/watch/");
+  const enabled = effect === "glow" && !reduceMotion && !lowPower && !isTitleRoute(pathname);
   const [scrolledOut, setScrolledOut] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {

@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { MotionFade, MotionLeaf } from "./MotionLeaf";
 import { Check, ChevronRight, GalleryHorizontal, LayoutGrid, List, Play, Plus, X } from "lucide-react";
-import slugify from "slugify";
+import { buildTitleHref, buildWatchHref } from "../constants/routes";
 import { movieService } from "../api/movieService";
 import { CdnImageAdapter } from "../api/cdnImageAdapter";
 import { useAppAuth } from "../context/auth";
@@ -116,8 +116,7 @@ export default function TitleInfoModal({ movie, onClose, onSelectMovie }) {
       onSelectMovie(sim);
       return;
     }
-    const slug = slugify(sim.title || "title", { lower: true, strict: true });
-    navigate(`/watch/${sim.id}/${slug}`);
+    navigate(buildTitleHref(sim));
   };
 
   function handleClose() {
@@ -130,8 +129,8 @@ export default function TitleInfoModal({ movie, onClose, onSelectMovie }) {
   if (!movie) return null;
 
   const inList = isInList(movie.id);
-  const slug = slugify(movie.title, { lower: true, strict: true });
-  const playRoute = `/watch/${movie.id}/${slug}`;
+  const detailsRoute = buildTitleHref(movie);
+  const playRoute = buildWatchHref(movie);
   const metaFacts = buildMetaFacts(detail, movie);
   const genres = (detail?.genres?.length ? detail.genres : movie.genres) || [];
   const overview = detail?.overview || movie.overview || movie.description || movie.longDescription || "";
@@ -253,7 +252,7 @@ export default function TitleInfoModal({ movie, onClose, onSelectMovie }) {
               {inList ? <Check size={16} strokeWidth={2.5} /> : <Plus size={16} strokeWidth={2.5} />}
               {inList ? "In My List" : "My List"}
             </button>
-            <button type="button" className="title-info-details" onClick={() => navigate(playRoute)}>
+            <button type="button" className="title-info-details" onClick={() => navigate(detailsRoute)}>
               Full Details
               <span aria-hidden="true">→</span>
             </button>

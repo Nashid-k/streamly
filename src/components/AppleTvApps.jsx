@@ -1,4 +1,5 @@
 import React from "react";
+import { ROUTES, buildProviderHref } from "../constants/routes";
 
 export const APPLETV_APPS = [
   {
@@ -8,7 +9,7 @@ export const APPLETV_APPS = [
     tmdbProviderId: 350,
     brandColor: "#ffffff",
     brandGradient: "linear-gradient(120deg, #0b1924 0%, #103244 46%, #1f4d5e 100%)",
-    to: "/provider/350",
+    to: buildProviderHref("apple-tv"),
   },
   {
     id: "netflix",
@@ -17,7 +18,7 @@ export const APPLETV_APPS = [
     tmdbProviderId: 8,
     brandColor: "#e50914",
     brandGradient: "linear-gradient(120deg, #1a0608 0%, #4d090f 52%, #7a0f18 100%)",
-    to: "/provider/8",
+    to: buildProviderHref("netflix"),
   },
   {
     id: "disney-plus",
@@ -26,7 +27,7 @@ export const APPLETV_APPS = [
     tmdbProviderId: 337,
     brandColor: "#113ccf",
     brandGradient: "linear-gradient(120deg, #061233 0%, #0d2b6b 52%, #14499e 100%)",
-    to: "/provider/337",
+    to: buildProviderHref("disney-plus"),
   },
   {
     id: "prime-video",
@@ -35,7 +36,7 @@ export const APPLETV_APPS = [
     tmdbProviderId: 9,
     brandColor: "#00a8e1",
     brandGradient: "linear-gradient(120deg, #061826 0%, #0b3c5e 52%, #0d6294 100%)",
-    to: "/provider/9",
+    to: buildProviderHref("prime-video"),
   },
   {
     id: "max",
@@ -44,7 +45,7 @@ export const APPLETV_APPS = [
     tmdbProviderId: 1899,
     brandColor: "#002be7",
     brandGradient: "linear-gradient(120deg, #070b29 0%, #131f6b 52%, #24389c 100%)",
-    to: "/provider/1899",
+    to: buildProviderHref("max"),
   },
   {
     id: "hulu",
@@ -53,7 +54,7 @@ export const APPLETV_APPS = [
     tmdbProviderId: 15,
     brandColor: "#1ce783",
     brandGradient: "linear-gradient(120deg, #071f14 0%, #0e4a2f 52%, #167a4d 100%)",
-    to: "/provider/15",
+    to: buildProviderHref("hulu"),
   },
   {
     id: "paramount-plus",
@@ -62,7 +63,7 @@ export const APPLETV_APPS = [
     tmdbProviderId: 531,
     brandColor: "#0064ff",
     brandGradient: "linear-gradient(120deg, #06142e 0%, #0d3273 52%, #1754b8 100%)",
-    to: "/provider/531",
+    to: buildProviderHref("paramount-plus"),
   },
   {
     id: "peacock",
@@ -71,7 +72,7 @@ export const APPLETV_APPS = [
     tmdbProviderId: 386,
     brandColor: "#ffca00",
     brandGradient: "linear-gradient(120deg, #17171a 0%, #2d2d36 55%, #42424f 100%)",
-    to: "/provider/386",
+    to: buildProviderHref("peacock"),
   },
   {
     id: "crunchyroll",
@@ -80,7 +81,7 @@ export const APPLETV_APPS = [
     tmdbProviderId: 283,
     brandColor: "#f47521",
     brandGradient: "linear-gradient(120deg, #241106 0%, #6b2e0b 52%, #a84812 100%)",
-    to: "/provider/283",
+    to: buildProviderHref("crunchyroll"),
   },
   {
     id: "mubi",
@@ -89,14 +90,14 @@ export const APPLETV_APPS = [
     tmdbProviderId: 11,
     brandColor: "#2d37ff",
     brandGradient: "linear-gradient(120deg, #0a0d26 0%, #161d5c 52%, #273299 100%)",
-    to: "/provider/11",
+    to: buildProviderHref("mubi"),
   },
   {
     id: "apple-music",
     name: "Music",
     inDock: false,
     brandColor: "#ff375f",
-    to: "/discover",
+    to: ROUTES.MUSIC,
   },
   {
     id: "youtube-premium",
@@ -105,14 +106,14 @@ export const APPLETV_APPS = [
     tmdbProviderId: 188,
     brandColor: "#ff0033",
     brandGradient: "linear-gradient(120deg, #1f0509 0%, #5c0a17 52%, #a31026 100%)",
-    to: "/provider/188",
+    to: buildProviderHref("youtube-premium"),
   },
   {
     id: "settings",
     name: "Settings",
     inDock: false,
     brandColor: "#8e8e93",
-    to: "/settings",
+    to: ROUTES.SETTINGS,
   },
 ];
 

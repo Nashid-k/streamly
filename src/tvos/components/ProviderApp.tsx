@@ -12,6 +12,7 @@ import { TvSkeletonHero, TvSkeletonPosterGrid } from './TvSkeleton';
 
 interface ProviderAppProps {
   app: AppDefinition;
+  initialTab?: 'home' | 'movies' | 'tv';
   onPlayMedia: (item: MediaPlaybackItem) => void;
   onMoreInfo: (item: TopShelfHeroItem) => void;
   onOpenSearch: () => void;
@@ -26,16 +27,21 @@ const PROVIDER_TABS = [
 
 export const ProviderApp: React.FC<ProviderAppProps> = ({
   app,
+  initialTab = 'home',
   onPlayMedia,
   onMoreInfo,
   onOpenSearch,
   onClose,
 }) => {
-  const [activeTab, setActiveTab] = useState<'home' | 'movies' | 'tv'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'movies' | 'tv'>(initialTab);
   const [movies, setMovies] = useState<TmdbMediaItem[]>([]);
   const [tv, setTv] = useState<TmdbMediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   useEffect(() => {
     if (!app.tmdbProviderId) return;

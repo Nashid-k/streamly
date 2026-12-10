@@ -7,6 +7,7 @@ import AmbientBackground from "../components/AmbientBackground";
 import HomeCard from "../components/home/HomeCard";
 import MovieCardSkeleton from "../components/MovieCardSkeleton";
 import SEO from "../components/SEO";
+import { ROUTES } from "../constants/routes";
 import { useI18n } from "../i18n";
 import { useMyCollections } from "../hooks/useUserData";
 import { useAppAuth } from "../context/auth";
@@ -103,7 +104,7 @@ export default function PublicCollectionPage() {
         <div className="main-content content-page content-page--collection">
           <div className="content-page__inner">
             <div>
-              <Link to="/explore/collections" className="lk page-back">
+              <Link to={ROUTES.COLLECTIONS} className="lk page-back">
                 <ArrowLeft size={15} />
                 {t("explore.title")}
               </Link>
@@ -137,7 +138,7 @@ export default function PublicCollectionPage() {
         <div className="main-content content-page content-page--collection" aria-busy="true">
           <div className="content-page__inner">
             <div>
-              <Link to="/explore/collections" className="lk page-back">
+              <Link to={ROUTES.COLLECTIONS} className="lk page-back">
                 <ArrowLeft size={15} />
                 {t("explore.title")}
               </Link>
@@ -165,7 +166,7 @@ export default function PublicCollectionPage() {
       <div className="main-content content-page content-page--collection">
         <div className="content-page__inner">
           <div>
-            <Link to="/explore/collections" className="lk page-back">
+            <Link to={ROUTES.COLLECTIONS} className="lk page-back">
               <ArrowLeft size={15} />
               {t("explore.title")}
             </Link>

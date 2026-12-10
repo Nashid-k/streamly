@@ -1,4 +1,4 @@
-import slugify from "slugify";
+import { buildPersonHref, buildTitleHref, buildWatchHref } from "../constants/routes";
 
 export function toStreamlyMovie(item) {
   if (!item) return null;
@@ -40,20 +40,22 @@ export function toTopShelfItem(m) {
   };
 }
 
-export function buildWatchPath(item) {
+export function buildWatchPath(item, options) {
   const movie = item?.tmdbId || item?.mediaType ? toStreamlyMovie(item) : item;
-  const slug = slugify(movie?.title || "title", { lower: true, strict: true }) || "title";
   return {
-    path: `/watch/${movie.id}/${slug}`,
+    path: buildWatchHref(movie, options),
     state: { item, movie, autoPlay: true },
   };
 }
 
 export function buildTitlePath(item) {
   const movie = item?.tmdbId || item?.mediaType ? toStreamlyMovie(item) : item;
-  const slug = slugify(movie?.title || "title", { lower: true, strict: true }) || "title";
   return {
-    path: `/watch/${movie.id}/${slug}`,
+    path: buildTitleHref(movie),
     state: { item, movie },
   };
+}
+
+export function buildPersonPath(person) {
+  return buildPersonHref(person);
 }

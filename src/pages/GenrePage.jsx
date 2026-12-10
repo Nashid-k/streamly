@@ -21,6 +21,7 @@ import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 
 export default function GenrePage() {
   const { genre } = useParams();
+  const pageRef = useRef(null);
 
   const [filterType, setFilterType] = useState("All");
   const [sortBy, setSortBy] = useState("Popularity");
@@ -91,6 +92,7 @@ export default function GenrePage() {
   useEffect(() => {
     setVisibleCount(20);
     window.scrollTo({ top: 0, behavior: 'instant' });
+    if (pageRef.current) pageRef.current.scrollTop = 0;
   }, [genre, filterType, sortBy]);
 
   const genreEndRef = useRef(null);
@@ -119,7 +121,7 @@ export default function GenrePage() {
 
       />
 
-      <div className="main-content content-page content-page--genre">
+      <div ref={pageRef} className="main-content content-page content-page--genre">
         <div className="content-page__inner">
           {/* Header */}
           <ContentPageHeader

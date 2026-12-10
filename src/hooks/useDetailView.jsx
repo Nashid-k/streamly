@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import slugify from "slugify";
+import { buildTitleHref, isTitleRoute } from "../constants/routes";
 import { usePreferenceValue } from "../context/preferences";
 import TitleInfoModal from "../components/TitleInfoModal";
 import { queryClient } from "../queryClient";
@@ -86,7 +86,7 @@ function prefersReducedMotion() {
 }
 
 function isDetailsPath(pathname) {
-  return /^\/watch\//.test(pathname || "");
+  return isTitleRoute(pathname || "");
 }
 
 function railKey(rail) {
@@ -617,8 +617,7 @@ export default function useDetailView() {
 
       prefetchMovieDetails(movie?.id);
 
-      const slug = slugify(movie.title || "title", { lower: true, strict: true });
-      const path = `/watch/${movie.id}/${slug}`;
+      const path = buildTitleHref(movie);
       const commit = (session) =>
         navigate(path, {
           state: session ? { movie, detailTransition: session } : { movie },

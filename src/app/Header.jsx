@@ -8,6 +8,7 @@ import { useI18n } from "../i18n/index.jsx";
 import { useAppAuth } from "../context/auth";
 import { usePreferenceValue } from "../context/preferences";
 import { useDetailBack, useDetailTransition } from "../hooks/useDetailView";
+import { ROUTES, isCollectionsRoute, isPersonRoute, isProviderRoute, isTitleRoute } from "../constants/routes";
 import AccountMenu from "./AccountMenu";
 import NotificationCenter from "../components/NotificationCenter";
 import BrandWordmark from "../components/BrandWordmark";
@@ -36,12 +37,12 @@ function Header() {
 
   // Routes with their own in-page back pill or brand hero header omit the
   // redundant global arrow so a visitor never sees two Back controls.
-  const isProviderRoute = /^\/provider(?:\/|$)/.test(location.pathname);
+  const isProvider = isProviderRoute(location.pathname);
   const ownsInPageBack =
-    location.pathname.startsWith("/watch") ||
-    /^\/person(?:\/|$)/.test(location.pathname) ||
-    /^\/(explore\/collections|collections)(?:\/|$)/.test(location.pathname);
-  const isSearchRoute = location.pathname === "/search";
+    isTitleRoute(location.pathname) ||
+    isPersonRoute(location.pathname) ||
+    isCollectionsRoute(location.pathname);
+  const isSearchRoute = location.pathname === ROUTES.SEARCH;
 
   const urlQuery = new URLSearchParams(location.search).get("q") || "";
   const [shellQuery, setShellQuery] = useState(urlQuery);
@@ -129,8 +130,8 @@ function Header() {
       else params.delete("q");
       const nextSearch = params.toString();
       navigate(
-        { pathname: "/search", search: nextSearch ? `?${nextSearch}` : "" },
-        { replace: location.pathname === "/search" },
+        { pathname: ROUTES.SEARCH, search: nextSearch ? `?${nextSearch}` : "" },
+        { replace: location.pathname === ROUTES.SEARCH },
       );
     },
     [addSearch, location.pathname, location.search, navigate],
@@ -170,7 +171,10 @@ function Header() {
     const handleKeyDown = (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        navigate({ pathname: "/search", search: location.search });
+        navigate({
+          pathname: ROUTES.SEARCH,
+          search: location.pathname === ROUTES.SEARCH ? location.search : "",
+        });
         if (focusFrame) window.cancelAnimationFrame(focusFrame);
         focusFrame = window.requestAnimationFrame(() => {
           focusFrame = 0;
@@ -277,9 +281,9 @@ function Header() {
       <div className="header-brand-cluster">
         {/* Back arrow on secondary routes without an in-page Back affordance. */}
         <>
-          {location.pathname !== "/" &&
+          {location.pathname !== ROUTES.HOME &&
             !ownsInPageBack &&
-            !isProviderRoute && (
+            !isProvider && (
             <button
               key="back-btn"
 
@@ -298,7 +302,7 @@ function Header() {
         </>
 
         <div className="app-brand-link-wrap">
-          <Link to="/" className="app-brand-link" aria-label="Streamly home">
+          <Link to={ROUTES.HOME} className="app-brand-link" aria-label="Streamly home">
             <BrandWordmark className="logo-legible" />
           </Link>
         </div>
@@ -310,7 +314,7 @@ function Header() {
         <button
           ref={settingsBtnRef}
           type="button"
-          className={`nav-icon-btn shell-account-btn${location.pathname === "/settings" ? " nav-icon-btn--active" : ""}${user ? " nav-icon-btn--avatar" : ""}`}
+          className={`nav-icon-btn shell-account-btn${location.pathname === ROUTES.SETTINGS ? " nav-icon-btn--active" : ""}${user ? " nav-icon-btn--avatar" : ""}`}
           aria-label={user ? `${t("settings.tabs.account")} (${user.name || user.email})` : t("nav.settings")}
           aria-haspopup="menu"
           aria-expanded={accountMenuOpen}

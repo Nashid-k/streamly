@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Popover from "../components/Popover";
 import { useI18n } from "../i18n/index.jsx";
 import { useAppAuth } from "../context/auth";
+import { ROUTES } from "../constants/routes";
 
 /* Settings dropdown (Cinejoy .head-menu): Login / Settings / Watch History.
    Rendered as a sibling of the nav pill so it isn't clipped by overflow:hidden
@@ -29,7 +30,7 @@ function AccountMenu({ open, onClose, triggerRef, position }) {
             type="button"
             role="menuitem"
             className="head-menu-item head-menu-item--account"
-            onClick={() => navigate("/settings")}
+            onClick={() => navigate(ROUTES.SETTINGS)}
           >
             {user.picture ? (
               <img
@@ -57,7 +58,7 @@ function AccountMenu({ open, onClose, triggerRef, position }) {
             type="button"
             role="menuitem"
             className="head-menu-item"
-            onClick={() => navigate("/settings")}
+            onClick={() => navigate(ROUTES.SETTINGS)}
           >
             <LogIn size={16} className="head-menu-item-icon" />
             <span>{t("nav.login")}</span>
@@ -78,7 +79,7 @@ function AccountMenu({ open, onClose, triggerRef, position }) {
         type="button"
         role="menuitem"
         className="head-menu-item"
-        onClick={() => navigate("/history")}
+        onClick={() => navigate(ROUTES.HISTORY)}
       >
         <History size={16} className="head-menu-item-icon" />
         <span>{t("nav.watchHistory")}</span>

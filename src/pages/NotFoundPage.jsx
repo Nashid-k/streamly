@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { DURATION, EASE_OUT } from "../constants/motion";
 import { Compass } from "lucide-react";
 import SEO from "../components/SEO";
+import { ROUTES, buildSearchHref } from "../constants/routes";
 import AmbientBackground from "../components/AmbientBackground";
 import EmptyState from "../components/EmptyState";
 import SearchField from "../components/browse/SearchField";
@@ -21,13 +22,12 @@ export default function NotFoundPage() {
     // A deep-linked 404 is often the FIRST history entry, where navigate(-1)
     // leaves the app entirely (or does nothing); fall back to Home.
     if (window.history.length > 1) navigate(-1);
-    else navigate("/");
+    else navigate(ROUTES.HOME);
   };
 
   const submit = (event) => {
     event.preventDefault();
-    const q = query.trim();
-    navigate(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
+    navigate(buildSearchHref(query));
   };
 
   return (
@@ -56,7 +56,7 @@ export default function NotFoundPage() {
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => navigate("/")}
+                onClick={() => navigate(ROUTES.HOME)}
               >
                 Go Home
               </button>

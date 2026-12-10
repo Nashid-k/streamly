@@ -12,6 +12,7 @@ import { SettingsApp } from "../tvos/components/SettingsApp";
 import { ScreenSaver } from "../tvos/components/ScreenSaver";
 import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
 import { buildTitlePath, buildWatchPath, toTopShelfItem } from "../tvos/streamlyBridge";
+import { ROUTES } from "../constants/routes";
 import { progressPct } from "../utils/resumeProgress";
 
 // tvOS 27 spring timings: entering 640ms, exiting 480ms (see animations.css).
@@ -118,7 +119,7 @@ function HomeShell() {
       // Apple TV remote mapping: the TV button opens Control Center, Siri opens
       // search. These were wired in the FocusManager but had no consumer here.
       onTVButton: () => (showControlCenter ? closeControlCenter() : openControlCenter()),
-      onSiri: () => navigate("/search"),
+      onSiri: () => navigate(ROUTES.SEARCH),
       onPlayPause: () => {
         if (musicTrack) setMusicTrack(null);
       },
@@ -206,7 +207,7 @@ function HomeShell() {
       if (appId === "apple-music") return openApp("apple-music", focusId);
       const app = APPS.find((a) => a.id === appId);
       if (app?.tmdbProviderId) return openApp(app.id, focusId);
-      navigate("/discover");
+      navigate(ROUTES.DISCOVER);
     },
     [navigate, openApp],
   );
@@ -242,11 +243,11 @@ function HomeShell() {
           continueWatchingItems={continueWatchingItems}
           upNextItems={upNextItems}
           onResumeContinueWatching={handlePlayTopShelf}
-          onOpenHistory={() => navigate("/history")}
+          onOpenHistory={() => navigate(ROUTES.HISTORY)}
           onOpenApp={handleOpenApp}
           onPlayTopShelf={handlePlayTopShelf}
           onMoreInfoTopShelf={handleMoreInfoTopShelf}
-          onOpenSearch={() => navigate("/search")}
+          onOpenSearch={() => navigate(ROUTES.SEARCH)}
           onOpenControlCenter={openControlCenter}
         />
       </div>
@@ -265,7 +266,7 @@ function HomeShell() {
             nowPlaying={musicTrack}
             onOpenSearch={() => {
               closeControlCenter();
-              navigate("/search");
+              navigate(ROUTES.SEARCH);
             }}
             onOpenScreenSaver={() => {
               closeControlCenter();
@@ -297,7 +298,7 @@ function HomeShell() {
               onOpenNowPlaying={() => musicTrack && setMusicTrack(musicTrack)}
               onOpenSearch={() => {
                 closeApp();
-                navigate("/search");
+                navigate(ROUTES.SEARCH);
               }}
               onClose={closeApp}
             />
@@ -324,7 +325,7 @@ function HomeShell() {
               onMoreInfo={handleMoreInfoTopShelf}
               onOpenSearch={() => {
                 closeApp();
-                navigate("/search");
+                navigate(ROUTES.SEARCH);
               }}
               onClose={closeApp}
             />
@@ -342,7 +343,8 @@ function HomeShell() {
         <div className="tvos-modal-transition" data-anim="entering">
           <ScreenSaver
             category={screenSaverCategory}
-            onExit={() => setShowScreenSaver(false)}
+            onChangeCategory={setScreenSaverCategory}
+            onDismiss={() => setShowScreenSaver(false)}
           />
         </div>
       )}

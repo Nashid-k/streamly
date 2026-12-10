@@ -1,4 +1,11 @@
 import { DURATION, EASE_OUT, EASE_IN } from "./motion";
+import {
+  ROUTES,
+  isCollectionsRoute,
+  isPersonRoute,
+  isProviderRoute,
+  isTitleRoute,
+} from "./routes";
 
 /* ── Route planes ──────────────────────────────────────────────────────────
    A navigation reads as ONE continuous fade: the leaving page dims out while
@@ -104,17 +111,24 @@ export const REDUCED_ROUTE_VARIANTS = {
 };
 
 export function getRouteVariant(pathname = "") {
-  if (!pathname) return "fade-up-subtle";
-  if (pathname === "/") return "fade-up-subtle";
-  if (pathname === "/movies" || pathname === "/series") return "fade-up-subtle";
-  if (pathname.startsWith("/search")) return "fade-only";
-  if (pathname === "/watchlist" || pathname === "/history") return "fade-up-subtle";
-  if (pathname.startsWith("/settings")) return "fade-only";
+  if (!pathname || pathname === ROUTES.HOME) return "fade-up-subtle";
+  if (
+    pathname === ROUTES.MOVIES ||
+    pathname === ROUTES.SERIES ||
+    pathname === ROUTES.DISCOVER ||
+    pathname === ROUTES.MUSIC ||
+    isProviderRoute(pathname)
+  ) {
+    return "fade-up-subtle";
+  }
+  if (pathname.startsWith(ROUTES.SEARCH)) return "fade-only";
+  if (pathname === ROUTES.WATCHLIST || pathname === ROUTES.HISTORY) return "fade-up-subtle";
+  if (pathname.startsWith(ROUTES.SETTINGS)) return "fade-only";
   // Details and collection pages live deeper in the browsing hierarchy
-  if (pathname.startsWith("/watch/") || pathname.startsWith("/category/")) return "fade-up";
-  if (pathname.startsWith("/person/")) return "fade-up-subtle";
+  if (isTitleRoute(pathname) || pathname.startsWith("/category/")) return "fade-up";
+  if (isPersonRoute(pathname)) return "fade-up-subtle";
   if (pathname.startsWith("/genre/")) return "fade-up-subtle";
-  if (pathname.startsWith("/collections") || pathname.startsWith("/public-collection") || pathname.startsWith("/explore/collections")) {
+  if (isCollectionsRoute(pathname)) {
     return "fade-up";
   }
   return "fade-up-subtle";

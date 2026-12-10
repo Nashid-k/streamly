@@ -16,6 +16,7 @@ import { progressPct } from "../utils/resumeProgress";
 import ErrorBoundary from "../components/ErrorBoundary";
 import ContentPageHeader from "../components/ContentPageHeader";
 import SEO from "../components/SEO";
+import { ROUTES } from "../constants/routes";
 
 /* Calendar-day bucket for a history row, in the VIEWER's local time.
    The old code measured a rolling 24h window (`(Date.now() - lastWatched) /
@@ -185,7 +186,7 @@ export default function HistoryPage() {
       <ConfirmDialogRenderer />
       <div className="content-page__inner">
         <ContentPageHeader
-          backTo="/"
+          backTo={ROUTES.HOME}
           backLabel="Home"
           eyebrow="Your activity"
           title="Watch History"
@@ -237,7 +238,7 @@ export default function HistoryPage() {
             description="Titles you watch will automatically appear here so you can pick up right where you left off."
             actions={
               <button
-                onClick={() => navigate("/")}
+                onClick={() => navigate(ROUTES.HOME)}
                 className="btn btn-primary"
 
 

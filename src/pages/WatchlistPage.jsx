@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import SEO from "../components/SEO";
+import { ROUTES } from "../constants/routes";
 import { useAppAuth } from "../context/auth";
 import { SystemSymbol } from "../tvos/components/SystemSymbol";
 import { FocusProvider } from "../tvos/focus/FocusManager";
@@ -29,7 +30,7 @@ export default function WatchlistPage() {
                 type="button"
                 className="tv-focusable liquid-glass-pill"
                 style={{ width: "52px", height: "52px", padding: 0 }}
-                onClick={() => navigate("/")}
+                onClick={() => navigate(ROUTES.HOME)}
                 aria-label="Back to Home"
               >
                 <SystemSymbol name="chevronLeft" size={20} />
@@ -85,7 +86,7 @@ export default function WatchlistPage() {
                   <button
                     type="button"
                     className="tv-focusable liquid-glass-pill tvos-watchlist-empty-cta"
-                    onClick={() => navigate("/")}
+                    onClick={() => navigate(ROUTES.HOME)}
                   >
                     Browse Home
                   </button>

@@ -3,6 +3,7 @@ import { FallingLeaves as FallingLeavesLib } from "falling-leaves/react";
 import { useLocation } from "react-router-dom";
 import { usePreferenceValue } from "../context/preferences";
 import { useReducedMotion } from "framer-motion";
+import { isTitleRoute } from "../constants/routes";
 import { resolveSeasonalEffect } from "../utils/seasonal";
 
 /* Seasonal spring blossoms — powered by `falling-leaves` with pink/white
@@ -28,7 +29,7 @@ export default function SpringBlossoms() {
     typeof navigator !== "undefined" &&
     (navigator.hardwareConcurrency <= 4 ||
       (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4));
-  const enabled = effect === "blossoms" && !reduceMotion && !lowPower && !pathname.startsWith("/watch/");
+  const enabled = effect === "blossoms" && !reduceMotion && !lowPower && !isTitleRoute(pathname);
   const [scrolledOut, setScrolledOut] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {

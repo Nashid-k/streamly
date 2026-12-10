@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Play, Plus, X } from "lucide-react";
-import slugify from "slugify";
 
 import { CdnImageAdapter } from "../../api/cdnImageAdapter";
 import { PrefetchAdapter } from "../../api/prefetchAdapter";
+import { buildWatchHref } from "../../constants/routes";
 import { useAppAuth } from "../../context/auth";
 import { usePreferenceValue } from "../../context/preferences";
 import { useOptionalNotifications } from "../../context/notifications";
@@ -107,10 +107,7 @@ const HomeCard = memo(function HomeCard({
     : CdnImageAdapter.getSizes("card");
   const [hueA, hueB] = useMemo(() => sceneHues(movie.id), [movie.id]);
   const [isLoaded, setIsLoaded] = useState(() => hasLoadedMediaUrl(posterSrc));
-  const watchTo = useMemo(
-    () => `/watch/${movie.id}/${slugify(movie.title || "watch", { lower: true, strict: true })}`,
-    [movie.id, movie.title],
-  );
+  const watchTo = useMemo(() => buildWatchHref(movie), [movie]);
 
   const clearTilt = useCallback(() => {
     tiltPointRef.current = null;

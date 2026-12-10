@@ -14,6 +14,9 @@ import { SystemSymbol } from './SystemSymbol';
 import { TvSkeletonPosterGrid } from './TvSkeleton';
 
 interface SearchInterfaceProps {
+  initialQuery?: string;
+  initialCategory?: SearchCategory;
+  onQueryStateChange?: (query: string, category: SearchCategory) => void;
   onOpenApp: (id: AppId) => void;
   onMoreInfo: (item: TopShelfHeroItem) => void;
   onPlayMedia?: (item: MediaPlaybackItem) => void;
@@ -31,13 +34,16 @@ const SEARCH_CATEGORIES: { id: SearchCategory; label: string }[] = [
 ];
 
 export const SearchInterface: React.FC<SearchInterfaceProps> = ({
+  initialQuery = '',
+  initialCategory = 'all',
+  onQueryStateChange,
   onOpenApp,
   onMoreInfo,
   onPlayMedia,
   onClose,
 }) => {
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<SearchCategory>('all');
+  const [query, setQuery] = useState(initialQuery);
+  const [category, setCategory] = useState<SearchCategory>(initialCategory);
   const [tmdbResults, setTmdbResults] = useState<TmdbMediaItem[]>([]);
   const [musicResults, setMusicResults] = useState<MusicTrackItem[]>([]);
   // The initial (empty-query) fetch is already in flight on first paint, so the
@@ -47,8 +53,17 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
   const trimmed = query.trim();
 
   useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
+
+  useEffect(() => {
+    setCategory(initialCategory);
+  }, [initialCategory]);
+
+  useEffect(() => {
     let cancelled = false;
     const timer = window.setTimeout(() => {
+      onQueryStateChange?.(trimmed, category);
       setLoading(true);
       Promise.all([
         searchTmdbMulti(trimmed).catch(() => [] as TmdbMediaItem[]),
@@ -68,7 +83,7 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [trimmed, category]);
+  }, [trimmed, category, onQueryStateChange]);
 
   const filteredTmdb = tmdbResults.filter((item) => {
     if (category === 'movie') return item.mediaType === 'movie';

@@ -105,6 +105,38 @@
 - **Gates (2026-11-18):** `npm run lint` 0 errors, `npm run test` 126/127 passed (1517 passed / 2 skipped + `playerAudioSwitchStage.test.jsx` 8/8 green in isolation = 127/127, 1518 passed), `npm run build` exit 0.
 
 ## Open work queue (top-down)
+- [x] **App-wide routing consolidation, semantic URLs, and navigation/page bug fixes (2026-12-10).**
+      Audited every route, redirect, nav pill, URL builder, and page transition across the app:
+      - Created `src/constants/routes.js` (`ROUTES`, `buildTitleHref`, `buildWatchHref`, `buildPersonHref`,
+        `buildProviderHref`, `buildSearchHref`, `buildCategoryHref`, `buildGenreHref`, `buildCollectionHref`,
+        `buildSettingsHref`, `isTitleRoute`, `isWatchRoute`, `isProviderRoute`, `isCollectionsRoute`,
+        `isTvosViewportRoute`) as the single routing source of truth;
+      - Separated title details (`/title/:id/:slug?`) cleanly from direct playback (`/watch/:id/:slug?`,
+        supporting optional `?season=&episode=` and returning cleanly to `/title/:id/:slug` on player close),
+        added `/discover` (`DiscoveryPage`), dedicated `/music` (`MusicPage.jsx`), readable `/providers/:providerId`
+        slug URLs (`netflix`, `apple-tv`, etc.), `/collections` directory, and `ParamRedirect` /
+        `LegacyMediaRedirect` aliases (`/mylist`, `/up-next`, `/shows`, `/continue-watching`, `/explore`,
+        `/explore/collections`, `/collection/:id`, `/provider/:id`, `/preferences`, `/movie/:id`, `/tv/:id`,
+        `/categories/:name`, `/genres/:genre`) so no legacy bookmark breaks;
+      - Wired all callers (`routes.jsx`, `routeWarmup.js`, `routeLoaders.js`, `Layout.jsx`, `Header.jsx`,
+        `AccountMenu.jsx`, `navigation.js`, `routeMotion.js`, `RouteFallback.jsx`, `useDetailView.jsx`,
+        `streamlyBridge.js`, `HomePage.jsx`, `DiscoveryPage.jsx`, `ProviderPage.jsx`, `SearchPage.jsx`,
+        `TitleDetailsPage.jsx`, `PersonDetailsPage.jsx`, `SettingsPage.jsx`, `CategoryPage.jsx`,
+        `GenrePage.jsx`, `ExploreCollectionsPage.jsx`, `PublicCollectionPage.jsx`, `WatchlistPage.jsx`,
+        `HistoryPage.jsx`, `VerifyEmailPage.jsx`, `NotFoundPage.jsx`, `AppleTvApps.jsx`, `HomeCard.jsx`,
+        `MovieCard.jsx`, `TitleInfoModal.jsx`, `CastRail.jsx`, `BrowseByProviderRail.jsx`, `BackToTop.jsx`,
+        seasonal effects, `notificationEngine.js`);
+      - Fixed real page bugs discovered during the audit: `HomePage.jsx` `ScreenSaver` `onExit` -> `onDismiss`
+        dead prop, `DiscoveryPage` ignoring `mode` (`movies`/`series`/`all` now set `ProviderApp` `initialTab`),
+        `SearchPage`/`SearchInterface` `?q=` & `?type=` URL synchronization, `SettingsPage`/`SettingsApp`
+        `?tab=` deep-linking, `PersonDetailsPage` empty-history `navigate(-1)` fallback to `/`, `Header`
+        Ctrl/Cmd+K leaking unrelated query params onto `/search`, `RouteFallback` missing `MovieCardSkeleton`
+        import, and viewport scroll locks on `.content-page--collection`, `.content-page--genre`, and `.app-container`.
+      - Added `src/__tests__/routing.test.jsx` (14 tests).
+        Gates: `rtk bypass npm run lint` 0 errors (427 warnings),
+        `rtk bypass npx vitest run --maxWorkers=4 --testTimeout=15000` 37/37 files / 494 passed,
+        `npm run build` exit 0.
+
 - [x] **Player fluid mechanics / motion audit & Person Details credits + scrolling fix (2026-12-10).**
       1) Audited and fixed player centering, stage motion, and UI fluidity across
          `ApplePlayerShell.jsx`, `TransportBar.jsx`, `PlayerPopups.jsx`,

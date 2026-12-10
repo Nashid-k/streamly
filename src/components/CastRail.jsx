@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, memo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { MotionLeaf } from "./MotionLeaf";
-import slugify from "slugify";
+import { buildPersonHref } from "../constants/routes";
 import { CdnImageAdapter } from "../api/cdnImageAdapter";
 import RailArrow from "./RailArrow";
 
@@ -127,7 +127,7 @@ const CastRail = memo(function CastRail({ cast }) {
               <li key={m.id || m.name}>
                 {m.id ? (
                   <Link
-                    to={`/person/${m.id}/${slugify(m.name, { lower: true, strict: true })}`}
+                    to={buildPersonHref(m)}
                     className="cast-person"
                   >
                     {person}

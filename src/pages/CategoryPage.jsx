@@ -12,6 +12,7 @@ import ErrorBoundary from "../components/ErrorBoundary";
 import ContentPageHeader from "../components/ContentPageHeader";
 import EmptyState from "../components/EmptyState";
 import SEO from "../components/SEO";
+import { ROUTES } from "../constants/routes";
 import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 
 export default function CategoryPage() {
@@ -21,6 +22,7 @@ export default function CategoryPage() {
   // "/category/%E0" — an uncaught crash, then a full ErrorBoundary fallback.
   const { name } = useParams();
   const navigate = useNavigate();
+  const pageRef = useRef(null);
   const categoryName = name;
 
   const seo = (
@@ -30,9 +32,10 @@ export default function CategoryPage() {
     />
   );
 
-  // Scroll to top on mount
+  // Scroll to top on mount / param change (covers both container and document scroll)
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (pageRef.current) pageRef.current.scrollTop = 0;
   }, [categoryName]);
 
   const { data: categoriesData, isLoading, error: categoriesError } = useQuery({
@@ -103,6 +106,7 @@ export default function CategoryPage() {
   useEffect(() => {
     setVisibleCount(20);
     window.scrollTo({ top: 0, behavior: 'instant' });
+    if (pageRef.current) pageRef.current.scrollTop = 0;
   }, [categoryName]);
 
   const categoryEndRef = useRef(null);
@@ -124,7 +128,7 @@ export default function CategoryPage() {
           eyebrow="Collection"
           title={categoryName}
           description="Getting your collection ready."
-          backTo="/"
+          backTo={ROUTES.HOME}
           backLabel="Browse"
         />
         <div className="home-rails-section content-grid-section">
@@ -147,7 +151,7 @@ export default function CategoryPage() {
           eyebrow="Collection"
           title={categoryName}
           description="Collection not found."
-          backTo="/"
+          backTo={ROUTES.HOME}
           backLabel="Browse"
         />
         <EmptyState
@@ -158,7 +162,7 @@ export default function CategoryPage() {
             <button
               type="button"
               className="btn-primary"
-              onClick={() => navigate("/")}
+              onClick={() => navigate(ROUTES.HOME)}
 
             >
               Explore Trending Titles
@@ -173,7 +177,7 @@ export default function CategoryPage() {
   const visibleMovies = allMovies.slice(0, visibleCount);
 
   return (
-    <div className="main-content content-page content-page--collection">
+    <div ref={pageRef} className="main-content content-page content-page--collection">
       {seo}
       <AmbientBackground
         src={
@@ -188,7 +192,7 @@ export default function CategoryPage() {
         title={category?.name || categoryName}
         description="A curated selection, ready when you are."
         count={allMovies.length}
-        backTo="/"
+        backTo={ROUTES.HOME}
         backLabel="Browse"
       />
 
