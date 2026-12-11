@@ -127,7 +127,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
       const batchSize = 3;
       for (let i = 0; i < toLoad.length; i += batchSize) {
         const batch = toLoad.slice(i, i + batchSize);
-        const results = await Promise.all(batch.map((bp) => buildCatalogRail(bp.id, bp.title, bp.query, bp.subtitle)));
+        const results = await Promise.all(batch.map((bp) => buildCatalogRail(bp.id, bp.title, bp.query, bp.subtitle, { ranked: bp.ranked, limit: bp.limit })));
         if (cancelled) return;
         const ready = results.filter((r): r is CatalogRail => r !== null);
         if (ready.length > 0) {
@@ -495,7 +495,7 @@ const RailSection: React.FC<{
   }, [rail.hasMore, rail.id, rail.page, onLoadMore]);
 
   return (
-    <section className="tvos-provider-catalog" aria-label={rail.title}>
+    <section className={`tvos-provider-catalog${rail.ranked ? ' tvos-ranked-rail' : ''}`} aria-label={rail.title}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '16px', marginBottom: '16px' }}>
         <div>
           <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: rail.subtitle ? '4px' : 0 }}>{rail.title}</h3>
@@ -504,18 +504,29 @@ const RailSection: React.FC<{
       </div>
       <div
         ref={scrollerRef}
-        className="no-scrollbar tvos-provider-rail-track"
-        style={{ display: 'flex', gap: '18px', overflowX: 'auto', padding: '8px 2px 14px' }}
+        className={`no-scrollbar tvos-provider-rail-track${rail.ranked ? ' tvos-provider-ranked-track' : ''}`}
+        style={{ display: 'flex', gap: rail.ranked ? '8px' : '18px', overflowX: 'auto', padding: rail.ranked ? '10px 2px 18px' : '8px 2px 14px', alignItems: 'flex-end' }}
       >
-        {rail.items.map((item) => (
-          <RailPosterCard
-            key={`${rail.id}-${item.mediaType}-${item.id}`}
-            id={`prov-${appId}-${rail.id}-${item.mediaType}-${item.id}`}
-            item={item}
-            onActivate={() => onMoreInfo(item)}
-          />
+        {rail.items.map((item, index) => (
+          rail.ranked ? (
+            <div key={`${rail.id}-${item.mediaType}-${item.id}`} className="tvos-ranked-item">
+              <span className="tvos-ranked-num" aria-hidden="true">{index + 1}</span>
+              <RailPosterCard
+                id={`prov-${appId}-${rail.id}-${item.mediaType}-${item.id}`}
+                item={item}
+                onActivate={() => onMoreInfo(item)}
+              />
+            </div>
+          ) : (
+            <RailPosterCard
+              key={`${rail.id}-${item.mediaType}-${item.id}`}
+              id={`prov-${appId}-${rail.id}-${item.mediaType}-${item.id}`}
+              item={item}
+              onActivate={() => onMoreInfo(item)}
+            />
+          )
         ))}
-        {rail.hasMore && (
+        {rail.hasMore && !rail.ranked && (
           <div style={{ flex: '0 0 120px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6, fontSize: '14px' }}>
             Loading more…
           </div>

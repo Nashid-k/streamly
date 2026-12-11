@@ -148,14 +148,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       const batchSize = 3;
       for (let i = 0; i < toLoad.length; i += batchSize) {
         const batch = toLoad.slice(i, i + batchSize);
-        const results = await Promise.all(batch.map((bp) => buildCatalogRail(bp.id, bp.title, bp.query, bp.subtitle)));
+        const results = await Promise.all(batch.map((bp) => buildCatalogRail(bp.id, bp.title, bp.query, bp.subtitle, { ranked: bp.ranked, limit: bp.limit })));
         if (cancelled) return;
         const ready = results.filter((r): r is CatalogRail => r !== null);
 
         // For provider mix rails, also fetch TV page 1 and merge for a richer row.
         const enriched = await Promise.all(ready.map(async (rail) => {
           const bp = batch.find((b) => b.id === rail.id);
-          if (!bp || bp.query.kind !== 'discover' || !bp.query.providerId) return rail;
+          if (!bp || bp.ranked || bp.query.kind !== 'discover' || !bp.query.providerId) return rail;
           try {
             const tv = await fetchCatalogRailPage({ ...bp.query, mediaType: 'tv' }, 1);
             const seen = new Set(rail.items.map((it) => `${it.mediaType}:${it.id}`));
@@ -642,7 +642,7 @@ const HomeRailSection: React.FC<{
   }, [rail.hasMore, rail.id, rail.page, onLoadMore]);
 
   return (
-    <section className="tvos-home-rail-section" aria-label={rail.title}>
+    <section className={`tvos-home-rail-section${rail.ranked ? ' tvos-ranked-rail' : ''}`} aria-label={rail.title}>
       <div
         style={{
           display: 'flex',
@@ -670,24 +670,37 @@ const HomeRailSection: React.FC<{
       </div>
       <div
         ref={scrollerRef}
-        className="no-scrollbar tvos-home-rail-track"
+        className={`no-scrollbar tvos-home-rail-track${rail.ranked ? ' tvos-provider-ranked-track' : ''}`}
         style={{
           display: 'flex',
-          gap: '22px',
+          gap: rail.ranked ? '10px' : '22px',
           overflowX: 'auto',
-          padding: '10px var(--tvos-safe-horizontal) 18px',
+          padding: rail.ranked ? '10px max(var(--tvos-safe-horizontal), 4vw) 18px' : '10px var(--tvos-safe-horizontal) 18px',
+          alignItems: rail.ranked ? 'flex-end' : undefined,
         }}
       >
-        {rail.items.map((item) => (
-          <HomeRailCard
-            key={`${rail.id}-${item.mediaType}-${item.id}`}
-            id={`home-rail-${rail.id}-${item.mediaType}-${item.id}`}
-            item={item}
-            onFocusCard={onFocusCard}
-            onActivate={() => onMoreInfo(item)}
-          />
+        {rail.items.map((item, index) => (
+          rail.ranked ? (
+            <div key={`${rail.id}-${item.mediaType}-${item.id}`} className="tvos-ranked-item">
+              <span className="tvos-ranked-num" aria-hidden="true">{index + 1}</span>
+              <HomeRailCard
+                id={`home-rail-${rail.id}-${item.mediaType}-${item.id}`}
+                item={item}
+                onFocusCard={onFocusCard}
+                onActivate={() => onMoreInfo(item)}
+              />
+            </div>
+          ) : (
+            <HomeRailCard
+              key={`${rail.id}-${item.mediaType}-${item.id}`}
+              id={`home-rail-${rail.id}-${item.mediaType}-${item.id}`}
+              item={item}
+              onFocusCard={onFocusCard}
+              onActivate={() => onMoreInfo(item)}
+            />
+          )
         ))}
-        {rail.hasMore && (
+        {rail.hasMore && !rail.ranked && (
           <div style={{ flex: '0 0 120px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6, fontSize: '14px' }}>
             Loading more…
           </div>

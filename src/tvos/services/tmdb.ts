@@ -116,6 +116,8 @@ export interface CatalogRail {
   mediaType: 'movie' | 'tv' | 'all';
   /** Internal query descriptor for loading more pages. */
   query: CatalogRailQuery;
+  /** When true, render items as a ranked Top 10 list. */
+  ranked?: boolean;
 }
 
 export type CatalogRailQuery =
@@ -242,19 +244,23 @@ export async function buildCatalogRail(
   title: string,
   query: CatalogRailQuery,
   subtitle?: string,
+  options?: { ranked?: boolean; limit?: number },
 ): Promise<CatalogRail | null> {
   try {
     const res = await fetchCatalogRailPage(query, 1);
-    if (res.items.length === 0) return null;
+    let items = res.items;
+    if (options?.limit) items = items.slice(0, options.limit);
+    if (items.length === 0) return null;
     return {
       id,
       title,
       subtitle,
-      items: res.items,
+      items,
       page: res.page,
-      hasMore: res.hasMore,
+      hasMore: options?.limit ? false : res.hasMore,
       mediaType: query.kind === 'discover' ? query.mediaType : query.mediaType,
       query,
+      ranked: options?.ranked,
     };
   } catch (error) {
     logWarn('tvos:tmdb', `Rail "${title}" failed to load; skipping.`, {
@@ -298,6 +304,8 @@ export interface ProviderRailBlueprint {
   title: string;
   subtitle?: string;
   query: CatalogRailQuery;
+  ranked?: boolean;
+  limit?: number;
 }
 
 export function buildProviderRailBlueprints(
@@ -307,39 +315,55 @@ export function buildProviderRailBlueprints(
   const year = new Date().getFullYear();
   const blueprints: ProviderRailBlueprint[] = [
     {
+      id: `p-${providerId}-top10-movie`,
+      title: `Top 10 Movies`,
+      subtitle: `The most-watched movies right now`,
+      query: { kind: 'discover', mediaType: 'movie', providerId, providerName, sortBy: 'popularity.desc' },
+      ranked: true,
+      limit: 10,
+    },
+    {
+      id: `p-${providerId}-top10-tv`,
+      title: `Top 10 Series`,
+      subtitle: `The series everyone is watching right now`,
+      query: { kind: 'discover', mediaType: 'tv', providerId, providerName, sortBy: 'popularity.desc' },
+      ranked: true,
+      limit: 10,
+    },
+    {
       id: `p-${providerId}-popular-movie`,
-      title: `Popular Movies on ${providerName}`,
-      subtitle: `What viewers are watching on ${providerName}`,
+      title: `Popular Movies`,
+      subtitle: `What viewers are watching right now`,
       query: { kind: 'discover', mediaType: 'movie', providerId, providerName, sortBy: 'popularity.desc' },
     },
     {
       id: `p-${providerId}-popular-tv`,
-      title: `Popular Series on ${providerName}`,
-      subtitle: `Binge-worthy series streaming on ${providerName}`,
+      title: `Popular Series`,
+      subtitle: `Binge-worthy series streaming now`,
       query: { kind: 'discover', mediaType: 'tv', providerId, providerName, sortBy: 'popularity.desc' },
     },
     {
       id: `p-${providerId}-top-movie`,
-      title: `Top Rated Movies on ${providerName}`,
-      subtitle: `Critically loved films on ${providerName}`,
+      title: `Top Rated Movies`,
+      subtitle: `Critically loved films worth your time`,
       query: { kind: 'discover', mediaType: 'movie', providerId, providerName, sortBy: 'vote_average.desc', voteCountGte: 100 },
     },
     {
       id: `p-${providerId}-top-tv`,
-      title: `Top Rated Series on ${providerName}`,
-      subtitle: `Highly rated shows on ${providerName}`,
+      title: `Top Rated Series`,
+      subtitle: `Highly rated shows to binge`,
       query: { kind: 'discover', mediaType: 'tv', providerId, providerName, sortBy: 'vote_average.desc', voteCountGte: 50 },
     },
     {
       id: `p-${providerId}-new-movie`,
-      title: `New Movies on ${providerName}`,
-      subtitle: `Recent movie arrivals on ${providerName}`,
+      title: `New Movies`,
+      subtitle: `Recent movie arrivals`,
       query: { kind: 'discover', mediaType: 'movie', providerId, providerName, sortBy: 'primary_release_date.desc', fromYear: year - 1, voteCountGte: 5 },
     },
     {
       id: `p-${providerId}-new-tv`,
-      title: `New Series on ${providerName}`,
-      subtitle: `Fresh series and recent seasons on ${providerName}`,
+      title: `New Series`,
+      subtitle: `Fresh series and recent seasons`,
       query: { kind: 'discover', mediaType: 'tv', providerId, providerName, sortBy: 'first_air_date.desc', fromYear: year - 1, voteCountGte: 5 },
     },
   ];
@@ -351,16 +375,16 @@ export function buildProviderRailBlueprints(
   for (const g of movieGenres) {
     blueprints.push({
       id: `p-${providerId}-movie-genre-${g.id}`,
-      title: `${g.name} Movies on ${providerName}`,
-      subtitle: `${g.name} picks streaming on ${providerName}`,
+      title: `${g.name} Movies`,
+      subtitle: `${g.name} picks worth watching now`,
       query: { kind: 'discover', mediaType: 'movie', providerId, providerName, sortBy: 'popularity.desc', genreId: g.id },
     });
   }
   for (const g of tvGenres) {
     blueprints.push({
       id: `p-${providerId}-tv-genre-${g.id}`,
-      title: `${g.name} Series on ${providerName}`,
-      subtitle: `${g.name} series on ${providerName}`,
+      title: `${g.name} Series`,
+      subtitle: `${g.name} series to dive into`,
       query: { kind: 'discover', mediaType: 'tv', providerId, providerName, sortBy: 'popularity.desc', genreId: g.id },
     });
   }
@@ -383,6 +407,8 @@ function pickGenresForProvider<T>(seed: number, list: T[], count: number): T[] {
 export function buildHomeRailBlueprints(): ProviderRailBlueprint[] {
   const year = new Date().getFullYear();
   return [
+    { id: 'home-top10-movies', title: 'Top 10 Movies Today', subtitle: 'The most-watched movies right now', query: { kind: 'trending', mediaType: 'movie', timeWindow: 'day' }, ranked: true, limit: 10 },
+    { id: 'home-top10-tv', title: 'Top 10 Series Today', subtitle: 'Series everyone is watching right now', query: { kind: 'trending', mediaType: 'tv', timeWindow: 'day' }, ranked: true, limit: 10 },
     { id: 'home-trending-all', title: 'Trending Now', subtitle: 'What everyone is watching this week', query: { kind: 'trending', mediaType: 'all', timeWindow: 'week' } },
     { id: 'home-trending-movies', title: 'Trending Movies', subtitle: 'Popular movies right now', query: { kind: 'trending', mediaType: 'movie', timeWindow: 'week' } },
     { id: 'home-trending-tv', title: 'Trending Series', subtitle: 'Series people are talking about', query: { kind: 'trending', mediaType: 'tv', timeWindow: 'week' } },
