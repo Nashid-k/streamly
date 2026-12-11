@@ -52,6 +52,8 @@ function blueprintForMode(
   // General discovery (no provider filter) — authentic TMDB rails.
   const year = new Date().getFullYear();
   const general: ProviderRailBlueprint[] = [
+    { id: 'd-top10-movies', title: 'Top 10 Movies Today', subtitle: 'The most-watched movies right now', query: { kind: 'trending', mediaType: 'movie', timeWindow: 'day' }, ranked: true, limit: 10 },
+    { id: 'd-top10-tv', title: 'Top 10 Series Today', subtitle: 'Series everyone is watching right now', query: { kind: 'trending', mediaType: 'tv', timeWindow: 'day' }, ranked: true, limit: 10 },
     { id: 'd-trending-all', title: 'Trending Now', subtitle: 'What everyone is watching this week', query: { kind: 'trending', mediaType: 'all', timeWindow: 'week' } },
     { id: 'd-trending-movies', title: 'Trending Movies', subtitle: 'Popular movies right now', query: { kind: 'trending', mediaType: 'movie', timeWindow: 'week' } },
     { id: 'd-trending-tv', title: 'Trending Series', subtitle: 'Series people are talking about', query: { kind: 'trending', mediaType: 'tv', timeWindow: 'week' } },
@@ -505,7 +507,7 @@ const RailSection: React.FC<{
       <div
         ref={scrollerRef}
         className={`no-scrollbar tvos-provider-rail-track${rail.ranked ? ' tvos-provider-ranked-track' : ''}`}
-        style={{ display: 'flex', gap: rail.ranked ? '8px' : '18px', overflowX: 'auto', padding: rail.ranked ? '10px 2px 18px' : '8px 2px 14px', alignItems: 'flex-end' }}
+        style={{ display: 'flex', gap: rail.ranked ? '6px' : '18px', overflowX: 'auto', padding: rail.ranked ? '14px 2px 20px' : '8px 2px 14px', alignItems: 'flex-end' }}
       >
         {rail.items.map((item, index) => (
           rail.ranked ? (
