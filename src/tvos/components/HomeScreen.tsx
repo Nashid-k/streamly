@@ -1,7 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APPS } from '../data/apps';
 import { useFocusable, useFocusManager } from '../focus/FocusManager';
-import { fetchProviderCatalog } from '../services/tmdb';
+import {
+  buildCatalogRail,
+  buildHomeRailBlueprints,
+  fetchCatalogRailPage,
+  fetchProviderCatalog,
+  type CatalogRail,
+  type ProviderRailBlueprint,
+} from '../services/tmdb';
 import type {
   AppDefinition,
   AppId,
@@ -32,13 +39,32 @@ interface HomeScreenProps {
   onOpenControlCenter: () => void;
 }
 
-interface ProviderRailData {
-  app: AppDefinition;
-  items: TmdbMediaItem[];
-  featured: TmdbMediaItem[];
-}
+type RailStatus = 'loading' | 'ready' | 'error';
 
-type ProviderRailStatus = 'loading' | 'ready' | 'error';
+const RAILS_INITIAL = 5;
+const RAILS_STEP = 3;
+
+function homeBlueprints(): ProviderRailBlueprint[] {
+  // Mix: strong global rails first, then a "Popular on {Provider}" rail per service.
+  const base = buildHomeRailBlueprints();
+  const providerRails: ProviderRailBlueprint[] = APPS.filter((a) => a.tmdbProviderId != null).map((app) => ({
+    id: `home-provider-${app.id}`,
+    title: `Popular on ${app.name}`,
+    subtitle: `Movies and series streaming on ${app.name}`,
+    // Movie+TV mix: use movie discover as primary; we'll fetch both in a custom way below.
+    query: { kind: 'discover', mediaType: 'movie', providerId: app.tmdbProviderId!, providerName: app.name, sortBy: 'popularity.desc' },
+  }));
+
+  // Interleave: 3 global, 1 provider, 3 global, 1 provider...
+  const out: ProviderRailBlueprint[] = [];
+  let gi = 0;
+  let pi = 0;
+  while (gi < base.length || pi < providerRails.length) {
+    for (let i = 0; i < 3 && gi < base.length; i++) out.push(base[gi++]);
+    if (pi < providerRails.length) out.push(providerRails[pi++]);
+  }
+  return out;
+}
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   activeProfile,
@@ -66,61 +92,174 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [activeDockApp, setActiveDockApp] = useState<AppDefinition>(dockApps[0]);
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [isGridScrolledDown, setIsGridScrolledDown] = useState(false);
-  const [providerRails, setProviderRails] = useState<Record<string, ProviderRailData>>({});
-  const [providerRailStatus, setProviderRailStatus] = useState<Record<string, ProviderRailStatus>>(
+  const [providerCatalogs, setProviderCatalogs] = useState<Record<string, { featured: TmdbMediaItem[] }>>({});
+  const [providerRailStatus, setProviderRailStatus] = useState<Record<string, RailStatus>>(
     () =>
       Object.fromEntries(
         railApps
           .filter((app) => typeof app.tmdbProviderId === 'number')
-          .map((app) => [app.id, 'loading' as ProviderRailStatus]),
+          .map((app) => [app.id, 'loading' as RailStatus]),
       ),
   );
+
+  // Dynamic content rails
+  const [blueprints] = useState<ProviderRailBlueprint[]>(() => homeBlueprints());
+  const [rails, setRails] = useState<CatalogRail[]>([]);
+  const [visibleRailCount, setVisibleRailCount] = useState(RAILS_INITIAL);
+  const [railsLoading, setRailsLoading] = useState(true);
+
   const wheelLockUntilRef = useRef<number>(0);
   const mainRef = useRef<HTMLElement | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const loadingMoreRailIds = useRef<Set<string>>(new Set());
 
-  // Fetch multi-provider content rails for the Home Screen
+  // Fetch provider hero catalogs for Top Shelf (kept, but authentic TMDB provider discover)
   useEffect(() => {
     let cancelled = false;
     railApps.forEach((app) => {
       if (!app.tmdbProviderId) return;
       fetchProviderCatalog(app.tmdbProviderId, app.name)
-        .then(({ tv, movies, featured }) => {
+        .then(({ featured }) => {
           if (cancelled) return;
-          const combined = [...tv.slice(0, 6), ...movies.slice(0, 6)];
-          if (combined.length > 0) {
-            setProviderRails((prev) => ({
-              ...prev,
-              [app.id]: { app, items: combined, featured },
-            }));
+          if (featured.length > 0) {
+            setProviderCatalogs((prev) => ({ ...prev, [app.id]: { featured } }));
           }
           setProviderRailStatus((prev) => ({ ...prev, [app.id]: 'ready' }));
         })
         .catch(() => {
-          // An empty or failed provider rail collapses silently; the skeleton
-          // must stop rather than shimmering forever.
-          if (!cancelled) {
-            setProviderRailStatus((prev) => ({ ...prev, [app.id]: 'error' }));
-          }
+          if (!cancelled) setProviderRailStatus((prev) => ({ ...prev, [app.id]: 'error' }));
         });
     });
-
     return () => {
       cancelled = true;
     };
   }, [railApps]);
 
+  // Load dynamic content rails progressively.
+  useEffect(() => {
+    let cancelled = false;
+    const toLoad = blueprints.slice(0, visibleRailCount).filter((bp) => !rails.some((r) => r.id === bp.id));
+    if (toLoad.length === 0) {
+      if (blueprints.length > 0) setRailsLoading(false);
+      return undefined;
+    }
+
+    (async () => {
+      const batchSize = 3;
+      for (let i = 0; i < toLoad.length; i += batchSize) {
+        const batch = toLoad.slice(i, i + batchSize);
+        const results = await Promise.all(batch.map((bp) => buildCatalogRail(bp.id, bp.title, bp.query, bp.subtitle)));
+        if (cancelled) return;
+        const ready = results.filter((r): r is CatalogRail => r !== null);
+
+        // For provider mix rails, also fetch TV page 1 and merge for a richer row.
+        const enriched = await Promise.all(ready.map(async (rail) => {
+          const bp = batch.find((b) => b.id === rail.id);
+          if (!bp || bp.query.kind !== 'discover' || !bp.query.providerId) return rail;
+          try {
+            const tv = await fetchCatalogRailPage({ ...bp.query, mediaType: 'tv' }, 1);
+            const seen = new Set(rail.items.map((it) => `${it.mediaType}:${it.id}`));
+            const merged = rail.items.slice();
+            for (const it of tv.items) {
+              const k = `${it.mediaType}:${it.id}`;
+              if (seen.has(k)) continue;
+              seen.add(k);
+              merged.push(it);
+            }
+            // Interleave movie/tv for variety.
+            const movies = merged.filter((m) => m.mediaType === 'movie');
+            const shows = merged.filter((m) => m.mediaType === 'tv');
+            const mixed: TmdbMediaItem[] = [];
+            const max = Math.max(movies.length, shows.length);
+            for (let j = 0; j < max; j++) {
+              if (movies[j]) mixed.push(movies[j]);
+              if (shows[j]) mixed.push(shows[j]);
+            }
+            return { ...rail, items: mixed.length > 0 ? mixed : merged };
+          } catch {
+            return rail;
+          }
+        }));
+        if (cancelled) return;
+
+        if (enriched.length > 0) {
+          setRails((prev) => {
+            const byId = new Map(prev.map((r) => [r.id, r]));
+            for (const r of enriched) byId.set(r.id, r);
+            const ordered: CatalogRail[] = [];
+            for (const bp of blueprints) {
+              const found = byId.get(bp.id);
+              if (found) ordered.push(found);
+            }
+            for (const r of prev) if (!ordered.some((o) => o.id === r.id)) ordered.push(r);
+            return ordered;
+          });
+        }
+        if (i === 0) setRailsLoading(false);
+      }
+      if (!cancelled) setRailsLoading(false);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blueprints, visibleRailCount]);
+
+  // Vertical infinite scroll: reveal more rail blueprints.
+  useEffect(() => {
+    const root = mainRef.current;
+    const target = loadMoreRef.current;
+    if (!root || !target) return undefined;
+    if (visibleRailCount >= blueprints.length) return undefined;
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisibleRailCount((c) => Math.min(c + RAILS_STEP, blueprints.length));
+        }
+      },
+      { root, rootMargin: '700px 0px' },
+    );
+    obs.observe(target);
+    return () => obs.disconnect();
+  }, [blueprints.length, visibleRailCount, railsLoading]);
+
+  const loadMoreForRail = useCallback(async (railId: string) => {
+    const rail = rails.find((r) => r.id === railId);
+    if (!rail || !rail.hasMore) return;
+    if (loadingMoreRailIds.current.has(railId)) return;
+    loadingMoreRailIds.current.add(railId);
+    try {
+      const next = await fetchCatalogRailPage(rail.query, rail.page + 1);
+      setRails((prev) =>
+        prev.map((r) => {
+          if (r.id !== railId) return r;
+          const seen = new Set(r.items.map((i) => `${i.mediaType}:${i.id}`));
+          const merged = r.items.slice();
+          for (const it of next.items) {
+            const k = `${it.mediaType}:${it.id}`;
+            if (seen.has(k)) continue;
+            seen.add(k);
+            merged.push(it);
+          }
+          return { ...r, items: merged, page: next.page, hasMore: next.hasMore };
+        }),
+      );
+    } finally {
+      loadingMoreRailIds.current.delete(railId);
+    }
+  }, [rails]);
+
   const isTopShelfFocused =
     activeScope === 'home' &&
     Boolean(focusedId && focusedId.startsWith('topshelf-'));
 
-  const activeProviderCatalog = providerRails[activeDockApp.id];
-  // Assign overlapping titles to the first provider in the dock order. Later
-  // providers then surface their own deeper catalogue results instead of
-  // repeating the same handful of globally popular titles in every hero.
+  const activeProviderCatalog = providerCatalogs[activeDockApp.id];
   const activeProviderIndex = railApps.findIndex((app) => app.id === activeDockApp.id);
   const titlesClaimedByEarlierProviders = new Set(
     railApps.slice(0, Math.max(0, activeProviderIndex)).flatMap((app) =>
-      (providerRails[app.id]?.featured ?? []).map((item) => `${item.mediaType}:${item.id}`),
+      (providerCatalogs[app.id]?.featured ?? []).map((item) => `${item.mediaType}:${item.id}`),
     ),
   );
   const shelfItems: TopShelfHeroItem[] = (activeProviderCatalog?.featured ?? [])
@@ -171,22 +310,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
   };
 
-  const openMoreInfoFromRail = (app: AppDefinition, item: TmdbMediaItem) => {
+  const openMoreInfoFromItem = useCallback((app: AppDefinition | null, item: TmdbMediaItem) => {
+    const badge = item.providerName || app?.name || (item.mediaType === 'tv' ? 'Series' : 'Movie');
     onMoreInfoTopShelf({
-      id: `${app.id}-${item.mediaType}-${item.id}`,
+      id: `${app?.id || 'home'}-${item.mediaType}-${item.id}`,
       tmdbId: item.id,
       mediaType: item.mediaType,
       title: item.title,
-      subtitle: item.overview || `Now streaming on ${app.name}.`,
-      badge: app.name,
+      subtitle: item.overview || `Watch ${item.title}.`,
+      badge,
       category: item.mediaType === 'tv' ? 'Series' : 'Movie',
       rating: `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? `  •  ${item.releaseYear}` : ''}  •  4K HDR`,
-      gradient: app.brandGradient ?? 'linear-gradient(120deg, #101826, #1f334d)',
-      accentColor: app.brandColor ?? '#0a84ff',
+      gradient: app?.brandGradient ?? 'linear-gradient(120deg, #101826, #1f334d)',
+      accentColor: app?.brandColor ?? '#0a84ff',
       backdropUrl: item.backdropUrl,
       posterUrl: item.posterUrl,
     });
-  };
+  }, [onMoreInfoTopShelf]);
 
   return (
     <main
@@ -335,7 +475,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         />
       )}
 
-      {/* Keep the personal resume rail immediately below the hero, before the app grid. */}
       <div className="tvos-home-personal-rails">
           {continueWatchingItems.length > 0 && (
             <section className="tvos-home-rail-section tvos-home-continue-section" aria-label="Continue Watching">
@@ -364,7 +503,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       releaseYear: '',
                     }}
                     progressValue={continueItem.progressValue}
-                    subtitleOverride={`${Math.round(continueItem.progressValue)}% watched · Resume`}
+                    subtitleOverride={`${Math.round(continueItem.progressValue)}% watched • Resume`}
                     wide
                     onFocusCard={() => setIsGridScrolledDown(true)}
                     onActivate={() => onResumeContinueWatching?.(continueItem)}
@@ -373,7 +512,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             </section>
           )}
-
       </div>
 
       <div
@@ -395,7 +533,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           onOpenApp={onOpenApp}
         />
 
-        {/* Personal playback rails lead the catalogue rails. */}
         <div
           className="tvos-home-rails"
           style={{
@@ -459,67 +596,104 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </section>
           )}
 
-          {railApps.map((app) => {
-            const rail = providerRails[app.id];
-            if (!rail || rail.items.length === 0) {
-              if (providerRailStatus[app.id] === 'ready' || providerRailStatus[app.id] === 'error') {
-                return null;
-              }
-              return (
-                <TvSkeletonPosterRail
-                  key={`rail-skeleton-${app.id}`}
-                  label={`Loading ${app.name} highlights`}
-                  count={6}
-                />
-              );
-            }
-            return (
-              <section key={app.id} className="tvos-home-rail-section" aria-label={`${app.name} Highlights`}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '0 var(--tvos-safe-horizontal)',
-                    marginBottom: '16px',
-                  }}
-                >
-                  <h3
-                    style={{
-                      fontFamily: 'var(--tvos-font-display)',
-                      fontSize: '26px',
-                      fontWeight: 700,
-                      letterSpacing: '-0.01em',
-                    }}
-                  >
-                    Featured on {app.name}
-                  </h3>
-                </div>
-                <div
-                  className="no-scrollbar tvos-home-rail-track"
-                  style={{
-                    display: 'flex',
-                    gap: '22px',
-                    overflowX: 'auto',
-                    padding: '10px var(--tvos-safe-horizontal) 18px',
-                  }}
-                >
-                  {rail.items.map((item) => (
-                    <HomeRailCard
-                      key={`${app.id}-${item.mediaType}-${item.id}`}
-                      id={`home-rail-${app.id}-${item.mediaType}-${item.id}`}
-                      item={item}
-                      onFocusCard={() => setIsGridScrolledDown(true)}
-                      onActivate={() => openMoreInfoFromRail(app, item)}
-                    />
-                  ))}
-                </div>
-              </section>
-            );
-          })}
+          {railsLoading && rails.length === 0 &&
+            Array.from({ length: 4 }).map((_, i) => (
+              <TvSkeletonPosterRail key={`home-rail-skel-${i}`} label="Loading titles" count={8} />
+            ))}
+
+          {rails.map((rail) => (
+            <HomeRailSection
+              key={rail.id}
+              rail={rail}
+              onFocusCard={() => setIsGridScrolledDown(true)}
+              onMoreInfo={(item) => openMoreInfoFromItem(null, item)}
+              onLoadMore={() => loadMoreForRail(rail.id)}
+            />
+          ))}
+
+          {visibleRailCount < blueprints.length && (
+            <div ref={loadMoreRef} style={{ minHeight: '1px' }}>
+              <TvSkeletonPosterRail label="Loading more collections" count={8} />
+            </div>
+          )}
         </div>
       </div>
     </main>
+  );
+};
+
+const HomeRailSection: React.FC<{
+  rail: CatalogRail;
+  onFocusCard: () => void;
+  onMoreInfo: (item: TmdbMediaItem) => void;
+  onLoadMore: () => void;
+}> = ({ rail, onFocusCard, onMoreInfo, onLoadMore }) => {
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || !rail.hasMore) return undefined;
+    const onScroll = () => {
+      const remaining = el.scrollWidth - el.scrollLeft - el.clientWidth;
+      if (remaining < 700) onLoadMore();
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, [rail.hasMore, rail.id, rail.page, onLoadMore]);
+
+  return (
+    <section className="tvos-home-rail-section" aria-label={rail.title}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          padding: '0 var(--tvos-safe-horizontal)',
+          marginBottom: '16px',
+          gap: '16px',
+        }}
+      >
+        <div>
+          <h3
+            style={{
+              fontFamily: 'var(--tvos-font-display)',
+              fontSize: '26px',
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              marginBottom: rail.subtitle ? '4px' : 0,
+            }}
+          >
+            {rail.title}
+          </h3>
+          {rail.subtitle && <p style={{ fontSize: '14px', opacity: 0.72 }}>{rail.subtitle}</p>}
+        </div>
+      </div>
+      <div
+        ref={scrollerRef}
+        className="no-scrollbar tvos-home-rail-track"
+        style={{
+          display: 'flex',
+          gap: '22px',
+          overflowX: 'auto',
+          padding: '10px var(--tvos-safe-horizontal) 18px',
+        }}
+      >
+        {rail.items.map((item) => (
+          <HomeRailCard
+            key={`${rail.id}-${item.mediaType}-${item.id}`}
+            id={`home-rail-${rail.id}-${item.mediaType}-${item.id}`}
+            item={item}
+            onFocusCard={onFocusCard}
+            onActivate={() => onMoreInfo(item)}
+          />
+        ))}
+        {rail.hasMore && (
+          <div style={{ flex: '0 0 120px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6, fontSize: '14px' }}>
+            Loading more…
+          </div>
+        )}
+      </div>
+    </section>
   );
 };
 
@@ -561,6 +735,7 @@ const HomeRailCard: React.FC<{
         <img
           src={wide ? item.backdropUrl || item.posterUrl : item.posterUrl || item.backdropUrl}
           alt={wide ? "" : item.title}
+          loading="lazy"
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       )}

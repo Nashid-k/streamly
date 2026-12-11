@@ -65,6 +65,9 @@ function mapRawItem(
   };
 }
 
+const WATCH_REGION = 'US';
+const MONETIZATION = 'flatrate|ads|free';
+
 export async function fetchProviderCatalog(
   providerId: number,
   providerName: string,
@@ -72,13 +75,15 @@ export async function fetchProviderCatalog(
   const [movieRes, tvRes] = await Promise.all([
     tmdbFetch<{ results: RawTmdbResult[] }>('/discover/movie', {
       with_watch_providers: providerId,
-      watch_region: 'US',
+      watch_region: WATCH_REGION,
+      with_watch_monetization_types: MONETIZATION,
       sort_by: 'popularity.desc',
       page: 1,
     }),
     tmdbFetch<{ results: RawTmdbResult[] }>('/discover/tv', {
       with_watch_providers: providerId,
-      watch_region: 'US',
+      watch_region: WATCH_REGION,
+      with_watch_monetization_types: MONETIZATION,
       sort_by: 'popularity.desc',
       page: 1,
     }),
@@ -100,6 +105,305 @@ export async function fetchProviderCatalog(
     .sort((a, b) => b.voteAverage - a.voteAverage || a.title.localeCompare(b.title));
   return { movies, tv, featured: combined.slice(0, 36) };
 }
+
+export interface CatalogRail {
+  id: string;
+  title: string;
+  subtitle?: string;
+  items: TmdbMediaItem[];
+  page: number;
+  hasMore: boolean;
+  mediaType: 'movie' | 'tv' | 'all';
+  /** Internal query descriptor for loading more pages. */
+  query: CatalogRailQuery;
+}
+
+export type CatalogRailQuery =
+  | { kind: 'trending'; mediaType: 'all' | 'movie' | 'tv'; timeWindow?: 'day' | 'week' }
+  | { kind: 'top_rated'; mediaType: 'movie' | 'tv' }
+  | {
+      kind: 'discover';
+      mediaType: 'movie' | 'tv';
+      providerId?: number;
+      providerName?: string;
+      sortBy?: string;
+      genreId?: number;
+      fromYear?: number;
+      toYear?: number;
+      voteCountGte?: number;
+      voteAverageGte?: number;
+      withOriginalLanguage?: string;
+      monetization?: string;
+      watchRegion?: string;
+    };
+
+function dedupeItems(items: TmdbMediaItem[]): TmdbMediaItem[] {
+  const seen = new Set<string>();
+  const out: TmdbMediaItem[] = [];
+  for (const item of items) {
+    const k = `${item.mediaType}:${item.id}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(item);
+  }
+  return out;
+}
+
+async function fetchDiscoverPage(
+  query: Extract<CatalogRailQuery, { kind: 'discover' }>,
+  page = 1,
+): Promise<{ items: TmdbMediaItem[]; page: number; hasMore: boolean }> {
+  const params: Record<string, string | number> = {
+    page,
+    include_adult: 'false',
+    include_video: 'false',
+    sort_by: query.sortBy || 'popularity.desc',
+  };
+  if (query.providerId) {
+    params.with_watch_providers = query.providerId;
+    params.watch_region = query.watchRegion || WATCH_REGION;
+    params.with_watch_monetization_types = query.monetization || MONETIZATION;
+  }
+  if (query.genreId) params.with_genres = query.genreId;
+  if (query.fromYear) {
+    params[query.mediaType === 'tv' ? 'first_air_date.gte' : 'primary_release_date.gte'] =
+      `${query.fromYear}-01-01`;
+  }
+  if (query.toYear) {
+    params[query.mediaType === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte'] =
+      `${query.toYear}-12-31`;
+  }
+  if (query.voteCountGte) params['vote_count.gte'] = query.voteCountGte;
+  if (query.voteAverageGte) params['vote_average.gte'] = query.voteAverageGte;
+  if (query.withOriginalLanguage) params.with_original_language = query.withOriginalLanguage;
+
+  const res = await tmdbFetch<{ results?: RawTmdbResult[]; page?: number; total_pages?: number }>(
+    `/discover/${query.mediaType}`,
+    params,
+  );
+  const items = dedupeItems(
+    (res.results || [])
+      .filter((r) => r.backdrop_path || r.poster_path)
+      .map((r) => mapRawItem(r, query.mediaType, query.providerId, query.providerName)),
+  );
+  const totalPages = Math.min(Number(res.total_pages || 1), 20);
+  const current = Number(res.page || page);
+  return { items, page: current, hasMore: current < totalPages };
+}
+
+async function fetchTrendingItems(
+  mediaType: 'all' | 'movie' | 'tv',
+  page = 1,
+  timeWindow: 'day' | 'week' = 'week',
+): Promise<{ items: TmdbMediaItem[]; page: number; hasMore: boolean }> {
+  const res = await tmdbFetch<{ results?: RawTmdbResult[]; page?: number; total_pages?: number }>(
+    `/trending/${mediaType}/${timeWindow}`,
+    { page },
+  );
+  const items = dedupeItems(
+    (res.results || [])
+      .filter((r) => (r.media_type === 'movie' || r.media_type === 'tv') && (r.backdrop_path || r.poster_path))
+      .map((r) => mapRawItem(r, r.media_type === 'tv' ? 'tv' : 'movie')),
+  );
+  const totalPages = Math.min(Number(res.total_pages || 1), 20);
+  const current = Number(res.page || page);
+  return { items, page: current, hasMore: current < totalPages };
+}
+
+async function fetchTopRatedItems(
+  mediaType: 'movie' | 'tv',
+  page = 1,
+): Promise<{ items: TmdbMediaItem[]; page: number; hasMore: boolean }> {
+  const res = await tmdbFetch<{ results?: RawTmdbResult[]; page?: number; total_pages?: number }>(
+    `/${mediaType}/top_rated`,
+    { page },
+  );
+  const items = dedupeItems(
+    (res.results || [])
+      .filter((r) => r.backdrop_path || r.poster_path)
+      .map((r) => mapRawItem(r, mediaType)),
+  );
+  const totalPages = Math.min(Number(res.total_pages || 1), 20);
+  const current = Number(res.page || page);
+  return { items, page: current, hasMore: current < totalPages };
+}
+
+export async function fetchCatalogRailPage(
+  query: CatalogRailQuery,
+  page = 1,
+): Promise<{ items: TmdbMediaItem[]; page: number; hasMore: boolean }> {
+  if (query.kind === 'trending') return fetchTrendingItems(query.mediaType, page, query.timeWindow || 'week');
+  if (query.kind === 'top_rated') return fetchTopRatedItems(query.mediaType, page);
+  return fetchDiscoverPage(query, page);
+}
+
+export async function buildCatalogRail(
+  id: string,
+  title: string,
+  query: CatalogRailQuery,
+  subtitle?: string,
+): Promise<CatalogRail | null> {
+  try {
+    const res = await fetchCatalogRailPage(query, 1);
+    if (res.items.length === 0) return null;
+    return {
+      id,
+      title,
+      subtitle,
+      items: res.items,
+      page: res.page,
+      hasMore: res.hasMore,
+      mediaType: query.kind === 'discover' ? query.mediaType : query.mediaType,
+      query,
+    };
+  } catch (error) {
+    logWarn('tvos:tmdb', `Rail "${title}" failed to load; skipping.`, {
+      message: (error as { message?: string })?.message,
+      id,
+    });
+    return null;
+  }
+}
+
+const PROVIDER_GENRES_MOVIE: Array<{ id: number; name: string }> = [
+  { id: 28, name: 'Action' },
+  { id: 35, name: 'Comedy' },
+  { id: 18, name: 'Drama' },
+  { id: 27, name: 'Horror' },
+  { id: 878, name: 'Sci-Fi' },
+  { id: 10749, name: 'Romance' },
+  { id: 53, name: 'Thriller' },
+  { id: 16, name: 'Animation' },
+  { id: 10751, name: 'Family' },
+  { id: 99, name: 'Documentary' },
+  { id: 80, name: 'Crime' },
+  { id: 14, name: 'Fantasy' },
+];
+
+const PROVIDER_GENRES_TV: Array<{ id: number; name: string }> = [
+  { id: 10759, name: 'Action & Adventure' },
+  { id: 35, name: 'Comedy' },
+  { id: 18, name: 'Drama' },
+  { id: 80, name: 'Crime' },
+  { id: 10765, name: 'Sci-Fi & Fantasy' },
+  { id: 9648, name: 'Mystery' },
+  { id: 16, name: 'Animation' },
+  { id: 10762, name: 'Kids' },
+  { id: 99, name: 'Documentary' },
+  { id: 10764, name: 'Reality' },
+];
+
+export interface ProviderRailBlueprint {
+  id: string;
+  title: string;
+  subtitle?: string;
+  query: CatalogRailQuery;
+}
+
+export function buildProviderRailBlueprints(
+  providerId: number,
+  providerName: string,
+): ProviderRailBlueprint[] {
+  const year = new Date().getFullYear();
+  const blueprints: ProviderRailBlueprint[] = [
+    {
+      id: `p-${providerId}-popular-movie`,
+      title: `Popular Movies on ${providerName}`,
+      subtitle: `What viewers are watching on ${providerName}`,
+      query: { kind: 'discover', mediaType: 'movie', providerId, providerName, sortBy: 'popularity.desc' },
+    },
+    {
+      id: `p-${providerId}-popular-tv`,
+      title: `Popular Series on ${providerName}`,
+      subtitle: `Binge-worthy series streaming on ${providerName}`,
+      query: { kind: 'discover', mediaType: 'tv', providerId, providerName, sortBy: 'popularity.desc' },
+    },
+    {
+      id: `p-${providerId}-top-movie`,
+      title: `Top Rated Movies on ${providerName}`,
+      subtitle: `Critically loved films on ${providerName}`,
+      query: { kind: 'discover', mediaType: 'movie', providerId, providerName, sortBy: 'vote_average.desc', voteCountGte: 100 },
+    },
+    {
+      id: `p-${providerId}-top-tv`,
+      title: `Top Rated Series on ${providerName}`,
+      subtitle: `Highly rated shows on ${providerName}`,
+      query: { kind: 'discover', mediaType: 'tv', providerId, providerName, sortBy: 'vote_average.desc', voteCountGte: 50 },
+    },
+    {
+      id: `p-${providerId}-new-movie`,
+      title: `New Movies on ${providerName}`,
+      subtitle: `Recent movie arrivals on ${providerName}`,
+      query: { kind: 'discover', mediaType: 'movie', providerId, providerName, sortBy: 'primary_release_date.desc', fromYear: year - 1, voteCountGte: 5 },
+    },
+    {
+      id: `p-${providerId}-new-tv`,
+      title: `New Series on ${providerName}`,
+      subtitle: `Fresh series and recent seasons on ${providerName}`,
+      query: { kind: 'discover', mediaType: 'tv', providerId, providerName, sortBy: 'first_air_date.desc', fromYear: year - 1, voteCountGte: 5 },
+    },
+  ];
+
+  // A curated spread of genre rails so the page feels rich and provider-specific.
+  // Pick a deterministic mix per provider so each service feels distinct.
+  const movieGenres = pickGenresForProvider(providerId, PROVIDER_GENRES_MOVIE, 4);
+  const tvGenres = pickGenresForProvider(providerId + 7, PROVIDER_GENRES_TV, 3);
+  for (const g of movieGenres) {
+    blueprints.push({
+      id: `p-${providerId}-movie-genre-${g.id}`,
+      title: `${g.name} Movies on ${providerName}`,
+      subtitle: `${g.name} picks streaming on ${providerName}`,
+      query: { kind: 'discover', mediaType: 'movie', providerId, providerName, sortBy: 'popularity.desc', genreId: g.id },
+    });
+  }
+  for (const g of tvGenres) {
+    blueprints.push({
+      id: `p-${providerId}-tv-genre-${g.id}`,
+      title: `${g.name} Series on ${providerName}`,
+      subtitle: `${g.name} series on ${providerName}`,
+      query: { kind: 'discover', mediaType: 'tv', providerId, providerName, sortBy: 'popularity.desc', genreId: g.id },
+    });
+  }
+
+  return blueprints;
+}
+
+function pickGenresForProvider<T>(seed: number, list: T[], count: number): T[] {
+  // Simple deterministic shuffle so different providers surface different mixes.
+  const arr = list.slice();
+  let s = Math.abs(seed) || 1;
+  for (let i = arr.length - 1; i > 0; i--) {
+    s = (s * 9301 + 49297) % 233280;
+    const j = Math.floor((s / 233280) * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr.slice(0, count);
+}
+
+export function buildHomeRailBlueprints(): ProviderRailBlueprint[] {
+  const year = new Date().getFullYear();
+  return [
+    { id: 'home-trending-all', title: 'Trending Now', subtitle: 'What everyone is watching this week', query: { kind: 'trending', mediaType: 'all', timeWindow: 'week' } },
+    { id: 'home-trending-movies', title: 'Trending Movies', subtitle: 'Popular movies right now', query: { kind: 'trending', mediaType: 'movie', timeWindow: 'week' } },
+    { id: 'home-trending-tv', title: 'Trending Series', subtitle: 'Series people are talking about', query: { kind: 'trending', mediaType: 'tv', timeWindow: 'week' } },
+    { id: 'home-top-movies', title: 'Top Rated Movies', subtitle: 'All-time audience favorites', query: { kind: 'top_rated', mediaType: 'movie' } },
+    { id: 'home-top-tv', title: 'Top Rated Series', subtitle: 'Critically acclaimed series', query: { kind: 'top_rated', mediaType: 'tv' } },
+    { id: 'home-new-movies', title: 'New Movies', subtitle: `Fresh releases from ${year - 1}-${year}`, query: { kind: 'discover', mediaType: 'movie', sortBy: 'primary_release_date.desc', fromYear: year - 1, voteCountGte: 20 } },
+    { id: 'home-new-tv', title: 'New Series', subtitle: 'Recently released series', query: { kind: 'discover', mediaType: 'tv', sortBy: 'first_air_date.desc', fromYear: year - 1, voteCountGte: 20 } },
+    { id: 'home-action-movies', title: 'Action & Adventure Movies', subtitle: 'Big thrills and high stakes', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 28 } },
+    { id: 'home-comedy-movies', title: 'Comedy Movies', subtitle: 'Laugh-out-loud picks', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 35 } },
+    { id: 'home-horror-movies', title: 'Horror Movies', subtitle: 'For when you want a scare', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 27 } },
+    { id: 'home-scifi-movies', title: 'Sci-Fi Movies', subtitle: 'Futures, frontiers, and big ideas', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 878 } },
+    { id: 'home-romance-movies', title: 'Romance Movies', subtitle: 'Love stories worth watching', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 10749 } },
+    { id: 'home-animation-movies', title: 'Animation Movies', subtitle: 'Animated favorites for every age', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 16 } },
+    { id: 'home-drama-tv', title: 'Drama Series', subtitle: 'Stories that stay with you', query: { kind: 'discover', mediaType: 'tv', sortBy: 'popularity.desc', genreId: 18 } },
+    { id: 'home-crime-tv', title: 'Crime Series', subtitle: 'Mysteries, investigations, and twists', query: { kind: 'discover', mediaType: 'tv', sortBy: 'popularity.desc', genreId: 80 } },
+    { id: 'home-scifi-tv', title: 'Sci-Fi & Fantasy Series', subtitle: 'Other worlds and epic sagas', query: { kind: 'discover', mediaType: 'tv', sortBy: 'popularity.desc', genreId: 10765 } },
+    { id: 'home-comedy-tv', title: 'Comedy Series', subtitle: 'Easy watches and sharp laughs', query: { kind: 'discover', mediaType: 'tv', sortBy: 'popularity.desc', genreId: 35 } },
+    { id: 'home-doc-movies', title: 'Documentaries', subtitle: 'Real stories, real impact', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 99 } },
+  ];
+}
+
 
 export async function fetchTrendingAll(): Promise<TmdbMediaItem[]> {
   const res = await tmdbFetch<{ results: RawTmdbResult[] }>('/trending/all/week');

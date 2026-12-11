@@ -86,6 +86,7 @@ function ProviderShell() {
           <ProviderApp
             app={app}
             initialTab={initialTab}
+            catalogMode="provider"
             onTabChange={handleTabChange}
             onPlayMedia={handlePlayMedia}
             onMoreInfo={handleMoreInfo}

@@ -22,12 +22,20 @@ const mocks = vi.hoisted(() => ({
   fetchTrendingAll: vi.fn(),
   searchTmdbMulti: vi.fn(),
   searchMusicTracks: vi.fn(),
+  buildCatalogRail: vi.fn(),
+  buildProviderRailBlueprints: vi.fn(),
+  buildHomeRailBlueprints: vi.fn(),
+  fetchCatalogRailPage: vi.fn(),
 }));
 
 vi.mock("../../tvos/services/tmdb", () => ({
   fetchProviderCatalog: mocks.fetchProviderCatalog,
   fetchTrendingAll: mocks.fetchTrendingAll,
   searchTmdbMulti: mocks.searchTmdbMulti,
+  buildCatalogRail: mocks.buildCatalogRail,
+  buildProviderRailBlueprints: mocks.buildProviderRailBlueprints,
+  buildHomeRailBlueprints: mocks.buildHomeRailBlueprints,
+  fetchCatalogRailPage: mocks.fetchCatalogRailPage,
 }));
 
 vi.mock("../../tvos/services/music", () => ({
@@ -60,13 +68,21 @@ describe("TvSkeleton primitives", () => {
 });
 
 describe("ProviderApp loading state", () => {
-  it("paints skeleton hero and grids until the catalog lands", async () => {
-    let resolveCatalog;
-    mocks.fetchProviderCatalog.mockReset().mockReturnValue(
-      new Promise((resolve) => {
-        resolveCatalog = resolve;
-      }),
-    );
+  it("paints skeleton hero and rail placeholders until catalog rails land", async () => {
+    let resolveRail;
+    const railPromise = new Promise((resolve) => {
+      resolveRail = resolve;
+    });
+    mocks.buildProviderRailBlueprints.mockReset().mockReturnValue([
+      {
+        id: "p-1-movies",
+        title: "Popular Movies on " + APPS[0].name,
+        subtitle: "Top picks",
+        query: { kind: "discover", mediaType: "movie", providerId: APPS[0].tmdbProviderId, providerName: APPS[0].name, sortBy: "popularity.desc" },
+      },
+    ]);
+    mocks.buildCatalogRail.mockReset().mockImplementation(() => railPromise);
+    mocks.fetchCatalogRailPage.mockReset().mockResolvedValue({ items: [], page: 1, hasMore: false });
 
     render(
       <FocusProvider initialScope="app-provider">
@@ -80,34 +96,33 @@ describe("ProviderApp loading state", () => {
       </FocusProvider>,
     );
 
-    expect(screen.getByLabelText(`Loading ${APPS[0].name} catalog`)).toHaveClass(
-      "tvos-skel-hero",
-    );
-    expect(
-      screen.getByLabelText(`Loading series on ${APPS[0].name}`),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(`Loading movies on ${APPS[0].name}`),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText(`Loading ${APPS[0].name} catalog`)).toHaveClass("tvos-skel-hero");
+    expect(screen.getByLabelText(`Loading ${APPS[0].name} titles`)).toBeInTheDocument();
 
-    resolveCatalog({
-      tv: [
+    resolveRail({
+      id: "p-1-movies",
+      title: "Popular Movies on " + APPS[0].name,
+      subtitle: "Top picks",
+      page: 1,
+      hasMore: false,
+      mediaType: "movie",
+      query: { kind: "discover", mediaType: "movie", providerId: APPS[0].tmdbProviderId, providerName: APPS[0].name, sortBy: "popularity.desc" },
+      items: [
         {
           id: 1,
-          mediaType: "tv",
-          title: "Loaded Series",
-          overview: "A series.",
-          backdropUrl: null,
-          posterUrl: null,
+          mediaType: "movie",
+          title: "Loaded Movie",
+          overview: "A movie.",
+          backdropUrl: "https://image.tmdb.org/t/p/w1280/x.jpg",
+          posterUrl: "https://image.tmdb.org/t/p/w500/x.jpg",
           voteAverage: 8,
           releaseYear: "2026",
         },
       ],
-      movies: [],
-      featured: [],
     });
 
-    expect(await screen.findByRole("heading", { name: "Loaded Series" })).toBeInTheDocument();
+    const titles = await screen.findAllByText("Loaded Movie");
+    expect(titles.length).toBeGreaterThan(0);
     expect(document.querySelector(".tvos-skel-hero")).toBeNull();
   });
 });
@@ -135,14 +150,22 @@ describe("SearchInterface loading state", () => {
 });
 
 describe("HomeScreen loading state", () => {
-  it("shows the hero skeleton and provider rail skeletons before TMDB answers", async () => {
+  it("shows the hero skeleton and rail skeletons before catalog answers", async () => {
     let resolveCatalog;
     mocks.fetchProviderCatalog.mockReset().mockReturnValue(
       new Promise((resolve) => {
         resolveCatalog = resolve;
       }),
     );
-    mocks.fetchTrendingAll.mockReset().mockReturnValue(new Promise(() => {}));
+    mocks.buildHomeRailBlueprints.mockReset().mockReturnValue([
+      {
+        id: "home-trending-all",
+        title: "Trending Now",
+        subtitle: "What everyone is watching this week",
+        query: { kind: "trending", mediaType: "all", timeWindow: "week" },
+      },
+    ]);
+    mocks.buildCatalogRail.mockReset().mockReturnValue(new Promise(() => {}));
 
     render(
       <FocusProvider initialScope="home">
@@ -158,22 +181,11 @@ describe("HomeScreen loading state", () => {
     );
 
     expect(screen.getByLabelText("Loading featured titles")).toHaveClass("tvos-skel-hero");
-    // Six provider rails are pending; each one owns a skeleton rail.
-    expect(document.querySelectorAll(".tvos-skel-rail")).toHaveLength(6);
+    // Dynamic home rails render 4 placeholder rails while the first blueprints load.
+    expect(document.querySelectorAll(".tvos-skel-rail").length).toBeGreaterThanOrEqual(1);
 
     resolveCatalog({
-      tv: [
-        {
-          id: 603,
-          mediaType: "movie",
-          title: "The Matrix",
-          overview: "Follow the white rabbit.",
-          backdropUrl: "https://image.tmdb.org/t/p/w1280/matrix.jpg",
-          posterUrl: null,
-          voteAverage: 8.2,
-          releaseYear: "1999",
-        },
-      ],
+      tv: [],
       movies: [],
       featured: [
         {

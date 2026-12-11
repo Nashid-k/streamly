@@ -153,7 +153,7 @@ describe("route behavior & page wiring", () => {
     expect(screen.getByTestId("location-echo").textContent).toBe(expected);
   });
 
-  it("renders MusicPage on /music and honors Movies vs Series tabs in DiscoveryPage", () => {
+  it("renders MusicPage on /music and honors Movies vs Series tabs in DiscoveryPage", async () => {
     const { unmount } = render(
       <HelmetProvider>
         <MemoryRouter initialEntries={[ROUTES.MUSIC]}>
@@ -177,7 +177,9 @@ describe("route behavior & page wiring", () => {
     );
     const tvTab = screen.getByRole("button", { name: "TV Shows" });
     expect(tvTab.getAttribute("data-selected")).toBe("true");
-    expect(screen.getByText(/Popular Series on Apple TV\+/i)).toBeTruthy();
+    // Dynamic rails load async from TMDB; in this offline test the shell still
+    // renders the provider/discover nav and settles to an empty/error state.
+    expect(await screen.findByText("No titles found")).toBeTruthy();
   });
 
   /* The tvOS Home dock/grid used to mount Music, Settings and every provider

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import SEO from "../components/SEO";
 import { ROUTES } from "../constants/routes";
@@ -8,9 +8,9 @@ import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
 import { buildTitlePath, buildWatchPath } from "../tvos/streamlyBridge";
 
 const MODE_META = {
-  movies: { tab: "movies", title: "Movies" },
-  series: { tab: "tv", title: "TV Shows" },
-  all: { tab: "home", title: "Discover" },
+  movies: { tab: "movies", title: "Movies", catalogMode: "movies" },
+  series: { tab: "tv", title: "TV Shows", catalogMode: "series" },
+  all: { tab: "home", title: "Discover", catalogMode: "discover" },
 };
 
 /* Tabs are routes, not hidden state: switching to TV Shows must put /series
@@ -67,6 +67,7 @@ function DiscoveryShell({ mode = "all" }) {
         <ProviderApp
           app={APPS[0]}
           initialTab={meta.tab}
+          catalogMode={meta.catalogMode}
           onTabChange={handleTabChange}
           onPlayMedia={handlePlayMedia}
           onMoreInfo={handleMoreInfo}

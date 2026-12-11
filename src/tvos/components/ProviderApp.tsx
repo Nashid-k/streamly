@@ -1,6 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusable } from '../focus/FocusManager';
-import { fetchProviderCatalog } from '../services/tmdb';
+import {
+  buildCatalogRail,
+  buildProviderRailBlueprints,
+  fetchCatalogRailPage,
+  type CatalogRail,
+  type ProviderRailBlueprint,
+} from '../services/tmdb';
 import type {
   AppDefinition,
   MediaPlaybackItem,
@@ -8,11 +14,13 @@ import type {
   TopShelfHeroItem,
 } from '../types/tvos';
 import { SystemSymbol } from './SystemSymbol';
-import { TvSkeletonHero, TvSkeletonPosterGrid } from './TvSkeleton';
+import { TvSkeletonHero, TvSkeletonPosterRail } from './TvSkeleton';
 
 interface ProviderAppProps {
   app: AppDefinition;
   initialTab?: 'home' | 'movies' | 'tv';
+  /** When set, the page shows general discovery rails (not provider-specific). */
+  catalogMode?: 'provider' | 'discover' | 'movies' | 'series';
   onTabChange?: (tab: 'home' | 'movies' | 'tv') => void;
   onPlayMedia: (item: MediaPlaybackItem) => void;
   onMoreInfo: (item: TopShelfHeroItem) => void;
@@ -26,9 +34,57 @@ const PROVIDER_TABS = [
   { id: 'tv', label: 'TV Shows' },
 ] as const;
 
+const RAILS_INITIAL = 4;
+const RAILS_STEP = 3;
+
+function blueprintForMode(
+  mode: 'provider' | 'discover' | 'movies' | 'series',
+  app: AppDefinition,
+  tab: 'home' | 'movies' | 'tv',
+): ProviderRailBlueprint[] {
+  if (mode === 'provider' && app.tmdbProviderId) {
+    const all = buildProviderRailBlueprints(app.tmdbProviderId, app.name);
+    if (tab === 'movies') return all.filter((b) => b.query.kind === 'discover' && b.query.mediaType === 'movie');
+    if (tab === 'tv') return all.filter((b) => b.query.kind === 'discover' && b.query.mediaType === 'tv');
+    return all;
+  }
+
+  // General discovery (no provider filter) — authentic TMDB rails.
+  const year = new Date().getFullYear();
+  const general: ProviderRailBlueprint[] = [
+    { id: 'd-trending-all', title: 'Trending Now', subtitle: 'What everyone is watching this week', query: { kind: 'trending', mediaType: 'all', timeWindow: 'week' } },
+    { id: 'd-trending-movies', title: 'Trending Movies', subtitle: 'Popular movies right now', query: { kind: 'trending', mediaType: 'movie', timeWindow: 'week' } },
+    { id: 'd-trending-tv', title: 'Trending Series', subtitle: 'Series people are talking about', query: { kind: 'trending', mediaType: 'tv', timeWindow: 'week' } },
+    { id: 'd-top-movies', title: 'Top Rated Movies', subtitle: 'All-time audience favorites', query: { kind: 'top_rated', mediaType: 'movie' } },
+    { id: 'd-top-tv', title: 'Top Rated Series', subtitle: 'Critically acclaimed series', query: { kind: 'top_rated', mediaType: 'tv' } },
+    { id: 'd-new-movies', title: 'New Movies', subtitle: `Fresh releases from ${year - 1}–${year}`, query: { kind: 'discover', mediaType: 'movie', sortBy: 'primary_release_date.desc', fromYear: year - 1, voteCountGte: 20 } },
+    { id: 'd-new-tv', title: 'New Series', subtitle: 'Recently released series', query: { kind: 'discover', mediaType: 'tv', sortBy: 'first_air_date.desc', fromYear: year - 1, voteCountGte: 20 } },
+    { id: 'd-action', title: 'Action & Adventure Movies', subtitle: 'Big thrills and high stakes', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 28 } },
+    { id: 'd-comedy', title: 'Comedy Movies', subtitle: 'Laugh-out-loud picks', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 35 } },
+    { id: 'd-horror', title: 'Horror Movies', subtitle: 'For when you want a scare', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 27 } },
+    { id: 'd-scifi', title: 'Sci-Fi Movies', subtitle: 'Futures, frontiers, and big ideas', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 878 } },
+    { id: 'd-romance', title: 'Romance Movies', subtitle: 'Love stories worth watching', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 10749 } },
+    { id: 'd-animation', title: 'Animation Movies', subtitle: 'Animated favorites for every age', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 16 } },
+    { id: 'd-drama-tv', title: 'Drama Series', subtitle: 'Stories that stay with you', query: { kind: 'discover', mediaType: 'tv', sortBy: 'popularity.desc', genreId: 18 } },
+    { id: 'd-crime-tv', title: 'Crime Series', subtitle: 'Mysteries, investigations, and twists', query: { kind: 'discover', mediaType: 'tv', sortBy: 'popularity.desc', genreId: 80 } },
+    { id: 'd-scifi-tv', title: 'Sci-Fi & Fantasy Series', subtitle: 'Other worlds and epic sagas', query: { kind: 'discover', mediaType: 'tv', sortBy: 'popularity.desc', genreId: 10765 } },
+    { id: 'd-comedy-tv', title: 'Comedy Series', subtitle: 'Easy watches and sharp laughs', query: { kind: 'discover', mediaType: 'tv', sortBy: 'popularity.desc', genreId: 35 } },
+    { id: 'd-doc', title: 'Documentaries', subtitle: 'Real stories, real impact', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 99 } },
+    { id: 'd-family', title: 'Family Movies', subtitle: 'Something for everyone', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 10751 } },
+    { id: 'd-thriller', title: 'Thriller Movies', subtitle: 'Edge-of-your-seat suspense', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 53 } },
+  ];
+
+  const isMovies = mode === 'movies' || tab === 'movies';
+  const isSeries = mode === 'series' || tab === 'tv';
+  if (isMovies) return general.filter((b) => b.query.kind !== 'trending' ? (b.query as any).mediaType === 'movie' : b.query.mediaType === 'movie' || b.query.mediaType === 'all').filter((b) => !(b.query.kind === 'discover' && b.query.mediaType === 'tv') && !(b.query.kind === 'top_rated' && b.query.mediaType === 'tv') && !(b.query.kind === 'trending' && b.query.mediaType === 'tv'));
+  if (isSeries) return general.filter((b) => b.query.kind !== 'trending' ? (b.query as any).mediaType === 'tv' : b.query.mediaType === 'tv' || b.query.mediaType === 'all').filter((b) => !(b.query.kind === 'discover' && b.query.mediaType === 'movie') && !(b.query.kind === 'top_rated' && b.query.mediaType === 'movie') && !(b.query.kind === 'trending' && b.query.mediaType === 'movie'));
+  return general;
+}
+
 export const ProviderApp: React.FC<ProviderAppProps> = ({
   app,
   initialTab = 'home',
+  catalogMode = 'provider',
   onTabChange,
   onPlayMedia,
   onMoreInfo,
@@ -36,69 +92,136 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<'home' | 'movies' | 'tv'>(initialTab);
-  const [movies, setMovies] = useState<TmdbMediaItem[]>([]);
-  const [tv, setTv] = useState<TmdbMediaItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [rails, setRails] = useState<CatalogRail[]>([]);
+  const [blueprints, setBlueprints] = useState<ProviderRailBlueprint[]>([]);
+  const [visibleCount, setVisibleCount] = useState(RAILS_INITIAL);
+  const [loadingInitial, setLoadingInitial] = useState(true);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const loadingMoreRailIds = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
 
+  // Rebuild blueprints when app/tab/mode changes.
   useEffect(() => {
-    if (!app.tmdbProviderId) return;
+    const bp = blueprintForMode(catalogMode, app, activeTab);
+    setBlueprints(bp);
+    setRails([]);
+    setVisibleCount(RAILS_INITIAL);
+    setLoadingInitial(true);
+  }, [app.id, app.tmdbProviderId, app.name, activeTab, catalogMode]);
+
+  // Load visible blueprints progressively.
+  useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    fetchProviderCatalog(app.tmdbProviderId, app.name)
-      .then((res) => {
+    const toLoad = blueprints.slice(0, visibleCount).filter((bp) => !rails.some((r) => r.id === bp.id));
+    if (toLoad.length === 0) {
+      if (blueprints.length > 0 || !loadingInitial) setLoadingInitial(false);
+      return undefined;
+    }
+
+    (async () => {
+      // Load in small batches to feel responsive.
+      const batchSize = 3;
+      for (let i = 0; i < toLoad.length; i += batchSize) {
+        const batch = toLoad.slice(i, i + batchSize);
+        const results = await Promise.all(batch.map((bp) => buildCatalogRail(bp.id, bp.title, bp.query, bp.subtitle)));
         if (cancelled) return;
-        setMovies(res.movies);
-        setTv(res.tv);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!cancelled) setLoading(false);
-      });
+        const ready = results.filter((r): r is CatalogRail => r !== null);
+        if (ready.length > 0) {
+          setRails((prev) => {
+            const byId = new Map(prev.map((r) => [r.id, r]));
+            for (const r of ready) byId.set(r.id, r);
+            // Preserve blueprint order.
+            const ordered: CatalogRail[] = [];
+            for (const bp of blueprints) {
+              const found = byId.get(bp.id);
+              if (found) ordered.push(found);
+            }
+            // also keep any already-loaded rails not in blueprints (shouldn't happen)
+            for (const r of prev) if (!ordered.some((o) => o.id === r.id)) ordered.push(r);
+            return ordered;
+          });
+        }
+        if (i === 0) setLoadingInitial(false);
+      }
+      if (!cancelled) setLoadingInitial(false);
+    })();
+
     return () => {
       cancelled = true;
     };
-  }, [app.tmdbProviderId, app.name]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blueprints, visibleCount]);
 
-  const hero = activeTab === 'movies' ? movies[0] : activeTab === 'tv' ? tv[0] : tv[0] || movies[0];
+  // Vertical infinite scroll: reveal more rail blueprints when near bottom.
+  useEffect(() => {
+    const root = scrollContainerRef.current;
+    const target = loadMoreRef.current;
+    if (!root || !target) return undefined;
+    if (visibleCount >= blueprints.length) return undefined;
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisibleCount((c) => Math.min(c + RAILS_STEP, blueprints.length));
+        }
+      },
+      { root, rootMargin: '600px 0px' },
+    );
+    obs.observe(target);
+    return () => obs.disconnect();
+  }, [blueprints.length, visibleCount, loadingInitial]);
 
-  const playTmdbItem = (item: TmdbMediaItem) => {
-    onPlayMedia({
-      id: `${app.id}-${item.mediaType}-${item.id}`,
-      tmdbId: item.id,
-      mediaType: item.mediaType,
-      title: item.title,
-      subtitle: `${app.name} • ${item.releaseYear || '4K HDR'} • ★ ${item.voteAverage.toFixed(1)}`,
-      kind: 'video',
-      durationSec: 3240,
-      gradient: app.brandGradient ?? 'linear-gradient(125deg, #091720, #143747)',
-      backdropUrl: item.backdropUrl,
-      badge: `${app.name} • 4K Dolby Vision`,
-      audioFormat: 'Dolby Atmos',
-      hasCaptions: true,
-    });
-  };
+  const hero = useMemo(() => {
+    for (const rail of rails) {
+      const candidate = rail.items.find((i) => i.backdropUrl);
+      if (candidate) return candidate;
+    }
+    return null;
+  }, [rails]);
 
-  const openMoreInfoForTmdb = (item: TmdbMediaItem) => {
-    onMoreInfo({
-      id: `${app.id}-${item.mediaType}-${item.id}`,
-      tmdbId: item.id,
-      mediaType: item.mediaType,
-      title: item.title,
-      subtitle: item.overview || `Now streaming on ${app.name}.`,
-      badge: app.name,
-      category: item.mediaType === 'tv' ? 'Series' : 'Movie',
-      rating: `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? `  •  ${item.releaseYear}` : ''}  •  4K HDR`,
-      gradient: app.brandGradient ?? 'linear-gradient(120deg, #101826, #1f334d)',
-      accentColor: app.brandColor ?? '#0a84ff',
-      backdropUrl: item.backdropUrl,
-      posterUrl: item.posterUrl,
-    });
-  };
+  const playTmdbItem = useCallback(
+    (item: TmdbMediaItem) => {
+      onPlayMedia({
+        id: `${app.id}-${item.mediaType}-${item.id}`,
+        tmdbId: item.id,
+        mediaType: item.mediaType,
+        title: item.title,
+        subtitle: `${app.name} • ${item.releaseYear || '4K HDR'} • ★ ${item.voteAverage.toFixed(1)}`,
+        kind: 'video',
+        durationSec: 3240,
+        gradient: app.brandGradient ?? 'linear-gradient(125deg, #091720, #143747)',
+        backdropUrl: item.backdropUrl,
+        badge: `${app.name} • 4K Dolby Vision`,
+        audioFormat: 'Dolby Atmos',
+        hasCaptions: true,
+      });
+    },
+    [app, onPlayMedia],
+  );
+
+  const openMoreInfoForTmdb = useCallback(
+    (item: TmdbMediaItem) => {
+      onMoreInfo({
+        id: `${app.id}-${item.mediaType}-${item.id}`,
+        tmdbId: item.id,
+        mediaType: item.mediaType,
+        title: item.title,
+        subtitle: item.overview || `Now streaming on ${app.name}.`,
+        badge: app.name,
+        category: item.mediaType === 'tv' ? 'Series' : 'Movie',
+        rating: `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? `  •  ${item.releaseYear}` : ''}  •  4K HDR`,
+        gradient: app.brandGradient ?? 'linear-gradient(120deg, #101826, #1f334d)',
+        accentColor: app.brandColor ?? '#0a84ff',
+        backdropUrl: item.backdropUrl,
+        posterUrl: item.posterUrl,
+      });
+    },
+    [app, onMoreInfo],
+  );
 
   const handleSelectTab = (nextTab: 'home' | 'movies' | 'tv') => {
     if (nextTab === activeTab) return;
@@ -106,6 +229,34 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
     onTabChange?.(nextTab);
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const loadMoreForRail = useCallback(async (railId: string) => {
+    const rail = rails.find((r) => r.id === railId);
+    if (!rail || !rail.hasMore) return;
+    if (loadingMoreRailIds.current.has(railId)) return;
+    loadingMoreRailIds.current.add(railId);
+    try {
+      const next = await fetchCatalogRailPage(rail.query, rail.page + 1);
+      setRails((prev) =>
+        prev.map((r) => {
+          if (r.id !== railId) return r;
+          const seen = new Set(r.items.map((i) => `${i.mediaType}:${i.id}`));
+          const merged = r.items.slice();
+          for (const it of next.items) {
+            const k = `${it.mediaType}:${it.id}`;
+            if (seen.has(k)) continue;
+            seen.add(k);
+            merged.push(it);
+          }
+          return { ...r, items: merged, page: next.page, hasMore: next.hasMore };
+        }),
+      );
+    } finally {
+      loadingMoreRailIds.current.delete(railId);
+    }
+  }, [rails]);
+
+  const pageTitle = catalogMode === 'provider' ? app.name : (catalogMode === 'movies' ? 'Movies' : catalogMode === 'series' ? 'TV Shows' : 'Discover');
 
   return (
     <div
@@ -121,7 +272,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
       }}
       className="no-scrollbar tvos-provider-scroll"
     >
-      {/* Floating Top Bar: Left Back Button | Center Liquid Glass Nav Pill | Right Circular Search */}
+      {/* Floating Top Bar */}
       <header
         style={{
           position: 'sticky',
@@ -136,7 +287,6 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
           pointerEvents: 'none',
         }}
       >
-        {/* Left: Back Button */}
         <div style={{ justifySelf: 'start', pointerEvents: 'auto' }}>
           <ProviderTopPill id="prov-back-home" nextRight="prov-tab-home" onActivate={onClose}>
             <SystemSymbol name="chevronLeft" size={20} />
@@ -144,9 +294,8 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
           </ProviderTopPill>
         </div>
 
-        {/* Center: Liquid Glass Nav Pill (Home | Movies | TV Shows) */}
         <nav
-          aria-label={`${app.name} Navigation`}
+          aria-label={`${pageTitle} Navigation`}
           className="liquid-glass-surface tvos-provider-tabs"
           style={{
             justifySelf: 'center',
@@ -175,13 +324,11 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
           ))}
         </nav>
 
-        {/* Right: Single Circular Search Icon */}
         <div style={{ justifySelf: 'end', pointerEvents: 'auto' }}>
           <ProviderSearchCircle id="prov-search" nextLeft="prov-tab-tv" onActivate={onOpenSearch} />
         </div>
       </header>
 
-      {/* Main Content */}
       <div
         style={{
           padding: '8px var(--tvos-safe-horizontal) max(32px, env(safe-area-inset-bottom))',
@@ -191,8 +338,8 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
         }}
         className="tvos-provider-content"
       >
-        {loading && !hero && (
-          <TvSkeletonHero variant="provider" label={`Loading ${app.name} catalog`} />
+        {loadingInitial && !hero && (
+          <TvSkeletonHero variant="provider" label={`Loading ${pageTitle} catalog`} />
         )}
 
         {hero && (
@@ -244,8 +391,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
                   marginBottom: '8px',
                 }}
               >
-                {app.name} • Featured {hero.mediaType === 'tv' ? 'Series' : 'Film'} • ★{' '}
-                {hero.voteAverage.toFixed(1)}
+                {pageTitle} • Featured {hero.mediaType === 'tv' ? 'Series' : 'Film'} • ★ {hero.voteAverage.toFixed(1)}
               </div>
               <h2
                 style={{
@@ -293,87 +439,89 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
           </div>
         )}
 
-        {loading && !hero && (
-          <>
-            {(activeTab === 'home' || activeTab === 'tv') && (
-              <div>
-                <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: '20px' }}>
-                  Popular Series on {app.name}
-                </h3>
-                <TvSkeletonPosterGrid
-                  count={12}
-                  heading={false}
-                  label={`Loading series on ${app.name}`}
-                />
-              </div>
-            )}
+        {rails.map((rail) => (
+          <RailSection
+            key={rail.id}
+            rail={rail}
+            appId={app.id}
+            onMoreInfo={openMoreInfoForTmdb}
+            onLoadMore={() => loadMoreForRail(rail.id)}
+          />
+        ))}
 
-            {(activeTab === 'home' || activeTab === 'movies') && (
-              <div>
-                <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: '20px' }}>
-                  Popular Movies on {app.name}
-                </h3>
-                <TvSkeletonPosterGrid
-                  count={12}
-                  heading={false}
-                  label={`Loading movies on ${app.name}`}
-                />
-              </div>
-            )}
+        {loadingInitial && rails.length === 0 && (
+          <>
+            <TvSkeletonPosterRail label={`Loading ${pageTitle} titles`} count={8} />
+            <TvSkeletonPosterRail label={`Loading more ${pageTitle} titles`} count={8} />
           </>
         )}
 
-        {(activeTab === 'home' || activeTab === 'tv') && tv.length > 0 && (
-          <section className="tvos-provider-catalog tvos-provider-catalog--tv">
-            <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: '20px' }}>
-              Popular Series on {app.name}
-            </h3>
-            <div className="tvos-provider-poster-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-card-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
-              {tv.slice(0, 12).map((item) => (
-                <TmdbPosterCard
-                  key={`tv-${item.id}`}
-                  id={`prov-tv-${item.id}`}
-                  item={item}
-                  onActivate={() => openMoreInfoForTmdb(item)}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {activeTab === 'home' && !loading && tv.length === 0 && (
+        {!loadingInitial && rails.length === 0 && (
           <section className="tvos-provider-empty" role="status">
-            <h3>TV shows aren’t available right now</h3>
-            <p>{app.name} returned no series for this catalogue. Try again later or browse Movies.</p>
+            <h3>No titles found</h3>
+            <p>There’s no catalogue to display right now. Please try again shortly.</p>
           </section>
         )}
 
-        {(activeTab === 'home' || activeTab === 'movies') && movies.length > 0 && (
-          <section className="tvos-provider-catalog tvos-provider-catalog--movies">
-            <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: '20px' }}>
-              Popular Movies on {app.name}
-            </h3>
-            <div className="tvos-provider-poster-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-card-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
-              {movies.slice(0, 12).map((item) => (
-                <TmdbPosterCard
-                  key={`mov-${item.id}`}
-                  id={`prov-mov-${item.id}`}
-                  item={item}
-                  onActivate={() => openMoreInfoForTmdb(item)}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {(activeTab === 'movies' || activeTab === 'tv') && !loading && (activeTab === 'movies' ? movies.length === 0 : tv.length === 0) && (
-          <section className="tvos-provider-empty" role="status">
-            <h3>{activeTab === 'tv' ? 'No TV shows found' : 'No movies found'}</h3>
-            <p>There’s no catalogue to display for this category right now. Please try again shortly.</p>
-          </section>
+        {/* Vertical scroll sentinel for loading more rail sections */}
+        {visibleCount < blueprints.length && (
+          <div ref={loadMoreRef} style={{ minHeight: '1px' }}>
+            <TvSkeletonPosterRail label="Loading more collections" count={8} />
+          </div>
         )}
       </div>
     </div>
+  );
+};
+
+const RailSection: React.FC<{
+  rail: CatalogRail;
+  appId: string;
+  onMoreInfo: (item: TmdbMediaItem) => void;
+  onLoadMore: () => void;
+}> = ({ rail, appId, onMoreInfo, onLoadMore }) => {
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+
+  // Horizontal "load more" when scrolled near end.
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || !rail.hasMore) return undefined;
+    const onScroll = () => {
+      const remaining = el.scrollWidth - el.scrollLeft - el.clientWidth;
+      if (remaining < 600) onLoadMore();
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, [rail.hasMore, rail.id, rail.page, onLoadMore]);
+
+  return (
+    <section className="tvos-provider-catalog" aria-label={rail.title}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '16px', marginBottom: '16px' }}>
+        <div>
+          <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: rail.subtitle ? '4px' : 0 }}>{rail.title}</h3>
+          {rail.subtitle && <p style={{ fontSize: '14px', opacity: 0.72 }}>{rail.subtitle}</p>}
+        </div>
+      </div>
+      <div
+        ref={scrollerRef}
+        className="no-scrollbar tvos-provider-rail-track"
+        style={{ display: 'flex', gap: '18px', overflowX: 'auto', padding: '8px 2px 14px' }}
+      >
+        {rail.items.map((item) => (
+          <RailPosterCard
+            key={`${rail.id}-${item.mediaType}-${item.id}`}
+            id={`prov-${appId}-${rail.id}-${item.mediaType}-${item.id}`}
+            item={item}
+            onActivate={() => onMoreInfo(item)}
+          />
+        ))}
+        {rail.hasMore && (
+          <div style={{ flex: '0 0 120px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6, fontSize: '14px' }}>
+            Loading more…
+          </div>
+        )}
+      </div>
+    </section>
   );
 };
 
@@ -486,7 +634,7 @@ const ProviderSearchCircle: React.FC<{
   );
 };
 
-const TmdbPosterCard: React.FC<{
+const RailPosterCard: React.FC<{
   id: string;
   item: TmdbMediaItem;
   onActivate: () => void;
@@ -502,6 +650,7 @@ const TmdbPosterCard: React.FC<{
       type="button"
       className="tv-focusable tv-media-card"
       style={{
+        flex: '0 0 clamp(150px, 12vw, 210px)',
         aspectRatio: '2 / 3',
         border: 'none',
         background: '#161820',
@@ -510,12 +659,14 @@ const TmdbPosterCard: React.FC<{
         overflow: 'hidden',
         textAlign: 'left',
         color: '#ffffff',
+        borderRadius: '16px',
       }}
     >
       {item.posterUrl && (
         <img
           src={item.posterUrl}
           alt={item.title}
+          loading="lazy"
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       )}
@@ -530,8 +681,8 @@ const TmdbPosterCard: React.FC<{
           justifyContent: 'flex-end',
         }}
       >
-        <div style={{ fontSize: '16px', fontWeight: 700, lineHeight: 1.2 }}>{item.title}</div>
-        <div style={{ fontSize: '13px', color: 'rgba(255,255,255,0.75)', marginTop: '4px' }}>
+        <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.2 }}>{item.title}</div>
+        <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.75)', marginTop: '4px' }}>
           ★ {item.voteAverage.toFixed(1)} {item.releaseYear ? `• ${item.releaseYear}` : ''}
         </div>
       </div>
