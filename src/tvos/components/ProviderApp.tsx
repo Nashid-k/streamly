@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { logError } from '../../utils/debugLogger';
 import { useFocusable } from '../focus/FocusManager';
 import {
   buildCatalogRail,
@@ -76,10 +77,16 @@ function blueprintForMode(
     { id: 'd-thriller', title: 'Thriller Movies', subtitle: 'Edge-of-your-seat suspense', query: { kind: 'discover', mediaType: 'movie', sortBy: 'popularity.desc', genreId: 53 } },
   ];
 
+  // Movies / series modes keep only rails for that media type. The mixed
+  // "Trending Now" rail belongs in both views, so it is not filtered out.
   const isMovies = mode === 'movies' || tab === 'movies';
   const isSeries = mode === 'series' || tab === 'tv';
-  if (isMovies) return general.filter((b) => b.query.kind !== 'trending' ? (b.query as any).mediaType === 'movie' : b.query.mediaType === 'movie' || b.query.mediaType === 'all').filter((b) => !(b.query.kind === 'discover' && b.query.mediaType === 'tv') && !(b.query.kind === 'top_rated' && b.query.mediaType === 'tv') && !(b.query.kind === 'trending' && b.query.mediaType === 'tv'));
-  if (isSeries) return general.filter((b) => b.query.kind !== 'trending' ? (b.query as any).mediaType === 'tv' : b.query.mediaType === 'tv' || b.query.mediaType === 'all').filter((b) => !(b.query.kind === 'discover' && b.query.mediaType === 'movie') && !(b.query.kind === 'top_rated' && b.query.mediaType === 'movie') && !(b.query.kind === 'trending' && b.query.mediaType === 'movie'));
+  if (isMovies || isSeries) {
+    const wanted = isMovies ? 'movie' : 'tv';
+    return general.filter(
+      (b) => b.query.mediaType === wanted || (b.query.kind === 'trending' && b.query.mediaType === 'all'),
+    );
+  }
   return general;
 }
 
@@ -98,6 +105,8 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
   const [blueprints, setBlueprints] = useState<ProviderRailBlueprint[]>([]);
   const [visibleCount, setVisibleCount] = useState(RAILS_INITIAL);
   const [loadingInitial, setLoadingInitial] = useState(true);
+  // Bumped by the empty-state retry button so a failed catalogue can be refetched.
+  const [reloadKey, setReloadKey] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const loadingMoreRailIds = useRef<Set<string>>(new Set());
@@ -113,7 +122,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
     setRails([]);
     setVisibleCount(RAILS_INITIAL);
     setLoadingInitial(true);
-  }, [app.id, app.tmdbProviderId, app.name, activeTab, catalogMode]);
+  }, [app.id, app.tmdbProviderId, app.name, activeTab, catalogMode, reloadKey]);
 
   // Load visible blueprints progressively.
   useEffect(() => {
@@ -232,10 +241,10 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const loadMoreForRail = useCallback(async (railId: string) => {
+  const loadMoreForRail = useCallback(async (railId: string): Promise<boolean> => {
     const rail = rails.find((r) => r.id === railId);
-    if (!rail || !rail.hasMore) return;
-    if (loadingMoreRailIds.current.has(railId)) return;
+    if (!rail || !rail.hasMore) return false;
+    if (loadingMoreRailIds.current.has(railId)) return false;
     loadingMoreRailIds.current.add(railId);
     try {
       const next = await fetchCatalogRailPage(rail.query, rail.page + 1);
@@ -253,6 +262,15 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
           return { ...r, items: merged, page: next.page, hasMore: next.hasMore };
         }),
       );
+      return true;
+    } catch (error) {
+      // Keep the rail playable with what it already has; just stop the
+      // pagination spinner from lying about progress.
+      logError('ProviderApp', `Could not load more items for rail ${rail.id}.`, error, {
+        railId: rail.id,
+        page: rail.page + 1,
+      });
+      return false;
     } finally {
       loadingMoreRailIds.current.delete(railId);
     }
@@ -346,6 +364,8 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
 
         {hero && (
           <div
+            role="region"
+            aria-label={`Featured: ${hero.title}`}
             style={{
               position: 'relative',
               minHeight: '460px',
@@ -382,6 +402,14 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
                   'linear-gradient(90deg, rgba(8,10,14,0.92) 0%, rgba(8,10,14,0.52) 52%, rgba(8,10,14,0.14) 100%)',
               }}
             />
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'linear-gradient(180deg, transparent 58%, rgba(6,8,12,0.72) 100%)',
+              }}
+            />
             <div style={{ position: 'relative', zIndex: 2 }}>
               <div
                 style={{
@@ -393,7 +421,8 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
                   marginBottom: '8px',
                 }}
               >
-                {pageTitle} • Featured {hero.mediaType === 'tv' ? 'Series' : 'Film'} • ★ {hero.voteAverage.toFixed(1)}
+                {pageTitle} • Featured {hero.mediaType === 'tv' ? 'Series' : 'Film'}
+                {hero.releaseYear ? ` • ${hero.releaseYear}` : ''} • ★ {hero.voteAverage.toFixed(1)}
               </div>
               <h2
                 style={{
@@ -415,7 +444,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
                   lineHeight: 1.45,
                 }}
               >
-                {hero.overview}
+                {hero.overview || `Now streaming on ${app.name}.`}
               </p>
               <div style={{ display: 'flex', gap: '14px' }}>
                 <ProviderHeroPill
@@ -459,9 +488,19 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
         )}
 
         {!loadingInitial && rails.length === 0 && (
-          <section className="tvos-provider-empty" role="status">
-            <h3>No titles found</h3>
-            <p>There’s no catalogue to display right now. Please try again shortly.</p>
+          <section className="tvos-provider-empty" aria-label="Catalogue unavailable">
+            <div role="status">
+              <h3>No titles found</h3>
+              <p>There’s no catalogue to display right now. Please try again shortly.</p>
+            </div>
+            <ProviderHeroPill
+              id="prov-empty-retry"
+              nextUp="prov-tab-home"
+              onActivate={() => setReloadKey((k) => k + 1)}
+            >
+              <SystemSymbol name="history" size={18} />
+              <span>Try again</span>
+            </ProviderHeroPill>
           </section>
         )}
 
@@ -480,21 +519,60 @@ const RailSection: React.FC<{
   rail: CatalogRail;
   appId: string;
   onMoreInfo: (item: TmdbMediaItem) => void;
-  onLoadMore: () => void;
+  onLoadMore: () => Promise<boolean>;
 }> = ({ rail, appId, onMoreInfo, onLoadMore }) => {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
 
-  // Horizontal "load more" when scrolled near end.
+  const requestMore = useCallback(async () => {
+    setLoadingMore(true);
+    try {
+      await onLoadMore();
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [onLoadMore]);
+
+  // Horizontal "load more" when scrolled near end; also tracks the edges so the
+  // pointer arrows can disable themselves instead of scrolling into nothing.
   useEffect(() => {
     const el = scrollerRef.current;
-    if (!el || !rail.hasMore) return undefined;
-    const onScroll = () => {
+    if (!el) return undefined;
+
+    const measure = () => {
       const remaining = el.scrollWidth - el.scrollLeft - el.clientWidth;
-      if (remaining < 600) onLoadMore();
+      const start = el.scrollLeft <= 8;
+      const end = remaining <= 8;
+      setAtStart((prev) => (prev === start ? prev : start));
+      setAtEnd((prev) => (prev === end ? prev : end));
+      if (rail.hasMore && remaining < 600) requestMore();
     };
-    el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
-  }, [rail.hasMore, rail.id, rail.page, onLoadMore]);
+
+    measure();
+    el.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      el.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, [rail.hasMore, rail.id, rail.page, requestMore]);
+
+  const nudge = (direction: 1 | -1) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * el.clientWidth * 0.82, behavior: 'smooth' });
+  };
+
+  const trackClass = `no-scrollbar tvos-provider-rail-track${rail.ranked ? ' tvos-provider-ranked-track' : ''}`;
+  const trackStyle: React.CSSProperties = {
+    display: 'flex',
+    gap: rail.ranked ? '6px' : '18px',
+    overflowX: 'auto',
+    padding: rail.ranked ? '14px 2px 20px' : '8px 2px 14px',
+    alignItems: 'flex-end',
+  };
 
   return (
     <section className={`tvos-provider-catalog${rail.ranked ? ' tvos-ranked-rail' : ''}`} aria-label={rail.title}>
@@ -504,35 +582,57 @@ const RailSection: React.FC<{
           {rail.subtitle && <p style={{ fontSize: '14px', opacity: 0.72 }}>{rail.subtitle}</p>}
         </div>
       </div>
-      <div
-        ref={scrollerRef}
-        className={`no-scrollbar tvos-provider-rail-track${rail.ranked ? ' tvos-provider-ranked-track' : ''}`}
-        style={{ display: 'flex', gap: rail.ranked ? '6px' : '18px', overflowX: 'auto', padding: rail.ranked ? '14px 2px 20px' : '8px 2px 14px', alignItems: 'flex-end' }}
-      >
-        {rail.items.map((item, index) => (
-          rail.ranked ? (
-            <div key={`${rail.id}-${item.mediaType}-${item.id}`} className="tvos-ranked-item">
-              <span className="tvos-ranked-num" aria-hidden="true">{index + 1}</span>
+
+      <div className="tvos-provider-rail-shell">
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={`Scroll ${rail.title} left`}
+          className="tvos-rail-arrow tvos-rail-arrow--prev"
+          disabled={atStart}
+          onClick={() => nudge(-1)}
+        >
+          <SystemSymbol name="chevronLeft" size={22} />
+        </button>
+
+        <div ref={scrollerRef} className={trackClass} style={trackStyle}>
+          {rail.items.map((item, index) => {
+            const card = (
               <RailPosterCard
                 id={`prov-${appId}-${rail.id}-${item.mediaType}-${item.id}`}
                 item={item}
+                showMediaType={rail.mediaType === 'all'}
                 onActivate={() => onMoreInfo(item)}
               />
+            );
+            if (!rail.ranked) return <React.Fragment key={`${rail.id}-${item.mediaType}-${item.id}`}>{card}</React.Fragment>;
+            return (
+              <div key={`${rail.id}-${item.mediaType}-${item.id}`} className="tvos-ranked-item">
+                <span className="tvos-ranked-num" aria-hidden="true">{index + 1}</span>
+                {card}
+              </div>
+            );
+          })}
+          {rail.hasMore && !rail.ranked && (
+            <div
+              className={`tvos-provider-rail-more${loadingMore ? ' is-loading' : ''}`}
+              aria-hidden={!loadingMore}
+            >
+              {loadingMore ? 'Loading more…' : ''}
             </div>
-          ) : (
-            <RailPosterCard
-              key={`${rail.id}-${item.mediaType}-${item.id}`}
-              id={`prov-${appId}-${rail.id}-${item.mediaType}-${item.id}`}
-              item={item}
-              onActivate={() => onMoreInfo(item)}
-            />
-          )
-        ))}
-        {rail.hasMore && !rail.ranked && (
-          <div style={{ flex: '0 0 120px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6, fontSize: '14px' }}>
-            Loading more…
-          </div>
-        )}
+          )}
+        </div>
+
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={`Scroll ${rail.title} right`}
+          className="tvos-rail-arrow tvos-rail-arrow--next"
+          disabled={atEnd}
+          onClick={() => nudge(1)}
+        >
+          <SystemSymbol name="chevronRight" size={22} />
+        </button>
       </div>
     </section>
   );
@@ -582,12 +682,14 @@ const ProviderCenterTab: React.FC<{
     <button
       {...focusProps}
       type="button"
+      aria-current={selected ? 'page' : undefined}
       className="tv-focusable liquid-glass-nav-tab"
       style={{
         height: '44px',
         padding: '0 26px',
         fontSize: '18px',
         fontWeight: 600,
+        opacity: selected ? 1 : 0.78,
       }}
     >
       {label}
@@ -650,8 +752,10 @@ const ProviderSearchCircle: React.FC<{
 const RailPosterCard: React.FC<{
   id: string;
   item: TmdbMediaItem;
+  /** Show a Movie/Series tag — only needed on mixed rails like "Trending Now". */
+  showMediaType?: boolean;
   onActivate: () => void;
-}> = ({ id, item, onActivate }) => {
+}> = ({ id, item, showMediaType = false, onActivate }) => {
   const { focusProps } = useFocusable<HTMLButtonElement>({
     id,
     scope: 'app-provider',
@@ -683,6 +787,9 @@ const RailPosterCard: React.FC<{
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       )}
+      {showMediaType && (
+        <span className="tvos-media-tag">{item.mediaType === 'tv' ? 'Series' : 'Movie'}</span>
+      )}
       <div
         style={{
           position: 'absolute',
@@ -696,7 +803,7 @@ const RailPosterCard: React.FC<{
       >
         <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.2 }}>{item.title}</div>
         <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.75)', marginTop: '4px' }}>
-          ★ {item.voteAverage.toFixed(1)} {item.releaseYear ? `• ${item.releaseYear}` : ''}
+          ★ {item.voteAverage.toFixed(1)}{item.releaseYear ? ` • ${item.releaseYear}` : ''}
         </div>
       </div>
     </button>

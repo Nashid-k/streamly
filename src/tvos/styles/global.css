@@ -1211,6 +1211,88 @@ body,
   min-width: 0;
   max-width: 100%;
 }
+
+/* Provider rails: pointer affordances, pagination state, mixed-media tagging. */
+.tvos-provider-rail-shell {
+  position: relative;
+}
+.tvos-rail-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 50%;
+  background: rgba(10,12,18,.74);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 160ms ease, background 160ms ease, transform 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.tvos-rail-arrow--prev { left: -10px; }
+.tvos-rail-arrow--next { right: -10px; }
+.tvos-provider-rail-shell:hover .tvos-rail-arrow:not(:disabled),
+.tvos-provider-rail-shell:focus-within .tvos-rail-arrow:not(:disabled) {
+  opacity: 1;
+}
+.tvos-rail-arrow:hover:not(:disabled) { background: rgba(255,255,255,.18); }
+.tvos-rail-arrow:active:not(:disabled) { transform: translateY(-50%) scale(.94); }
+.tvos-rail-arrow:disabled { opacity: 0; pointer-events: none; }
+.tvos-rail-arrow:focus-visible {
+  outline: 2px solid rgba(255,255,255,.8);
+  outline-offset: 2px;
+}
+.tvos-provider-rail-more {
+  flex: 0 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  font-size: 14px;
+  color: rgba(255,255,255,.7);
+  opacity: 0;
+  transition: opacity 200ms ease, flex-basis 200ms ease;
+}
+.tvos-provider-rail-more.is-loading {
+  flex-basis: 132px;
+  opacity: .72;
+}
+.tvos-media-tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 3px 8px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 999px;
+  background: rgba(6,8,12,.68);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .tvos-rail-arrow { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tvos-rail-arrow,
+  .tvos-provider-rail-more { transition: none; }
+}
+
 .tvos-provider-catalog h3 {
   margin-bottom: clamp(12px, 2vw, 22px) !important;
   font-size: clamp(20px, 2.2vw, 30px) !important;
@@ -1236,12 +1318,20 @@ body,
   background: rgba(255,255,255,.055);
   color: rgba(255,255,255,.9);
 }
+.tvos-provider-empty > [role='status'] {
+  display: grid;
+  gap: 6px;
+}
 .tvos-provider-empty h3 {
   font-size: clamp(18px, 2vw, 24px);
 }
 .tvos-provider-empty p {
   color: rgba(255,255,255,.68);
   line-height: 1.55;
+}
+.tvos-provider-empty > .liquid-glass-pill {
+  justify-self: start;
+  margin-top: 10px;
 }
 
 @media (max-width: 700px) {
