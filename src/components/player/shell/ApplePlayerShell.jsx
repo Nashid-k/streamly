@@ -1,4 +1,4 @@
-// Apple-TV player surface — the view layer ported from `new-player-ui-ux/`.
+// Apple-TV player surface — view layer for the native player shell.
 //
 // Presentation only. The engine (source resolve, HLS, scrubber, subtitles,
 // audio/quality switching, keyboard map, still-watching) is unchanged and

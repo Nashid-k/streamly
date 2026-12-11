@@ -1,9 +1,7 @@
 /* Motion tokens for the Apple-TV player surface.
  *
- * Ported verbatim from `new-player-ui-ux/src/lib/motion.ts`. The design was
- * authored against the `motion` package; this app ships `framer-motion`, which
- * exposes the same `motion` / `AnimatePresence` API, so only the import specifier
- * differs.
+ * Authored against the `motion` package API; this app ships `framer-motion`,
+ * which exposes the same `motion` / `AnimatePresence` surface.
  */
 
 /** Apple tvOS / oily-water deceleration curve shared by entrances and exits. */

@@ -74,7 +74,7 @@ function HomeShell() {
     showScreenSaver,
   ]);
 
-  // `f` fullscreen matches the AppleTV-27 shell (the TVOS remote has no F key).
+  // `f` toggles fullscreen (desktop keyboard shortcut).
   useEffect(() => {
     const onKey = (e) => {
       const tag = e.target?.tagName;

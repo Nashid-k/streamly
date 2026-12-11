@@ -15,8 +15,8 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
-/* Apple-TV player design tokens (ported from new-player-ui-ux). These are
-   registered in the Tailwind theme so utilities such as `bg-dark-surface`,
+/* Apple-TV player design tokens.
+   Registered in the Tailwind theme so utilities such as `bg-dark-surface`,
    `text-dark-on-surface` and `p-gutter-xl` exist for the player surface. Each
    colour/spacing name is unique to that design, so nothing else in the app is
    restyled; radii are scoped under `.np-apple` in apple-player.css. */

@@ -1,8 +1,7 @@
 /*
  * Apple-TV player surface — complete Liquid Glass design system & layout rules.
  *
- * Ported from new-player-ui-ux/src/index.css and component layouts.
- *
+
  * IMPORTANT: src/tvos/styles/global.css carries an unlayered `* { margin: 0; padding: 0; }`
  * reset, which overrides Tailwind v4 `@layer utilities` spacing classes. All spacing,
  * padding, margins, borders, button resets and layout primitives for the Apple player
