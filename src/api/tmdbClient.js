@@ -11,7 +11,8 @@ const DIRECT_BASE = 'https://api.themoviedb.org/3';
 // plain static hosting with no function deployed. Deploys supply it via
 // VITE_TMDB_API_KEY; the same-origin /api/tmdb proxy can also inject a
 // server-side key when the client omits one. An empty key 401s direct TMDB.
-const API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
+const rawApiKey = import.meta.env.VITE_TMDB_API_KEY || '';
+const API_KEY = rawApiKey.includes('your_tmdb_api_key') ? '' : rawApiKey;
 const REQUEST_TIMEOUT_MS = 10_000;
 
 if (!API_KEY) {

@@ -278,6 +278,8 @@
 
 .pp-section {
   margin-bottom: clamp(44px, 6.4vh, 84px);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
 }
 
 .pp-section:last-child {

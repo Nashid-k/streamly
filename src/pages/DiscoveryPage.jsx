@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import SEO from "../components/SEO";
 import { ROUTES } from "../constants/routes";
 import { APPS } from "../tvos/data/apps";
 import { ProviderApp } from "../tvos/components/ProviderApp";
-import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
+import { FocusProvider, useFocusActions } from "../tvos/focus/FocusManager";
 import { buildTitlePath, buildWatchPath } from "../tvos/streamlyBridge";
 
 const MODE_META = {
@@ -25,7 +25,8 @@ const TAB_ROUTES = {
 function DiscoveryShell({ mode = "all" }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { setSystemCallbacks } = useFocusManager();
+  const [animateEntrance] = useState(() => location.key !== "default");
+  const { setSystemCallbacks } = useFocusActions();
   const meta = MODE_META[mode] || MODE_META.all;
 
   const handleTabChange = useCallback(
@@ -63,7 +64,7 @@ function DiscoveryShell({ mode = "all" }) {
 
   return (
     <div className="tvos-stage">
-      <div className="tvos-app-transition" data-anim="entering">
+      <div className="tvos-app-transition" data-anim={animateEntrance ? "entering" : undefined}>
         <ProviderApp
           app={APPS[0]}
           initialTab={meta.tab}

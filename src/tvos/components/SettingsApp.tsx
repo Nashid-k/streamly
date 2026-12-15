@@ -208,7 +208,7 @@ const ThemeRow: React.FC<{
     id,
     scope: 'app-settings',
     selected,
-    onSelect,
+    onActivate: onSelect,
   });
   return (
     <button
@@ -217,7 +217,6 @@ const ThemeRow: React.FC<{
       className="tv-focusable liquid-glass-nav-tab"
       style={{ padding: '15px 20px', borderRadius: '16px', justifyContent: 'flex-start', fontSize: '18px', fontWeight: 600, textAlign: 'left' }}
       data-selected={selected}
-      onClick={onSelect}
     >
       <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: color, border: '1px solid rgba(255,255,255,0.25)' }} />
@@ -289,9 +288,9 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({
       {/* Left Navigation */}
       <div className="liquid-glass-sidebar tvos-settings-nav" style={{ padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '10px', height: 'fit-content' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 8px 16px', gap: '12px' }}>
-          <div style={{ fontFamily: 'var(--tvos-font-display)', fontSize: '32px', fontWeight: 700 }}>
+          <h1 style={{ fontFamily: 'var(--tvos-font-display)', fontSize: '32px', fontWeight: 700 }}>
             Settings
-          </div>
+          </h1>
           <BackButton onActivate={onClose} />
         </div>
         {SECTIONS.map((entry) => (

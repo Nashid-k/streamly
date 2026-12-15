@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import RatingsCluster from '../../components/RatingsCluster';
 import useTitleLogo from '../../hooks/useTitleLogo';
+import { tmdbBackdropSrcSet, tmdbPosterSrcSet } from '../../utils/artwork';
 import { logDebug, logError } from '../../utils/debugLogger';
 import {
   formatAirsDate,
@@ -47,10 +48,9 @@ interface PlaybackPayload extends TopShelfHeroItem {
 
 interface MoreInfoPageProps {
   item: TopShelfHeroItem;
-  inUpNext?: boolean;
   playLabel?: string;
   watchedEntry?: WatchedEntry | null;
-  onToggleUpNext?: (item: TopShelfHeroItem) => void;
+  paused?: boolean;
   onPlay: (item: PlaybackPayload) => void;
   onSelectItem: (item: TopShelfHeroItem) => void;
   onSelectCast?: (member: { id: number; name: string }) => void;
@@ -59,6 +59,8 @@ interface MoreInfoPageProps {
 }
 
 const HERO_RISE_MS = 55;
+const INITIAL_CAST_LIMIT = 18;
+export const BANNER_TRAILER_DELAY_MS = 3500;
 
 function riseDelay(index: number): React.CSSProperties {
   return { animationDelay: `${Math.min(index, 8) * HERO_RISE_MS}ms` };
@@ -70,10 +72,9 @@ function cardDelay(index: number): React.CSSProperties {
 
 export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
   item,
-  inUpNext = false,
   playLabel = 'Play',
   watchedEntry = null,
-  onToggleUpNext,
+  paused = false,
   onPlay,
   onSelectItem,
   onSelectCast,
@@ -95,6 +96,13 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
   const [studioTitles, setStudioTitles] = useState<TmdbMediaItem[]>([]);
   const [personTitles, setPersonTitles] = useState<TmdbMediaItem[]>([]);
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const [showAllCast, setShowAllCast] = useState(false);
+  const [bannerTrailerActive, setBannerTrailerActive] = useState(false);
+  const [bannerTrailerReady, setBannerTrailerReady] = useState(false);
+  const [bannerTrailerMuted, setBannerTrailerMuted] = useState(true);
+  const prefetchedEpisodesRef = useRef<{ key: string; promise: Promise<TmdbEpisode[]> } | null>(null);
+  const bannerIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const bannerReadyTimerRef = useRef<number | null>(null);
 
   const streamlyId = item.tmdbId ? `tmdb-${item.mediaType}-${item.tmdbId}` : undefined;
   const displayTitle = details?.title || item.title || '';
@@ -114,6 +122,7 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
   useEffect(() => {
     if (!item.tmdbId || !item.mediaType) {
       setLoading(false);
+      prefetchedEpisodesRef.current = null;
       return undefined;
     }
 
@@ -127,6 +136,23 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
     setStudioTitles([]);
     setPersonTitles([]);
     setTrailerOpen(false);
+    setShowAllCast(false);
+    setBannerTrailerActive(false);
+    setBannerTrailerReady(false);
+    setBannerTrailerMuted(true);
+
+    const savedSeasonNum = Number(watchedEntry?.savedSeason);
+    const initialSeason = item.mediaType === 'tv' && savedSeasonNum > 0 ? savedSeasonNum : 1;
+    if (item.mediaType === 'tv') {
+      const promise = fetchTvSeasonEpisodes(item.tmdbId, initialSeason);
+      promise.catch(() => {});
+      prefetchedEpisodesRef.current = {
+        key: `${item.tmdbId}:${initialSeason}`,
+        promise,
+      };
+    } else {
+      prefetchedEpisodesRef.current = null;
+    }
 
     fetchMediaDetails(item.tmdbId, item.mediaType)
       .then((result) => {
@@ -134,8 +160,7 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
         setDetails(result);
         setLoading(false);
         onDetailsLoaded?.(result);
-        const savedSeason = Number(watchedEntry?.savedSeason);
-        const resumeSeason = result.seasons?.find((season) => season.seasonNumber === savedSeason);
+        const resumeSeason = result.seasons?.find((season) => season.seasonNumber === savedSeasonNum);
         setSelectedSeason(resumeSeason?.seasonNumber ?? result.seasons?.[0]?.seasonNumber ?? 1);
       })
       .catch((error: Error) => {
@@ -163,7 +188,15 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
     let cancelled = false;
     setEpisodesLoading(true);
     setEpisodesError(false);
-    fetchTvSeasonEpisodes(item.tmdbId, selectedSeason)
+    const cacheKey = `${item.tmdbId}:${selectedSeason}`;
+    const prefetched =
+      episodesToken === 0 && prefetchedEpisodesRef.current?.key === cacheKey
+        ? prefetchedEpisodesRef.current.promise
+        : null;
+    if (prefetched) {
+      prefetchedEpisodesRef.current = null;
+    }
+    (prefetched || fetchTvSeasonEpisodes(item.tmdbId, selectedSeason))
       .then((result) => {
         if (cancelled) return;
         setEpisodes(result);
@@ -235,6 +268,56 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
     if (!details.seasons.some((season) => season.seasonNumber === resumeSeason)) return;
     setSelectedSeason((current) => (current === resumeSeason ? current : resumeSeason));
   }, [details, resumeSeason]);
+
+  useEffect(() => {
+    setBannerTrailerActive(false);
+    setBannerTrailerReady(false);
+    setBannerTrailerMuted(true);
+    if (bannerReadyTimerRef.current !== null) {
+      window.clearTimeout(bannerReadyTimerRef.current);
+      bannerReadyTimerRef.current = null;
+    }
+
+    if (!details?.trailerKey || trailerOpen || paused) return undefined;
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return undefined;
+    }
+
+    const timer = window.setTimeout(() => {
+      setBannerTrailerActive(true);
+    }, BANNER_TRAILER_DELAY_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (bannerReadyTimerRef.current !== null) {
+        window.clearTimeout(bannerReadyTimerRef.current);
+        bannerReadyTimerRef.current = null;
+      }
+    };
+  }, [details?.trailerKey, trailerOpen, paused, item.tmdbId, item.mediaType, reloadToken]);
+
+  const handleToggleBannerMute = useCallback(() => {
+    setBannerTrailerMuted((prev) => {
+      const nextMuted = !prev;
+      try {
+        bannerIframeRef.current?.contentWindow?.postMessage(
+          JSON.stringify({
+            event: 'command',
+            func: nextMuted ? 'mute' : 'unMute',
+            args: [],
+          }),
+          '*',
+        );
+      } catch {
+        // Cross-origin frame communication unavailable
+      }
+      return nextMuted;
+    });
+  }, []);
 
   const resume = describeResume(
     watchedEntry,
@@ -399,7 +482,37 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
       className="mi-root no-scrollbar"
     >
       <header className="mi-hero" style={{ background: item.gradient }}>
-        {displayBackdrop && <img className="mi-hero-backdrop" src={displayBackdrop} alt="" />}
+        {displayBackdrop && (
+          <img
+            className={`mi-hero-backdrop${bannerTrailerActive && bannerTrailerReady ? ' is-faded' : ''}`}
+            src={displayBackdrop}
+            alt=""
+          />
+        )}
+        {bannerTrailerActive && details?.trailerKey && (
+          <div
+            className={`mi-hero-trailer-wrap${bannerTrailerReady ? ' is-ready' : ''}`}
+            aria-hidden="true"
+          >
+            <iframe
+              ref={bannerIframeRef}
+              className="mi-hero-trailer-frame"
+              src={`https://www.youtube-nocookie.com/embed/${details.trailerKey}?autoplay=1&mute=1&controls=0&showinfo=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&loop=1&playlist=${details.trailerKey}&disablekb=1&fs=0&enablejsapi=1`}
+              title={`${displayTitle} preview`}
+              tabIndex={-1}
+              allow="autoplay; encrypted-media"
+              onLoad={() => {
+                if (bannerReadyTimerRef.current !== null) {
+                  window.clearTimeout(bannerReadyTimerRef.current);
+                }
+                bannerReadyTimerRef.current = window.setTimeout(() => {
+                  setBannerTrailerReady(true);
+                  bannerReadyTimerRef.current = null;
+                }, 650);
+              }}
+            />
+          </div>
+        )}
         <div className="mi-scrim mi-scrim--x" aria-hidden="true" />
         <div className="mi-scrim mi-scrim--y" aria-hidden="true" />
 
@@ -410,6 +523,9 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
           </MoreInfoPill>
 
           <div className="mi-topbar-right">
+            {bannerTrailerActive && details?.trailerKey && (
+              <BannerMuteButton muted={bannerTrailerMuted} onToggle={handleToggleBannerMute} />
+            )}
             {details?.certification && (
               <span className="mi-chip mi-chip--status">{details.certification}</span>
             )}
@@ -497,7 +613,7 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
                 progress={resumeForSeason?.progress || 0}
                 disabled={unreleased}
                 nextUp="more-info-back"
-                nextRight={details?.trailerKey ? 'more-info-trailer' : 'more-info-upnext'}
+                nextRight={details?.trailerKey ? 'more-info-trailer' : 'more-info-close'}
                 onActivate={handlePlay}
               >
                 <SystemSymbol name="play" size={18} />
@@ -509,7 +625,7 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
                   id="more-info-trailer"
                   nextUp="more-info-back"
                   nextLeft="more-info-play"
-                  nextRight="more-info-upnext"
+                  nextRight="more-info-close"
                   onActivate={() => setTrailerOpen(true)}
                 >
                   <SystemSymbol name="video" size={18} />
@@ -518,28 +634,9 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
               )}
 
               <MoreInfoPill
-                id="more-info-upnext"
-                nextUp="more-info-back"
-                nextLeft={details?.trailerKey ? 'more-info-trailer' : 'more-info-play'}
-                nextRight="more-info-close"
-                onActivate={() =>
-                  onToggleUpNext?.({
-                    ...item,
-                    title: displayTitle,
-                    subtitle: overview,
-                    backdropUrl: displayBackdrop,
-                    posterUrl: displayPoster,
-                  })
-                }
-              >
-                <SystemSymbol name={inUpNext ? 'checkmark' : 'home'} size={18} />
-                <span>{inUpNext ? 'In Up Next' : 'Add to Up Next'}</span>
-              </MoreInfoPill>
-
-              <MoreInfoPill
                 id="more-info-close"
                 nextUp="more-info-back"
-                nextLeft="more-info-upnext"
+                nextLeft={details?.trailerKey ? 'more-info-trailer' : 'more-info-play'}
                 onActivate={onClose}
               >
                 <span>Close</span>
@@ -579,13 +676,8 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
           <section className="mi-section mi-section--facts" aria-label="Details">
             <div className="mi-section-head">
               <h2>Details</h2>
-              {details?.voteCount ? (
-                <span className="mi-count">
-                  {details.voteCount.toLocaleString()} TMDB votes
-                </span>
-              ) : null}
             </div>
-            <dl className="mi-facts liquid-glass-surface">
+            <dl className="mi-facts">
               {facts.map((fact) => (
                 <div
                   className={`mi-fact mi-fact--${fact.label.toLowerCase().replace(/\s+/g, '-')}`}
@@ -610,50 +702,11 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
                 </span>
               </div>
 
-              <div className="mi-season-controls">
-                {details.seasons.length > 5 && (
-                  <SeasonStepButton
-                    id="more-info-season-prev"
-                    icon="chevronLeft"
-                    label="Previous Season"
-                    onActivate={() => {
-                      const index = details.seasons!.findIndex(
-                        (season) => season.seasonNumber === selectedSeason,
-                      );
-                      const previous = index > 0 ? index - 1 : 0;
-                      handlePickSeason(details.seasons![previous].seasonNumber);
-                    }}
-                  />
-                )}
-                <div className="mi-season-pills liquid-glass-surface no-scrollbar">
-                  {details.seasons.map((season) => (
-                    <SeasonTabPill
-                      key={season.seasonNumber}
-                      id={`more-info-season-${season.seasonNumber}`}
-                      label={
-                        details.seasons!.length > 5 ? `S${season.seasonNumber}` : season.name
-                      }
-                      selected={selectedSeason === season.seasonNumber}
-                      onActivate={() => handlePickSeason(season.seasonNumber)}
-                    />
-                  ))}
-                </div>
-                {details.seasons.length > 5 && (
-                  <SeasonStepButton
-                    id="more-info-season-next"
-                    icon="chevronRight"
-                    label="Next Season"
-                    onActivate={() => {
-                      const index = details.seasons!.findIndex(
-                        (season) => season.seasonNumber === selectedSeason,
-                      );
-                      const next =
-                        index < details.seasons!.length - 1 ? index + 1 : details.seasons!.length - 1;
-                      handlePickSeason(details.seasons![next].seasonNumber);
-                    }}
-                  />
-                )}
-              </div>
+              <SeasonDropdown
+                seasons={details.seasons}
+                selectedSeason={selectedSeason}
+                onSelectSeason={handlePickSeason}
+              />
             </div>
 
             {episodesLoading ? (
@@ -720,17 +773,31 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
           <section className="mi-section" aria-label="Cast">
             <div className="mi-section-head">
               <h2>Cast</h2>
-              <span className="mi-count">{details.cast.length} cast members</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span className="mi-count">{details.cast.length} cast members</span>
+                {details.cast.length > INITIAL_CAST_LIMIT && (
+                  <button
+                    type="button"
+                    className="tv-focusable liquid-glass-pill"
+                    style={{ height: '32px', padding: '0 14px', fontSize: '13px', fontWeight: 600 }}
+                    onClick={() => setShowAllCast((v) => !v)}
+                  >
+                    {showAllCast ? 'Show less' : `Show all (${details.cast.length})`}
+                  </button>
+                )}
+              </div>
             </div>
             <div className="mi-cast-rail no-scrollbar" aria-label="Cast rail">
-              {details.cast.map((member, index) => (
-                <CastCard
-                  key={member.id}
-                  member={member}
-                  index={index}
-                  onSelect={onSelectCast}
-                />
-              ))}
+              {(showAllCast ? details.cast : details.cast.slice(0, INITIAL_CAST_LIMIT)).map(
+                (member, index) => (
+                  <CastCard
+                    key={member.id}
+                    member={member}
+                    index={index}
+                    onSelect={onSelectCast}
+                  />
+                ),
+              )}
             </div>
           </section>
         )}
@@ -879,56 +946,178 @@ const MoreInfoPill: React.FC<{
   );
 };
 
-const SeasonStepButton: React.FC<{
-  id: string;
-  icon: 'chevronLeft' | 'chevronRight';
-  label: string;
-  onActivate: () => void;
-}> = ({ id, icon, label, onActivate }) => {
+const BannerMuteButton: React.FC<{
+  muted: boolean;
+  onToggle: () => void;
+}> = ({ muted, onToggle }) => {
   const { focusProps } = useFocusable<HTMLButtonElement>({
-    id,
+    id: 'more-info-banner-mute',
     scope: 'more-info',
-    onActivate,
+    onActivate: onToggle,
   });
+
   return (
     <button
       {...focusProps}
       type="button"
-      aria-label={label}
-      className="tv-focusable liquid-glass-pill mi-season-step"
+      className="tv-focusable liquid-glass-pill mi-banner-mute"
+      aria-label={muted ? 'Unmute preview' : 'Mute preview'}
+      aria-pressed={!muted}
+      title={muted ? 'Unmute preview' : 'Mute preview'}
     >
-      <SystemSymbol name={icon} size={16} />
+      <SystemSymbol name={muted ? 'speakerMuted' : 'speaker'} size={16} />
     </button>
   );
 };
 
-const SeasonTabPill: React.FC<{
-  id: string;
-  label: string;
-  selected: boolean;
-  onActivate: () => void;
-}> = ({ id, label, selected, onActivate }) => {
-  const { ref, focusProps } = useFocusable<HTMLButtonElement>({
-    id,
+const SeasonDropdown: React.FC<{
+  seasons: NonNullable<TmdbMediaDetails['seasons']>;
+  selectedSeason: number;
+  onSelectSeason: (seasonNumber: number) => void;
+}> = ({ seasons, selectedSeason, onSelectSeason }) => {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  const currentSeason =
+    seasons.find((season) => season.seasonNumber === selectedSeason) || seasons[0];
+  const currentLabel = currentSeason?.name || `Season ${selectedSeason}`;
+
+  const toggleOpen = useCallback(() => {
+    setOpen((prev) => !prev);
+  }, []);
+
+  const { ref: triggerRef, focusProps } = useFocusable<HTMLButtonElement>({
+    id: 'more-info-season-select',
     scope: 'more-info',
-    selected,
-    onActivate,
+    onActivate: toggleOpen,
   });
 
   useEffect(() => {
-    if (selected && ref.current) {
-      ref.current.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
-    }
-  }, [selected, ref]);
+    setOpen(false);
+  }, [seasons]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setOpen(false);
+        triggerRef.current?.focus?.();
+        return;
+      }
+
+      if (!menuRef.current) return;
+      const options = Array.from(
+        menuRef.current.querySelectorAll<HTMLButtonElement>('[role="option"]'),
+      );
+      if (!options.length) return;
+
+      const activeIndex = options.indexOf(document.activeElement as HTMLButtonElement);
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const nextIndex = activeIndex >= 0 ? (activeIndex + 1) % options.length : 0;
+        options[nextIndex]?.focus();
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const prevIndex =
+          activeIndex >= 0 ? (activeIndex - 1 + options.length) % options.length : options.length - 1;
+        options[prevIndex]?.focus();
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        options[0]?.focus();
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        options[options.length - 1]?.focus();
+      }
+    };
+
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown, true);
+
+    const selectedEl = menuRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    selectedEl?.scrollIntoView?.({ block: 'nearest' });
+
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, [open, triggerRef]);
 
   return (
-    <button
-      {...focusProps}
-      type="button"
-      className="tv-focusable liquid-glass-nav-tab mi-season-pill"
-    >
-      {label}
-    </button>
+    <div className="mi-season-dropdown" ref={containerRef}>
+      <button
+        {...focusProps}
+        type="button"
+        className="tv-focusable liquid-glass-pill mi-season-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? 'more-info-season-listbox' : undefined}
+        aria-label={`Season selector, ${currentLabel}`}
+      >
+        <span className="mi-season-trigger-label">{currentLabel}</span>
+        {currentSeason?.episodeCount ? (
+          <span className="mi-season-trigger-count">{currentSeason.episodeCount} ep</span>
+        ) : null}
+        <SystemSymbol
+          name="chevronDown"
+          size={15}
+          className={`mi-season-chevron${open ? ' is-open' : ''}`}
+        />
+      </button>
+
+      {open && (
+        <div
+          id="more-info-season-listbox"
+          ref={menuRef}
+          role="listbox"
+          aria-label="Seasons"
+          className="liquid-glass-surface mi-season-menu no-scrollbar"
+        >
+          {seasons.map((season) => {
+            const selected = season.seasonNumber === selectedSeason;
+            return (
+              <button
+                key={season.seasonNumber}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                className={`mi-season-option${selected ? ' is-selected' : ''}`}
+                onClick={() => {
+                  onSelectSeason(season.seasonNumber);
+                  setOpen(false);
+                  triggerRef.current?.focus?.();
+                }}
+              >
+                <span className="mi-season-option-main">
+                  <span className="mi-season-option-name">
+                    {season.name || `Season ${season.seasonNumber}`}
+                  </span>
+                  {season.episodeCount > 0 && (
+                    <span className="mi-season-option-count">
+                      {season.episodeCount} {season.episodeCount === 1 ? 'episode' : 'episodes'}
+                    </span>
+                  )}
+                </span>
+                {selected && (
+                  <SystemSymbol name="checkmark" size={15} className="mi-season-option-check" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 };
 
@@ -954,11 +1143,11 @@ const PersonLink: React.FC<{
   );
 };
 
-const CastCard: React.FC<{
+const CastCard = React.memo<{
   member: TmdbMediaDetails['cast'][number];
   index: number;
   onSelect?: (member: { id: number; name: string }) => void;
-}> = ({ member, index, onSelect }) => {
+}>(({ member, index, onSelect }) => {
   const { ref, focusProps } = useFocusable<HTMLButtonElement>({
     id: `more-info-cast-${member.id}`,
     scope: 'more-info',
@@ -982,6 +1171,7 @@ const CastCard: React.FC<{
               alt=""
               loading="lazy"
               decoding="async"
+              referrerPolicy="no-referrer"
               onError={(event) => {
                 event.currentTarget.style.display = 'none';
                 const fallback = event.currentTarget.nextElementSibling as HTMLElement | null;
@@ -998,9 +1188,9 @@ const CastCard: React.FC<{
       {member.character && <span className="mi-cast-role">{member.character}</span>}
     </button>
   );
-};
+});
 
-const EpisodeCard: React.FC<{
+const EpisodeCard = React.memo<{
   episode: TmdbEpisode;
   index: number;
   watched: boolean;
@@ -1008,7 +1198,7 @@ const EpisodeCard: React.FC<{
   progress: number;
   disabled: boolean;
   onActivate: () => void;
-}> = ({ episode, index, watched, resume, progress, disabled, onActivate }) => {
+}>(({ episode, index, watched, resume, progress, disabled, onActivate }) => {
   const { ref, focusProps } = useFocusable<HTMLButtonElement>({
     id: `more-info-ep-${episode.id}`,
     scope: 'more-info',
@@ -1016,6 +1206,7 @@ const EpisodeCard: React.FC<{
     onActivate,
     onFocus: () => ref.current?.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }),
   });
+  const [stillFailed, setStillFailed] = useState(false);
 
   const aired = isEpAired(episode);
   const meta = [
@@ -1040,8 +1231,17 @@ const EpisodeCard: React.FC<{
       style={cardDelay(index)}
     >
       <span className="mi-ep-still tv-card-art">
-        {episode.stillUrl ? (
-          <img src={episode.stillUrl} alt="" loading="lazy" decoding="async" />
+        {episode.stillUrl && !stillFailed ? (
+          <img
+            src={episode.stillUrl}
+            srcSet={tmdbBackdropSrcSet(episode.stillUrl)}
+            sizes="(max-width: 640px) 72vw, 320px"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setStillFailed(true)}
+          />
         ) : (
           <span className="mi-ep-still-fallback">
             S{episode.seasonNumber} E{episode.episodeNumber}
@@ -1071,7 +1271,7 @@ const EpisodeCard: React.FC<{
       {episode.overview && <span className="mi-ep-overview">{episode.overview}</span>}
     </button>
   );
-};
+});
 
 const TitleRail: React.FC<{
   idPrefix: string;
@@ -1100,19 +1300,20 @@ const TitleRail: React.FC<{
   );
 };
 
-const TitleRailCard: React.FC<{
+const TitleRailCard = React.memo<{
   id: string;
   title: TmdbMediaItem;
   current: boolean;
   index: number;
   onActivate: () => void;
-}> = ({ id, title, current, index, onActivate }) => {
+}>(({ id, title, current, index, onActivate }) => {
   const { ref, focusProps } = useFocusable<HTMLButtonElement>({
     id,
     scope: 'more-info',
     onActivate,
     onFocus: () => ref.current?.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }),
   });
+  const [posterFailed, setPosterFailed] = useState(false);
 
   const meta = [title.releaseYear, title.voteAverage > 0 ? `★ ${title.voteAverage.toFixed(1)}` : null]
     .filter(Boolean)
@@ -1126,8 +1327,17 @@ const TitleRailCard: React.FC<{
       style={cardDelay(index)}
     >
       <span className="mi-rail-art tv-card-art">
-        {title.posterUrl ? (
-          <img src={title.posterUrl} alt="" loading="lazy" decoding="async" />
+        {title.posterUrl && !posterFailed ? (
+          <img
+            src={title.posterUrl}
+            srcSet={tmdbPosterSrcSet(title.posterUrl)}
+            sizes="(max-width: 640px) 38vw, 190px"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setPosterFailed(true)}
+          />
         ) : (
           <span className="mi-rail-fallback">{title.title}</span>
         )}
@@ -1137,7 +1347,7 @@ const TitleRailCard: React.FC<{
       {meta && <span className="mi-rail-meta">{meta}</span>}
     </button>
   );
-};
+});
 
 const TrailerOverlay: React.FC<{
   trailerKey: string;
@@ -1216,13 +1426,13 @@ const DetailsSkeleton: React.FC<{ onClose: () => void }> = ({ onClose }) => (
       </div>
     </header>
     <div className="mi-lower">
-      <section className="mi-section">
-        <div className="mi-skel mi-skel-line" style={{ width: '160px', height: '26px' }} />
-        <div className="mi-facts liquid-glass-surface">
+      <section className="mi-section mi-section--facts">
+        <div className="mi-skel mi-skel-line" style={{ width: '96px', height: '20px', marginBottom: '12px' }} />
+        <div className="mi-facts">
           {Array.from({ length: 6 }, (_, index) => (
             <div className="mi-fact" key={index}>
-              <div className="mi-skel mi-skel-line" style={{ width: '48%', height: '11px' }} />
-              <div className="mi-skel mi-skel-line" style={{ width: '72%' }} />
+              <div className="mi-skel mi-skel-line" style={{ width: '44%', height: '10px' }} />
+              <div className="mi-skel mi-skel-line" style={{ width: '70%', height: '13px' }} />
             </div>
           ))}
         </div>

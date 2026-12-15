@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import SEO from "../components/SEO";
 import NotFoundPage from "./NotFoundPage";
 import { ROUTES } from "../constants/routes";
 import { APPS } from "../tvos/data/apps";
 import { ProviderApp } from "../tvos/components/ProviderApp";
-import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
+import { FocusProvider, useFocusActions } from "../tvos/focus/FocusManager";
 import { buildTitlePath, buildWatchPath } from "../tvos/streamlyBridge";
 
 const VALID_TABS = new Set(["home", "movies", "tv"]);
@@ -14,8 +14,9 @@ function ProviderShell() {
   const { providerId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
+  const [animateEntrance] = useState(() => location.key !== "default");
   const navigate = useNavigate();
-  const { setSystemCallbacks } = useFocusManager();
+  const { setSystemCallbacks } = useFocusActions();
 
   // `/providers` with no slug is the provider hub (Apple TV+ leads it); an
   // explicit slug must resolve to a real provider, or the URL is a lie and the
@@ -82,7 +83,7 @@ function ProviderShell() {
     <>
       <SEO title={app.name} />
       <div className="tvos-stage">
-        <div className="tvos-app-transition" data-anim="entering">
+        <div className="tvos-app-transition" data-anim={animateEntrance ? "entering" : undefined}>
           <ProviderApp
             app={app}
             initialTab={initialTab}

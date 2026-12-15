@@ -1,17 +1,21 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import SEO from "../components/SEO";
+import "../tvos/styles/settings.css";
 import { ROUTES } from "../constants/routes";
 import { ScreenSaver } from "../tvos/components/ScreenSaver";
 import { SettingsApp } from "../tvos/components/SettingsApp";
-import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
+import { FocusProvider, useFocusActions } from "../tvos/focus/FocusManager";
+import { useTvosPreferences } from "../tvos/preferences";
 
 function SettingsShell() {
+  const location = useLocation();
   const navigate = useNavigate();
+  const [animateEntrance] = useState(() => location.key !== "default");
   const [searchParams, setSearchParams] = useSearchParams();
-  const { replaceScope, setSystemCallbacks } = useFocusManager();
-  const [screenSaverCategory, setScreenSaverCategory] = useState("aerials");
-  const [largerText, setLargerText] = useState(false);
+  const { replaceScope, setSystemCallbacks } = useFocusActions();
+  const { largerText, toggleLargerText, screenSaverCategory, setScreenSaverCategory } =
+    useTvosPreferences();
   const [showScreenSaver, setShowScreenSaver] = useState(false);
 
   const initialSection = searchParams.get("tab") || "screen-saver";
@@ -52,14 +56,14 @@ function SettingsShell() {
 
   return (
     <div className="tvos-stage" data-larger-text={largerText ? "true" : "false"}>
-      <div className="tvos-app-transition" data-anim="entering">
+      <div className="tvos-app-transition" data-anim={animateEntrance ? "entering" : undefined}>
         <SettingsApp
           initialSection={initialSection}
           onSectionChange={handleSectionChange}
           screenSaverCategory={screenSaverCategory}
           onChangeScreenSaverCategory={setScreenSaverCategory}
           largerText={largerText}
-          onToggleLargerText={() => setLargerText((v) => !v)}
+          onToggleLargerText={toggleLargerText}
           onLaunchScreenSaver={() => setShowScreenSaver(true)}
           onClose={() => navigate(ROUTES.HOME)}
         />

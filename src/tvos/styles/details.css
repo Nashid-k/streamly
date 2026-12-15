@@ -39,9 +39,48 @@
   height: 104%;
   object-fit: cover;
   object-position: center 28%;
-  z-index: -3;
+  z-index: -4;
   animation: miHeroDrift 24s ease-in-out infinite alternate;
-  will-change: transform;
+  transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mi-hero-backdrop.is-faded {
+  opacity: 0.14;
+  animation-play-state: paused;
+}
+
+.mi-hero-trailer-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 950ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mi-hero-trailer-wrap.is-ready {
+  opacity: 1;
+}
+
+.mi-hero-trailer-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 177.78vh);
+  height: max(100%, 56.25vw);
+  min-width: 100%;
+  min-height: 100%;
+  border: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(1.14);
+}
+
+.mi-banner-mute {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  flex: 0 0 auto;
 }
 
 @keyframes miHeroDrift {
@@ -427,40 +466,72 @@
   filter: brightness(1.1);
 }
 
-/* ── Facts ────────────────────────────────────────────────────────────── */
+/* ── Facts (compact hairline specification ledger) ──────────────────────── */
+
+.mi-section--facts {
+  margin-bottom: clamp(28px, 4vh, 52px);
+}
+
+.mi-section--facts .mi-section-head {
+  margin-bottom: 12px;
+}
+
+.mi-section--facts .mi-section-head h2 {
+  font-size: clamp(16px, 1.2vw, 20px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: rgba(245, 247, 252, 0.92);
+}
 
 .mi-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(184px, 1fr));
-  gap: 1px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr));
+  gap: 0;
   margin: 0;
-  padding: 4px;
-  border-radius: clamp(18px, 1.6vw, 28px);
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: rgba(255, 255, 255, 0.025);
   overflow: hidden;
 }
 
 .mi-fact {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
   min-width: 0;
-  padding: clamp(12px, 1.2vw, 20px);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.045);
+  min-height: 0;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: 1px 1px 0 0 rgba(255, 255, 255, 0.065);
+  transition: background-color 160ms ease;
+}
+
+.mi-fact:hover {
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .mi-fact dt {
-  margin-bottom: 5px;
-  font-size: calc(var(--tvos-text-xs) * var(--tvos-text-scale, 1));
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--tvos-text-tertiary);
+  margin: 0;
+  font-size: calc(11px * var(--tvos-text-scale, 1));
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  color: rgba(218, 226, 240, 0.54);
+  line-height: 1.25;
 }
 
 .mi-fact dd {
   margin: 0;
-  font-size: calc(var(--tvos-text-base) * var(--tvos-text-scale, 1));
+  font-size: calc(13.5px * var(--tvos-text-scale, 1));
   font-weight: 600;
   line-height: 1.35;
-  color: var(--tvos-text-primary);
+  letter-spacing: -0.01em;
+  color: rgba(245, 247, 252, 0.94);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
@@ -469,38 +540,147 @@
   letter-spacing: 0.04em;
 }
 
-/* ── Season / episodes ────────────────────────────────────────────────── */
-
-.mi-season-controls {
-  display: flex;
-  align-items: center;
-  gap: var(--tvos-space-1);
-  max-width: 100%;
+.mi-fact .mi-skel-line {
+  margin-bottom: 0;
 }
 
-.mi-season-step {
-  width: var(--tvos-btn-sm-h);
-  height: var(--tvos-btn-sm-h);
-  padding: 0;
-  flex: 0 0 auto;
+.mi-fact--status dd {
+  color: #86efac;
 }
 
-.mi-season-pills {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: min(66vw, 780px);
-  padding: 5px;
-  border-radius: 999px;
-  overflow-x: auto;
+.mi-fact--first-aired dd,
+.mi-fact--last-aired dd {
+  color: #bae6fd;
 }
 
-.mi-season-pill {
-  height: var(--tvos-btn-sm-h);
-  padding: 0 clamp(12px, 1.2vw, 20px);
-  flex: 0 0 auto;
+/* ── Season dropdown & episodes ───────────────────────────────────────── */
+
+.mi-season-dropdown {
+  position: relative;
+  display: inline-flex;
+  z-index: 20;
+}
+
+.mi-season-trigger {
+  height: 40px;
+  padding: 0 16px;
+  gap: 10px;
   font-size: calc(var(--tvos-text-sm) * var(--tvos-text-scale, 1));
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.mi-season-trigger-label {
+  white-space: nowrap;
+}
+
+.mi-season-trigger-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.62);
+  font-variant-numeric: tabular-nums;
+}
+
+.mi-season-trigger[data-focus-state='focused'] .mi-season-trigger-count {
+  color: rgba(17, 21, 29, 0.65);
+}
+
+.mi-season-chevron {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  flex-shrink: 0;
+}
+
+.mi-season-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.mi-season-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  min-width: 228px;
+  max-width: min(320px, 86vw);
+  max-height: min(320px, 46vh);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(16, 19, 28, 0.92);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.14);
+  animation: miSeasonMenuIn 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes miSeasonMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mi-season-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: rgba(245, 247, 252, 0.88);
+  font: inherit;
+  font-size: calc(var(--tvos-text-sm) * var(--tvos-text-scale, 1));
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.mi-season-option:hover,
+.mi-season-option:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  outline: none;
+}
+
+.mi-season-option.is-selected {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.mi-season-option-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.mi-season-option-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mi-season-option-count {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: rgba(218, 226, 240, 0.56);
+  font-variant-numeric: tabular-nums;
+}
+
+.mi-season-option-check {
+  flex-shrink: 0;
+  color: #60a5fa;
 }
 
 .mi-rail {
@@ -1113,10 +1293,6 @@
   .mi-overview {
     -webkit-line-clamp: 4;
   }
-
-  .mi-season-pills {
-    max-width: 58vw;
-  }
 }
 
 @media (max-width: 640px) {
@@ -1138,20 +1314,16 @@
   }
 
   .mi-facts {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .mi-ep {
     width: min(78vw, 320px);
   }
 
-  .mi-season-controls {
-    width: 100%;
-  }
-
-  .mi-season-pills {
-    max-width: none;
-    flex: 1;
+  .mi-season-menu {
+    left: 0;
+    right: auto;
   }
 
   .mi-rail-card {
@@ -1171,6 +1343,8 @@
   }
 
   .mi-hero-backdrop,
+  .mi-hero-trailer-wrap,
+  .mi-season-menu,
   .mi-rise,
   .mi-ep,
   .mi-cast-card,
@@ -1190,7 +1364,8 @@
   .mi-cast-face,
   .mi-person-link,
   .mi-play-fill,
-  .mi-season-pill,
+  .mi-season-chevron,
+  .mi-season-option,
   .mi-rail,
   .mi-cast-rail {
     transition-duration: 1ms !important;
@@ -1255,65 +1430,7 @@
   color: #fff;
 }
 
-.mi-facts {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  gap: 8px;
-  padding: 8px;
-  background: rgba(255, 255, 255, 0.035);
-}
-
-.mi-fact {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 88px;
-  padding: 15px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.075);
-  border-radius: 15px;
-  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
-}
-
-.mi-fact dt {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 12px;
-  font-size: 10px;
-  letter-spacing: .105em;
-}
-
-.mi-fact dd {
-  font-size: clamp(14px, 1.05vw, 17px);
-  font-weight: 650;
-  line-height: 1.35;
-}
-
-.mi-fact--status {
-  border-color: rgba(48, 209, 88, 0.2);
-  background: linear-gradient(145deg, rgba(48,209,88,.12), rgba(255,255,255,.025));
-}
-
-.mi-fact--status dd {
-  color: #b8f3c8;
-}
-
-.mi-fact--first-aired,
-.mi-fact--last-aired {
-  border-color: rgba(10, 132, 255, 0.18);
-}
-
-.mi-fact--first-aired dd,
-.mi-fact--last-aired dd {
-  color: #c9e4ff;
-}
-
-.mi-fact--episodes dd,
-.mi-fact--seasons dd,
-.mi-fact--episode-runtime dd {
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-}
+/* Fact semantic accents are defined in the compact facts section above. */
 
 .mi-ep-still {
   border: 1px solid rgba(255, 255, 255, 0.13);
@@ -1397,13 +1514,10 @@
 
   .mi-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    padding: 6px;
   }
 
   .mi-fact {
-    min-height: 78px;
-    padding: 12px;
+    padding: 10px 12px;
   }
 
   .mi-fact dd {
@@ -1558,58 +1672,9 @@
   letter-spacing: .035em;
 }
 
-.mi-facts {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
-  gap: 10px;
-  padding: 10px;
-  border: 1px solid rgba(255,255,255,.075);
-  border-radius: 22px;
-  background: rgba(255,255,255,.025);
-  box-shadow: 0 18px 60px rgba(0,0,0,.18);
-}
+/* Compact facts layout is governed by the primary .mi-facts rules above. */
 
-.mi-fact {
-  min-height: 104px;
-  justify-content: center;
-  gap: 10px;
-  padding: 18px 19px;
-  border: 1px solid rgba(255,255,255,.065);
-  border-radius: 16px;
-  background: linear-gradient(145deg, rgba(255,255,255,.065), rgba(255,255,255,.018));
-  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
-}
-
-.mi-fact dt {
-  margin: 0;
-  color: rgba(218,226,240,.5);
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: .12em;
-}
-
-.mi-fact dd {
-  font-size: clamp(15px, 1.1vw, 18px);
-  letter-spacing: -.015em;
-}
-
-.mi-season-controls {
-  gap: 8px;
-}
-
-.mi-season-pills {
-  gap: 5px;
-  padding: 5px;
-  border: 1px solid rgba(255,255,255,.08);
-  background: rgba(255,255,255,.055);
-}
-
-.mi-season-pill {
-  min-height: 36px;
-  padding-inline: 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 650;
-}
+/* Season dropdown layout is governed by the primary .mi-season-dropdown rules above. */
 
 .mi-rail,
 .mi-cast-rail {
@@ -1805,19 +1870,16 @@
 
   .mi-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-    padding: 7px;
-    border-radius: 18px;
+    border-radius: 12px;
   }
 
   .mi-fact {
-    min-height: 82px;
-    padding: 12px;
-    gap: 8px;
+    padding: 10px 12px;
+    gap: 2px;
   }
 
   .mi-fact dt {
-    font-size: 9px;
+    font-size: 10.5px;
   }
 
   .mi-fact dd {
@@ -1825,12 +1887,9 @@
     overflow-wrap: anywhere;
   }
 
-  .mi-season-controls {
-    width: 100%;
-  }
-
-  .mi-season-pills {
-    min-width: 0;
+  .mi-season-menu {
+    left: 0;
+    right: auto;
   }
 
   .mi-ep {

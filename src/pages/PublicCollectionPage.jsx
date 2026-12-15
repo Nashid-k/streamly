@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CloudOff, FolderOpen, RotateCcw } from "lucide-react";
 import AmbientBackground from "../components/AmbientBackground";
 import HomeCard from "../components/home/HomeCard";
@@ -20,7 +19,7 @@ const MAX_ITEMS = 300;
 
 // Fetched with bounded concurrency and stored in the shared React Query cache —
 // the old raw Promise.all hit TMDB once per item on EVERY visit, bypassing it.
-async function fetchCollectionItems(itemIds) {
+async function fetchCollectionItems(itemIds, queryClient) {
   const ids = [...new Set(itemIds)].slice(0, MAX_ITEMS);
   const results = [];
   const CONCURRENCY = 6;
@@ -29,7 +28,12 @@ async function fetchCollectionItems(itemIds) {
     while (cursor < ids.length) {
       const id = ids[cursor++];
       try {
-        results.push({ id, item: await movieService.getMovieDetails(id) });
+        const item = await queryClient.ensureQueryData({
+          queryKey: ["movie", id],
+          queryFn: () => movieService.getMovieDetails(id),
+          staleTime: 10 * 60 * 1000,
+        });
+        results.push({ id, item });
       } catch {
         results.push({ id, item: null });
       }
@@ -42,6 +46,7 @@ async function fetchCollectionItems(itemIds) {
 export default function PublicCollectionPage() {
   const { publicId } = useParams();
   const { t } = useI18n();
+  const queryClient = useQueryClient();
   const { getPublicCollection } = useMyCollections();
   const { myList } = useAppAuth();
 
@@ -80,7 +85,7 @@ export default function PublicCollectionPage() {
   // not be conditional; enabled gates the actual fetching).
   const remoteItemsQuery = useQuery({
     queryKey: ["public-collection-items", publicId, collection?.publicId],
-    queryFn: () => fetchCollectionItems(collection?.itemIds || []),
+    queryFn: () => fetchCollectionItems(collection?.itemIds || [], queryClient),
     enabled: Boolean(!local && collection && Array.isArray(collection.itemIds)),
     staleTime: 10 * 60 * 1000,
     retry: false,

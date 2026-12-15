@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import SEO from "../components/SEO";
-import NativePlayerView from "../components/NativePlayerView";
+import "../tvos/styles/details.css";
 import { useAppAuth } from "../context/auth";
 import { MoreInfoPage } from "../tvos/components/MoreInfoPage";
 import { buildPlaybackEpisodes } from "../tvos/details/detailModel";
 import { fetchTvSeasonEpisodes } from "../tvos/services/tmdb";
-import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
+import { FocusProvider, useFocusActions } from "../tvos/focus/FocusManager";
 import { buildTitlePath, toStreamlyMovie } from "../tvos/streamlyBridge";
 import { ROUTES, buildPersonHref, buildTitleHref, isWatchRoute } from "../constants/routes";
 import { warmResolve } from "../api/warmResolve";
 import { logError } from "../utils/debugLogger";
+
+const NativePlayerView = React.lazy(() => import("../components/NativePlayerView"));
 
 function toPlaybackItem(item) {
   return {
@@ -37,15 +39,17 @@ function TitleDetailsShell() {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { isInList, toggleMyList, continueWatching, updateProgress } = useAppAuth();
-  const { replaceScope, setSystemCallbacks } = useFocusManager();
+  const { continueWatching, updateProgress } = useAppAuth();
+  const { replaceScope, setSystemCallbacks } = useFocusActions();
   const [details, setDetails] = useState(null);
+
+  const [animateEntrance] = useState(() => location.key !== "default");
 
   const item = useMemo(() => {
     if (location.state?.item) return location.state.item;
     const raw = String(id || "");
     const isTv = raw.startsWith("tmdb-tv-") || location.pathname.startsWith("/tv/");
-    const numericId = Number(raw.replace(/^tmdb-(?:tv|movie)-/, "")) || undefined;
+    const numericId = parseInt(raw.replace(/^tmdb-(?:tv|movie)-/, ""), 10) || undefined;
     return {
       id: raw || "featured",
       tmdbId: numericId,
@@ -154,7 +158,6 @@ function TitleDetailsShell() {
   }, [closePlayer, goBack, playingItem, setSystemCallbacks]);
 
   const streamlyMovie = useMemo(() => toStreamlyMovie(item), [item]);
-  const inUpNext = streamlyMovie ? isInList(streamlyMovie.id) : false;
 
   // The details page's own resume state (Continue Watching entry for the title
   // being viewed, not for whichever episode the player has open).
@@ -164,10 +167,6 @@ function TitleDetailsShell() {
       : null),
     [continueWatching, streamlyMovie],
   );
-
-  const handleToggleUpNext = useCallback(() => {
-    if (streamlyMovie) toggleMyList(streamlyMovie);
-  }, [streamlyMovie, toggleMyList]);
 
   const handlePlay = useCallback(
     (playItem) => {
@@ -190,16 +189,26 @@ function TitleDetailsShell() {
   );
 
   useEffect(() => {
-    const tmdb = item.tmdbId || Number(String(item.id || "").replace(/^tmdb-(?:tv|movie)-/, ""));
+    const tmdb = item.tmdbId || parseInt(String(item.id || "").replace(/^tmdb-(?:tv|movie)-/, ""), 10);
     if (!tmdb) return;
+    if (details?.releaseDate && new Date(details.releaseDate).getTime() > Date.now()) return;
     warmResolve({
       type: item.mediaType === "tv" ? "tv" : "movie",
       id: String(tmdb),
-      season: item.mediaType === "tv" ? 1 : undefined,
-      episode: item.mediaType === "tv" ? 1 : undefined,
-      title: item.title,
+      season: item.mediaType === "tv" ? Number(detailsEntry?.savedSeason) || 1 : undefined,
+      episode: item.mediaType === "tv" ? Number(detailsEntry?.savedEpisode) || 1 : undefined,
+      title: details?.title || item.title,
     });
-  }, [item.id, item.mediaType, item.title, item.tmdbId]);
+  }, [
+    details?.releaseDate,
+    details?.title,
+    detailsEntry?.savedEpisode,
+    detailsEntry?.savedSeason,
+    item.id,
+    item.mediaType,
+    item.title,
+    item.tmdbId,
+  ]);
 
   const handleSelectCast = useCallback(
     (member) => {
@@ -306,14 +315,13 @@ function TitleDetailsShell() {
       <div className="tvos-stage">
         <div
           className="tvos-modal-transition"
-          data-anim="entering"
+          data-anim={animateEntrance ? "entering" : undefined}
           style={playingItem ? { opacity: 0.35, filter: "blur(12px)", pointerEvents: "none" } : undefined}
         >
           <MoreInfoPage
             item={item}
-            inUpNext={inUpNext}
             watchedEntry={detailsEntry}
-            onToggleUpNext={handleToggleUpNext}
+            paused={Boolean(playingItem)}
             onPlay={handlePlay}
             onSelectItem={handleSelectItem}
             onSelectCast={handleSelectCast}
@@ -328,32 +336,34 @@ function TitleDetailsShell() {
             data-anim="entering"
             style={{ position: "fixed", inset: 0, zIndex: 60, background: "#000" }}
           >
-            <NativePlayerView
-              type={playingItem.mediaType === "tv" ? "tv" : "movie"}
-              id={
-                playingItem.tmdbId
-                  ? String(playingItem.tmdbId)
-                  : String(playingItem.id || "").replace(/^tmdb-(?:tv|movie)-/, "")
-              }
-              season={playingItem.season || 1}
-              episode={playingItem.episode || 1}
-              episodes={playingItem.episodes}
-              watchedEntry={playerWatchedEntry}
-              resumePoint={playerResumePoint}
-              watchedEpisodes={detailsEntry?.watchedEpisodes || null}
-              seasonsAvailable={details?.seasons?.map((season) => season.seasonNumber) || []}
-              onSelectSeason={handleSelectSeason}
-              onSelectEpisode={handleSelectEpisode}
-              onProgressChange={handleProgressChange}
-              imdbId={details?.imdbId || ""}
-              originalLanguage={playingItem.originalLanguage || ""}
-              title={playingItem.title}
-              subtitle={playingItem.subtitle}
-              overview={playingItem.subtitle || details?.overview || ""}
-              backdropUrl={playingItem.backdropUrl || ""}
-              posterUrl={details?.logoUrl || playingItem.posterUrl || item.posterUrl || ""}
-              onClose={closePlayer}
-            />
+            <React.Suspense fallback={null}>
+              <NativePlayerView
+                type={playingItem.mediaType === "tv" ? "tv" : "movie"}
+                id={
+                  playingItem.tmdbId
+                    ? String(playingItem.tmdbId)
+                    : String(parseInt(String(playingItem.id || "").replace(/^tmdb-(?:tv|movie)-/, ""), 10) || "")
+                }
+                season={playingItem.season || 1}
+                episode={playingItem.episode || 1}
+                episodes={playingItem.episodes}
+                watchedEntry={playerWatchedEntry}
+                resumePoint={playerResumePoint}
+                watchedEpisodes={detailsEntry?.watchedEpisodes || null}
+                seasonsAvailable={details?.seasons?.map((season) => season.seasonNumber) || []}
+                onSelectSeason={handleSelectSeason}
+                onSelectEpisode={handleSelectEpisode}
+                onProgressChange={handleProgressChange}
+                imdbId={details?.imdbId || ""}
+                originalLanguage={playingItem.originalLanguage || ""}
+                title={playingItem.title}
+                subtitle={playingItem.subtitle}
+                overview={playingItem.subtitle || details?.overview || ""}
+                backdropUrl={playingItem.backdropUrl || ""}
+                posterUrl={details?.logoUrl || playingItem.posterUrl || item.posterUrl || ""}
+                onClose={closePlayer}
+              />
+            </React.Suspense>
           </div>
         )}
       </div>

@@ -12,10 +12,10 @@
     opacity 520ms ease,
     filter 540ms ease;
   transform-origin: center center;
-  will-change: transform, opacity, filter;
 }
 
 .tvos-home-layer[data-receded="true"] {
+  will-change: transform, opacity, filter;
   transform: scale(0.92);
   opacity: 0.35;
   filter: blur(12px) brightness(0.75);
@@ -60,14 +60,15 @@
   z-index: 40;
   overflow: hidden;
   transform-origin: var(--app-origin-x, 50%) var(--app-origin-y, 75%);
-  will-change: transform, opacity, border-radius;
 }
 
 .tvos-app-transition[data-anim="entering"] {
+  will-change: transform, opacity, border-radius;
   animation: tvosAppSpringIn 640ms var(--tvos-spring-open) forwards;
 }
 
 .tvos-app-transition[data-anim="exiting"] {
+  will-change: transform, opacity, border-radius;
   animation: tvosAppSpringOut 480ms var(--tvos-spring-close) forwards;
   pointer-events: none;
 }
@@ -148,14 +149,15 @@
 .tvos-modal-transition {
   position: absolute;
   inset: 0;
-  will-change: transform, opacity;
 }
 
 .tvos-modal-transition[data-anim="entering"] {
+  will-change: transform, opacity;
   animation: tvosModalIn 500ms var(--tvos-spring-open) forwards;
 }
 
 .tvos-modal-transition[data-anim="exiting"] {
+  will-change: transform, opacity;
   animation: tvosModalOut 360ms var(--tvos-spring-close) forwards;
   pointer-events: none;
 }

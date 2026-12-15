@@ -18,8 +18,8 @@
          CORS-enabled connection, but every poster/backdrop <img> is fetched
          no-CORS, so the socket could never be reused and each image paid an
          extra TCP+TLS handshake. -->
-    <link rel="preconnect" href="https://wsrv.nl" />
-    <link rel="dns-prefetch" href="https://image.tmdb.org" />
+    <link rel="preconnect" href="https://image.tmdb.org" />
+    <link rel="dns-prefetch" href="https://wsrv.nl" />
     <!-- Self-hosted Inter (public/fonts/, license OFL.txt): the @font-face rules
          ship in the bundled CSS (src/styles/tokens.css). Preloading the latin
          file here puts its bytes in flight at head-parse time — with no onload=
@@ -39,12 +39,11 @@
     <link rel="apple-touch-icon" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.json" />
     <title>Streamly</title>
-
-    <!-- External boot script: keeps the CSP free of script-src 'unsafe-inline' -->
-    <script src="/boot.js"></script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <!-- External boot script: keeps the CSP free of script-src 'unsafe-inline' -->
+    <script src="/boot.js"></script>
   </body>
 </html>

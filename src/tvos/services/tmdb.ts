@@ -13,7 +13,19 @@ export const TMDB_IMG_POSTER = 'https://image.tmdb.org/t/p/w500';
 export const TMDB_IMG_PROFILE = 'https://image.tmdb.org/t/p/w185';
 export const TMDB_IMG_LOGO = 'https://image.tmdb.org/t/p/w500';
 
+const MAX_CACHE_ENTRIES = 250;
 const cache = new Map<string, unknown>();
+const inflight = new Map<string, Promise<unknown>>();
+
+function cacheSet(key: string, value: unknown): void {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cache.set(key, value);
+}
 
 /* TVOS reads go through the app's single TMDB client (`src/api/tmdbClient.js`):
    same-origin `/api/tmdb` proxy, build-time key in production, no per-service
@@ -22,11 +34,26 @@ const cache = new Map<string, unknown>();
 async function tmdbFetch<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
   const cacheKey = `${path}::${JSON.stringify(params)}`;
   if (cache.has(cacheKey)) {
-    return cache.get(cacheKey) as T;
+    const hit = cache.get(cacheKey) as T;
+    // Refresh LRU order on read
+    cache.delete(cacheKey);
+    cache.set(cacheKey, hit);
+    return hit;
   }
-  const data = (await tmdb(path, params)) as T;
-  cache.set(cacheKey, data);
-  return data;
+  const existing = inflight.get(cacheKey);
+  if (existing) {
+    return existing as Promise<T>;
+  }
+  const pending = (tmdb(path, params) as Promise<T>)
+    .then((data) => {
+      cacheSet(cacheKey, data);
+      return data;
+    })
+    .finally(() => {
+      inflight.delete(cacheKey);
+    });
+  inflight.set(cacheKey, pending);
+  return pending;
 }
 
 interface RawTmdbResult {

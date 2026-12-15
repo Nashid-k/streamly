@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL, URL } from 'node:url'
 
@@ -76,8 +77,29 @@ function apiDevServerPlugin() {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
+  const dotEnvPath = resolve(process.cwd(), '.env');
+  const dotEnvOverrides = {};
+  if (existsSync(dotEnvPath)) {
+    for (const line of readFileSync(dotEnvPath, 'utf8').split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eq = trimmed.indexOf('=');
+      if (eq <= 0) continue;
+      const key = trimmed.slice(0, eq).trim();
+      const val = trimmed.slice(eq + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
+      if (!key || !val) continue;
+      const cur = process.env[key] || '';
+      if (!cur || cur.includes('your_tmdb_api_key') || cur.includes('your_omdb_api_key') || cur.includes('your-project')) {
+        process.env[key] = val;
+        dotEnvOverrides[key] = val;
+      }
+    }
+  }
   const env = loadEnv(mode, process.cwd(), '');
-  Object.assign(process.env, env);
+  Object.assign(process.env, env, dotEnvOverrides);
+
+  const tmdbClientKey = process.env.VITE_TMDB_API_KEY || process.env.TMDB_API_KEY || '';
+  const hasRealTmdbKey = Boolean(tmdbClientKey && !tmdbClientKey.includes('your_tmdb_api_key'));
 
   return {
     plugins: [react(), tailwindcss(), apiDevServerPlugin()],
@@ -88,11 +110,13 @@ export default defineConfig(({ mode }) => {
     },
     define: {
       __BUILD_TIME: JSON.stringify(Date.now()),
+      ...(hasRealTmdbKey ? { 'import.meta.env.VITE_TMDB_API_KEY': JSON.stringify(tmdbClientKey) } : {}),
     },
     server: {
-      port: 3001,
+      port: 3000,
       strictPort: false,
-      host: true,
+      host: '0.0.0.0',
+      allowedHosts: true,
       // Local stand-in for the Vercel function in api/tmdb.js, so
       // `npm run dev` exercises the exact same same-origin `/api/tmdb` path
       // that production visitors use. Forwards path+query to TMDB as-is.
@@ -105,9 +129,10 @@ export default defineConfig(({ mode }) => {
       },
     },
     preview: {
-      port: 3001,
+      port: 3000,
       strictPort: false,
-      host: true,
+      host: '0.0.0.0',
+      allowedHosts: true,
       proxy: {
         '/api/tmdb': {
           target: 'https://api.themoviedb.org/3',

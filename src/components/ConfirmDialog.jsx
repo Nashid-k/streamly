@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { MotionFade, MotionLeaf } from "./MotionLeaf";
 import { AlertTriangle } from "lucide-react";
 import useDialogA11y from "../hooks/useDialogA11y";

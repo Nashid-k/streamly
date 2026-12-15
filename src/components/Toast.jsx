@@ -7,7 +7,6 @@ import {
   useRef,
   useEffect,
 } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { SPRING, DURATION, EASE_OUT } from "../constants/motion";
 import { Check, X, AlertCircle, AlertTriangle, Info, Volume2, Settings, Play } from "lucide-react";
 import { useOptionalPreferences } from "../context/preferences";

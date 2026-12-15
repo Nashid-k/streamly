@@ -117,9 +117,6 @@ export default function GenrePage() {
       <AmbientBackground
         src={results[0]?.backdropUrl || results[0]?.posterUrl || results[0]?.poster}
       />
-      <div
-
-      />
 
       <div ref={pageRef} className="main-content content-page content-page--genre">
         <div className="content-page__inner">

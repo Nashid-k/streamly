@@ -91,7 +91,19 @@ export default function HistoryPage() {
     grow: growHistory,
   });
 
-  const visibleResults = filteredHistory.slice(0, visibleCount);
+  const visibleResults = useMemo(
+    () => filteredHistory.slice(0, visibleCount),
+    [filteredHistory, visibleCount],
+  );
+
+  const groupedHistory = useMemo(() => {
+    const groups = { Today: [], Yesterday: [], Earlier: [] };
+    for (const item of visibleResults) {
+      const bucket = historyBucket(item.lastWatched);
+      groups[bucket].push(item);
+    }
+    return groups;
+  }, [visibleResults]);
 
   const clearHistory = async () => {
     const confirmed = await confirmDialog({
@@ -253,9 +265,7 @@ export default function HistoryPage() {
           <ErrorBoundary>
           <div className="history-groups">
             {["Today", "Yesterday", "Earlier"].map((group) => {
-              const groupItems = visibleResults.filter(
-                (item) => historyBucket(item.lastWatched) === group,
-              );
+              const groupItems = groupedHistory[group];
 
               if (groupItems.length === 0) return null;
 

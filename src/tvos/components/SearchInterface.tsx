@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { tmdbBackdropSrcSet, tmdbPosterSrcSet } from '../../utils/artwork';
 import { APPS } from '../data/apps';
 import { useFocusable } from '../focus/FocusManager';
 import { searchMusicTracks } from '../services/music';
@@ -46,9 +47,10 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
   const [category, setCategory] = useState<SearchCategory>(initialCategory);
   const [tmdbResults, setTmdbResults] = useState<TmdbMediaItem[]>([]);
   const [musicResults, setMusicResults] = useState<MusicTrackItem[]>([]);
-  // The initial (empty-query) fetch is already in flight on first paint, so the
-  // result stage starts busy instead of flashing an empty "Trending" grid.
-  const [loading, setLoading] = useState(true);
+  const [tmdbLoading, setTmdbLoading] = useState(true);
+  const [musicLoading, setMusicLoading] = useState(false);
+  const [tmdbError, setTmdbError] = useState(false);
+  const [retryToken, setRetryToken] = useState(0);
 
   const trimmed = query.trim();
 
@@ -60,40 +62,92 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
     setCategory(initialCategory);
   }, [initialCategory]);
 
+  // Keep URL query/category synced cleanly without re-triggering TMDB search on tab switch.
   useEffect(() => {
-    let cancelled = false;
     const timer = window.setTimeout(() => {
       onQueryStateChange?.(trimmed, category);
-      setLoading(true);
-      Promise.all([
-        searchTmdbMulti(trimmed).catch(() => [] as TmdbMediaItem[]),
-        trimmed || category === 'music'
-          ? searchMusicTracks(trimmed || 'top hits').catch(() => [] as MusicTrackItem[])
-          : Promise.resolve([] as MusicTrackItem[]),
-      ]).then(([tmdb, music]) => {
-        if (!cancelled) {
+    }, trimmed ? 220 : 0);
+    return () => window.clearTimeout(timer);
+  }, [trimmed, category, onQueryStateChange]);
+
+  // Fetch movies & TV once per query change — switching All/Movies/TV Shows/Apps
+  // filters the already-fetched results immediately without network churn.
+  useEffect(() => {
+    let cancelled = false;
+    setTmdbLoading(true);
+    setTmdbError(false);
+
+    const delay = trimmed ? 220 : 0;
+    const timer = window.setTimeout(() => {
+      searchTmdbMulti(trimmed)
+        .then((tmdb) => {
+          if (cancelled) return;
           setTmdbResults(tmdb);
-          setMusicResults(music);
-          setLoading(false);
-        }
-      });
-    }, 220);
+          setTmdbLoading(false);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setTmdbResults([]);
+          setTmdbError(true);
+          setTmdbLoading(false);
+        });
+    }, delay);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [trimmed, category, onQueryStateChange]);
+  }, [trimmed, retryToken]);
 
-  const filteredTmdb = tmdbResults.filter((item) => {
-    if (category === 'movie') return item.mediaType === 'movie';
-    if (category === 'tv') return item.mediaType === 'tv';
-    if (category === 'all') return true;
-    return false;
-  });
+  // Fetch Apple Music results only when there is a search query or the Music tab is active.
+  useEffect(() => {
+    const shouldFetchMusic = Boolean(trimmed) || category === 'music';
+    if (!shouldFetchMusic) {
+      setMusicResults([]);
+      setMusicLoading(false);
+      return undefined;
+    }
 
-  const matchingApps = APPS.filter(
-    (a) => !trimmed || a.name.toLowerCase().includes(trimmed.toLowerCase())
+    let cancelled = false;
+    setMusicLoading(true);
+    const delay = trimmed ? 220 : 0;
+    const timer = window.setTimeout(() => {
+      searchMusicTracks(trimmed || 'top hits')
+        .then((music) => {
+          if (cancelled) return;
+          setMusicResults(music);
+          setMusicLoading(false);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setMusicResults([]);
+          setMusicLoading(false);
+        });
+    }, delay);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [trimmed, category, retryToken]);
+
+  const filteredTmdb = useMemo(
+    () =>
+      tmdbResults.filter((item) => {
+        if (category === 'movie') return item.mediaType === 'movie';
+        if (category === 'tv') return item.mediaType === 'tv';
+        if (category === 'all') return true;
+        return false;
+      }),
+    [tmdbResults, category],
+  );
+
+  const matchingApps = useMemo(
+    () =>
+      APPS.filter(
+        (a) => !trimmed || a.name.toLowerCase().includes(trimmed.toLowerCase()),
+      ),
+    [trimmed],
   );
 
   const openTmdbMoreInfo = (item: TmdbMediaItem) => {
@@ -139,9 +193,12 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
     });
   };
 
-  const topResult = trimmed && (category === 'all' || category === 'movie' || category === 'tv')
-    ? filteredTmdb[0]
-    : undefined;
+  const topResult =
+    trimmed && (category === 'all' || category === 'movie' || category === 'tv')
+      ? filteredTmdb[0]
+      : undefined;
+
+  const isBusy = tmdbLoading || musicLoading;
 
   return (
     <div
@@ -152,15 +209,25 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
         position: 'absolute',
         inset: 0,
         zIndex: 55,
-        background: 'rgba(8, 10, 16, 0.72)',
-        backdropFilter: 'blur(52px) saturate(1.4)',
-        WebkitBackdropFilter: 'blur(52px) saturate(1.4)',
+        background: 'rgba(8, 10, 16, 0.96)',
         padding: 'var(--tvos-safe-vertical) var(--tvos-safe-horizontal)',
         display: 'flex',
         flexDirection: 'column',
         gap: '24px',
       }}
     >
+      <h1
+        style={{
+          position: 'absolute',
+          width: '1px',
+          height: '1px',
+          overflow: 'hidden',
+          clip: 'rect(0 0 0 0)',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        Search
+      </h1>
       {/* tvOS 27 Top Search Toolbar */}
       <div className="tvos-search-toolbar" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
         <SearchCloseButton onActivate={onClose} />
@@ -195,10 +262,11 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
               fontFamily: 'var(--tvos-font-text)',
             }}
           />
-          {query ? (
+          {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
+              aria-label="Clear search query"
               style={{
                 background: 'rgba(255,255,255,0.18)',
                 border: 'none',
@@ -211,20 +279,6 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
             >
               Clear
             </button>
-          ) : (
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: 'rgba(255,255,255,0.58)',
-              }}
-            >
-              <SystemSymbol name="mic" size={16} />
-              <span>Dictation Ready</span>
-            </div>
           )}
         </div>
       </div>
@@ -256,10 +310,9 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
 
       {/* Scrollable Results Stage */}
       <div
-        key={category}
-        aria-busy={loading}
+        aria-busy={isBusy}
         style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '28px', overflowY: 'auto', padding: '4px' }}
-        className="no-scrollbar tvos-pane-fade tvos-search-results"
+        className="no-scrollbar tvos-search-results"
       >
         {/* Top Result Spotlight when querying */}
         {topResult && (
@@ -272,18 +325,32 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
         {/* Movies & TV Shows Grid */}
         {(category === 'all' || category === 'movie' || category === 'tv') && (
           <div>
-            <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px', color: 'var(--tvos-text-secondary)' }}>
+            <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px', color: 'var(--tvos-text-secondary)' }}>
               {trimmed
                 ? `${category === 'movie' ? 'Movies' : category === 'tv' ? 'TV Shows' : 'Movies & TV Shows'}`
-                : 'Trending on Apple TV'}
-            </h3>
-            {loading && filteredTmdb.length === 0 ? (
+                : 'Trending Now'}
+            </h2>
+            {tmdbLoading && filteredTmdb.length === 0 ? (
               <TvSkeletonPosterGrid
                 count={10}
                 heading={false}
                 label="Searching movies and series"
               />
-            ) : filteredTmdb.length === 0 && !loading ? (
+            ) : tmdbError && filteredTmdb.length === 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '14px' }}>
+                <div style={{ fontSize: '17px', color: 'var(--tvos-text-secondary)' }}>
+                  Could not reach the catalog right now.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRetryToken((n) => n + 1)}
+                  className="tv-focusable liquid-glass-pill"
+                  style={{ height: '42px', padding: '0 18px', fontSize: '15px', fontWeight: 600 }}
+                >
+                  Try again
+                </button>
+              </div>
+            ) : filteredTmdb.length === 0 && !tmdbLoading ? (
               <div style={{ fontSize: '17px', color: 'var(--tvos-text-secondary)' }}>
                 No matching titles found.
               </div>
@@ -303,39 +370,45 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({
         )}
 
         {/* Music Results */}
-        {category === 'music' && loading && musicResults.length === 0 && (
+        {category === 'music' && musicLoading && musicResults.length === 0 && (
           <div>
-            <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px', color: 'var(--tvos-text-secondary)' }}>
+            <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px', color: 'var(--tvos-text-secondary)' }}>
               Apple Music
-            </h3>
-            <TvSkeletonPosterGrid count={10} heading={false} label="Searching Apple Music" />
+            </h2>
+            <TvSkeletonPosterGrid count={10} cardAspect="square" heading={false} label="Searching Apple Music" />
           </div>
         )}
 
         {(category === 'music' || (category === 'all' && trimmed && musicResults.length > 0)) && (
           <div>
-            <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px', color: 'var(--tvos-text-secondary)' }}>
+            <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px', color: 'var(--tvos-text-secondary)' }}>
               Apple Music
-            </h3>
-            <div className="tvos-search-result-grid tvos-search-music-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-poster-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
-              {musicResults.slice(0, 10).map((track) => (
-                <SearchMusicCard
-                  key={track.id}
-                  id={`search-music-${track.id}`}
-                  track={track}
-                  onActivate={() => playMusicResult(track)}
-                />
-              ))}
-            </div>
+            </h2>
+            {musicResults.length === 0 && !musicLoading ? (
+              <div style={{ fontSize: '17px', color: 'var(--tvos-text-secondary)' }}>
+                No matching tracks found.
+              </div>
+            ) : (
+              <div className="tvos-search-result-grid tvos-search-music-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--tvos-grid-poster-min), 1fr))', gap: 'var(--tvos-space-3)' }}>
+                {musicResults.slice(0, 10).map((track) => (
+                  <SearchMusicCard
+                    key={track.id}
+                    id={`search-music-${track.id}`}
+                    track={track}
+                    onActivate={() => playMusicResult(track)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )}
 
         {/* Search in Apps Launcher */}
         {(category === 'all' || category === 'apps') && matchingApps.length > 0 && (
           <div>
-            <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '14px', color: 'var(--tvos-text-secondary)' }}>
+            <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '14px', color: 'var(--tvos-text-secondary)' }}>
               Search in Apps
-            </h3>
+            </h2>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
               {matchingApps.map((app) => (
                 <SearchAppPill
@@ -398,15 +471,16 @@ const SearchCategoryTab: React.FC<{
   );
 };
 
-const TopResultSpotlight: React.FC<{
+const TopResultSpotlight = React.memo<{
   item: TmdbMediaItem;
   onActivate: () => void;
-}> = ({ item, onActivate }) => {
+}>(({ item, onActivate }) => {
   const { focusProps } = useFocusable<HTMLButtonElement>({
     id: `search-top-${item.mediaType}-${item.id}`,
     scope: 'search',
     onActivate,
   });
+  const [imgFailed, setImgFailed] = useState(false);
   const bgImg = item.backdropUrl || item.posterUrl;
 
   return (
@@ -427,10 +501,15 @@ const TopResultSpotlight: React.FC<{
         flexShrink: 0,
       }}
     >
-      {bgImg && (
+      {bgImg && !imgFailed && (
         <img
           src={bgImg}
+          srcSet={item.backdropUrl ? tmdbBackdropSrcSet(bgImg) : tmdbPosterSrcSet(bgImg)}
+          sizes="(max-width: 700px) 94vw, 88vw"
           alt={item.title}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.72 }}
         />
       )}
@@ -469,18 +548,19 @@ const TopResultSpotlight: React.FC<{
       </div>
     </button>
   );
-};
+});
 
-const SearchResultCard: React.FC<{
+const SearchResultCard = React.memo<{
   id: string;
   item: TmdbMediaItem;
   onActivate: () => void;
-}> = ({ id, item, onActivate }) => {
+}>(({ id, item, onActivate }) => {
   const { focusProps } = useFocusable<HTMLButtonElement>({
     id,
     scope: 'search',
     onActivate,
   });
+  const [imgFailed, setImgFailed] = useState(false);
 
   const bgImg = item.posterUrl || item.backdropUrl;
 
@@ -501,10 +581,16 @@ const SearchResultCard: React.FC<{
         color: '#ffffff',
       }}
     >
-      {bgImg && (
+      {bgImg && !imgFailed && (
         <img
           src={bgImg}
+          srcSet={item.posterUrl ? tmdbPosterSrcSet(bgImg) : tmdbBackdropSrcSet(bgImg)}
+          sizes="(max-width: 640px) 44vw, 200px"
           alt={item.title}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       )}
@@ -528,18 +614,19 @@ const SearchResultCard: React.FC<{
       </div>
     </button>
   );
-};
+});
 
-const SearchMusicCard: React.FC<{
+const SearchMusicCard = React.memo<{
   id: string;
   track: MusicTrackItem;
   onActivate: () => void;
-}> = ({ id, track, onActivate }) => {
+}>(({ id, track, onActivate }) => {
   const { focusProps } = useFocusable<HTMLButtonElement>({
     id,
     scope: 'search',
     onActivate,
   });
+  const [imgFailed, setImgFailed] = useState(false);
 
   return (
     <button
@@ -558,10 +645,14 @@ const SearchMusicCard: React.FC<{
         color: '#ffffff',
       }}
     >
-      {track.artworkUrl && (
+      {track.artworkUrl && !imgFailed && (
         <img
           src={track.artworkUrl}
           alt={track.title}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       )}
@@ -585,7 +676,7 @@ const SearchMusicCard: React.FC<{
       </div>
     </button>
   );
-};
+});
 
 const SearchAppPill: React.FC<{
   id: string;

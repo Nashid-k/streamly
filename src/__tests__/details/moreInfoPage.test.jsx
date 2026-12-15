@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import { MoreInfoPage } from "../../tvos/components/MoreInfoPage";
+import { BANNER_TRAILER_DELAY_MS, MoreInfoPage } from "../../tvos/components/MoreInfoPage";
 import { FocusProvider } from "../../tvos/focus/FocusManager";
 
 /* ── tvOS More Info page ───────────────────────────────────────────────────
@@ -187,6 +187,9 @@ describe("MoreInfoPage restored sections", () => {
     expect(castCard.querySelector(".mi-cast-face")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Britt Lower/ })).toBeInTheDocument();
 
+    // Add to Up Next feature has been removed from title details.
+    expect(screen.queryByRole("button", { name: /Up Next/i })).toBeNull();
+
     // Collection, studio and creator rails.
     expect(
       await screen.findByRole("heading", { name: "Part of Severance Collection" }),
@@ -282,5 +285,85 @@ describe("MoreInfoPage restored sections", () => {
 
     await waitFor(() => expect(mocks.fetchMediaDetails).toHaveBeenCalledTimes(2));
     expect(await titleHeading()).toBeInTheDocument();
+  });
+
+  it("renders seasons in a dropdown and loads episodes for the picked season", async () => {
+    renderPage();
+    await titleHeading();
+    await screen.findByText("Good News About Hell");
+
+    const trigger = screen.getByRole("button", { name: /Season selector/i });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("listbox", { name: "Seasons" })).toBeNull();
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const listbox = screen.getByRole("listbox", { name: "Seasons" });
+    expect(listbox).toBeInTheDocument();
+
+    const season2Option = screen.getByRole("option", { name: /Season 2/i });
+    fireEvent.click(season2Option);
+
+    await waitFor(() => expect(mocks.fetchTvSeasonEpisodes).toHaveBeenCalledWith(95396, 2));
+    expect(screen.queryByRole("listbox", { name: "Seasons" })).toBeNull();
+  });
+
+  it("plays the banner trailer muted after a short delay and pauses when player opens", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { rerender } = render(
+        <FocusProvider initialScope="more-info">
+          <MoreInfoPage
+            item={item}
+            watchedEntry={null}
+            paused={false}
+            onPlay={vi.fn()}
+            onSelectItem={vi.fn()}
+            onSelectCast={vi.fn()}
+            onClose={vi.fn()}
+          />
+        </FocusProvider>,
+      );
+
+      await titleHeading();
+      await screen.findByText("First Aired");
+
+      // Not active before the delay expires.
+      expect(document.querySelector('iframe[title="Severance preview"]')).toBeNull();
+
+      await act(async () => {
+        vi.advanceTimersByTime(BANNER_TRAILER_DELAY_MS - 100);
+      });
+      expect(document.querySelector('iframe[title="Severance preview"]')).toBeNull();
+
+      await act(async () => {
+        vi.advanceTimersByTime(150);
+      });
+
+      const bannerFrame = document.querySelector('iframe[title="Severance preview"]');
+      expect(bannerFrame).toBeTruthy();
+      expect(bannerFrame.getAttribute("src")).toContain("autoplay=1");
+      expect(bannerFrame.getAttribute("src")).toContain("mute=1");
+      expect(screen.getByRole("button", { name: "Unmute preview" })).toBeInTheDocument();
+
+      // Opening the full player pauses the background banner trailer.
+      rerender(
+        <FocusProvider initialScope="more-info">
+          <MoreInfoPage
+            item={item}
+            watchedEntry={null}
+            paused={true}
+            onPlay={vi.fn()}
+            onSelectItem={vi.fn()}
+            onSelectCast={vi.fn()}
+            onClose={vi.fn()}
+          />
+        </FocusProvider>,
+      );
+
+      expect(document.querySelector('iframe[title="Severance preview"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

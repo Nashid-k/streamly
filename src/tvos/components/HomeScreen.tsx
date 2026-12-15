@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { tmdbBackdropSrcSet, tmdbPosterSrcSet } from '../../utils/artwork';
 import { APPS } from '../data/apps';
-import { useFocusable, useFocusManager } from '../focus/FocusManager';
+import { useFocusActions, useFocusable, useIsFocusPrefix } from '../focus/FocusManager';
 import {
   buildCatalogRail,
   buildHomeRailBlueprints,
@@ -26,7 +27,6 @@ import { TvSkeletonHero, TvSkeletonPosterRail } from './TvSkeleton';
 interface HomeScreenProps {
   activeProfile: UserProfile;
   continueWatchingItems?: (TopShelfHeroItem & { progressValue: number })[];
-  upNextItems?: TopShelfHeroItem[];
   onResumeContinueWatching?: (item: TopShelfHeroItem) => void;
   onOpenHistory?: () => void;
   nowPlayingMusic?: MediaPlaybackItem | null;
@@ -41,7 +41,7 @@ interface HomeScreenProps {
 
 type RailStatus = 'loading' | 'ready' | 'error';
 
-const RAILS_INITIAL = 5;
+const RAILS_INITIAL = 3;
 const RAILS_STEP = 3;
 
 function homeBlueprints(): ProviderRailBlueprint[] {
@@ -69,7 +69,6 @@ function homeBlueprints(): ProviderRailBlueprint[] {
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   activeProfile,
   continueWatchingItems = [],
-  upNextItems = [],
   onResumeContinueWatching,
   onOpenHistory,
   nowPlayingMusic,
@@ -81,7 +80,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenSearch,
   onOpenControlCenter,
 }) => {
-  const { activeScope, focusedId, setFocus } = useFocusManager();
+  const { setFocus } = useFocusActions();
+  const isTopShelfFocused = useIsFocusPrefix('home', 'topshelf-');
   const dockApps = useMemo(() => APPS.filter((a) => a.inDock), []);
   const gridApps = useMemo(() => APPS.filter((a) => !a.inDock), []);
   const railApps = useMemo(
@@ -113,10 +113,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const loadingMoreRailIds = useRef<Set<string>>(new Set());
 
-  // Fetch provider hero catalogs for Top Shelf (kept, but authentic TMDB provider discover)
+  const railsRef = useRef<CatalogRail[]>(rails);
+  railsRef.current = rails;
+
+  // Fetch active dock app immediately so Top Shelf paints without contention,
+  // then warm remaining provider catalogs shortly after so initial rails load fast.
   useEffect(() => {
     let cancelled = false;
-    railApps.forEach((app) => {
+    const loadProvider = (app: AppDefinition) => {
       if (!app.tmdbProviderId) return;
       fetchProviderCatalog(app.tmdbProviderId, app.name)
         .then(({ featured }) => {
@@ -129,9 +133,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         .catch(() => {
           if (!cancelled) setProviderRailStatus((prev) => ({ ...prev, [app.id]: 'error' }));
         });
-    });
+    };
+
+    const primary = railApps[0];
+    if (primary) loadProvider(primary);
+
+    const staggerTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      railApps.slice(1).forEach(loadProvider);
+    }, 1200);
+
     return () => {
       cancelled = true;
+      window.clearTimeout(staggerTimer);
     };
   }, [railApps]);
 
@@ -145,8 +159,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
 
     (async () => {
-      const batchSize = 3;
+      const batchSize = 2;
       for (let i = 0; i < toLoad.length; i += batchSize) {
+        if (i > 0 && !cancelled) {
+          await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+        }
         const batch = toLoad.slice(i, i + batchSize);
         const results = await Promise.all(batch.map((bp) => buildCatalogRail(bp.id, bp.title, bp.query, bp.subtitle, { ranked: bp.ranked, limit: bp.limit })));
         if (cancelled) return;
@@ -208,6 +225,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   // Vertical infinite scroll: reveal more rail blueprints.
   useEffect(() => {
+    if (railsLoading || rails.length === 0) return undefined;
     const root = mainRef.current;
     const target = loadMoreRef.current;
     if (!root || !target) return undefined;
@@ -219,14 +237,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           setVisibleRailCount((c) => Math.min(c + RAILS_STEP, blueprints.length));
         }
       },
-      { root, rootMargin: '700px 0px' },
+      { root, rootMargin: '350px 0px' },
     );
     obs.observe(target);
     return () => obs.disconnect();
-  }, [blueprints.length, visibleRailCount, railsLoading]);
+  }, [blueprints.length, visibleRailCount, railsLoading, rails.length]);
 
   const loadMoreForRail = useCallback(async (railId: string) => {
-    const rail = rails.find((r) => r.id === railId);
+    const rail = railsRef.current.find((r) => r.id === railId);
     if (!rail || !rail.hasMore) return;
     if (loadingMoreRailIds.current.has(railId)) return;
     loadingMoreRailIds.current.add(railId);
@@ -249,37 +267,39 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     } finally {
       loadingMoreRailIds.current.delete(railId);
     }
-  }, [rails]);
+  }, []);
 
-  const isTopShelfFocused =
-    activeScope === 'home' &&
-    Boolean(focusedId && focusedId.startsWith('topshelf-'));
+  const markGridScrolledDown = useCallback(() => {
+    setIsGridScrolledDown(true);
+  }, []);
 
   const activeProviderCatalog = providerCatalogs[activeDockApp.id];
-  const activeProviderIndex = railApps.findIndex((app) => app.id === activeDockApp.id);
-  const titlesClaimedByEarlierProviders = new Set(
-    railApps.slice(0, Math.max(0, activeProviderIndex)).flatMap((app) =>
-      (providerCatalogs[app.id]?.featured ?? []).map((item) => `${item.mediaType}:${item.id}`),
-    ),
-  );
-  const shelfItems: TopShelfHeroItem[] = (activeProviderCatalog?.featured ?? [])
-    .filter((item) => Boolean(item.backdropUrl))
-    .filter((item) => !titlesClaimedByEarlierProviders.has(`${item.mediaType}:${item.id}`))
-    .slice(0, 8)
-    .map((item) => ({
-      id: `${activeDockApp.id}-${item.mediaType}-${item.id}`,
-      tmdbId: item.id,
-      mediaType: item.mediaType,
-      title: item.title,
-      subtitle: item.overview || `Now streaming on ${activeDockApp.name}.`,
-      badge: activeDockApp.name,
-      category: item.mediaType === 'tv' ? 'Series' : 'Movie',
-      rating: `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? `  •  ${item.releaseYear}` : ''}`,
-      gradient: activeDockApp.brandGradient ?? 'linear-gradient(120deg, #101826, #1f334d)',
-      accentColor: activeDockApp.brandColor ?? '#0a84ff',
-      backdropUrl: item.backdropUrl,
-      posterUrl: item.posterUrl,
-    }));
+  const shelfItems: TopShelfHeroItem[] = useMemo(() => {
+    const activeProviderIndex = railApps.findIndex((app) => app.id === activeDockApp.id);
+    const titlesClaimedByEarlierProviders = new Set(
+      railApps.slice(0, Math.max(0, activeProviderIndex)).flatMap((app) =>
+        (providerCatalogs[app.id]?.featured ?? []).map((item) => `${item.mediaType}:${item.id}`),
+      ),
+    );
+    return (activeProviderCatalog?.featured ?? [])
+      .filter((item) => Boolean(item.backdropUrl))
+      .filter((item) => !titlesClaimedByEarlierProviders.has(`${item.mediaType}:${item.id}`))
+      .slice(0, 8)
+      .map((item) => ({
+        id: `${activeDockApp.id}-${item.mediaType}-${item.id}`,
+        tmdbId: item.id,
+        mediaType: item.mediaType,
+        title: item.title,
+        subtitle: item.overview || `Now streaming on ${activeDockApp.name}.`,
+        badge: activeDockApp.name,
+        category: item.mediaType === 'tv' ? 'Series' : 'Movie',
+        rating: `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? `  •  ${item.releaseYear}` : ''}`,
+        gradient: activeDockApp.brandGradient ?? 'linear-gradient(120deg, #101826, #1f334d)',
+        accentColor: activeDockApp.brandColor ?? '#0a84ff',
+        backdropUrl: item.backdropUrl,
+        posterUrl: item.posterUrl,
+      }));
+  }, [activeDockApp, activeProviderCatalog, providerCatalogs, railApps]);
   const heroLoading = providerRailStatus[activeDockApp.id] === 'loading';
 
   const handleFocusDockApp = (app: AppDefinition) => {
@@ -327,6 +347,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       posterUrl: item.posterUrl,
     });
   }, [onMoreInfoTopShelf]);
+
+  const handleMoreInfoRailItem = useCallback(
+    (item: TmdbMediaItem) => openMoreInfoFromItem(null, item),
+    [openMoreInfoFromItem],
+  );
+
+  const continueCards = useMemo(
+    () =>
+      continueWatchingItems.map((continueItem) => ({
+        raw: continueItem,
+        cardItem: {
+          id: continueItem.tmdbId ?? 0,
+          mediaType: continueItem.mediaType ?? 'movie',
+          title: continueItem.title,
+          overview: continueItem.subtitle,
+          backdropUrl: continueItem.backdropUrl ?? null,
+          posterUrl: continueItem.posterUrl ?? null,
+          voteAverage: 0,
+          releaseYear: '',
+        } as TmdbMediaItem,
+      })),
+    [continueWatchingItems],
+  );
 
   return (
     <main
@@ -476,11 +519,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       )}
 
       <div className="tvos-home-personal-rails">
-          {continueWatchingItems.length > 0 && (
+          {continueCards.length > 0 && (
             <section className="tvos-home-rail-section tvos-home-continue-section" aria-label="Continue Watching">
               <div className="tvos-home-rail-heading">
                 <div>
-                  <h3>Continue Watching</h3>
+                  <h2>Continue Watching</h2>
                   <p>Pick up exactly where you left off</p>
                 </div>
                 <button type="button" className="tvos-home-see-all" onClick={onOpenHistory} aria-label="View all watch history">
@@ -488,24 +531,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </button>
               </div>
               <div className="no-scrollbar tvos-home-rail-track tvos-home-continue-track" aria-label="Continue watching titles">
-                {continueWatchingItems.map((continueItem) => (
+                {continueCards.map(({ raw: continueItem, cardItem }) => (
                   <HomeRailCard
                     key={`continue-${continueItem.id}`}
                     id={`home-continue-${continueItem.id}`}
-                    item={{
-                      id: continueItem.tmdbId ?? 0,
-                      mediaType: continueItem.mediaType ?? 'movie',
-                      title: continueItem.title,
-                      overview: continueItem.subtitle,
-                      backdropUrl: continueItem.backdropUrl ?? null,
-                      posterUrl: continueItem.posterUrl ?? null,
-                      voteAverage: 0,
-                      releaseYear: '',
-                    }}
+                    item={cardItem}
                     progressValue={continueItem.progressValue}
                     subtitleOverride={`${Math.round(continueItem.progressValue)}% watched • Resume`}
                     wide
-                    onFocusCard={() => setIsGridScrolledDown(true)}
+                    onFocusCard={markGridScrolledDown}
                     onActivate={() => onResumeContinueWatching?.(continueItem)}
                   />
                 ))}
@@ -529,7 +563,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         <AppGrid
           apps={gridApps}
-          onFocusGridApp={() => setIsGridScrolledDown(true)}
+          onFocusGridApp={markGridScrolledDown}
           onOpenApp={onOpenApp}
         />
 
@@ -542,62 +576,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             paddingBottom: 'var(--tvos-safe-vertical)',
           }}
         >
-          {upNextItems.length > 0 && (
-            <section className="tvos-home-rail-section" aria-label="Up Next Watchlist">
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '0 var(--tvos-safe-horizontal)',
-                  marginBottom: '16px',
-                }}
-              >
-                <h3
-                  style={{
-                    fontFamily: 'var(--tvos-font-display)',
-                    fontSize: '26px',
-                    fontWeight: 700,
-                    letterSpacing: '-0.01em',
-                  }}
-                >
-                  Up Next • {activeProfile.name}
-                </h3>
-              </div>
-              <div
-                className="no-scrollbar"
-                style={{
-                  display: 'flex',
-                  gap: '22px',
-                  overflowX: 'auto',
-                  padding: '10px var(--tvos-safe-horizontal) 18px',
-                }}
-              >
-                {upNextItems.map((upItem) => (
-                  <HomeRailCard
-                    key={`upnext-${upItem.id}`}
-                    id={`home-upnext-${upItem.id}`}
-                    item={{
-                      id: upItem.tmdbId ?? 0,
-                      mediaType: upItem.mediaType ?? 'movie',
-                      title: upItem.title,
-                      overview: upItem.subtitle,
-                      backdropUrl: upItem.backdropUrl ?? null,
-                      posterUrl: upItem.posterUrl ?? null,
-                      voteAverage: 0,
-                      releaseYear: '',
-                    }}
-                    subtitleOverride={upItem.badge ? `${upItem.badge} • ${upItem.category}` : upItem.category}
-                    onFocusCard={() => setIsGridScrolledDown(true)}
-                    onActivate={() => onMoreInfoTopShelf(upItem)}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
 
           {railsLoading && rails.length === 0 &&
-            Array.from({ length: 4 }).map((_, i) => (
+            Array.from({ length: 3 }).map((_, i) => (
               <TvSkeletonPosterRail key={`home-rail-skel-${i}`} label="Loading titles" count={8} />
             ))}
 
@@ -605,9 +586,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <HomeRailSection
               key={rail.id}
               rail={rail}
-              onFocusCard={() => setIsGridScrolledDown(true)}
-              onMoreInfo={(item) => openMoreInfoFromItem(null, item)}
-              onLoadMore={() => loadMoreForRail(rail.id)}
+              onFocusCard={markGridScrolledDown}
+              onMoreInfo={handleMoreInfoRailItem}
+              onLoadMore={loadMoreForRail}
             />
           ))}
 
@@ -622,23 +603,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   );
 };
 
-const HomeRailSection: React.FC<{
+const HomeRailSection = React.memo<{
   rail: CatalogRail;
   onFocusCard: () => void;
   onMoreInfo: (item: TmdbMediaItem) => void;
-  onLoadMore: () => void;
-}> = ({ rail, onFocusCard, onMoreInfo, onLoadMore }) => {
+  onLoadMore: (railId: string) => void;
+}>(({ rail, onFocusCard, onMoreInfo, onLoadMore }) => {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el || !rail.hasMore) return undefined;
+    let rafId = 0;
     const onScroll = () => {
-      const remaining = el.scrollWidth - el.scrollLeft - el.clientWidth;
-      if (remaining < 700) onLoadMore();
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const remaining = el.scrollWidth - el.scrollLeft - el.clientWidth;
+        if (remaining < 700) onLoadMore(rail.id);
+      });
     };
     el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [rail.hasMore, rail.id, rail.page, onLoadMore]);
 
   return (
@@ -654,7 +643,7 @@ const HomeRailSection: React.FC<{
         }}
       >
         <div>
-          <h3
+          <h2
             style={{
               fontFamily: 'var(--tvos-font-display)',
               fontSize: '26px',
@@ -664,7 +653,7 @@ const HomeRailSection: React.FC<{
             }}
           >
             {rail.title}
-          </h3>
+          </h2>
           {rail.subtitle && <p style={{ fontSize: '14px', opacity: 0.72 }}>{rail.subtitle}</p>}
         </div>
       </div>
@@ -687,7 +676,7 @@ const HomeRailSection: React.FC<{
                 id={`home-rail-${rail.id}-${item.mediaType}-${item.id}`}
                 item={item}
                 onFocusCard={onFocusCard}
-                onActivate={() => onMoreInfo(item)}
+                onSelectItem={onMoreInfo}
               />
             </div>
           ) : (
@@ -696,7 +685,7 @@ const HomeRailSection: React.FC<{
               id={`home-rail-${rail.id}-${item.mediaType}-${item.id}`}
               item={item}
               onFocusCard={onFocusCard}
-              onActivate={() => onMoreInfo(item)}
+              onSelectItem={onMoreInfo}
             />
           )
         ))}
@@ -708,23 +697,31 @@ const HomeRailSection: React.FC<{
       </div>
     </section>
   );
-};
+});
 
-const HomeRailCard: React.FC<{
+const HomeRailCard = React.memo<{
   id: string;
   item: TmdbMediaItem;
   subtitleOverride?: string;
   wide?: boolean;
   progressValue?: number;
   onFocusCard: () => void;
-  onActivate: () => void;
-}> = ({ id, item, subtitleOverride, wide = false, progressValue = 0, onFocusCard, onActivate }) => {
+  onActivate?: () => void;
+  onSelectItem?: (item: TmdbMediaItem) => void;
+}>(({ id, item, subtitleOverride, wide = false, progressValue = 0, onFocusCard, onActivate, onSelectItem }) => {
+  const handleActivate = useCallback(() => {
+    if (onSelectItem) onSelectItem(item);
+    else onActivate?.();
+  }, [item, onActivate, onSelectItem]);
+
   const { focusProps } = useFocusable<HTMLButtonElement>({
     id,
     scope: 'home',
     onFocus: onFocusCard,
-    onActivate,
+    onActivate: handleActivate,
   });
+  const [imgFailed, setImgFailed] = useState(false);
+  const imgSrc = wide ? item.backdropUrl || item.posterUrl : item.posterUrl || item.backdropUrl;
 
   return (
     <button
@@ -744,11 +741,16 @@ const HomeRailCard: React.FC<{
         color: '#ffffff',
       }}
     >
-      {(wide ? item.backdropUrl || item.posterUrl : item.posterUrl || item.backdropUrl) && (
+      {imgSrc && !imgFailed && (
         <img
-          src={wide ? item.backdropUrl || item.posterUrl : item.posterUrl || item.backdropUrl}
-          alt={wide ? "" : item.title}
+          src={imgSrc}
+          srcSet={wide ? tmdbBackdropSrcSet(imgSrc) : tmdbPosterSrcSet(imgSrc)}
+          sizes={wide ? '(max-width: 640px) 78vw, 390px' : '(max-width: 640px) 44vw, 220px'}
+          alt={wide ? '' : item.title}
           loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       )}
@@ -788,4 +790,4 @@ const HomeRailCard: React.FC<{
       )}
     </button>
   );
-};
+});

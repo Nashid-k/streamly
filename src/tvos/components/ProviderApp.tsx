@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { tmdbBackdropSrcSet, tmdbPosterSrcSet } from '../../utils/artwork';
 import { logError } from '../../utils/debugLogger';
 import { useFocusable } from '../focus/FocusManager';
 import {
@@ -35,7 +36,7 @@ const PROVIDER_TABS = [
   { id: 'tv', label: 'TV Shows' },
 ] as const;
 
-const RAILS_INITIAL = 4;
+const RAILS_INITIAL = 3;
 const RAILS_STEP = 3;
 
 function blueprintForMode(
@@ -110,6 +111,13 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const loadingMoreRailIds = useRef<Set<string>>(new Set());
+  const railsRef = useRef<CatalogRail[]>(rails);
+  railsRef.current = rails;
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  useEffect(() => {
+    setHeroImgFailed(false);
+  }, [app.id, activeTab, reloadKey]);
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -134,9 +142,12 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
     }
 
     (async () => {
-      // Load in small batches to feel responsive.
-      const batchSize = 3;
+      // Load in small batches to feel responsive without flooding network/DOM.
+      const batchSize = 2;
       for (let i = 0; i < toLoad.length; i += batchSize) {
+        if (i > 0 && !cancelled) {
+          await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+        }
         const batch = toLoad.slice(i, i + batchSize);
         const results = await Promise.all(batch.map((bp) => buildCatalogRail(bp.id, bp.title, bp.query, bp.subtitle, { ranked: bp.ranked, limit: bp.limit })));
         if (cancelled) return;
@@ -169,6 +180,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
 
   // Vertical infinite scroll: reveal more rail blueprints when near bottom.
   useEffect(() => {
+    if (loadingInitial || rails.length === 0) return undefined;
     const root = scrollContainerRef.current;
     const target = loadMoreRef.current;
     if (!root || !target) return undefined;
@@ -180,11 +192,11 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
           setVisibleCount((c) => Math.min(c + RAILS_STEP, blueprints.length));
         }
       },
-      { root, rootMargin: '600px 0px' },
+      { root, rootMargin: '300px 0px' },
     );
     obs.observe(target);
     return () => obs.disconnect();
-  }, [blueprints.length, visibleCount, loadingInitial]);
+  }, [blueprints.length, visibleCount, loadingInitial, rails.length]);
 
   const hero = useMemo(() => {
     for (const rail of rails) {
@@ -242,7 +254,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
   };
 
   const loadMoreForRail = useCallback(async (railId: string): Promise<boolean> => {
-    const rail = rails.find((r) => r.id === railId);
+    const rail = railsRef.current.find((r) => r.id === railId);
     if (!rail || !rail.hasMore) return false;
     if (loadingMoreRailIds.current.has(railId)) return false;
     loadingMoreRailIds.current.add(railId);
@@ -274,7 +286,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
     } finally {
       loadingMoreRailIds.current.delete(railId);
     }
-  }, [rails]);
+  }, []);
 
   const pageTitle = catalogMode === 'provider' ? app.name : (catalogMode === 'movies' ? 'Movies' : catalogMode === 'series' ? 'TV Shows' : 'Discover');
 
@@ -358,6 +370,18 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
         }}
         className="tvos-provider-content"
       >
+        <h1
+          style={{
+            position: 'absolute',
+            width: '1px',
+            height: '1px',
+            overflow: 'hidden',
+            clip: 'rect(0 0 0 0)',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {pageTitle}
+        </h1>
         {loadingInitial && !hero && (
           <TvSkeletonHero variant="provider" label={`Loading ${pageTitle} catalog`} />
         )}
@@ -379,10 +403,16 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
               boxShadow: '0 28px 70px rgba(0,0,0,0.52)',
             }}
           >
-            {hero.backdropUrl && (
+            {hero.backdropUrl && !heroImgFailed && (
               <img
                 src={hero.backdropUrl}
+                srcSet={tmdbBackdropSrcSet(hero.backdropUrl)}
+                sizes="100vw"
                 alt={hero.title}
+                fetchPriority="high"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setHeroImgFailed(true)}
                 style={{
                   position: 'absolute',
                   inset: 0,
@@ -476,7 +506,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
             rail={rail}
             appId={app.id}
             onMoreInfo={openMoreInfoForTmdb}
-            onLoadMore={() => loadMoreForRail(rail.id)}
+            onLoadMore={loadMoreForRail}
           />
         ))}
 
@@ -515,12 +545,12 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
   );
 };
 
-const RailSection: React.FC<{
+const RailSection = React.memo<{
   rail: CatalogRail;
   appId: string;
   onMoreInfo: (item: TmdbMediaItem) => void;
-  onLoadMore: () => Promise<boolean>;
-}> = ({ rail, appId, onMoreInfo, onLoadMore }) => {
+  onLoadMore: (railId: string) => Promise<boolean>;
+}>(({ rail, appId, onMoreInfo, onLoadMore }) => {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [atStart, setAtStart] = useState(true);
@@ -529,11 +559,11 @@ const RailSection: React.FC<{
   const requestMore = useCallback(async () => {
     setLoadingMore(true);
     try {
-      await onLoadMore();
+      await onLoadMore(rail.id);
     } finally {
       setLoadingMore(false);
     }
-  }, [onLoadMore]);
+  }, [onLoadMore, rail.id]);
 
   // Horizontal "load more" when scrolled near end; also tracks the edges so the
   // pointer arrows can disable themselves instead of scrolling into nothing.
@@ -541,7 +571,9 @@ const RailSection: React.FC<{
     const el = scrollerRef.current;
     if (!el) return undefined;
 
+    let rafId = 0;
     const measure = () => {
+      rafId = 0;
       const remaining = el.scrollWidth - el.scrollLeft - el.clientWidth;
       const start = el.scrollLeft <= 8;
       const end = remaining <= 8;
@@ -550,12 +582,18 @@ const RailSection: React.FC<{
       if (rail.hasMore && remaining < 600) requestMore();
     };
 
+    const scheduleMeasure = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(measure);
+    };
+
     measure();
-    el.addEventListener('scroll', measure, { passive: true });
-    window.addEventListener('resize', measure);
+    el.addEventListener('scroll', scheduleMeasure, { passive: true });
+    window.addEventListener('resize', scheduleMeasure);
     return () => {
-      el.removeEventListener('scroll', measure);
-      window.removeEventListener('resize', measure);
+      el.removeEventListener('scroll', scheduleMeasure);
+      window.removeEventListener('resize', scheduleMeasure);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [rail.hasMore, rail.id, rail.page, requestMore]);
 
@@ -602,7 +640,7 @@ const RailSection: React.FC<{
                 id={`prov-${appId}-${rail.id}-${item.mediaType}-${item.id}`}
                 item={item}
                 showMediaType={rail.mediaType === 'all'}
-                onActivate={() => onMoreInfo(item)}
+                onSelectItem={onMoreInfo}
               />
             );
             if (!rail.ranked) return <React.Fragment key={`${rail.id}-${item.mediaType}-${item.id}`}>{card}</React.Fragment>;
@@ -636,7 +674,7 @@ const RailSection: React.FC<{
       </div>
     </section>
   );
-};
+});
 
 const ProviderTopPill: React.FC<{
   id: string;
@@ -749,18 +787,24 @@ const ProviderSearchCircle: React.FC<{
   );
 };
 
-const RailPosterCard: React.FC<{
+const RailPosterCard = React.memo<{
   id: string;
   item: TmdbMediaItem;
   /** Show a Movie/Series tag — only needed on mixed rails like "Trending Now". */
   showMediaType?: boolean;
-  onActivate: () => void;
-}> = ({ id, item, showMediaType = false, onActivate }) => {
+  onSelectItem: (item: TmdbMediaItem) => void;
+}>(({ id, item, showMediaType = false, onSelectItem }) => {
+  const handleActivate = useCallback(() => {
+    onSelectItem(item);
+  }, [item, onSelectItem]);
+
   const { focusProps } = useFocusable<HTMLButtonElement>({
     id,
     scope: 'app-provider',
-    onActivate,
+    onActivate: handleActivate,
   });
+  const [imgFailed, setImgFailed] = useState(false);
+
   return (
     <button
       {...focusProps}
@@ -779,11 +823,16 @@ const RailPosterCard: React.FC<{
         borderRadius: '16px',
       }}
     >
-      {item.posterUrl && (
+      {item.posterUrl && !imgFailed && (
         <img
           src={item.posterUrl}
+          srcSet={tmdbPosterSrcSet(item.posterUrl)}
+          sizes="(max-width: 640px) 42vw, 210px"
           alt={item.title}
           loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       )}
@@ -808,4 +857,4 @@ const RailPosterCard: React.FC<{
       </div>
     </button>
   );
-};
+});

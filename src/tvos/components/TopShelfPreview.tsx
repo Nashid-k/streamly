@@ -1,4 +1,5 @@
 import React from 'react';
+import { tmdbBackdropSrcSet } from '../../utils/artwork';
 import type { TopShelfHeroItem } from '../types/tvos';
 
 interface TopShelfPreviewProps {
@@ -7,6 +8,8 @@ interface TopShelfPreviewProps {
 }
 
 export const TopShelfPreview: React.FC<TopShelfPreviewProps> = ({ item, expanded }) => {
+  const [imgFailed, setImgFailed] = React.useState(false);
+
   return (
     <div
       className="tvos-top-shelf-preview"
@@ -19,10 +22,16 @@ export const TopShelfPreview: React.FC<TopShelfPreviewProps> = ({ item, expanded
         overflow: 'hidden',
       }}
     >
-      {item.backdropUrl && (
+      {item.backdropUrl && !imgFailed && (
         <img
           src={item.backdropUrl}
+          srcSet={tmdbBackdropSrcSet(item.backdropUrl)}
+          sizes="100vw"
           alt={item.title}
+          fetchPriority="high"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
           style={{
             position: 'absolute',
             inset: 0,

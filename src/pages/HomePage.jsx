@@ -6,25 +6,26 @@ import { APPS } from "../tvos/data/apps";
 import { ControlCenter } from "../tvos/components/ControlCenter";
 import { HomeScreen } from "../tvos/components/HomeScreen";
 import { ScreenSaver } from "../tvos/components/ScreenSaver";
-import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
+import { FocusProvider, useFocusActions } from "../tvos/focus/FocusManager";
 import { buildTitlePath, buildWatchPath, toTopShelfItem } from "../tvos/streamlyBridge";
 import { ROUTES, buildProviderHref } from "../constants/routes";
 import { progressPct } from "../utils/resumeProgress";
+import { useTvosPreferences } from "../tvos/preferences";
 
 // tvOS 27 spring timing for the Control Center overlay (see animations.css).
 const OVERLAY_EXIT_MS = 380;
 
 function HomeShell() {
   const navigate = useNavigate();
-  const { user, myList, continueWatching } = useAppAuth();
-  const { replaceScope, setSystemCallbacks } = useFocusManager();
+  const { user, continueWatching } = useAppAuth();
+  const { replaceScope, setSystemCallbacks } = useFocusActions();
+  const { largerText, toggleLargerText, screenSaverCategory, setScreenSaverCategory } =
+    useTvosPreferences();
   const [showControlCenter, setShowControlCenter] = useState(false);
   const [ccAnim, setCcAnim] = useState("entering");
   const [showScreenSaver, setShowScreenSaver] = useState(false);
-  const [screenSaverCategory, setScreenSaverCategory] = useState("aerials");
   const [audioOutput, setAudioOutput] = useState("HomePod Stereo Pair");
   const [doNotDisturb, setDoNotDisturb] = useState(false);
-  const [largerText, setLargerText] = useState(false);
   const ccTimerRef = useRef(null);
 
   useEffect(() => {
@@ -121,7 +122,7 @@ function HomeShell() {
           title,
           type: entry.type || entry.mediaType || (entry.isSeries ? "tv" : "movie"),
           mediaType: entry.mediaType || entry.type || (entry.isSeries ? "tv" : "movie"),
-          tmdbId: entry.tmdbId || Number(String(rawId).replace(/^tmdb-(?:tv|movie)-/, "")) || undefined,
+          tmdbId: entry.tmdbId || parseInt(String(rawId).replace(/^tmdb-(?:tv|movie)-/, ""), 10) || undefined,
         };
         const item = toTopShelfItem(normalized);
         return item ? { ...item, progressValue: progressPct(entry) } : null;
@@ -129,15 +130,6 @@ function HomeShell() {
       .filter(Boolean)
       .slice(0, 12);
   }, [continueWatching]);
-
-  const upNextItems = useMemo(() => {
-    if (!Array.isArray(myList)) return [];
-    return myList
-      .filter((m) => m && m.id && m.title)
-      .slice(0, 12)
-      .map(toTopShelfItem)
-      .filter(Boolean);
-  }, [myList]);
 
   /* Every dock/grid tile is a real route, never in-page state: the address bar
      must show /providers/netflix, /music or /settings so a refresh (and every
@@ -180,7 +172,6 @@ function HomeShell() {
         <HomeScreen
           activeProfile={activeProfile}
           continueWatchingItems={continueWatchingItems}
-          upNextItems={upNextItems}
           onResumeContinueWatching={handlePlayTopShelf}
           onOpenHistory={() => navigate(ROUTES.HISTORY)}
           onOpenApp={handleOpenApp}
@@ -201,8 +192,7 @@ function HomeShell() {
             doNotDisturb={doNotDisturb}
             onToggleDnd={() => setDoNotDisturb((v) => !v)}
             largerText={largerText}
-            onToggleLargerText={() => setLargerText((v) => !v)}
-            nowPlaying={musicTrack}
+            onToggleLargerText={toggleLargerText}
             onOpenSearch={() => {
               closeControlCenter();
               navigate(ROUTES.SEARCH);

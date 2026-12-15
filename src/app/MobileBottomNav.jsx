@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, useCallback, useLayoutEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { useReducedMotion } from "framer-motion";
+import useOsReducedMotion from "../hooks/useOsReducedMotion";
 import { NAV_ITEMS } from "../constants/navigation";
 import { useI18n } from "../i18n/index.jsx";
 import { usePreferenceValue } from "../context/preferences";
@@ -18,7 +18,7 @@ const PILL_SETTLE_MS = NAV_DURATION_MS + 40;
 function MobileBottomNav() {
   const location = useLocation();
   const { t } = useI18n();
-  const osReducedMotion = useReducedMotion();
+  const osReducedMotion = useOsReducedMotion();
   const prefReduceMotion = usePreferenceValue("reduceMotion", false);
   const reduceMotion = osReducedMotion || !!prefReduceMotion;
 

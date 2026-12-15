@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { MotionLeaf } from "./MotionLeaf";
 
 export default function Popover({

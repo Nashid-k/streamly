@@ -5,7 +5,17 @@ const ITUNES_SEARCH_BASE = 'https://itunes.apple.com/search';
 const RADIO_BROWSER_BASE = 'https://de1.api.radio-browser.info/json/stations';
 const AUDIODB_BASE = 'https://www.theaudiodb.com/api/v1/json/2';
 
+const MAX_MUSIC_CACHE = 100;
 const trackCache = new Map<string, MusicTrackItem[]>();
+
+function setBoundedCache<V>(map: Map<string, V>, key: string, value: V): void {
+  if (map.has(key)) map.delete(key);
+  else if (map.size >= MAX_MUSIC_CACHE) {
+    const oldest = map.keys().next().value;
+    if (oldest !== undefined) map.delete(oldest);
+  }
+  map.set(key, value);
+}
 
 const GRADIENTS = [
   'linear-gradient(145deg, #2a0c1e 0%, #5b183a 55%, #12060e 100%)',
@@ -96,7 +106,7 @@ async function fetchItunesSongs(term: string, limit = 20): Promise<MusicTrackIte
     .filter((r) => r.trackId && (r.trackName || r.collectionName))
     .map((r, i) => mapItunesTrack(r, i));
 
-  if (mapped.length > 0) trackCache.set(key, mapped);
+  if (mapped.length > 0) setBoundedCache(trackCache, key, mapped);
   return mapped;
 }
 
@@ -111,9 +121,14 @@ export async function searchMusicTracks(query: string): Promise<MusicTrackItem[]
 }
 
 export async function fetchNewMusicTracks(): Promise<MusicTrackItem[]> {
+  const cacheKey = 'new:releases';
+  if (trackCache.has(cacheKey)) return trackCache.get(cacheKey)!;
   try {
     const itunesNew = await fetchItunesSongs('new music friday', 15);
-    if (itunesNew.length > 0) return itunesNew;
+    if (itunesNew.length > 0) {
+      setBoundedCache(trackCache, cacheKey, itunesNew);
+      return itunesNew;
+    }
   } catch {
     // Fallback to TheAudioDB trending albums
   }
@@ -127,7 +142,7 @@ export async function fetchNewMusicTracks(): Promise<MusicTrackItem[]> {
       strAlbumThumb?: string | null;
     }[];
   };
-  return (data.trending || []).slice(0, 15).map((alb, idx) => ({
+  const mapped = (data.trending || []).slice(0, 15).map((alb, idx) => ({
     id: `adb-${alb.idAlbum}`,
     title: alb.strAlbum,
     artist: alb.strArtist,
@@ -136,9 +151,11 @@ export async function fetchNewMusicTracks(): Promise<MusicTrackItem[]> {
     previewUrl: null,
     durationSec: 240,
     gradient: pickGradient(alb.idAlbum),
-    format: idx % 2 === 0 ? 'Dolby Atmos' : 'Hi-Res Lossless 24-bit/192kHz',
-    source: 'TheAudioDB',
+    format: (idx % 2 === 0 ? 'Dolby Atmos' : 'Hi-Res Lossless 24-bit/192kHz') as MusicTrackItem['format'],
+    source: 'TheAudioDB' as const,
   }));
+  if (mapped.length > 0) setBoundedCache(trackCache, cacheKey, mapped);
+  return mapped;
 }
 
 interface RawRadioStation {
@@ -172,7 +189,7 @@ export async function fetchRadioStations(): Promise<MusicTrackItem[]> {
         source: 'Apple Music',
       }));
     if (mapped.length > 0) {
-      trackCache.set(key, mapped);
+      setBoundedCache(trackCache, key, mapped);
       return mapped;
     }
   } catch {
@@ -212,15 +229,15 @@ export async function fetchTrackLyrics(artist: string, title: string): Promise<s
       `https://api.lyrics.ovh/v1/${encodeURIComponent(cleanArtist)}/${encodeURIComponent(cleanTitle)}`
     );
     if (!res.ok) {
-      lyricsCache.set(key, null);
+      setBoundedCache(lyricsCache, key, null);
       return null;
     }
     const data = (await res.json()) as { lyrics?: string };
     const text = data.lyrics?.trim() || null;
-    lyricsCache.set(key, text);
+    setBoundedCache(lyricsCache, key, text);
     return text;
   } catch {
-    lyricsCache.set(key, null);
+    setBoundedCache(lyricsCache, key, null);
     return null;
   }
 }

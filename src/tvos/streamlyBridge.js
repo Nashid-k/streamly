@@ -23,14 +23,14 @@ export function toTopShelfItem(m) {
     String(m.id || "").startsWith("tmdb-tv-") ||
     m.type === "tv" ||
     m.mediaType === "tv";
-  const numericId = Number(String(m.id || "").replace(/^tmdb-(?:tv|movie)-/, "")) || undefined;
+  const numericId = parseInt(String(m.id || "").replace(/^tmdb-(?:tv|movie)-/, ""), 10) || undefined;
   return {
     id: String(m.id),
     tmdbId: numericId,
     mediaType: isTv ? "tv" : "movie",
     title: m.title || "Untitled",
     subtitle: m.description || m.overview || "",
-    badge: "Up Next",
+    badge: "Streamly",
     category: isTv ? "Series" : "Movie",
     rating: m.imdbRating ? `★ ${Number(m.imdbRating).toFixed(1)}  •  4K HDR` : "4K HDR",
     gradient: "linear-gradient(120deg, #101826 0%, #1d2f45 50%, #111924 100%)",

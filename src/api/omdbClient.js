@@ -1,7 +1,8 @@
 import { logError, logWarn } from "../utils/debugLogger";
 
 const OMDB_BASE = "https://www.omdbapi.com/";
-const OMDB_API_KEY = import.meta.env.VITE_OMDB_API_KEY || import.meta.env.VITE_OMDB_APIKEY || "";
+const rawOmdbKey = import.meta.env.VITE_OMDB_API_KEY || import.meta.env.VITE_OMDB_APIKEY || "";
+const OMDB_API_KEY = rawOmdbKey.includes("your_omdb_api_key") ? "" : rawOmdbKey;
 
 export function hasOmdbKey() {
   return !!OMDB_API_KEY;

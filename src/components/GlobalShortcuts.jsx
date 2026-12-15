@@ -1,5 +1,4 @@
 import { useEffect, useState, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { MotionFade, MotionLeaf } from "../components/MotionLeaf";
 import { Keyboard, X, Search, ArrowLeft, Play } from "lucide-react";
 import useDialogA11y from "../hooks/useDialogA11y";

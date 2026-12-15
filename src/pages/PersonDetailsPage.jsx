@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Calendar, ChevronLeft, MapPin, RotateCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import useFeedSentinel from "../hooks/useFeedSentinel";
 import { movieService } from "../api/movieService";
 import { CdnImageAdapter } from "../api/cdnImageAdapter";
 import { buildTitlePath } from "../tvos/streamlyBridge";
@@ -9,9 +10,12 @@ import { ROUTES } from "../constants/routes";
 import { SystemSymbol } from "../tvos/components/SystemSymbol";
 import PersonSkeleton from "../components/person/PersonSkeleton";
 import { logEmptyData, reportQueryError } from "../utils/debugLogger";
+import { tmdbPosterSrcSet } from "../utils/artwork";
 import SEO from "../components/SEO";
+import "../tvos/styles/person.css";
 
 const BIO_PREVIEW = 620;
+const CREDITS_PAGE_SIZE = 36;
 
 function formatDate(value) {
   if (!value) return "";
@@ -101,6 +105,19 @@ export default function PersonDetails() {
     }
   }, [loading, personError, id, person]);
 
+  const [portraitFailed, setPortraitFailed] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(CREDITS_PAGE_SIZE);
+  const creditsEndRef = useRef(null);
+
+  useEffect(() => {
+    setPortraitFailed(false);
+    setVisibleCount(CREDITS_PAGE_SIZE);
+  }, [id]);
+
+  useEffect(() => {
+    setVisibleCount(CREDITS_PAGE_SIZE);
+  }, [roleTab]);
+
   const allCredits = useMemo(() => {
     if (!person) return [];
     const seen = new Map();
@@ -115,6 +132,34 @@ export default function PersonDetails() {
     }
     return sortCredits([...seen.values()]);
   }, [person]);
+
+  const activeCredits = useMemo(() => {
+    if (!person) return [];
+    if (roleTab === "all") return allCredits;
+    const rawCredits =
+      roleTab === "acting" ? person.castCredits || [] : person.crewCredits || [];
+    const seen = new Map();
+    for (const movie of rawCredits) {
+      const key = creditKey(movie);
+      if (!seen.has(key)) seen.set(key, movie);
+    }
+    return sortCredits([...seen.values()]);
+  }, [person, roleTab, allCredits]);
+
+  const growCredits = useCallback(() => {
+    setVisibleCount((prev) => Math.min(prev + CREDITS_PAGE_SIZE, activeCredits.length));
+  }, [activeCredits.length]);
+
+  useFeedSentinel({
+    endRef: creditsEndRef,
+    hasMore: visibleCount < activeCredits.length,
+    grow: growCredits,
+  });
+
+  const visibleCredits = useMemo(
+    () => activeCredits.slice(0, visibleCount),
+    [activeCredits, visibleCount],
+  );
 
   const topCredits = useMemo(() => {
     if (!person) return [];
@@ -203,22 +248,6 @@ export default function PersonDetails() {
   const visibleBio = bioTruncated ? `${biography.slice(0, BIO_PREVIEW).trimEnd()}…` : biography;
 
   const hasMultipleRoles = Boolean(person.castCredits?.length > 0 && person.crewCredits?.length > 0);
-  const rawCredits =
-    roleTab === "acting"
-      ? person.castCredits || []
-      : roleTab === "directing"
-        ? person.crewCredits || []
-        : [
-            ...(person.credits || []),
-            ...(person.castCredits || []),
-            ...(person.crewCredits || []),
-          ];
-  const seen = new Map();
-  for (const movie of rawCredits) {
-    const key = creditKey(movie);
-    if (!seen.has(key)) seen.set(key, movie);
-  }
-  const activeCredits = sortCredits([...seen.values()]);
   const activeCount = activeCredits.length;
   const birthday = formatDate(person.birthday);
   const deathday = formatDate(person.deathday);
@@ -232,7 +261,7 @@ export default function PersonDetails() {
         description={`${person.name} — filmography, biography and credits on Streamly.`}
       />
 
-      {person.profileUrl && (
+      {person.profileUrl && !portraitFailed && (
         <div
           className="pp-backdrop"
           aria-hidden="true"
@@ -256,12 +285,14 @@ export default function PersonDetails() {
         <header className="pp-hero">
           <div className="pp-portrait-wrap">
             <div className="pp-portrait">
-              {person.profileUrl ? (
+              {person.profileUrl && !portraitFailed ? (
                 <img
                   src={person.profileUrl}
                   alt={person.name}
                   loading="eager"
                   decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => setPortraitFailed(true)}
                 />
               ) : (
                 <span className="pp-portrait-fallback" aria-hidden="true">
@@ -336,7 +367,14 @@ export default function PersonDetails() {
                 >
                   <span className="pp-card-art">
                     {movie.posterUrl ? (
-                      <img src={movie.posterUrl} alt="" loading={index < 4 ? "eager" : "lazy"} decoding="async" />
+                      <img
+                        src={movie.posterUrl}
+                        srcSet={tmdbPosterSrcSet(movie.posterUrl)}
+                        sizes="(max-width: 640px) 44vw, 200px"
+                        alt=""
+                        loading={index < 2 ? "eager" : "lazy"}
+                        decoding="async"
+                      />
                     ) : (
                       <span className="pp-card-fallback">{movie.title}</span>
                     )}
@@ -384,7 +422,7 @@ export default function PersonDetails() {
               )}
             </div>
             <div className="pp-grid">
-              {activeCredits.map((movie, index) => (
+              {visibleCredits.map((movie, index) => (
                 <button
                   key={`credit-${roleTab}-${creditKey(movie)}`}
                   type="button"
@@ -395,7 +433,15 @@ export default function PersonDetails() {
                 >
                   <span className="pp-card-art">
                     {movie.posterUrl ? (
-                      <img src={movie.posterUrl} alt="" loading={index < 12 ? "eager" : "lazy"} decoding="async" />
+                      <img
+                        src={movie.posterUrl}
+                        srcSet={tmdbPosterSrcSet(movie.posterUrl)}
+                        sizes="(max-width: 640px) 44vw, 200px"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                      />
                     ) : (
                       <span className="pp-card-fallback">{movie.title}</span>
                     )}
@@ -412,6 +458,7 @@ export default function PersonDetails() {
                 </button>
               ))}
             </div>
+            <div ref={creditsEndRef} style={{ height: 1 }} aria-hidden="true" />
           </section>
         )}
 

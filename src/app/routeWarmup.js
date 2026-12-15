@@ -180,7 +180,7 @@ export function startRouteWarmup() {
   // Give the live page first claim on the network/main thread: the hero image,
   // the first rails and their fonts are what LCP and the first interaction
   // depend on. Speculative chunks start once the page has settled.
-  const WARM_START_DELAY_MS = 1500;
+  const WARM_START_DELAY_MS = 4500;
   const kick = () => {
     if (cancelled) return;
     window.setTimeout(() => {

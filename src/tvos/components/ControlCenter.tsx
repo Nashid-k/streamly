@@ -308,7 +308,7 @@ export const ControlCenter: React.FC<ControlCenterProps> = ({
                   padding: '2px 4px 4px',
                 }}
               >
-                Switch household profiles to update Up Next, Apple Music, and personalized recommendations.
+                Switch household profiles to update Watchlist, Apple Music, and personalized recommendations.
               </div>
               {USER_PROFILES.map((p) => (
                 <CCProfileRow

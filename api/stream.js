@@ -51,7 +51,7 @@ import { rateLimit, tooManyRequests, clientIp } from "../server/rateLimit.js";
 import { countUsage } from "../server/usage.js";
 import { assertPublicDestination } from "../server/ssrf.js";
 import { applyCors } from "../server/cors.js";
-import { logInfo, logWarn, logError } from "../src/utils/debugLogger.js";
+import { logDebug, logInfo, logWarn, logError } from "../src/utils/debugLogger.js";
 import {
   json,
   fetchUpstream,
@@ -2895,13 +2895,19 @@ async function handleResolveRivo(body, res) {
     // budget when one Auto rung is still playable through the relay.
     const text = await fetchUpstream(entry.url, {
       referer: RIVO_REFERER,
-      timeoutMs: 4_000,
+      timeoutMs: 6_000,
     });
     variants = parseMasterPlaylist(text, entry.url);
     issueHost(entry.url);
     issueHostsInText(text);
   } catch (error) {
-    logWarn("stream", "RIVO master fetch failed", { message: error?.message });
+    if (error?.name === "AbortError" || error?.name === "TimeoutError") {
+      logDebug("stream", "RIVO master prefetch timed out; falling back to Auto rung", {
+        message: error?.message,
+      });
+    } else {
+      logWarn("stream", "RIVO master fetch failed", { message: error?.message });
+    }
   }
   if (variants.length === 0) {
     variants = [{ uri: entry.url, height: 0, bandwidth: 0 }];

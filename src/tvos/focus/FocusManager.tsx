@@ -5,7 +5,7 @@ import React, {
   useEffect,
   useMemo,
   useRef,
-  useState,
+  useSyncExternalStore,
 } from 'react';
 import type { FocusScope, FocusState, RemoteButton } from '../types/tvos';
 
@@ -30,11 +30,22 @@ interface ScopeEntry {
   focusedId: string | null;
 }
 
-interface FocusContextValue {
+interface FocusSnapshot {
+  scopeStack: ScopeEntry[];
   activeScope: FocusScope;
   focusedId: string | null;
   pressedId: string | null;
   lastDirection: Direction | null;
+}
+
+interface FocusStore {
+  getSnapshot: () => FocusSnapshot;
+  subscribe: (listener: () => void) => () => void;
+  update: (updater: (prev: FocusSnapshot) => FocusSnapshot) => void;
+}
+
+interface FocusActionsValue {
+  store: FocusStore;
   registerNode: (node: FocusNodeRegistration) => () => void;
   setFocus: (id: string) => void;
   clearFocus: () => void;
@@ -53,70 +64,118 @@ export interface SystemRemoteCallbacks {
   onAnyInput?: () => void;
 }
 
-const FocusContext = createContext<FocusContextValue | null>(null);
+const FocusContext = createContext<FocusActionsValue | null>(null);
+
+function buildSnapshot(
+  scopeStack: ScopeEntry[],
+  pressedId: string | null,
+  lastDirection: Direction | null,
+): FocusSnapshot {
+  const top = scopeStack[scopeStack.length - 1];
+  return {
+    scopeStack,
+    activeScope: top.scope,
+    focusedId: top.focusedId,
+    pressedId,
+    lastDirection,
+  };
+}
 
 export const FocusProvider: React.FC<{
   children: React.ReactNode;
   initialScope?: FocusScope;
 }> = ({ children, initialScope = 'home' }) => {
   const nodesRef = useRef<Map<string, FocusNodeRegistration>>(new Map());
-  const [scopeStack, setScopeStack] = useState<ScopeEntry[]>([
-    { scope: initialScope, focusedId: null },
-  ]);
-  const [pressedId, setPressedId] = useState<string | null>(null);
-  const [lastDirection, setLastDirection] = useState<Direction | null>(null);
   const systemCallbacksRef = useRef<SystemRemoteCallbacks>({});
+  const pressedTimerRef = useRef<number | null>(null);
 
-  const currentEntry = scopeStack[scopeStack.length - 1];
-  const activeScope = currentEntry.scope;
-  const focusedId = currentEntry.focusedId;
+  const storeRef = useRef<FocusStore | null>(null);
+  if (!storeRef.current) {
+    let current = buildSnapshot([{ scope: initialScope, focusedId: null }], null, null);
+    const listeners = new Set<() => void>();
+    storeRef.current = {
+      getSnapshot: () => current,
+      subscribe: (listener: () => void) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+      update: (updater) => {
+        const next = updater(current);
+        if (next === current) return;
+        current = next;
+        listeners.forEach((listener) => listener());
+      },
+    };
+  }
+  const store = storeRef.current;
 
   const setSystemCallbacks = useCallback((callbacks: SystemRemoteCallbacks) => {
     systemCallbacksRef.current = callbacks;
   }, []);
 
-  const setFocus = useCallback((id: string) => {
-    setScopeStack((prev) => {
-      const top = prev[prev.length - 1];
-      if (!top || top.focusedId === id) return prev;
-      const next = [...prev];
-      next[next.length - 1] = { ...top, focusedId: id };
-      return next;
-    });
-    const node = nodesRef.current.get(id);
-    if (node?.onFocus) {
-      node.onFocus();
-    }
-  }, []);
+  const setFocus = useCallback(
+    (id: string) => {
+      store.update((prev) => {
+        const top = prev.scopeStack[prev.scopeStack.length - 1];
+        if (!top || top.focusedId === id) return prev;
+        const nextStack = [...prev.scopeStack];
+        nextStack[nextStack.length - 1] = { ...top, focusedId: id };
+        return buildSnapshot(nextStack, prev.pressedId, prev.lastDirection);
+      });
+      const node = nodesRef.current.get(id);
+      if (node?.onFocus) {
+        node.onFocus();
+      }
+    },
+    [store],
+  );
 
   const clearFocus = useCallback(() => {
-    setScopeStack((prev) => {
-      const top = prev[prev.length - 1];
+    store.update((prev) => {
+      const top = prev.scopeStack[prev.scopeStack.length - 1];
       if (!top || top.focusedId === null) return prev;
-      const next = [...prev];
-      next[next.length - 1] = { ...top, focusedId: null };
-      return next;
+      const nextStack = [...prev.scopeStack];
+      nextStack[nextStack.length - 1] = { ...top, focusedId: null };
+      return buildSnapshot(nextStack, prev.pressedId, prev.lastDirection);
     });
-  }, []);
+  }, [store]);
 
-  const pushScope = useCallback((scope: FocusScope, initialFocusId?: string) => {
-    setScopeStack((prev) => [...prev, { scope, focusedId: initialFocusId ?? null }]);
-  }, []);
+  const pushScope = useCallback(
+    (scope: FocusScope, initialFocusId?: string) => {
+      store.update((prev) =>
+        buildSnapshot(
+          [...prev.scopeStack, { scope, focusedId: initialFocusId ?? null }],
+          null,
+          prev.lastDirection,
+        ),
+      );
+    },
+    [store],
+  );
 
   const popScope = useCallback(() => {
-    setScopeStack((prev) => {
-      if (prev.length <= 1) return prev;
-      return prev.slice(0, -1);
+    store.update((prev) => {
+      if (prev.scopeStack.length <= 1) return prev;
+      return buildSnapshot(prev.scopeStack.slice(0, -1), null, prev.lastDirection);
     });
-  }, []);
+  }, [store]);
 
-  const replaceScope = useCallback((scope: FocusScope, initialFocusId?: string) => {
-    setScopeStack((prev) => {
-      const next = [...prev];
-      next[next.length - 1] = { scope, focusedId: initialFocusId ?? null };
-      return next;
-    });
-  }, []);
+  const replaceScope = useCallback(
+    (scope: FocusScope, initialFocusId?: string) => {
+      store.update((prev) => {
+        const top = prev.scopeStack[prev.scopeStack.length - 1];
+        if (top && top.scope === scope && top.focusedId === (initialFocusId ?? null)) {
+          return prev;
+        }
+        const nextStack = [...prev.scopeStack];
+        nextStack[nextStack.length - 1] = { scope, focusedId: initialFocusId ?? null };
+        return buildSnapshot(nextStack, null, prev.lastDirection);
+      });
+    },
+    [store],
+  );
 
   const registerNode = useCallback((node: FocusNodeRegistration) => {
     nodesRef.current.set(node.id, node);
@@ -125,28 +184,48 @@ export const FocusProvider: React.FC<{
     };
   }, []);
 
-  // Ensure active scope points to an existing node when nodes mount or unmount
+  // Ensure active scope points to an existing node when focus state updates,
+  // without forcing FocusProvider (and the whole subtree) to re-render on hover.
   useEffect(() => {
-    if (focusedId === null && document.body.getAttribute('data-input-mode') !== 'remote') {
-      return;
-    }
-    if (focusedId && nodesRef.current.has(focusedId)) {
-      const node = nodesRef.current.get(focusedId);
-      if (node && node.scope === activeScope && !node.disabled) {
+    const validateFocus = () => {
+      const { activeScope, focusedId } = store.getSnapshot();
+      if (focusedId === null && document.body.getAttribute('data-input-mode') !== 'remote') {
         return;
       }
-    }
-    for (const [id, node] of nodesRef.current.entries()) {
-      if (node.scope === activeScope && !node.disabled) {
-        setFocus(id);
-        break;
+      if (focusedId && nodesRef.current.has(focusedId)) {
+        const node = nodesRef.current.get(focusedId);
+        if (node && node.scope === activeScope && !node.disabled) {
+          return;
+        }
       }
-    }
-  }, [activeScope, focusedId, setFocus]);
+      for (const [id, node] of nodesRef.current.entries()) {
+        if (node.scope === activeScope && !node.disabled) {
+          setFocus(id);
+          break;
+        }
+      }
+    };
+    validateFocus();
+    return store.subscribe(validateFocus);
+  }, [store, setFocus]);
+
+  useEffect(
+    () => () => {
+      if (pressedTimerRef.current != null) {
+        window.clearTimeout(pressedTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const moveFocus = useCallback(
     (dir: Direction) => {
-      setLastDirection(dir);
+      const { activeScope, focusedId } = store.getSnapshot();
+      store.update((prev) =>
+        prev.lastDirection === dir
+          ? prev
+          : buildSnapshot(prev.scopeStack, prev.pressedId, dir),
+      );
       const currentNode = focusedId ? nodesRef.current.get(focusedId) : undefined;
 
       // Explicit directional override if configured
@@ -170,7 +249,7 @@ export const FocusProvider: React.FC<{
       }
 
       const candidates = Array.from(nodesRef.current.values()).filter(
-        (n) => n.scope === activeScope && !n.disabled && n.id !== focusedId
+        (n) => n.scope === activeScope && !n.disabled && n.id !== focusedId,
       );
       if (candidates.length === 0) return;
 
@@ -233,19 +312,27 @@ export const FocusProvider: React.FC<{
         });
       }
     },
-    [activeScope, focusedId, setFocus]
+    [setFocus, store],
   );
 
   const activateFocused = useCallback(() => {
+    const { focusedId } = store.getSnapshot();
     if (!focusedId) return;
     const node = nodesRef.current.get(focusedId);
     if (!node || node.disabled) return;
-    setPressedId(focusedId);
-    window.setTimeout(() => {
-      setPressedId((cur) => (cur === focusedId ? null : cur));
+    store.update((prev) => buildSnapshot(prev.scopeStack, focusedId, prev.lastDirection));
+    if (pressedTimerRef.current != null) {
+      window.clearTimeout(pressedTimerRef.current);
+    }
+    pressedTimerRef.current = window.setTimeout(() => {
+      store.update((prev) =>
+        prev.pressedId === focusedId
+          ? buildSnapshot(prev.scopeStack, null, prev.lastDirection)
+          : prev,
+      );
       node.onActivate?.();
     }, 110);
-  }, [focusedId]);
+  }, [store]);
 
   const dispatchRemote = useCallback(
     (button: RemoteButton) => {
@@ -264,7 +351,7 @@ export const FocusProvider: React.FC<{
           break;
         case 'back': {
           const handled = systemCallbacksRef.current.onBack?.();
-          if (!handled && scopeStack.length > 1) {
+          if (!handled && store.getSnapshot().scopeStack.length > 1) {
             popScope();
           }
           break;
@@ -280,7 +367,7 @@ export const FocusProvider: React.FC<{
           break;
       }
     },
-    [activateFocused, moveFocus, popScope, scopeStack.length]
+    [activateFocused, moveFocus, popScope, store],
   );
 
   // Centralized keyboard listener (single source of truth)
@@ -356,12 +443,9 @@ export const FocusProvider: React.FC<{
     };
   }, [dispatchRemote]);
 
-  const value = useMemo<FocusContextValue>(
+  const value = useMemo<FocusActionsValue>(
     () => ({
-      activeScope,
-      focusedId,
-      pressedId,
-      lastDirection,
+      store,
       registerNode,
       setFocus,
       clearFocus,
@@ -372,10 +456,7 @@ export const FocusProvider: React.FC<{
       setSystemCallbacks,
     }),
     [
-      activeScope,
-      focusedId,
-      pressedId,
-      lastDirection,
+      store,
       registerNode,
       setFocus,
       clearFocus,
@@ -384,16 +465,68 @@ export const FocusProvider: React.FC<{
       replaceScope,
       dispatchRemote,
       setSystemCallbacks,
-    ]
+    ],
   );
 
   return <FocusContext.Provider value={value}>{children}</FocusContext.Provider>;
 };
 
+export function useFocusActions() {
+  const ctx = useContext(FocusContext);
+  if (!ctx) throw new Error('useFocusActions must be used within FocusProvider');
+  return useMemo(
+    () => ({
+      registerNode: ctx.registerNode,
+      setFocus: ctx.setFocus,
+      clearFocus: ctx.clearFocus,
+      pushScope: ctx.pushScope,
+      popScope: ctx.popScope,
+      replaceScope: ctx.replaceScope,
+      dispatchRemote: ctx.dispatchRemote,
+      setSystemCallbacks: ctx.setSystemCallbacks,
+    }),
+    [ctx],
+  );
+}
+
+export function useIsFocusPrefix(scope: FocusScope, prefix: string): boolean {
+  const ctx = useContext(FocusContext);
+  if (!ctx) throw new Error('useIsFocusPrefix must be used within FocusProvider');
+  return useSyncExternalStore(
+    ctx.store.subscribe,
+    () => {
+      const s = ctx.store.getSnapshot();
+      return s.activeScope === scope && Boolean(s.focusedId && s.focusedId.startsWith(prefix));
+    },
+    () => false,
+  );
+}
+
 export function useFocusManager() {
   const ctx = useContext(FocusContext);
   if (!ctx) throw new Error('useFocusManager must be used within FocusProvider');
-  return ctx;
+  const snap = useSyncExternalStore(
+    ctx.store.subscribe,
+    ctx.store.getSnapshot,
+    ctx.store.getSnapshot,
+  );
+  return useMemo(
+    () => ({
+      activeScope: snap.activeScope,
+      focusedId: snap.focusedId,
+      pressedId: snap.pressedId,
+      lastDirection: snap.lastDirection,
+      registerNode: ctx.registerNode,
+      setFocus: ctx.setFocus,
+      clearFocus: ctx.clearFocus,
+      pushScope: ctx.pushScope,
+      popScope: ctx.popScope,
+      replaceScope: ctx.replaceScope,
+      dispatchRemote: ctx.dispatchRemote,
+      setSystemCallbacks: ctx.setSystemCallbacks,
+    }),
+    [snap.activeScope, snap.focusedId, snap.pressedId, snap.lastDirection, ctx],
+  );
 }
 
 export interface UseFocusableOptions {
@@ -412,7 +545,7 @@ export interface UseFocusableOptions {
 }
 
 export function useFocusable<T extends HTMLElement = HTMLDivElement>(
-  options: UseFocusableOptions
+  options: UseFocusableOptions,
 ) {
   const {
     id,
@@ -430,14 +563,9 @@ export function useFocusable<T extends HTMLElement = HTMLDivElement>(
   } = options;
 
   const ref = useRef<T | null>(null);
-  const {
-    activeScope,
-    focusedId,
-    pressedId,
-    registerNode,
-    setFocus,
-    clearFocus,
-  } = useFocusManager();
+  const ctx = useContext(FocusContext);
+  if (!ctx) throw new Error('useFocusable must be used within FocusProvider');
+  const { store, registerNode, setFocus, clearFocus } = ctx;
 
   const onActivateRef = useRef(onActivate);
   onActivateRef.current = onActivate;
@@ -462,8 +590,22 @@ export function useFocusable<T extends HTMLElement = HTMLDivElement>(
     });
   }, [id, scope, group, disabled, nextUp, nextDown, nextLeft, nextRight, registerNode]);
 
-  const isFocused = activeScope === scope && focusedId === id;
-  const isPressed = activeScope === scope && pressedId === id;
+  // Subscribe only to this element's own focus/pressed bitmask so pointer
+  // movement across 100+ cards only re-renders the two affected elements.
+  const stateKey = useSyncExternalStore(
+    store.subscribe,
+    () => {
+      const s = store.getSnapshot();
+      const inScope = s.activeScope === scope;
+      const focused = inScope && s.focusedId === id ? 1 : 0;
+      const pressed = inScope && s.pressedId === id ? 1 : 0;
+      return `${focused}:${pressed}`;
+    },
+    () => '0:0',
+  );
+
+  const isFocused = stateKey.charCodeAt(0) === 49; // '1'
+  const isPressed = stateKey.charCodeAt(2) === 49; // '1'
 
   let focusState: FocusState = 'default';
   if (receded) focusState = 'receded';
@@ -472,27 +614,27 @@ export function useFocusable<T extends HTMLElement = HTMLDivElement>(
   else if (selected) focusState = 'selected';
 
   const handleMouseEnter = useCallback(() => {
-    if (activeScope === scope && !disabled) {
+    if (disabled) return;
+    if (store.getSnapshot().activeScope === scope) {
       setFocus(id);
     }
-  }, [activeScope, disabled, id, scope, setFocus]);
+  }, [disabled, id, scope, setFocus, store]);
 
   const handleMouseLeave = useCallback(() => {
-    if (
-      document.body.getAttribute('data-input-mode') !== 'remote' &&
-      activeScope === scope &&
-      focusedId === id
-    ) {
+    if (document.body.getAttribute('data-input-mode') === 'remote') return;
+    const s = store.getSnapshot();
+    if (s.activeScope === scope && s.focusedId === id) {
       clearFocus();
     }
-  }, [activeScope, clearFocus, focusedId, id, scope]);
+  }, [clearFocus, id, scope, store]);
 
   const handleClick = useCallback(() => {
-    if (activeScope === scope && !disabled) {
+    if (disabled) return;
+    if (store.getSnapshot().activeScope === scope) {
       setFocus(id);
       onActivateRef.current?.();
     }
-  }, [activeScope, disabled, id, scope, setFocus]);
+  }, [disabled, id, scope, setFocus, store]);
 
   return {
     ref,

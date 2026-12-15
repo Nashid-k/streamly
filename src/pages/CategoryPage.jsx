@@ -121,7 +121,7 @@ export default function CategoryPage() {
 
   if (isLoading || isFallbackLoading)
     return (
-      <div className="main-content content-page content-page--collection">
+      <div ref={pageRef} className="main-content content-page content-page--collection">
         <div className="content-page__inner">
         {seo}
         <ContentPageHeader
@@ -144,7 +144,7 @@ export default function CategoryPage() {
 
   if (!category && allMovies.length === 0) {
     return (
-      <div className="main-content content-page content-page--collection">
+      <div ref={pageRef} className="main-content content-page content-page--collection">
         <div className="content-page__inner">
         {seo}
         <ContentPageHeader
@@ -161,9 +161,8 @@ export default function CategoryPage() {
           actions={
             <button
               type="button"
-              className="btn-primary"
+              className="btn btn-primary"
               onClick={() => navigate(ROUTES.HOME)}
-
             >
               Explore Trending Titles
             </button>

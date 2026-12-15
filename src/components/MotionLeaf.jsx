@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import useOsReducedMotion from "../hooks/useOsReducedMotion";
 import { SPRING, FADE, MODAL_PANEL, REVEAL, revealAt } from "../constants/motion";
 import { usePreferenceValue } from "../context/preferences";
 
@@ -25,7 +25,7 @@ import { usePreferenceValue } from "../context/preferences";
  * CSS `prefers-reduced-motion` block in player.css.
  */
 export function MotionLeaf() {
-  const osReduced = useReducedMotion();
+  const osReduced = useOsReducedMotion();
   const prefReduceMotion = usePreferenceValue("reduceMotion", false);
   const reduceMotion = osReduced || !!prefReduceMotion;
 
@@ -76,7 +76,7 @@ export function MotionLeaf() {
  * the full MODAL_PANEL travel.
  */
 export function MotionFade({ children, ...rest }) {
-  const osReduced = useReducedMotion();
+  const osReduced = useOsReducedMotion();
   const prefReduceMotion = usePreferenceValue("reduceMotion", false);
   // Same combined gate as MotionLeaf — see its docstring.
   const reduceMotion = osReduced || !!prefReduceMotion;

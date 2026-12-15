@@ -28,3 +28,22 @@ export function sceneHues(id) {
     .reduce((sum, char) => sum + char.charCodeAt(0), 0);
   return [205 + (seed % 45), 255 + (seed % 35)];
 }
+
+const TMDB_SIZE_RE = /^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)(\/.+)$/;
+
+function buildTmdbSrcSet(url, widths) {
+  if (!url || typeof url !== "string") return undefined;
+  const match = TMDB_SIZE_RE.exec(url);
+  if (!match) return undefined;
+  const [, prefix, file] = match;
+  return widths.map((w) => `${prefix}w${w}${file} ${w}w`).join(", ");
+}
+
+export function tmdbPosterSrcSet(url) {
+  return buildTmdbSrcSet(url, [185, 342, 500]);
+}
+
+export function tmdbBackdropSrcSet(url) {
+  return buildTmdbSrcSet(url, [300, 780, 1280]);
+}
+

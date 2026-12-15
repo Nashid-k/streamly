@@ -16,6 +16,7 @@ export type SymbolName =
   | 'accessibility'
   | 'chevronLeft'
   | 'chevronRight'
+  | 'chevronDown'
   | 'checkmark'
   | 'shuffle'
   | 'remote'
@@ -23,7 +24,8 @@ export type SymbolName =
   | 'waveform'
   | 'mic'
   | 'gear'
-  | 'history';
+  | 'history'
+  | 'speakerMuted';
 
 interface SystemSymbolProps {
   name: SymbolName;
@@ -149,6 +151,12 @@ export const SystemSymbol: React.FC<SystemSymbolProps> = ({
           <path d="M9.5 5.5L16 12l-6.5 6.5" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
+    case 'chevronDown':
+      return (
+        <svg {...common}>
+          <path d="M6 9l6 6 6-6" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
     case 'checkmark':
       return (
         <svg {...common}>
@@ -203,6 +211,13 @@ export const SystemSymbol: React.FC<SystemSymbolProps> = ({
         <svg {...common}>
           <circle cx="12" cy="12" r="3.2" stroke={color} strokeWidth="1.8" />
           <path d="M12 3.5v2M12 18.5v2M4.6 7.8l1.7 1M17.7 15.2l1.7 1M3.5 12h2M18.5 12h2M4.6 16.2l1.7-1M17.7 8.8l1.7-1" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+    case 'speakerMuted':
+      return (
+        <svg {...common}>
+          <path d="M11 5.5L6.5 9.2H3.5v5.6h3l4.5 3.7V5.5z" fill={color} />
+          <path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke={color} strokeWidth="1.9" strokeLinecap="round" />
         </svg>
       );
   }

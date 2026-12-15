@@ -244,6 +244,8 @@ button {
 
 .tvos-home-rail-section {
   min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
 }
 
 .tvos-home-rail-section > div:first-child {
@@ -252,6 +254,7 @@ button {
   padding-inline: max(var(--tvos-safe-horizontal), 4vw) !important;
 }
 
+.tvos-home-rail-section h2,
 .tvos-home-rail-section h3 {
   font-size: clamp(20px, 1.8vw, 28px) !important;
   font-weight: 720 !important;
@@ -434,6 +437,7 @@ button {
     margin-bottom: 10px !important;
   }
 
+  .tvos-home-rail-section h2,
   .tvos-home-rail-section h3 {
     font-size: 19px !important;
   }
@@ -566,6 +570,7 @@ button {
   padding-inline: var(--home-gutter) !important;
   margin-bottom: 14px !important;
 }
+.tvos-home-screen .tvos-home-rail-section h2,
 .tvos-home-screen .tvos-home-rail-section h3 {
   font-size: clamp(20px, 1.8vw, 29px) !important;
   letter-spacing: -.035em !important;
@@ -714,6 +719,7 @@ button {
     padding-inline: 20px !important;
     margin-bottom: 10px !important;
   }
+  .tvos-home-screen .tvos-home-rail-section h2,
   .tvos-home-screen .tvos-home-rail-section h3 {
     font-size: 19px !important;
   }
@@ -1293,6 +1299,11 @@ body,
   .tvos-provider-rail-more { transition: none; }
 }
 
+.tvos-provider-catalog {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
 .tvos-provider-catalog h3 {
   margin-bottom: clamp(12px, 2vw, 22px) !important;
   font-size: clamp(20px, 2.2vw, 30px) !important;
@@ -1593,6 +1604,7 @@ body,
     font-size: 12px !important;
   }
   .tvos-search-results { gap: 20px !important; }
+  .tvos-search-results h2,
   .tvos-search-results h3 {
     font-size: 16px !important;
     margin-bottom: 12px !important;
@@ -1679,7 +1691,11 @@ body,
   margin-inline: auto;
   padding-bottom: max(40px, env(safe-area-inset-bottom)) !important;
 }
-.tvos-watchlist-section { min-width: 0; }
+.tvos-watchlist-section {
+  min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 280px;
+}
 .tvos-watchlist-card {
   position: relative;
   width: 100%;
@@ -1741,7 +1757,7 @@ body,
     padding: 0 8px !important;
     gap: 8px !important;
   }
-  .tvos-settings-nav > div:first-child > div:first-child { font-size: 20px !important; }
+  .tvos-settings-nav > div:first-child > :first-child { font-size: 20px !important; }
   .tvos-settings-nav .liquid-glass-nav-tab {
     flex: 0 0 auto;
     min-height: 42px;
@@ -3185,4 +3201,11 @@ body,
   .content-page--library .history-group .card-remove-button {
     transition: none;
   }
+}
+
+/* Avoid promoting hundreds of resting poster cards to GPU compositor layers */
+.tv-media-card:not(:hover):not(:focus-visible):not([data-focus-state="focused"]):not([data-focus-state="pressed"]),
+.tvos-home-poster-card:not(:hover):not(:focus-visible):not([data-focus-state="focused"]):not([data-focus-state="pressed"]),
+.pp-card:not(:hover):not(:focus-visible):not([data-focus-state="focused"]):not([data-focus-state="pressed"]) {
+  will-change: auto;
 }

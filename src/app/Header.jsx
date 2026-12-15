@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useIsFetching } from "@tanstack/react-query";
+import useOsReducedMotion from "../hooks/useOsReducedMotion";
 import { Search, Settings, ChevronLeft } from "lucide-react";
 import { DURATION_2, EASE_2 } from "../constants/motion";
 import { useI18n } from "../i18n/index.jsx";
@@ -24,7 +24,7 @@ function Header() {
   const navigate = useNavigate();
   const { user, addSearch } = useAppAuth();
   const { t } = useI18n();
-  const osReducedMotion = useReducedMotion();
+  const osReducedMotion = useOsReducedMotion();
   const prefReduceMotion = usePreferenceValue("reduceMotion", false);
   const reduceMotion = osReducedMotion || !!prefReduceMotion;
   const detailBack = useDetailBack();

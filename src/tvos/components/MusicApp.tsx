@@ -9,6 +9,7 @@ import {
 } from '../services/music';
 import type { MediaPlaybackItem, MusicTrackItem } from '../types/tvos';
 import { SystemSymbol } from './SystemSymbol';
+import { TvSkeletonPosterGrid } from './TvSkeleton';
 
 interface MusicAppProps {
   hiResLossless: boolean;
@@ -45,8 +46,8 @@ export const MusicApp: React.FC<MusicAppProps> = ({
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<MusicTabId>('home');
-  const [tracks, setTracks] = useState<MusicTrackItem[]>(() => getFallbackMusicTracks());
-  const [loading, setLoading] = useState(false);
+  const [tracks, setTracks] = useState<MusicTrackItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -180,7 +181,7 @@ export const MusicApp: React.FC<MusicAppProps> = ({
             gap: '12px',
           }}
         >
-          <div
+          <h1
             style={{
               fontFamily: 'var(--tvos-font-display)',
               fontSize: '28px',
@@ -189,7 +190,7 @@ export const MusicApp: React.FC<MusicAppProps> = ({
             }}
           >
             Music
-          </div>
+          </h1>
           <MusicBackPill onActivate={onClose} />
         </div>
         {MUSIC_TABS.map((t) => (
@@ -248,7 +249,8 @@ export const MusicApp: React.FC<MusicAppProps> = ({
           <SystemSymbol name="search" size={20} color="rgba(255,255,255,0.75)" />
           <input
             ref={searchInputRef}
-            type="text"
+            type="search"
+            aria-label="Search songs, artists, or albums"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search songs, artists, or albums..."
@@ -265,6 +267,7 @@ export const MusicApp: React.FC<MusicAppProps> = ({
           {query && (
             <button
               type="button"
+              aria-label="Clear search"
               onClick={() => setQuery('')}
               style={{
                 background: 'rgba(255,255,255,0.16)',
@@ -342,7 +345,9 @@ export const MusicApp: React.FC<MusicAppProps> = ({
               </span>
             )}
           </div>
-          {tracks.length === 0 && !loading ? (
+          {loading && tracks.length === 0 ? (
+            <TvSkeletonPosterGrid count={10} cardAspect="square" heading={false} label={`Loading ${sectionHeading}`} />
+          ) : tracks.length === 0 && !loading ? (
             <div style={{ fontSize: '18px', color: 'var(--tvos-text-secondary)', padding: '24px 0' }}>
               No matching songs found for &ldquo;{trimmedQuery}&rdquo;.
             </div>
@@ -444,16 +449,18 @@ const MusicFeaturePill: React.FC<{
   );
 };
 
-const AlbumCard: React.FC<{
+const AlbumCard = React.memo<{
   id: string;
   track: MusicTrackItem;
   onActivate: () => void;
-}> = ({ id, track, onActivate }) => {
+}>(({ id, track, onActivate }) => {
   const { focusProps } = useFocusable<HTMLButtonElement>({
     id,
     scope: 'app-apple-music',
     onActivate,
   });
+  const [imgFailed, setImgFailed] = useState(false);
+
   return (
     <button
       {...focusProps}
@@ -471,10 +478,14 @@ const AlbumCard: React.FC<{
         color: '#ffffff',
       }}
     >
-      {track.artworkUrl && (
+      {track.artworkUrl && !imgFailed && (
         <img
           src={track.artworkUrl}
           alt={track.title}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
           style={{
             position: 'absolute',
             inset: 0,
@@ -489,7 +500,7 @@ const AlbumCard: React.FC<{
         style={{
           position: 'absolute',
           inset: 0,
-          background: track.artworkUrl
+          background: track.artworkUrl && !imgFailed
             ? 'linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.88) 100%)'
             : 'transparent',
           padding: '18px',
@@ -554,4 +565,4 @@ const AlbumCard: React.FC<{
       </div>
     </button>
   );
-};
+});

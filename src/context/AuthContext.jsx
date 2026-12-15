@@ -13,8 +13,7 @@
 // The bearer token issued by verify/login is what /api/sync checks, so cloud
 // sync needed no rework — only the subject key changed from the old provider id to
 // `accountId` (the account's Mongo _id).
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { AnimatePresence } from "framer-motion";
+import { lazy, Suspense, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { AppContext, SyncStatusContext } from "./auth";
 import { useMyList, useContinueWatching, useSearchHistory, useMyCollections } from "../hooks/useUserData";
 import { mergeListsById } from "../utils/mergeRemote";
@@ -23,7 +22,8 @@ import { morphCollections } from "../hooks/collectionMorph";
 import { readPreferencesSnapshot, applyRemotePreferences } from "../utils/preferencesSnapshot";
 import { queryClient } from "../queryClient";
 import { removePersistedQueryCache } from "../queryCachePersister";
-import SignInDialog from "../components/auth/SignInDialog";
+
+const SignInDialog = lazy(() => import("../components/auth/SignInDialog"));
 
 const SYNC_TOKEN_KEY = "streamly_sync_token";
 const USER_KEY = "streamly_user";
@@ -692,16 +692,16 @@ function discardLocalLibrary() {
             AnimatePresence is kept around it so the dismiss still fades out
             instead of vanishing — the rest of the app cross-fades every route
             change, and a modal that blinks out is felt. */}
-        <>
-          {signIn.open && (
+        {signIn.open && (
+          <Suspense fallback={null}>
             <SignInDialog
               key={`${signIn.mode}:${signIn.reason}`}
               initialMode={signIn.mode}
               reason={signIn.reason}
               onClose={closeSignIn}
             />
-          )}
-        </>
+          </Suspense>
+        )}
       </SyncStatusContext.Provider>
     </AppContext.Provider>
   );

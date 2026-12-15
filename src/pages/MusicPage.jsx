@@ -4,12 +4,13 @@ import SEO from "../components/SEO";
 import { ROUTES } from "../constants/routes";
 import { MediaPlayer } from "../tvos/components/MediaPlayer";
 import { MusicApp } from "../tvos/components/MusicApp";
-import { FocusProvider, useFocusManager } from "../tvos/focus/FocusManager";
+import { FocusProvider, useFocusActions } from "../tvos/focus/FocusManager";
 
 function MusicShell() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { replaceScope, setSystemCallbacks } = useFocusManager();
+  const [animateEntrance] = useState(() => location.key !== "default");
+  const { replaceScope, setSystemCallbacks } = useFocusActions();
   const [hiResLossless, setHiResLossless] = useState(true);
   const [autoMix, setAutoMix] = useState(false);
   const [musicTrack, setMusicTrack] = useState(null);
@@ -41,7 +42,7 @@ function MusicShell() {
 
   return (
     <div className="tvos-stage">
-      <div className="tvos-app-transition" data-anim="entering">
+      <div className="tvos-app-transition" data-anim={animateEntrance ? "entering" : undefined}>
         <MusicApp
           hiResLossless={hiResLossless}
           onToggleHiRes={() => setHiResLossless((v) => !v)}

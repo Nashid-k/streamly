@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import { PRESS_SCALE } from "../constants/motion";
 import { MotionLeaf } from "./MotionLeaf";
 import { ChevronUp } from "lucide-react";

@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { CloudOff, FolderOpen, RotateCcw, ArrowLeft } from "lucide-react";
 import AmbientBackground from "../components/AmbientBackground";
 import SEO from "../components/SEO";
@@ -14,35 +15,34 @@ export default function ExploreCollectionsPage() {
   const { t } = useI18n();
   const { publicCollections } = useMyCollections();
   const { myList } = useMyList();
-  const [remoteCollections, setRemoteCollections] = useState([]);
-  const [loadError, setLoadError] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [retryToken, setRetryToken] = useState(0);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setIsLoading(true);
-    setLoadError(null);
-    fetchPublicCollections({ signal: controller.signal })
-      .then(setRemoteCollections)
-      .catch((error) => {
-        if (error?.name === "AbortError") return;
-        if (error instanceof ExploreError) {
-          setLoadError(error);
-          logWarn("publicCollections", "Explore listing failed.", { message: error?.message });
-        } else {
-          setLoadError(new ExploreError(error?.message || "Unknown error"));
-        }
-      })
-      .finally(() => setIsLoading(false));
-    return () => controller.abort();
-  }, [retryToken]);
+  const {
+    data: remoteCollections = [],
+    isLoading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ["public-collections"],
+    queryFn: ({ signal }) => fetchPublicCollections({ signal }),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
 
-  const retry = useCallback(() => setRetryToken((n) => n + 1), []);
+  useEffect(() => {
+    if (queryError) {
+      logWarn("publicCollections", "Explore listing failed.", { message: queryError?.message });
+    }
+  }, [queryError]);
+
+  const loadError = queryError
+    ? queryError instanceof ExploreError
+      ? queryError
+      : new ExploreError(queryError?.message || "Unknown error")
+    : null;
 
   // Merge the viewer's own public collections with every user's public
   // collections from the backend, deduped by publicId (own copy wins — it
@@ -94,7 +94,7 @@ export default function ExploreCollectionsPage() {
               <p className="text-sm text-white/65">{t("explore.errorMessage")}</p>
               <button
                 type="button"
-                onClick={retry}
+                onClick={() => refetch()}
                 className="browse-pill glass"
               >
                 <RotateCcw size={14} />
@@ -118,16 +118,10 @@ export default function ExploreCollectionsPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {merged.map((collection) => (
-                <div
-                  key={collection.publicId}
-
-
-
-                >
+                <div key={collection.publicId}>
                   <Link
                     to={buildCollectionHref(collection.publicId)}
                     className="flex items-center gap-3.5 rounded-[18px] border border-white/10 bg-white/[0.045] p-4 backdrop-blur-xl transition-colors duration-300 hover:bg-white/[0.09] hover:border-white/20"
-
                   >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.07]">
                       <FolderOpen size={18} />
