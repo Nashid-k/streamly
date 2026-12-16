@@ -35,6 +35,7 @@ import {
 import { logWarn } from "../../../utils/debugLogger";
 import { formatAirsDate, isEpAired } from "../../../utils/titleDetails";
 import { fmtTime } from "../nativePlayerHelpers";
+import { isSyntheticTouchClick } from "../nativePlayerGestures";
 
 const SIZE_OPTIONS = [
   { value: 0, label: "S" },
@@ -323,6 +324,12 @@ export default function ApplePlayerShell(props) {
   const prevPlayingRef = useRef(playing);
   const prevEverPlayedRef = useRef(everPlayed);
   const suppressNextTransitionHudRef = useRef(false);
+  /* A touch tap ALSO ends in a synthesised click/dblclick. The touch handlers
+     own mobile gestures (double tap = seek/toggle), so the mouse handlers must
+     ignore that synthetic pair — otherwise one centre double tap paused via
+     touch AND toggled via click (net: nothing), went fullscreen via dblclick,
+     and a side double tap seeked three times. */
+  const lastTouchAtRef = useRef(0);
   const timers = useRef({
     center: null,
     rewind: null,
@@ -1044,6 +1051,8 @@ export default function ApplePlayerShell(props) {
       ) {
         return;
       }
+      // Synthetic click from a touch: the touch release already decided.
+      if (isSyntheticTouchClick(performance.now(), lastTouchAtRef.current)) return;
       if (panel || libraryOpen || cloudOpen || activeTab) {
         closeTransient();
         return;
@@ -1316,7 +1325,10 @@ export default function ApplePlayerShell(props) {
           onTouchStart={(e) => {
             if (e.target.closest?.("[data-player-control-surface]")) return;
             if (e.target.closest?.('[role$="dialog"]')) return;
-            if (panel) return;
+            if (panel || libraryOpen || cloudOpen || activeTab) return;
+            // Mark the whole touch sequence: its synthetic click/dblclick is
+            // handled by the touch path below, not by the mouse handlers.
+            lastTouchAtRef.current = performance.now();
             onVideoTouchStart?.(e);
           }}
           onTouchMove={(e) => {
@@ -1328,7 +1340,9 @@ export default function ApplePlayerShell(props) {
           onTouchEnd={(e) => {
             if (e.target.closest?.("[data-player-control-surface]")) return;
             if (e.target.closest?.('[role$="dialog"]')) return;
-            if (panel) {
+            if (panel || libraryOpen || cloudOpen || activeTab) {
+              // A tap outside an open sheet dismisses it — it must not also
+              // seek or toggle playback underneath.
               closeTransient();
               if (e.cancelable) e.preventDefault();
               return;
@@ -1340,6 +1354,9 @@ export default function ApplePlayerShell(props) {
             if (e.target.closest?.("[data-player-control-surface]")) return;
             if (e.target.closest?.('[role$="dialog"]')) return;
             if (panel || libraryOpen) return;
+            // Double tap on a phone must not toggle fullscreen — rotate/chrome
+            // changes mid-gesture are what made centre double tap feel broken.
+            if (isSyntheticTouchClick(performance.now(), lastTouchAtRef.current)) return;
             if (timers.current.sideClick) {
               window.clearTimeout(timers.current.sideClick);
               timers.current.sideClick = null;

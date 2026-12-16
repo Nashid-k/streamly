@@ -144,6 +144,7 @@ export default function GenrePage() {
                     { label: "Popular", value: "Popularity" },
                     { label: "Top Rated", value: "Rating" },
                     { label: "Newest", value: "Year (Newest)" },
+                    { label: "Oldest", value: "Year (Oldest)" },
                   ].map((opt) => (
                     <Chip
                       key={opt.value}

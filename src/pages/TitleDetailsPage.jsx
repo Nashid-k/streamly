@@ -11,6 +11,7 @@ import { buildTitlePath, toStreamlyMovie } from "../tvos/streamlyBridge";
 import { ROUTES, buildPersonHref, buildTitleHref, isWatchRoute } from "../constants/routes";
 import { warmResolve } from "../api/warmResolve";
 import { logError } from "../utils/debugLogger";
+import useTitleLogo from "../hooks/useTitleLogo";
 
 const NativePlayerView = React.lazy(() => import("../components/NativePlayerView"));
 
@@ -70,6 +71,13 @@ function TitleDetailsShell() {
       posterUrl: location.state?.movie?.posterUrl,
     };
   }, [id, location.pathname, location.state]);
+
+  const streamlyId = item.tmdbId ? `tmdb-${item.mediaType}-${item.tmdbId}` : undefined;
+  const { logoUrl } = useTitleLogo(
+    { id: streamlyId, title: item.title, logoUrl: details?.logoUrl },
+    "TitleDetailsPage",
+    streamlyId,
+  );
 
   useEffect(() => {
     setDetails(null);
@@ -360,7 +368,7 @@ function TitleDetailsShell() {
                 subtitle={playingItem.subtitle}
                 overview={playingItem.subtitle || details?.overview || ""}
                 backdropUrl={playingItem.backdropUrl || ""}
-                posterUrl={details?.logoUrl || playingItem.posterUrl || item.posterUrl || ""}
+                posterUrl={logoUrl || details?.logoUrl || playingItem.posterUrl || item.posterUrl || ""}
                 onClose={closePlayer}
               />
             </React.Suspense>

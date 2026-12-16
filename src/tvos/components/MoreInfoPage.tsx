@@ -419,7 +419,7 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
       title: displayTitle,
       subtitle: overview,
       backdropUrl: displayBackdrop,
-      posterUrl: displayPoster,
+      posterUrl: logoUrl || displayPoster,
       seasonNumber: isTv ? selectedSeason : undefined,
       episodeNumber: playEpisodeNumber,
       runtimeMinutes: playRuntimeMinutes,
@@ -430,6 +430,7 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
     displayPoster,
     displayTitle,
     isTv,
+    logoUrl,
     item,
     onPlay,
     overview,
@@ -446,14 +447,14 @@ export const MoreInfoPage: React.FC<MoreInfoPageProps> = ({
         title: displayTitle,
         subtitle: episode.overview || overview,
         backdropUrl: episode.stillUrl || displayBackdrop,
-        posterUrl: displayPoster,
+        posterUrl: logoUrl || displayPoster,
         seasonNumber: episode.seasonNumber,
         episodeNumber: episode.episodeNumber,
         runtimeMinutes: episode.runtimeMinutes,
         episodes: playbackEpisodes,
       });
     },
-    [displayBackdrop, displayPoster, displayTitle, item, onPlay, overview, playbackEpisodes],
+    [displayBackdrop, displayPoster, displayTitle, item, logoUrl, onPlay, overview, playbackEpisodes],
   );
 
   const handlePickSeason = useCallback((seasonNumber: number) => {

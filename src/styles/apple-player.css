@@ -300,11 +300,12 @@
 }
 
 .np-apple .np-apple-loader {
-  width: 54px;
-  height: 54px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   border: 3px solid rgba(255, 255, 255, 0.16);
-  border-top-color: #aac7ff;
+  border-top-color: var(--ap-primary);
+  box-shadow: 0 0 18px rgba(170, 199, 255, 0.22);
   animation: np-apple-spin 0.9s linear infinite;
 }
 
@@ -1738,4 +1739,178 @@
   border-radius: 9999px;
   background-color: rgba(14, 14, 16, 0.82);
   color: var(--ap-on-surface-variant);
+}
+
+/* ── Phone landscape & short viewports ───────────────────────────────────────
+   The chrome above is sized for a desktop window: 32px gutters, a 40px title
+   and 48–56px orbs. A phone in landscape is roughly 740–900 x 360–430, so those
+   sizes ate most of the picture and the transport overflowed. Size by the SHORT
+   edge (height) instead of the width, and keep the notch's safe areas clear —
+   in landscape the sensor housing sits on the left/right, not the top. */
+@media (orientation: landscape) and (max-height: 560px), (max-height: 520px) {
+  .np-apple {
+    --ap-section: 10px;
+    --ap-gutter-xl: 14px;
+    --ap-gutter-lg: 12px;
+  }
+
+  /* Top bar */
+  .np-apple .ap-topbar {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    gap: 8px;
+  }
+  .np-apple .ap-topbar h1 {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .np-apple .ap-topbar-left .text-label-sm {
+    display: none;
+  }
+  .np-apple .ap-orb-btn--sm {
+    width: 38px;
+    height: 38px;
+  }
+  .np-apple .ap-topbar-actions {
+    gap: 6px;
+  }
+  .np-apple .ap-mode-pill {
+    height: 32px;
+    padding-inline: 10px;
+    font-size: 11px;
+  }
+  .np-apple .ap-cloud-menu {
+    max-height: min(52vh, 240px);
+  }
+
+  /* Transport */
+  .np-apple .ap-transport-wrap {
+    padding: 0 max(12px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    gap: 8px;
+  }
+  .np-apple .ap-transport-bar {
+    gap: 10px;
+  }
+  .np-apple .ap-transport-wrap h1 {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+  .np-apple .ap-title-meta {
+    font-size: 11px;
+    margin-bottom: 1px;
+  }
+  .np-apple .ap-transport-row {
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+  .np-apple .ap-transport-tabs {
+    gap: 6px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .np-apple .ap-transport-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .np-apple .ap-pill-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+    min-height: 32px;
+  }
+  .np-apple .ap-transport-actions {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .np-apple .ap-orb-btn--md {
+    width: 38px;
+    height: 38px;
+  }
+  .np-apple .ap-orb-btn--lg {
+    width: 42px;
+    height: 42px;
+  }
+  .np-apple .ap-scrubber-row {
+    gap: 10px;
+  }
+  .np-apple .ap-scrubber-track {
+    height: 6px;
+  }
+  .np-apple .ap-scrubber-hit {
+    padding-block: 8px;
+    margin-block: -8px;
+  }
+  .np-apple .text-mono-time {
+    font-size: 11px;
+  }
+  .np-apple .ap-skip-btn {
+    right: max(12px, env(safe-area-inset-right));
+    padding: 8px 16px;
+  }
+
+  /* Centre HUD: keep the gesture feedback inside the short viewport. */
+  .np-apple .ap-center-stage {
+    padding: 0 8% 26px;
+  }
+  .np-apple .ap-side-orb {
+    width: 64px;
+    height: 64px;
+  }
+  .np-apple .ap-center-orb {
+    width: 74px;
+    height: 74px;
+  }
+
+  /* Pause preview, drawer and library must scroll, not overflow. */
+  .np-apple .ap-pause-backdrop {
+    padding: 14px 18px;
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+  .np-apple .ap-pause-grid {
+    gap: 16px;
+  }
+  .np-apple .ap-pause-title {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+  .np-apple .ap-library-panel {
+    max-height: calc(100dvh - 20px);
+  }
+  .np-apple .ap-chapters-grid {
+    max-height: 128px;
+  }
+  .np-apple .ap-episodes-rail {
+    padding-bottom: 6px;
+  }
+  .np-apple .ap-episodes-rail .ap-chapter-card--episode {
+    flex-basis: clamp(180px, 26vw, 240px);
+  }
+  .np-apple .ap-upnext-card {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+
+  /* Subtitles clear the compact transport. */
+  .np-apple .ap-subtitle-layer {
+    padding-bottom: clamp(64px, 17dvh, 96px);
+  }
+}
+
+/* Coarse pointers: a phone in portrait reports a wide CSS viewport in some
+   Android browsers, so also key the compact chrome off touch input. */
+@media (pointer: coarse) and (orientation: landscape) {
+  .np-apple .ap-transport-actions {
+    gap: 6px;
+  }
+  .np-apple .ap-orb-btn--md {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Double tap must not be consumed by the browser's zoom/tap-delay heuristics. */
+.np-apple .apple-ui {
+  touch-action: manipulation;
 }

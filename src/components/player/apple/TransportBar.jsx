@@ -176,7 +176,7 @@ export function TransportBar({
   const VolumeIcon = volumeIcon;
 
   return (
-    <div className="relative z-20 flex flex-col gap-4 pointer-events-none">
+    <div className="ap-transport-bar relative z-20 flex flex-col gap-4 pointer-events-none">
       <div className="flex items-end justify-between">
         <AnimatePresence mode="wait">
           <motion.div

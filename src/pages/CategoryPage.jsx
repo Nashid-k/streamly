@@ -38,7 +38,12 @@ export default function CategoryPage() {
     if (pageRef.current) pageRef.current.scrollTop = 0;
   }, [categoryName]);
 
-  const { data: categoriesData, isLoading, error: categoriesError } = useQuery({
+  const {
+    data: categoriesData,
+    isLoading,
+    error: categoriesError,
+    refetch: refetchCategories,
+  } = useQuery({
     queryKey: ["categories"],
     queryFn: () => movieService.getCategories("all"),
   });
@@ -84,7 +89,12 @@ export default function CategoryPage() {
 
   const { state } = useLocation();
 
-  const { data: fallbackSearch, isLoading: isFallbackLoading } = useQuery({
+  const {
+    data: fallbackSearch,
+    isLoading: isFallbackLoading,
+    error: fallbackError,
+    refetch: refetchFallback,
+  } = useQuery({
     queryKey: ["category-fallback", categoryName],
     queryFn: () => movieService.searchMovies(categoryName),
     enabled: !isLoading && !category && (!state?.movies || state.movies.length === 0),
@@ -119,6 +129,12 @@ export default function CategoryPage() {
     grow: growCategory,
   });
 
+  // A failed request and an unknown category are different stories: the old
+  // code told a viewer whose network dropped that the collection "wasn't
+  // found" and offered no way back.
+  const loadFailed =
+    allMovies.length === 0 && Boolean(categoriesError || (fallbackError && !category));
+
   if (isLoading || isFallbackLoading)
     return (
       <div ref={pageRef} className="main-content content-page content-page--collection">
@@ -141,6 +157,40 @@ export default function CategoryPage() {
         </div>
       </div>
     );
+
+  if (loadFailed) {
+    return (
+      <div className="main-content content-page content-page--collection">
+        <div className="content-page__inner">
+        {seo}
+        <ContentPageHeader
+          eyebrow="Collection"
+          title={categoryName}
+          description="We couldn't load this collection."
+          backTo={ROUTES.HOME}
+          backLabel="Browse"
+        />
+        <EmptyState
+          icon="error"
+          title="Something interrupted the request"
+          description="Your connection or our catalogue service failed. Nothing is wrong with the link you followed."
+          actions={
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                if (categoriesError) refetchCategories();
+                refetchFallback();
+              }}
+            >
+              Try Again
+            </button>
+          }
+        />
+        </div>
+      </div>
+    );
+  }
 
   if (!category && allMovies.length === 0) {
     return (
