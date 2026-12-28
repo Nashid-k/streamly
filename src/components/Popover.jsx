@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { MotionLeaf } from "./MotionLeaf";
 
 export default function Popover({
   isOpen,
@@ -23,8 +22,6 @@ export default function Popover({
   useEffect(() => {
     onCloseRef.current = onClose;
   });
-  // Unconditional: the popover's own motion.div mounts inside `{isOpen && ...}`.
-  const L = new MotionLeaf();
 
   useEffect(() => {
     if (!isOpen) {
@@ -97,12 +94,8 @@ export default function Popover({
         <div
           ref={ref}
           role={role || undefined}
-          className={`glass-popover ${scrollable ? "glass-popover--scrollable" : ""} ${className}`}
-
-
-
-
-
+          className={`glass-popover glass-popover--align-${align}${scrollable ? " glass-popover--scrollable" : ""} ${className}`.trim()}
+          style={overrideStyle}
           {...props}
         >
           {children}

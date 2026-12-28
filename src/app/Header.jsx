@@ -1,13 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useIsFetching } from "@tanstack/react-query";
-import useOsReducedMotion from "../hooks/useOsReducedMotion";
 import { Search, Settings, ChevronLeft } from "lucide-react";
-import { DURATION_2, EASE_2 } from "../constants/motion";
 import { useI18n } from "../i18n/index.jsx";
 import { useAppAuth } from "../context/auth";
-import { usePreferenceValue } from "../context/preferences";
-import { useDetailBack, useDetailTransition } from "../hooks/useDetailView";
+import { useDetailBack } from "../hooks/useDetailView";
 import { ROUTES, isCollectionsRoute, isPersonRoute, isProviderRoute, isTitleRoute } from "../constants/routes";
 import AccountMenu from "./AccountMenu";
 import NotificationCenter from "../components/NotificationCenter";
@@ -24,16 +21,7 @@ function Header() {
   const navigate = useNavigate();
   const { user, addSearch } = useAppAuth();
   const { t } = useI18n();
-  const osReducedMotion = useOsReducedMotion();
-  const prefReduceMotion = usePreferenceValue("reduceMotion", false);
-  const reduceMotion = osReducedMotion || !!prefReduceMotion;
   const detailBack = useDetailBack();
-  /* While a poster View Transition owns the screen the header is pinned inside a
-     hidden snapshot (motion-themes.css), so its brand-bar `layout` projection
-     can only cost work: Framer re-measures document scroll inside the
-     synchronous A→B→C commit (400ms of measureScroll self time in the
-     2026-12-03 profile). Normal navigation keeps the 2.0 layout glide. */
-  const detailTransition = useDetailTransition();
 
   // Routes with their own in-page back pill or brand hero header omit the
   // redundant global arrow so a visitor never sees two Back controls.
@@ -199,22 +187,24 @@ function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
+    const scrollRoot = document.querySelector(".app-container") || window;
     let frameId = 0;
     const handleScroll = () => {
       if (frameId) return;
       frameId = window.requestAnimationFrame(() => {
-        const nextIsScrolled = window.scrollY > 50;
+        const y = scrollRoot === window ? window.scrollY : scrollRoot.scrollTop;
+        const nextIsScrolled = y > 50;
         setIsScrolled((current) => (current === nextIsScrolled ? current : nextIsScrolled));
         frameId = 0;
       });
     };
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    scrollRoot.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
     return () => {
-      window.removeEventListener("scroll", handleScroll);
+      scrollRoot.removeEventListener("scroll", handleScroll);
       if (frameId) window.cancelAnimationFrame(frameId);
     };
-  }, []);
+  }, [location.pathname]);
 
   /* Canonical `.glass` pointer glow. Geometry is cached per surface and writes
      are coalesced to one rAF — a blurred surface must not be re-rasterized by
@@ -286,10 +276,6 @@ function Header() {
             !isProvider && (
             <button
               key="back-btn"
-
-
-
-
               type="button"
               className="back-btn"
               aria-label="Go back"

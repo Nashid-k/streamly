@@ -1,16 +1,23 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { PRESS_SCALE } from "../constants/motion";
 import { MotionLeaf } from "./MotionLeaf";
 import { ChevronUp } from "lucide-react";
 import { isTitleRoute } from "../constants/routes";
 
 /**
- * BackToTop button — appears after scrolling 600px down, but stays hidden
- * while the video player is open (matches GlobalShortcuts' player detection)
- * so it never overlaps the player UI.
+ * BackToTop button — appears after scrolling 600px down inside the web scroll
+ * container (`.app-container`, falling back to `window`), and stays hidden
+ * while the video player is open so it never overlaps player controls.
  */
 const SCROLL_THRESHOLD = 600;
+
+function getScrollRoot() {
+  return document.querySelector(".app-container") || window;
+}
+
+function getScrollTop(root) {
+  return root === window ? window.scrollY : root.scrollTop;
+}
 
 export default function BackToTop() {
   const { pathname } = useLocation();
@@ -20,50 +27,50 @@ export default function BackToTop() {
   const scrollBehavior = L.reduced ? "auto" : "smooth";
 
   useEffect(() => {
+    const root = getScrollRoot();
     let frameId = 0;
 
-    const startPlayerCheck = () => {
-      if (window.scrollY > SCROLL_THRESHOLD) {
-        const nextVisible = !isPlayerActive;
-        setVisible((prev) => (prev === nextVisible ? prev : nextVisible));
-      } else {
-        setVisible((prev) => (prev ? false : prev));
-      }
+    const updateVisibility = () => {
+      const nextVisible = !isPlayerActive && getScrollTop(root) > SCROLL_THRESHOLD;
+      setVisible((prev) => (prev === nextVisible ? prev : nextVisible));
     };
 
     const handleScroll = () => {
       if (frameId) return;
       frameId = window.requestAnimationFrame(() => {
-        startPlayerCheck();
+        updateVisibility();
         frameId = 0;
       });
     };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    startPlayerCheck();
+
+    root.addEventListener("scroll", handleScroll, { passive: true });
+    updateVisibility();
     return () => {
-      window.removeEventListener("scroll", handleScroll);
+      root.removeEventListener("scroll", handleScroll);
       if (frameId) window.cancelAnimationFrame(frameId);
     };
-  }, [isPlayerActive]);
+  }, [isPlayerActive, pathname]);
+
+  if (!visible) return null;
+
+  const scrollToTop = () => {
+    const root = getScrollRoot();
+    if (root === window) {
+      window.scrollTo({ top: 0, behavior: scrollBehavior });
+    } else {
+      root.scrollTo({ top: 0, behavior: scrollBehavior });
+    }
+  };
 
   return (
-    <>
-      {visible && (
-        <button
-
-
-
-
-
-
-          onClick={() => window.scrollTo({ top: 0, behavior: scrollBehavior })}
-          aria-label="Back to top"
-          className="back-to-top-btn"
-
-        >
-          <ChevronUp size={20} />
-        </button>
-      )}
-    </>
+    <button
+      type="button"
+      onClick={scrollToTop}
+      aria-label="Back to top"
+      title="Back to top"
+      className="back-to-top-btn"
+    >
+      <ChevronUp size={20} strokeWidth={2.2} aria-hidden="true" />
+    </button>
   );
 }

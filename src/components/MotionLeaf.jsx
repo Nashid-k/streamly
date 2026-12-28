@@ -75,17 +75,15 @@ export function MotionLeaf() {
  * motion. Used for backdrop veils and small enter/exit shapes that do not need
  * the full MODAL_PANEL travel.
  */
-export function MotionFade({ children, ...rest }) {
+export function MotionFade({ children, className = "", ...rest }) {
   const osReduced = useOsReducedMotion();
   const prefReduceMotion = usePreferenceValue("reduceMotion", false);
   // Same combined gate as MotionLeaf — see its docstring.
   const reduceMotion = osReduced || !!prefReduceMotion;
   return (
     <div
-
-
-
-
+      className={`${className} motion-fade`.trim()}
+      data-reduced-motion={reduceMotion ? "true" : undefined}
       {...rest}
     >
       {children}

@@ -5,26 +5,14 @@
 export default function FatalBanner({ message, onRetry, onBack }) {
   if (!message) return null;
   return (
-    <div
-      key="np-fatal"
-
-
-
-
-      id="err"
-      className="np-fatal nxt"
-
-    >
-      <b role="alert">
-        {message}
-      </b>
+    <div key="np-fatal" id="err" className="np-fatal nxt">
+      <b role="alert">{message}</b>
       <div className="nxt-a">
         <button
           type="button"
           className="np-fatal-btn nxb"
           id="retry"
           onClick={onRetry}
-
         >
           Try again
         </button>
@@ -33,7 +21,6 @@ export default function FatalBanner({ message, onRetry, onBack }) {
           className="np-fatal-btn nxb sec"
           aria-label="Back to browse"
           onClick={onBack}
-
         >
           Back
         </button>

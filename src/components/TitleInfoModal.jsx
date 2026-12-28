@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
-import { MotionFade, MotionLeaf } from "./MotionLeaf";
+import { MotionFade } from "./MotionLeaf";
 import { Check, ChevronRight, GalleryHorizontal, LayoutGrid, List, Play, Plus, X } from "lucide-react";
 import { buildTitleHref, buildWatchHref } from "../constants/routes";
 import { movieService } from "../api/movieService";
@@ -54,9 +53,6 @@ export default function TitleInfoModal({ movie, onClose, onSelectMovie }) {
   const [similarLayout, setSimilarLayout] = useState(
     SIMILAR_MODES.includes(episodeViewStyle) ? episodeViewStyle : "carousel",
   );
-  // Before the `!movie` early return below: MotionLeaf reads the motion
-  // preference through hooks, so it has to run on every render.
-  const L = new MotionLeaf();
 
   /* Live details (tagline, runtime, seasons, genres, cast) — the summary
      object from the card/banner renders instantly, then this enriches it.
@@ -173,9 +169,6 @@ export default function TitleInfoModal({ movie, onClose, onSelectMovie }) {
       <div
         ref={cardRef}
         className="title-info-card"
-
-
-
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── Backdrop header ── */}

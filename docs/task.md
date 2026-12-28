@@ -30,6 +30,35 @@
 
 ## Open work queue (top-down)
 
+- [x] **Shared glass UI surfaces, overlay/modal restoration & shell polish (2026-12-28).**
+      Restored styling and clean markup for 16 previously unstyled shared
+      surfaces across `src/styles/web.css` (Liquid Glass materials, specular
+      rims, `-webkit-backdrop-filter` twins, `:focus-visible`, and
+      `prefers-reduced-motion` collapse): `.toast-container`/`.toast-item`,
+      `.modal-overlay`/`.confirm-dialog-panel`, `.shortcuts-panel`/`.kbd-chip`,
+      `.auth-dialog*`, `.glass-popover`/`.head-menu*`, `.notif-*`, `.chip*`,
+      `.title-info-*` quick-info modal (desktop centered card + ≤640px bottom
+      sheet), `#tb`/`#pill` sliding bottom pill nav, `.skip-link`,
+      `.offline-banner`, `.brand-wordmark`/`.logo-legible`/`.footer-brand`,
+      `.browse-pill--accent`, `.browse-search:focus-within`, and
+      `html.streamly-paused` animation pausing. Fixed swapped left/right
+      safe-area padding on `.header-row`, double-escaped `sm\\:grid-cols-2` in
+      `src/tvos/styles/global.css` (eliminating the lightningcss build warning),
+      and `.app-container` scroll listeners in `Header`, `MobileBottomNav`, and
+      `BackToTop`. Removed stripped `layout` props on raw `<div>`s, unused
+      `new MotionLeaf()` calls, low-contrast `#52525b` icons (`EmptyState`,
+      `HistoryPage`, `NotFoundPage`), and blank JSX gaps across shared
+      components (`Toast`, `ConfirmDialog`, `GlobalShortcuts`, `SignInDialog`,
+      `Popover`, `NotificationCenter`, `AccountMenu`, `MotionLeaf`, `Chip`,
+      `PillAction`, `TitleInfoModal`, `ServerOrderList`, `SettingsDropdown`,
+      `FatalBanner`, `VerifyEmailPage`, `HistoryPage`, `NotFoundPage`).
+      Note: `streamly_2.0.html` is not present in this checkout, so work built
+      on the live tvOS 27 Glass shell and existing `src/__tests__/styles/*`
+      contracts without modifying `api/stream.js`.
+      Gates: `npm run lint` 0 errors (163 warnings, down from 207),
+      `npm run test` 39/39 files / 557 passed, `npm run build` exit 0 (2.60s,
+      0 lightningcss warnings).
+
 - [x] **Player: real episode list, drawer subtitle lift, volume boost (2026-12-10).**
       The Episodes tab only ever had data after an in-player season switch, so a
       normal watch link still showed Cold Open / Opening Credits chapter cues;

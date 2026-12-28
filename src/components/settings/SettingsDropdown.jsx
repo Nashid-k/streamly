@@ -1,7 +1,5 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Check } from "lucide-react";
-import { DURATION, EASE_OUT } from "../../constants/motion";
 
 /**
  * Reusable settings dropdown (listbox). Replaces the three hand-rolled copies
@@ -124,10 +122,6 @@ export default function SettingsDropdown({
             role="listbox"
             aria-label={ariaLabel || label}
             onKeyDown={handleMenuKeyDown}
-
-
-
-
             style={{
               position: "absolute",
               right: 0,

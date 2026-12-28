@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import useFeedSentinel from "../hooks/useFeedSentinel";
-import { DURATION, EASE_IN, EASE_OUT, PRESS_SCALE } from "../constants/motion";
 import { useNavigate } from "react-router-dom";
 import { Clock, X, Check, Trash2 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -205,7 +204,7 @@ export default function HistoryPage() {
           description="Pick up where you left off, without hunting for it."
           count={continueWatching.length}
           actions={continueWatching.length > 0 && (
-            <div>
+            <div className="content-page-header__action-row">
               <PillAction
                 active={isSelectMode}
                 onClick={() => {
@@ -238,22 +237,14 @@ export default function HistoryPage() {
 
         {continueWatching.length === 0 ? (
           <EmptyState
-            icon={
-              <div
-
-
-              >
-                <Clock size={36} strokeWidth={1.5} color="#52525b" />
-              </div>
-            }
+            icon={<Clock size={36} strokeWidth={1.5} />}
             title="No watch history yet"
             description="Titles you watch will automatically appear here so you can pick up right where you left off."
             actions={
               <button
+                type="button"
                 onClick={() => navigate(ROUTES.HOME)}
                 className="btn btn-primary"
-
-
               >
                 Discover Content
               </button>
@@ -290,7 +281,6 @@ export default function HistoryPage() {
                           className={`wl-card-wrap${isSelectMode ? " is-selecting" : ""}${
                             isSelected ? " is-selected" : ""
                           }`}
-
                         >
                           <HomeCard
                             movie={movie}
@@ -341,47 +331,39 @@ export default function HistoryPage() {
         )}
 
         {/* Floating Bulk Action Bar */}
-        <>
-          {isSelectMode && (
-            <div
-              className="wl-select-bar glass"
-
-
-
-
+        {isSelectMode && (
+          <div className="wl-select-bar glass">
+            <span className="wl-select-bar__count" role="status" aria-live="polite" aria-atomic="true">
+              {selectedIds.size} selected
+            </span>
+            <button
+              type="button"
+              onClick={handleSelectAll}
+              className="wl-select-bar__btn"
             >
-              <span className="wl-select-bar__count" role="status" aria-live="polite" aria-atomic="true">
-                {selectedIds.size} selected
-              </span>
-              <button
-                type="button"
-                onClick={handleSelectAll}
-                className="wl-select-bar__btn"
-              >
-                {allVisibleSelected ? "Deselect All" : "Select All"}
-              </button>
-              <button
-                type="button"
-                disabled={selectedIds.size === 0}
-                onClick={handleBatchDelete}
-                className={`wl-select-bar__delete${selectedIds.size > 0 ? " is-armed" : ""}`}
-              >
-                <Trash2 size={13} />
-                Delete ({selectedIds.size})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSelectMode(false);
-                  setSelectedIds(new Set());
-                }}
-                className="wl-select-bar__done"
-              >
-                Done
-              </button>
-            </div>
-          )}
-        </>
+              {allVisibleSelected ? "Deselect All" : "Select All"}
+            </button>
+            <button
+              type="button"
+              disabled={selectedIds.size === 0}
+              onClick={handleBatchDelete}
+              className={`wl-select-bar__delete${selectedIds.size > 0 ? " is-armed" : ""}`}
+            >
+              <Trash2 size={13} />
+              Delete ({selectedIds.size})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsSelectMode(false);
+                setSelectedIds(new Set());
+              }}
+              className="wl-select-bar__done"
+            >
+              Done
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

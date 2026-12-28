@@ -14,6 +14,11 @@ function AccountMenu({ open, onClose, triggerRef, position }) {
   const { t } = useI18n();
   const { user, openSignIn } = useAppAuth();
 
+  const go = (to) => {
+    onClose();
+    navigate(to);
+  };
+
   return (
     <Popover
       isOpen={open}
@@ -21,8 +26,12 @@ function AccountMenu({ open, onClose, triggerRef, position }) {
       triggerRef={triggerRef}
       className="head-menu"
       align="left"
-
       role="menu"
+      style={
+        position
+          ? { position: "fixed", top: position.top, left: position.left }
+          : { position: "fixed", visibility: "hidden" }
+      }
     >
       {user && (
         <>
@@ -30,7 +39,7 @@ function AccountMenu({ open, onClose, triggerRef, position }) {
             type="button"
             role="menuitem"
             className="head-menu-item head-menu-item--account"
-            onClick={() => navigate(buildSettingsHref("account"))}
+            onClick={() => go(buildSettingsHref("account"))}
           >
             {user.picture ? (
               <img
@@ -73,7 +82,7 @@ function AccountMenu({ open, onClose, triggerRef, position }) {
         type="button"
         role="menuitem"
         className="head-menu-item"
-        onClick={() => navigate(ROUTES.SETTINGS)}
+        onClick={() => go(ROUTES.SETTINGS)}
       >
         <Settings size={16} className="head-menu-item-icon" />
         <span>{t("nav.settings")}</span>
@@ -82,7 +91,7 @@ function AccountMenu({ open, onClose, triggerRef, position }) {
         type="button"
         role="menuitem"
         className="head-menu-item"
-        onClick={() => navigate(ROUTES.HISTORY)}
+        onClick={() => go(ROUTES.HISTORY)}
       >
         <History size={16} className="head-menu-item-icon" />
         <span>{t("nav.watchHistory")}</span>

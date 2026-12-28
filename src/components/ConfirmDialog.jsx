@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { MotionFade, MotionLeaf } from "./MotionLeaf";
+import { MotionFade } from "./MotionLeaf";
 import { AlertTriangle } from "lucide-react";
 import useDialogA11y from "../hooks/useDialogA11y";
 
@@ -53,21 +53,11 @@ export function useConfirmDialog() {
   });
 
   function ConfirmDialogRenderer() {
-    const L = new MotionLeaf();
-
     return (
       <>
         {dialog && (
-          <MotionFade
-            className="modal-overlay"
-            onClick={handleCancel}
-
-          >
+          <MotionFade className="modal-overlay" onClick={handleCancel}>
             <div
-
-
-
-
               className="modal-container confirm-dialog-panel"
               onClick={(event) => event.stopPropagation()}
               ref={panelRef}
@@ -76,61 +66,33 @@ export function useConfirmDialog() {
               aria-labelledby="confirm-dialog-title"
               aria-describedby="confirm-dialog-description"
               tabIndex={-1}
-
             >
-              {/* Icon */}
-              <div
-
-              >
-                <AlertTriangle size={22} />
+              <div className="confirm-dialog-icon" aria-hidden="true">
+                <AlertTriangle size={22} strokeWidth={2} />
               </div>
 
-              <div>
-                <h3
-                  id="confirm-dialog-title"
-
-                >
+              <div className="confirm-dialog-copy">
+                <h3 id="confirm-dialog-title" className="confirm-dialog-title">
                   {dialog.title || "Are you sure?"}
                 </h3>
-                <p
-                  id="confirm-dialog-description"
-
-                >
+                <p id="confirm-dialog-description" className="confirm-dialog-message">
                   {dialog.message}
                 </p>
               </div>
 
-              <div
-
-              >
+              <div className="confirm-dialog-actions">
                 <button
                   type="button"
                   data-dialog-initial
+                  className="confirm-dialog-btn confirm-dialog-btn--cancel"
                   onClick={handleCancel}
-
-                  onMouseEnter={(e) =>
-                    (e.currentTarget.style.background =
-                      "rgba(255,255,255,0.12)")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.background =
-                      "rgba(255,255,255,0.06)")
-                  }
                 >
                   {dialog.cancelLabel || "Cancel"}
                 </button>
                 <button
                   type="button"
+                  className="confirm-dialog-btn confirm-dialog-btn--confirm"
                   onClick={handleConfirm}
-
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "#dc2626";
-                    e.currentTarget.style.transform = "translateY(-1px)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "#ef4444";
-                    e.currentTarget.style.transform = "translateY(0)";
-                  }}
                 >
                   {dialog.confirmLabel || "Confirm"}
                 </button>

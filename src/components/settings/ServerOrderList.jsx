@@ -1,5 +1,4 @@
 import { Reorder, useDragControls } from "framer-motion";
-import { MotionLeaf } from "../../components/MotionLeaf";
 import { GripVertical } from "lucide-react";
 import { PLAYER_SOURCES } from "../../constants/sources";
 
@@ -32,9 +31,6 @@ function CapabilityChips({ label }) {
 // with ArrowUp/ArrowDown on a focused row. No up/down arrow buttons.
 function ServerOrderList({ list, onReorder, onMoveKeyboard }) {
   const dragControls = useDragControls();
-  // Unconditional: the rows live inside `list.map(...)`, so building the leaf
-  // per row would make the hook count follow the number of servers.
-  const L = new MotionLeaf();
 
   return (
     <Reorder.Group

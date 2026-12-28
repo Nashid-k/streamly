@@ -142,22 +142,24 @@ function MobileBottomNav() {
   useEffect(() => {
     const nav = navRef.current;
     if (!nav) return;
+    const scrollRoot = document.querySelector(".app-container") || window;
     let frameId = 0;
     const handleScroll = () => {
       if (frameId) return;
       frameId = window.requestAnimationFrame(() => {
         frameId = 0;
-        const nextCompact = window.scrollY > SCROLL_COMPACT_AT;
+        const y = scrollRoot === window ? window.scrollY : scrollRoot.scrollTop;
+        const nextCompact = y > SCROLL_COMPACT_AT;
         setCompact((current) => (current === nextCompact ? current : nextCompact));
       });
     };
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    scrollRoot.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
     return () => {
-      window.removeEventListener("scroll", handleScroll);
+      scrollRoot.removeEventListener("scroll", handleScroll);
       if (frameId) window.cancelAnimationFrame(frameId);
     };
-  }, []);
+  }, [location.pathname]);
 
   useEffect(() => {
     const nav = navRef.current;

@@ -1,11 +1,9 @@
 import { useCallback, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { motion } from "framer-motion";
 import { AlertCircle, CheckCircle2, MailCheck } from "lucide-react";
 import { StreamlyLoader } from "../components/StreamlyLoader";
 import { useAppAuth } from "../context/auth";
 import { useI18n } from "../i18n";
-import { MotionLeaf } from "../components/MotionLeaf";
 import SEO from "../components/SEO";
 import { buildSettingsHref, ROUTES } from "../constants/routes";
 
@@ -28,9 +26,6 @@ export default function VerifyEmailPage() {
   const [status, setStatus] = useState("idle"); // idle | working | success | error
   const [failure, setFailure] = useState("");
   const startedRef = useRef(false);
-  // Built once, above the status branches below: both returns draw the same
-  // leaf instead of constructing it (and calling hooks) inline.
-  const L = new MotionLeaf();
 
   // Only ever called from the button below. Nothing in this component verifies on
   // mount: a mail client or corporate scanner that executes page JS would
@@ -74,12 +69,8 @@ export default function VerifyEmailPage() {
   if (status === "idle") {
     return (
       <main className="verify-page">
-        <section
-          className="verify-card"
-
-
-
-        >
+        <SEO title="Verify Email" noindex />
+        <section className="verify-card motion-fade">
           <MailCheck size={30} className="verify-card__icon" aria-hidden="true" />
           <h1 className="verify-card__title">
             {t(token ? "authEmail.verifyConfirmTitle" : "authEmail.verifyNoTokenTitle")}
@@ -108,14 +99,7 @@ export default function VerifyEmailPage() {
   return (
     <main className="verify-page">
       <SEO title="Verify Email" noindex />
-      <section
-        className="verify-card"
-        role="status"
-        aria-live="polite"
-
-
-
-      >
+      <section className="verify-card motion-fade" role="status" aria-live="polite">
         {status === "working" && (
           <>
             <StreamlyLoader size={30} label="" className="verify-card__icon" />

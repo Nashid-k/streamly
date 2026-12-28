@@ -111,7 +111,11 @@ export default function NotificationCenter() {
           role="dialog"
           aria-label="Notifications"
           align="left"
-
+          style={
+            panelPos
+              ? { position: "fixed", top: panelPos.top, left: panelPos.left }
+              : { position: "fixed", visibility: "hidden" }
+          }
         >
           <div className="notif-panel__header">
             <span className="notif-panel__title">Notifications</span>

@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { DURATION, EASE_OUT } from "../constants/motion";
 import { Compass } from "lucide-react";
 import SEO from "../components/SEO";
 import { ROUTES, buildSearchHref } from "../constants/routes";
@@ -40,17 +38,12 @@ export default function NotFoundPage() {
         description="The page you were looking for doesn't exist or has moved."
         noindex
       />
-      <div
-        className="not-found__inner"
-
-
-
-      >
+      <div className="not-found__inner">
         <div className="not-found__code" aria-hidden="true">
           404
         </div>
         <EmptyState
-          icon={<Compass size={36} strokeWidth={1.5} color="#52525b" />}
+          icon={<Compass size={36} strokeWidth={1.5} />}
           title="This page is off the map"
           description="The link you followed is broken, or we couldn't find what you were looking for. Try a search, or head back home."
           actions={

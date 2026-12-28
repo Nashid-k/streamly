@@ -2154,7 +2154,7 @@ body,
   .content-page--collection .grid.grid-cols-1 > * { min-width: 0; }
 }
 @media (min-width: 420px) and (max-width: 700px) {
-  .content-page--collection .grid.grid-cols-1.sm\\:grid-cols-2 {
+  .content-page--collection .grid.grid-cols-1.sm\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

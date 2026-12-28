@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { MotionFade, MotionLeaf } from "../components/MotionLeaf";
+import { MotionFade } from "../components/MotionLeaf";
 import { Keyboard, X, Search, ArrowLeft, Play } from "lucide-react";
 import useDialogA11y from "../hooks/useDialogA11y";
 
@@ -62,91 +62,51 @@ export default function GlobalShortcuts() {
   const panelRef = useRef(null);
   useDialogA11y(isOpen, panelRef, () => setIsOpen(false));
 
-  // Unconditional: the dialog mounts inside `{isOpen && ...}`, so the leaf must
-  // be built before the branch, not inside it.
-  const L = new MotionLeaf();
-
   return (
     <>
       {isOpen && (
-        <MotionFade
-          className="modal-overlay"
-
-          onClick={() => setIsOpen(false)}
-        >
+        <MotionFade className="modal-overlay" onClick={() => setIsOpen(false)}>
           <div
             ref={panelRef}
             role="dialog"
             aria-modal="true"
             aria-label="Keyboard Shortcuts"
             tabIndex={-1}
-
-
-
-
             onClick={(e) => e.stopPropagation()}
-
             className="modal-container shortcuts-panel"
           >
-            <div
-
-            >
-              <h2
-
-              >
-                <Keyboard size={20} color="var(--accent-secondary, #5ce21c)" />
+            <div className="shortcuts-header">
+              <h2 className="shortcuts-title">
+                <Keyboard size={20} strokeWidth={2} aria-hidden="true" />
                 Keyboard Shortcuts
               </h2>
               <button
+                type="button"
+                className="shortcuts-close"
                 onClick={() => setIsOpen(false)}
                 aria-label="Close keyboard shortcuts"
-
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "rgba(255,255,255,0.1)";
-                  e.currentTarget.style.color = "var(--white)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "transparent";
-                  e.currentTarget.style.color = "var(--text-secondary)";
-                }}
               >
-                <X size={20} />
+                <X size={18} strokeWidth={2.2} aria-hidden="true" />
               </button>
             </div>
 
-            <div
-
-            >
+            <div className="shortcuts-list">
               {shortcuts.map((s, i) => (
-                <div
-                  key={i}
-
-                >
-                  <div
-
-                  >
-                    <div>{s.icon}</div>
-                    {s.desc}
+                <div key={i} className="shortcuts-row">
+                  <div className="shortcuts-desc">
+                    <span className="shortcuts-icon" aria-hidden="true">{s.icon}</span>
+                    <span>{s.desc}</span>
                   </div>
-                  <div>
+                  <div className="shortcuts-keys">
                     {s.key.split(" + ").map((k, j) => (
-                      <span
-                        key={j}
-
-                      >
-                        {k}
-                      </span>
+                      <kbd key={j} className="kbd-chip">{k}</kbd>
                     ))}
                   </div>
                 </div>
               ))}
             </div>
 
-            <p
-
-            >
-              Press Esc to close
-            </p>
+            <p className="shortcuts-hint">Press Esc to close</p>
           </div>
         </MotionFade>
       )}

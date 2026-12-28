@@ -7,7 +7,6 @@ import {
   useRef,
   useEffect,
 } from "react";
-import { SPRING, DURATION, EASE_OUT } from "../constants/motion";
 import { Check, X, AlertCircle, AlertTriangle, Info, Volume2, Settings, Play } from "lucide-react";
 import { useOptionalPreferences } from "../context/preferences";
 import { useI18n } from "../i18n/index.jsx";
@@ -77,63 +76,46 @@ const COLORS = {
 };
 
 function ToastItem({ toast, onDismiss }) {
-  const colors = COLORS[toast.type] || COLORS.info;
+  const type = COLORS[toast.type] ? toast.type : "info";
+  const colors = COLORS[type];
   // Outside the app shell (tests, isolated mounts) this resolves to English.
   const { t } = useI18n();
 
   return (
     <div
-      layout
-
-
-
-
       onClick={() => onDismiss(toast.id)}
       role="alert"
       aria-live="polite"
-      className={`toast-item toast-${toast.type || "info"}`}
-
+      className={`toast-item toast-${type}`}
+      style={{
+        "--toast-bg": colors.bg,
+        "--toast-border": colors.border,
+        "--toast-icon": colors.icon,
+        "--toast-icon-bg": colors.iconBg,
+        "--toast-glow": colors.glow,
+      }}
     >
-      {/* Subtle left accent bar */}
-      <div
+      <div className="toast-accent" aria-hidden="true" />
 
-      />
-
-      <div
-
-      >
-        {ICONS[toast.type] || ICONS.info}
+      <div className="toast-icon" aria-hidden="true">
+        {ICONS[type] || ICONS.info}
       </div>
 
-      <div>
-        {toast.title && (
-          <div
-
-          >
-            {toast.title}
-          </div>
-        )}
-        {toast.message && (
-          <div
-
-          >
-            {toast.message}
-          </div>
-        )}
+      <div className="toast-content">
+        {toast.title && <div className="toast-title">{toast.title}</div>}
+        {toast.message && <div className="toast-message">{toast.message}</div>}
       </div>
 
       <button
+        type="button"
         onClick={(e) => {
           e.stopPropagation();
           onDismiss(toast.id);
         }}
         className="toast-close"
         aria-label={t("common.close")}
-
-        onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-secondary)")}
-        onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
       >
-        <X size={12} />
+        <X size={12} strokeWidth={2.5} aria-hidden="true" />
       </button>
     </div>
   );
@@ -192,17 +174,10 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div
-        className="toast-container"
-
-      >
-        <>
-          {toasts.map((t) => (
-            <div layout key={t.id}>
-              <ToastItem toast={t} onDismiss={dismiss} />
-            </div>
-          ))}
-        </>
+      <div className="toast-container" aria-live="polite" aria-atomic="false">
+        {toasts.map((t) => (
+          <ToastItem key={t.id} toast={t} onDismiss={dismiss} />
+        ))}
       </div>
     </ToastContext.Provider>
   );

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
 import { Eye, EyeOff, Mail, X } from "lucide-react";
-import { MotionFade, MotionLeaf } from "../../components/MotionLeaf";
+import { MotionFade } from "../../components/MotionLeaf";
 import { useAppAuth } from "../../context/auth";
 import { useI18n } from "../../i18n";
 import useDialogA11y from "../../hooks/useDialogA11y";
@@ -149,33 +148,28 @@ function SignInDialog({ initialMode = "signin", reason = "", onClose }) {
 
   const heading = mode === "signup" ? t("authEmail.createTitle") : t("authEmail.signInTitle");
 
-  const L = new MotionLeaf();
-  // Portaled to <body>: every page is wrapped in a motion.div that carries a
-  // transform, which would break `position: fixed` on the backdrop.
+  // Portaled to <body>: every page may sit under a transformed ancestor,
+  // which would break `position: fixed` on the backdrop.
   return createPortal(
     <MotionFade
       className="auth-dialog-backdrop"
       role="presentation"
       onMouseDown={(e) => {
-            // onMouseDown, not onClick: a drag that starts inside the panel and
-            // ends on the backdrop must not dismiss the dialog, and that can
-            // never be undone once the click has fired.
-            if (e.target === e.currentTarget && !busy) requestClose();
-          }}
+        // onMouseDown, not onClick: a drag that starts inside the panel and
+        // ends on the backdrop must not dismiss the dialog, and that can
+        // never be undone once the click has fired.
+        if (e.target === e.currentTarget && !busy) requestClose();
+      }}
     >
-          <div
-            ref={panelRef}
-            className="auth-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label={heading}
-            tabIndex={-1}
-
-
-
-
-            onClick={(e) => e.stopPropagation()}
-          >
+      <div
+        ref={panelRef}
+        className="auth-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={heading}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
             <div className="auth-dialog__header">
               <h2 className="auth-dialog__title">{heading}</h2>
               <button

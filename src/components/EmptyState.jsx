@@ -1,6 +1,4 @@
 import { isValidElement } from "react";
-import { motion } from "framer-motion";
-import { DURATION, EASE_OUT } from "../constants/motion";
 import { Search, Film, Tv, AlertCircle } from "lucide-react";
 
 const ICONS = {
@@ -23,22 +21,12 @@ export default function EmptyState({
   const IconComponent = customIcon ? null : ICONS[icon] || Search;
 
   return (
-    <div
-      className="empty-state"
-
-
-
-
-    >
-      <div className="empty-state-icon">
+    <div className="empty-state">
+      <div className="empty-state-icon" aria-hidden="true">
         {customIcon ? (
           icon
         ) : (
-          <IconComponent
-            size={compact ? 28 : 36}
-            color="#52525b"
-            strokeWidth={1.5}
-          />
+          <IconComponent size={compact ? 28 : 36} strokeWidth={1.5} />
         )}
       </div>
       {title && <h2 className="empty-state-title">{title}</h2>}
