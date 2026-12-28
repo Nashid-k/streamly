@@ -1,6 +1,3 @@
-import { motion, useReducedMotion } from "framer-motion";
-import { PRESS_SCALE } from "../constants/motion";
-
 export default function Button({
   children,
   variant = "secondary",
@@ -14,19 +11,16 @@ export default function Button({
   style: overrideStyle,
   ...props
 }) {
-  const reduceMotion = useReducedMotion();
   const sizeClass = size === "sm" ? "btn-sm" : "";
   const pillClass = pill ? "btn-pill" : "";
   const variantClass = `btn-${variant}`;
 
   return (
     <button
-      className={`btn ${variantClass} ${sizeClass} ${pillClass} ${className}`}
+      className={`btn ${variantClass} ${sizeClass} ${pillClass} ${className}`.trim()}
+      style={overrideStyle}
       onClick={onClick}
       disabled={disabled}
-
-
-
       {...props}
     >
       {Icon && <Icon size={size === "sm" ? 14 : 16} />}

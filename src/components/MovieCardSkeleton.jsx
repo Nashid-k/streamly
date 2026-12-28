@@ -3,18 +3,15 @@ export default function MovieCardSkeleton({
   style,
   posterStyle,
   showInfo = false,
-  index = 0,
 }) {
-  const staggerIndex = Math.min(Math.max(Number(index) || 0, 0), 6);
-
   return (
     <div
       className={`skeleton-moviecard cw sk-cw${showInfo ? " show-info" : ""}`}
-
+      style={style}
       aria-hidden="true"
     >
       <div className="cd">
-        <div className="skeleton sk-poster po sk">
+        <div className="skeleton sk-poster po sk" style={posterStyle}>
           <span className="sk sk-badge" />
           <span className="sk sk-pname" />
         </div>

@@ -19,7 +19,6 @@ const HomeRail = memo(function HomeRail({
   className = "",
   ariaLabel,
   empty,
-  rowIndex = 0,
 }) {
   const cards = Array.isArray(movies) ? movies : [];
   const label = typeof title === "string" ? title : ariaLabel || "Titles";

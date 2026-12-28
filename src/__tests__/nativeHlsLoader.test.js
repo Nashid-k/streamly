@@ -343,7 +343,7 @@ describe("ZXC replay-marker playlists", () => {
     const seen = [];
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockImplementation(async (url, init) => {
+      vi.fn().mockImplementation(async (url) => {
         const to = String(url);
         seen.push(to);
         if (to.includes("workers.dev")) {

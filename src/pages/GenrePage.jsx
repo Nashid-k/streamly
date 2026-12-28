@@ -1,8 +1,6 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import useFeedSentinel from "../hooks/useFeedSentinel";
-import { DURATION, EASE_OUT } from "../constants/motion";
 import { useParams } from "react-router-dom";
-import { motion } from "framer-motion";
 import { RotateCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { movieService } from "../api/movieService";

@@ -5,7 +5,6 @@ const HomeSkeletonRail = memo(function HomeSkeletonRail({
   label = "Loading titles",
   scene = "home",
   headVariant = "title",
-  rowIndex = 0,
   wide = false,
 }) {
   const isProviderDock = scene === "provider";

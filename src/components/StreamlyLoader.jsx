@@ -1,12 +1,12 @@
-/* Streamly 2.0 activity indicator — matches streamly_2.0.html's subtle monochrome
-   frosted arc (conic-gradient + radial donut mask) with zero neon logo ring. */
+/* Streamly activity indicator — subtle monochrome frosted arc (conic-gradient
+   + radial donut mask) scaled cleanly from the `size` prop. */
 
 export function StreamlyLoader({ size = 18, label = "Loading", className = "" }) {
   const labelled = label !== "";
   return (
     <span
       className={`streamly-loader ${className}`.trim()}
-
+      style={{ "--loader-size": `${Number(size) || 18}px` }}
       {...(labelled
         ? { role: "status", "aria-label": label }
         : { "aria-hidden": true })}

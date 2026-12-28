@@ -155,8 +155,6 @@ export default function ApplePlayerShell(props) {
     currentHeight,
     currentSubtitle,
     currentTime,
-    daobanServer = "",
-    daobanServers = [],
     deadDubs,
     desktopHoldRelease,
     dismissStillWatching,
@@ -193,10 +191,8 @@ export default function ApplePlayerShell(props) {
     onExitPlayer,
     onForward10,
     onForwardHoldStart,
-    onPickDaobanServer,
     onPickPlaybackRate,
     onPickRivoServer,
-    onPickZxcServer,
     onRequestAvailability,
     onResumeOffer,
     onRewindSkip,
@@ -290,8 +286,6 @@ export default function ApplePlayerShell(props) {
     videoRef,
     volume,
     watchedEpisodes,
-    zxcServer = "",
-    zxcServers = [],
     activeDub,
   } = props;
 

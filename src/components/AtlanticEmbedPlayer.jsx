@@ -105,13 +105,14 @@ export default function AtlanticEmbedPlayer({
 
   return (
     <div
+      className={`atlantic-embed${chromeVisible ? " is-chrome-visible" : ""}`}
       onMouseMove={pokeChrome}
       onPointerDown={pokeChrome}
-
     >
       {url ? (
         <iframe
           key={`${url}#${embedNonce}`}
+          className="atlantic-embed__frame"
           src={url}
           title={title ? `${title}${subtitle ? ` — ${subtitle}` : ""}` : "Atlantic player"}
           onLoad={() => {
@@ -123,73 +124,53 @@ export default function AtlanticEmbedPlayer({
           allow="autoplay; encrypted-media; picture-in-picture"
           allowFullScreen
           referrerPolicy="origin"
-
         />
       ) : (
-        <div
-
-        >
-          This title has no identifiable source to play.
+        <div className="atlantic-embed__state" role="alert">
+          <p className="atlantic-embed__state-title">This title has no identifiable source to play.</p>
+          <button type="button" className="btn btn-secondary" onClick={close}>
+            Back
+          </button>
         </div>
       )}
 
       {url && !loaded && !timedOut && (
-        <div
-          className="sk"
-          aria-hidden="true"
-
-        />
+        <div className="atlantic-embed__loader sk" aria-hidden="true" />
       )}
 
       {url && timedOut && (
-        <div
-
-        >
-          <div>
+        <div className="atlantic-embed__state" role="alert">
+          <div className="atlantic-embed__state-title">
             The Atlantic player didn’t load.
           </div>
-          <div>
+          <div className="atlantic-embed__state-desc">
             Check your connection, then try again.
           </div>
-          <div>
-            <button
-              type="button"
-              onClick={retryEmbed}
-
-            >
+          <div className="atlantic-embed__state-actions">
+            <button type="button" className="btn btn-primary" onClick={retryEmbed}>
               Try again
             </button>
-            <button
-              type="button"
-              onClick={close}
-
-            >
+            <button type="button" className="btn btn-secondary" onClick={close}>
               Back
             </button>
           </div>
         </div>
       )}
 
-      <div
-
-      >
+      <div className="atlantic-embed__topbar">
         <button
           type="button"
+          className="atlantic-embed__btn"
           onClick={close}
           aria-label="Close player"
           title="Back"
-
         >
-          <ArrowLeft size={22} />
+          <ArrowLeft size={20} strokeWidth={2} />
         </button>
-        <div>
-          <div
-
-          >
-            {title || "Now playing"}
-          </div>
+        <div className="atlantic-embed__meta">
+          <div className="atlantic-embed__title">{title || "Now playing"}</div>
           {subtitle ? (
-            <div>{subtitle}</div>
+            <div className="atlantic-embed__subtitle">{subtitle}</div>
           ) : null}
         </div>
         {url && (
@@ -197,11 +178,11 @@ export default function AtlanticEmbedPlayer({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
+            className="atlantic-embed__btn"
             aria-label="Open stream in a new tab"
             title="Open in new tab"
-
           >
-            <ExternalLink size={18} />
+            <ExternalLink size={18} strokeWidth={2} />
           </a>
         )}
       </div>

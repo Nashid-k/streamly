@@ -15,7 +15,7 @@ import { useOptionalToast } from "../Toast";
 import { getContentTags } from "../../utils/contentTags";
 import { logWarn } from "../../utils/debugLogger";
 import { buildMovieAddedNotification, fireListMilestone } from "../../utils/notificationEngine";
-import { pickImageWidth, sceneHues } from "../../utils/artwork";
+import { pickImageWidth } from "../../utils/artwork";
 import { hasLoadedMediaUrl, markMediaUrlLoaded } from "../../utils/posterCache";
 import { highlightSegments } from "../../utils/highlightMatch";
 
@@ -37,7 +37,6 @@ const reducedMotion = () =>
 const HomeCard = memo(function HomeCard({
   movie,
   detailToken,
-  index = 0,
   progressValue = 0,
   progressLabel,
   editMode = false,
@@ -105,7 +104,6 @@ const HomeCard = memo(function HomeCard({
   const artSizes = wide
     ? "(max-width: 640px) 250px, (max-width: 1400px) 27vw, 380px"
     : CdnImageAdapter.getSizes("card");
-  const [hueA, hueB] = useMemo(() => sceneHues(movie.id), [movie.id]);
   const [isLoaded, setIsLoaded] = useState(() => hasLoadedMediaUrl(posterSrc));
   const watchTo = useMemo(() => buildWatchHref(movie), [movie]);
 

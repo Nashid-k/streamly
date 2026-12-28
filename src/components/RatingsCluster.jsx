@@ -65,13 +65,13 @@ export default function RatingsCluster({
       {real?.imdb != null && real.imdb > 0 && (
         <span
           title="IMDb Rating"
-          className={itemClassName || undefined}
-
+          className={`ratings-badge ${itemClassName}`.trim()}
         >
           <img
             src={IMDB_LOGO}
             alt="IMDb"
-
+            height={imdbH}
+            style={{ height: imdbH, width: "auto" }}
           />
           <span className={boldText}>{real.imdb.toFixed(1)}</span>
         </span>
@@ -79,13 +79,13 @@ export default function RatingsCluster({
       {real?.rt != null && real.rt > 0 && (
         <span
           title="Rotten Tomatoes"
-          className={itemClassName || undefined}
-
+          className={`ratings-badge ${itemClassName}`.trim()}
         >
           <img
             src={RT_LOGO}
             alt="Rotten Tomatoes"
-
+            height={rtH}
+            style={{ height: rtH, width: "auto" }}
           />
           <span className={boldText}>{Math.round(real.rt)}%</span>
         </span>
@@ -93,8 +93,7 @@ export default function RatingsCluster({
       {showTmdb && movie?.imdbRating > 0 && (
         <span
           title="TMDB Community Score"
-          className={itemClassName || undefined}
-
+          className={`ratings-badge ${itemClassName}`.trim()}
         >
           <Popcorn
             size={popcornSize}
@@ -112,7 +111,6 @@ export default function RatingsCluster({
           aria-label="Refresh ratings"
           title="Refresh ratings"
           className="ratings-refresh"
-
         >
           <RefreshCw size={11} strokeWidth={2.25} />
         </button>

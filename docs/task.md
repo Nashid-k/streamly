@@ -30,6 +30,30 @@
 
 ## Open work queue (top-down)
 
+- [x] **Whole-project cleanup audit: dead code, unused dep, Inter fonts & fallback chrome (2026-12-28).**
+      Ran a full multiline reachability audit from `src/main.jsx`, `api/*.js`,
+      `scripts/*`, and `vite.config.js` (confirming 0 orphaned source files
+      across `src/` and `server/`, only ambient `src/vite-env.d.ts`). Audited
+      `package.json` deps, `public/` assets, raw `console.*` (0 violations),
+      bare catches (all 95 documented best-effort storage/DOM/teardown guards),
+      and all `oxlint` diagnostics. Removed unused dependency
+      `@tanstack/query-sync-storage-persister` (`src/queryCachePersister.js` is
+      self-contained). Restored the 7 verbatim self-hosted Inter `@font-face`
+      declarations from `e8c5921e~1:src/styles/tokens.css` into
+      `src/styles/web.css` so `index.html`'s preload and the 232 KB
+      `public/fonts/inter-var-*.woff2` assets are actually used. Added missing
+      styles and wired props for `StreamlyLoader` (`--loader-size`),
+      `RatingsCluster` (explicit `height` on IMDb/RT SVGs), `Button` (`style`),
+      `MovieCardSkeleton` (`style` / `posterStyle`), and `AtlanticEmbedPlayer`
+      (full embed shell, loader, timeout state, and fade/idle top bar).
+      Eliminated every `eslint(no-unused-vars)` warning (35 → 0) across
+      `CategoryPage`, `GenrePage`, `DiscoveryPage`, `HomeCard`, `HomeRail`,
+      `HomeSkeletonRail`, `Button`, `StreamlyLoader`, `RatingsCluster`,
+      `MovieCardSkeleton`, `AtlanticEmbedPlayer`, `TopBar`, `ApplePlayerShell`,
+      `NativePlayerView`, and `src/__tests__/nativeHlsLoader.test.js`.
+      Gates: `npm run lint` 0 errors (128 warnings, down from 163),
+      `npm run test` 39/39 files / 557 passed, `npm run build` exit 0 (2.67s).
+
 - [x] **Shared glass UI surfaces, overlay/modal restoration & shell polish (2026-12-28).**
       Restored styling and clean markup for 16 previously unstyled shared
       surfaces across `src/styles/web.css` (Liquid Glass materials, specular

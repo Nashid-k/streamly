@@ -218,8 +218,6 @@ export default function NativePlayerView({
   onSelectSeason,
   // Mode selector props
   playerMode = "streamly",
-  modeDropdownOpen = false,
-  setModeDropdownOpen,
   onToggleMode,
 }) {
   const videoRef = useRef(null);
