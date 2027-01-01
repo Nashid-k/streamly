@@ -130,14 +130,18 @@ VITE_SITE_URL=https://your-project.vercel.app
    `isSeries`), then lives in the **React Query** cache
    (`src/queryClient.js`).
 4. **Playback:** titles play through the native player and the same-origin
-   /api/stream resolver. The current server catalogue exposes four selectable
+   /api/stream resolver. The current server catalogue exposes five selectable
    rows: **Server 1 (RIVO)** for HLS and source-provided alternate audio,
-   **Server 2 (ZXC)** for its provider family, **Server 3 (ZXC Orion)**, and
-   **Server 4 (Daoban)** for progressive MP4 with byte-range playback. The
+   **Server 2 (ZXC)** for its provider family, **Server 3 (ZXC Orion)**,
+   **Server 4 (Daoban)** for progressive MP4 with byte-range playback, and
+   **Server 5 (Koddo)** for the vidnest HLS that Koddo's own client builds
+   from a TMDB id (its native player is Turnstile-gated, so the server uses
+   the public vidnest backends that answer without a browser gate). The
    RIVO, ZXC and Daoban families also expose provider-specific sub-server or
-   mirror pickers. Availability and capabilities are title/episode dependent;
-   quality and audio labels are descriptive rather than guarantees. Viewers
-   can re-order the four rows in Settings → Server Order.
+   mirror pickers; Server 5 has none. Availability and capabilities are
+   title/episode dependent; quality and audio labels are descriptive rather
+   than guarantees. Viewers can re-order the five rows in Settings → Server
+   Order.
 5. **Personal state:** `localStorage` first — `aios_my_list`,
    `aios_my_collections` (named folders), `aios_continue_watching`,
    `aios_search_history`, `setting-*` preference
@@ -162,9 +166,10 @@ api/
 ├── verifyEmail.js       ← POST: create the account from a valid token
 ├── login.js             ← POST: email + password → session + sync token
 ├── sync.js              ← cloud sync (HMAC-signed, MongoDB, merge policy)
-├── stream.js       ← native-stream resolver + relay (RIVO, ZXC and Daoban
-│                           provider adapters, Range-aware media transport,
-│                           SSRF guard, supported DASH→HLS fMP4 conversion)
+├── stream.js       ← native-stream resolver + relay (RIVO, ZXC, Daoban
+│                           and Koddo provider adapters, Range-aware media
+│                           transport, SSRF guard, supported DASH→HLS fMP4
+│                           conversion)
 ├── publicCollections.js ← publish / read public collections
 ├── groq.js              ← optional AI helper endpoint
 └── lib/                 ← db.js, passwords.js, verifyToken.js, mailer.js, users.js,

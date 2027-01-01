@@ -200,6 +200,20 @@ export const PLAYER_SOURCES = [
     server: "daoban",
     resolve: (a, o) => streamResolve.resolveDaoban({ ...a, server: getDaobanServer() }, o),
   },
+  /* Koddo: one row over the vidnest embed Koddo's own client builds from a
+     TMDB id. The native Koddo player is Turnstile-gated, so the handler tries
+     the two vidnest backends that answer server-side without a gate
+     (`primesrc`, then `primesrc-prem`) and returns a relay-only HLS master.
+     The two backends are tried inside one request, so this row has no
+     cloud picker. */
+  {
+    key: "koddo-1",
+    label: "Server 5",
+    tag: "HLS · Original audio",
+    provider: "Koddo",
+    server: "koddo",
+    resolve: (a, o) => streamResolve.resolveKoddo(a, o),
+  },
 ];
 
 

@@ -42,8 +42,10 @@ persistence is MongoDB (Atlas) reached exclusively from those functions.
    `src/tvos/components/MoreInfoPage.tsx`, and
    `src/components/NativePlayerView.jsx` -> `ApplePlayerShell.jsx` +
    `src/components/player/apple/`. Includes cast/crew, seasons/episodes,
-   trailer curation, native HLS / multi-server switching (`Server 1..4` with
-   provider subservers/mirrors), PiP, subtitles (S/M/L/XL + color/bg), chapters,
+   trailer curation, native HLS / multi-server switching
+   (`Server 1..5`; only Servers 1–4 expose provider sub-server/mirror
+   pickers, Server 5 is one row over the vidnest backends tried inside one
+   request), PiP, subtitles (S/M/L/XL + color/bg), chapters,
    skip intro/outro, and resume prompts.
 3. **Discover, Providers, Music, Search & Genre/Category browsing** —
    `DiscoveryPage` (`/discover`, `/movies`, `/series`), `ProviderPage`

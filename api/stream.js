@@ -9,6 +9,7 @@
 //   resolvezxc     { type, id, season?, episode?, server?, auto?, prefer? } -> { source, variants, audioTracks }
 //   resolveRivo    { type, id, season?, episode?, server? } -> { source, variants, audioTracks } (rivo.st / f.rivo.st)
 //   resolvedaoban  { type, id, season?, episode?, server? }  -> { source, variants, servers[] } (daoban.lol, progressive MP4)
+//   resolveKoddo   { type, id, season?, episode? }           -> { source, variants } (koddo.to -> vidnest HLS)
 //   availability   { type, id, season?, episode? }           -> { rivo, zxc{}, mirrors[] } (which rows HAVE this episode)
 //   zxcintro       { imdbId, tmdbId, season?, episode? } -> { ok, introEndSeconds|null, creditsStartSeconds|null, confidence|null }
 //   playlist       { playlistUrl, refUrl? }              -> raw m3u8 text (referer-supplied)
@@ -3119,6 +3120,278 @@ async function handleResolveDaoban(body, res) {
   });
 }
 
+/* ── Koddo (koddo.to) — Server 5, vidnest embed backend ────────────────────
+   Koddo's native player (`glendale`) cannot run server-side: its grant
+   requires a Cloudflare Turnstile token posted to `/api/player-gate/verify`,
+   and the status/wait endpoints refuse requests without one. Koddo's own
+   client builds an external embed iframe from the TMDB id for several
+   providers (`vidsrc`, `vidnest`, `vidlux`, …); vidnest is the one that
+   resolves server-side without a browser gate.
+
+   vidnest's API contract, read off its shipped client chunk
+   `1af2a45b9e990ae1.js`:
+     GET /{backend}/{movie/<tmdb>|tv/<tmdb>/<season>/<episode>}?_n=<nonce>
+       `_n` is base64url(16 random bytes); missing/invalid -> 403.
+     → `{ v:2, n, d }`: `d` is base64url(12-byte IV || AES-256-GCM ciphertext
+       || 16-byte tag) with key = SHA-256(`${n}|${KODDO_VIDNEST_KEY}`).
+     → decrypted `{ sources:[{language,quality,type:"hls",url}],
+                    subtitles:[{lang,url}], title, year, … }`.
+   The HLS URL is a Cloudflare Worker master (`*.workers.dev/hls/<token>/…`)
+   with a separate audio rendition and fMP4 media. `nativeHlsLoader` treats
+   every `*.workers.dev` host as relay-only; the resolve issues the master host
+   and every URL the master references into the relay fence below.
+
+   Only `primesrc` and `primesrc-prem` answered live in the 2027-01-01 matrix;
+   the other vidnest prefixes either returned Cloudflare 502 HTML or timed out.
+   The handler tries `primesrc` first, verifies its master is a real `#EXTM3U`,
+   and falls through to `primesrc-prem` on any miss (non-2xx, undecryptable
+   JSON, empty `sources`, or a dead master). Re-discover after a contract
+   change by fetching a vidnest embed page and reading the API host, backends
+   and AES key literal next to its `_n=` builder in the shipped JS. */
+const KODDO_API_ORIGIN = "https://promox.vidnest.fun";
+const KODDO_VIDNEST_KEY = "K3p8vQ2mX9rL5wZ0fN7bG1sH4tJ6dC9_y8S3wM1nQ5pL2";
+const KODDO_BACKENDS = ["primesrc", "primesrc-prem"];
+const KODDO_REFERER = "https://vidnest.fun/";
+const KODDO_UA =
+  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const KODDO_ATTEMPT_TIMEOUT_MS = 3_000;
+const KODDO_MASTER_TIMEOUT_MS = 3_500;
+const KODDO_TOTAL_BUDGET_MS = 6_300;
+
+function koddoHeaders() {
+  return {
+    "user-agent": KODDO_UA,
+    accept: "application/json",
+    // The provider is called with the exact browser-API header set it expects;
+    // the shared default set's Chrome client hints/fetch metadata are dropped
+    // so the request cannot contradict its pinned user agent.
+    "sec-ch-ua": null,
+    "sec-ch-ua-mobile": null,
+    "sec-ch-ua-platform": null,
+    "sec-fetch-dest": null,
+    "sec-fetch-mode": null,
+    "sec-fetch-site": null,
+    "sec-fetch-user": null,
+  };
+}
+
+function koddoDecryptPayload(raw) {
+  if (!raw || typeof raw !== "object") throw new Error("response was not a JSON object");
+  if (raw.v !== 2) return raw;
+  if (typeof raw.n !== "string" || typeof raw.d !== "string") {
+    throw new Error("encrypted response is missing n/d");
+  }
+  const key = crypto.createHash("sha256").update(`${raw.n}|${KODDO_VIDNEST_KEY}`).digest();
+  const packed = Buffer.from(raw.d.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+  if (packed.length < 12 + 16 + 2) throw new Error("encrypted response is truncated");
+  const iv = packed.subarray(0, 12);
+  const sealed = packed.subarray(12);
+  const tag = sealed.subarray(sealed.length - 16);
+  const ciphertext = sealed.subarray(0, sealed.length - 16);
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+  decipher.setAuthTag(tag);
+  const clear = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
+  const parsed = JSON.parse(clear);
+  if (!parsed || typeof parsed !== "object") throw new Error("decrypted payload was not an object");
+  return parsed;
+}
+
+function koddoPickHlsSource(payload) {
+  for (const pool of [payload?.sources, payload?.streams]) {
+    if (!Array.isArray(pool)) continue;
+    for (const entry of pool) {
+      if (!entry || typeof entry.url !== "string" || !/^https:\/\//i.test(entry.url)) continue;
+      const type = String(entry.type || "hls").toLowerCase();
+      if (type !== "hls" && !/\.m3u8(\?|$)/i.test(entry.url)) continue;
+      return entry;
+    }
+  }
+  return null;
+}
+
+/* One backend attempt. Returns a `{ stage, … }` outcome instead of throwing so
+   the caller can tell "this backend has no title" from "this backend is down"
+   and try the next backend with the remaining resolve budget. */
+async function koddoTryBackend(backend, { kind, tmdbId, season, episode, deadline }) {
+  const nonce = crypto.randomBytes(16).toString("base64url");
+  const route =
+    kind === "tv"
+      ? `/${backend}/tv/${tmdbId}/${season}/${episode}`
+      : `/${backend}/movie/${tmdbId}`;
+  const url = `${KODDO_API_ORIGIN}${route}?_n=${encodeURIComponent(nonce)}`;
+  const requestBudget = Math.min(KODDO_ATTEMPT_TIMEOUT_MS, deadline - Date.now());
+  if (requestBudget <= 0) return { stage: "budget" };
+
+  let text;
+  try {
+    text = await fetchUpstream(url, {
+      timeoutMs: requestBudget,
+      extraHeaders: koddoHeaders(),
+    });
+  } catch (error) {
+    return { stage: "request", error };
+  }
+
+  let payload;
+  try {
+    payload = koddoDecryptPayload(JSON.parse(text));
+  } catch (error) {
+    return { stage: "decode", error };
+  }
+
+  const source = koddoPickHlsSource(payload);
+  if (!source) return { stage: "no-source", payload };
+
+  // Verify the master before accepting the backend: a decrypted payload can
+  // still carry a dead or non-playlist URL, and only a real #EXTM3U is
+  // evidence the next backend's turn is not wasted.
+  const masterBudget = Math.min(KODDO_MASTER_TIMEOUT_MS, deadline - Date.now());
+  if (masterBudget <= 0) return { stage: "budget", payload, source };
+  let masterText;
+  try {
+    masterText = await fetchUpstream(source.url, {
+      timeoutMs: masterBudget,
+      extraHeaders: { "user-agent": KODDO_UA },
+    });
+  } catch (error) {
+    return { stage: "master", error, payload, source };
+  }
+  if (!masterText || !masterText.includes("#EXTM3U")) {
+    return {
+      stage: "master",
+      error: new Error("master did not return an m3u8 playlist"),
+      payload,
+      source,
+    };
+  }
+  return { stage: "ok", payload, source, masterText };
+}
+
+async function handleResolveKoddo(body, res) {
+  const kind = body.type === "tv" ? "tv" : "movie";
+  const tmdbId = String(body.id || "").trim();
+  if (!/^\d{1,12}$/.test(tmdbId)) {
+    json(res, 400, { ok: false, error: "Invalid TMDB id", code: "bad-id" });
+    return;
+  }
+  const season = Math.max(1, Math.floor(Number(body.season) || 1));
+  const episode = Math.max(1, Math.floor(Number(body.episode) || 1));
+  const startedAt = Date.now();
+  const deadline = startedAt + KODDO_TOTAL_BUDGET_MS;
+
+  let sawPayload = false;
+  let sawSourceUrl = false;
+  let sawNotFound = false;
+  let accepted = null;
+
+  for (const backend of KODDO_BACKENDS) {
+    if (deadline - Date.now() < 400) break;
+    const attemptStarted = Date.now();
+    let outcome;
+    try {
+      outcome = await koddoTryBackend(backend, { kind, tmdbId, season, episode, deadline });
+    } catch (error) {
+      outcome = { stage: "request", error };
+    }
+    const elapsedMs = Date.now() - attemptStarted;
+
+    if (outcome.stage === "ok") {
+      accepted = { backend, ...outcome };
+      break;
+    }
+    if (outcome.payload) sawPayload = true;
+    if (outcome.source) sawSourceUrl = true;
+
+    if (outcome.stage === "no-source") {
+      logWarn("koddo", "Koddo backend had no HLS source", {
+        backend,
+        type: kind,
+        id: tmdbId,
+        elapsedMs,
+      });
+    } else if (outcome.stage === "master") {
+      logWarn("koddo", "Koddo master playlist unusable", {
+        backend,
+        type: kind,
+        id: tmdbId,
+        message: outcome.error?.message,
+        elapsedMs,
+      });
+    } else if (outcome.stage === "request") {
+      if (outcome.error?.status === 404) sawNotFound = true;
+      logWarn("koddo", "Koddo backend request failed", {
+        backend,
+        type: kind,
+        id: tmdbId,
+        status: outcome.error?.status,
+        message: outcome.error?.message,
+        elapsedMs,
+      });
+    } else if (outcome.stage === "decode") {
+      logWarn("koddo", "Koddo backend payload could not be decoded", {
+        backend,
+        type: kind,
+        id: tmdbId,
+        message: outcome.error?.message,
+        elapsedMs,
+      });
+    }
+  }
+
+  if (!accepted) {
+    const noSource = !sawSourceUrl && (sawPayload || sawNotFound);
+    json(res, 200, {
+      ok: false,
+      code: noSource ? "no-source" : "upstream",
+      error: noSource
+        ? "Koddo has no stream for this title"
+        : sawSourceUrl
+          ? "Koddo stream host unreachable"
+          : "Koddo source host unreachable",
+    });
+    return;
+  }
+
+  const { payload, source, masterText, backend } = accepted;
+  const subtitles = (Array.isArray(payload?.subtitles) ? payload.subtitles : [])
+    .filter((s) => s && typeof s.url === "string" && /^https:\/\//i.test(s.url))
+    .map((s) => ({
+      label: String(s.label || s.lang || "Subtitle"),
+      lang: String(s.lang || ""),
+      uri: s.url,
+    }));
+  const variants = parseMasterPlaylist(masterText, source.url);
+  issueHost(source.url);
+  issueHostsInText(masterText);
+  for (const track of subtitles) issueHost(track.uri);
+
+  logInfo("koddo", "Koddo source resolved", {
+    backend,
+    type: kind,
+    id: tmdbId,
+    variants: variants.length,
+    subtitles: subtitles.length,
+    elapsedMs: Date.now() - startedAt,
+  });
+
+  json(res, 200, {
+    ok: true,
+    source: {
+      kind: "hls",
+      url: source.url,
+      refUrl: KODDO_REFERER,
+      multiLevelMaster: true,
+    },
+    variants,
+    audioTracks: [],
+    subtitles,
+    sourceVariants: [],
+    server: "koddo",
+    provider: "Koddo",
+    backend,
+  });
+}
+
 /* Reports which transports this deployment can actually serve. `zxcNative`
    is true only when ZXC_RELAY_URL is set: the provider WAF refuses our
    datacenter egress, so native resolve only works once a relay on an allowed
@@ -3479,6 +3752,9 @@ export default async function handler(req, res) {
         return;
       case "resolvedaoban":
         await handleResolveDaoban(body, res);
+        return;
+      case "resolveKoddo":
+        await handleResolveKoddo(body, res);
         return;
       case "availability":
         await handleAvailability(body, res);

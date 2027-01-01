@@ -26,9 +26,40 @@
   `player/hooks/`) + Liquid Glass Apple-TV chrome (`ApplePlayerShell.jsx` +
   `src/components/player/apple/*` + `src/styles/apple-player.css`).
 - **Server roster (`src/constants/sources.js`):** Server 1 (RIVO, backends in
-  TopBar Cloud menu), Server 2 (ZXC), Server 3 (ZXC Orion), Server 4 (Daoban).
+  TopBar Cloud menu), Server 2 (ZXC), Server 3 (ZXC Orion), Server 4 (Daoban),
+  Server 5 (Koddo — one row over the vidnest backends tried inside one
+  request; no cloud picker).
 
 ## Open work queue (top-down)
+
+- [x] **Koddo (Server 5): `resolveKoddo` action + `koddo-1` row over the vidnest embed (2027-01-01).**
+      Koddo's native player is Turnstile-gated (`/api/player-gate/verify`), so
+      the server-side source is the external embed Koddo's own client builds
+      from a TMDB id: the vidnest embed API (`https://promox.vidnest.fun`),
+      which answers plain HTTPS JSON, AES-256-GCM-seals the payload
+      (`{v:2,n,d}`, key = SHA-256(`${n}|K3p8vQ2mX9rL5wZ0fN7bG1sH4tJ6dC9_y8S3wM1nQ5pL2`)`),
+      and returns a Cloudflare Worker HLS master (`*.workers.dev/hls/<token>/…`,
+      relay-only under the `nativeHlsLoader` fence). `api/stream.js`
+      (`handleResolveKoddo`) tries `primesrc` then `primesrc-prem`,
+      verifies each master is a real `#EXTM3U`, issues the master/variant/
+      subtitle hosts, and returns the standard `{source, variants, audioTracks,
+      subtitles}` envelope with `server:"koddo"`, `provider:"Koddo"` and the
+      serving `backend`. Client: `streamResolve.resolveKoddo` (own cache key
+      space) + a `koddo-1` / "Server 5" row in `src/constants/sources.js`
+      (no sub-server picker: the two vidnest backends are tried inside one
+      request). Tests added to `src/__tests__/streamHandler.test.js` (malformed
+      id 400, nonce+decrypt round trip, movie/TV path+season/episode,
+      primesrc→primesrc-prem fallback, dead-master fallthrough, no-source,
+      tampered ciphertext, host issuance + playlist/segment relay). Live
+      verification (movie 27205, tv 1399 S1E1): resolve ~0.6s per title,
+      master 200, variant (fMP4, `#EXT-X-MAP` init + 741/309 segments)
+      playlist 200, segment relay 200 with real ISO-BMFF bytes. Known
+      upstream flakiness (provider-side, not wiring): the init segment is
+      intermittently `403 upstream_segment` from the vidnest worker proxy,
+      and rapid bursts hit the worker `429 rate_limited`; the wiring itself
+      (hosts issued, referer `https://vidnest.fun/`, relay path) is verified.
+      Gates: `npm run lint` 0 errors (128 warnings), `npm run test`
+      39/39 files / 566 passed, `npm run build` exit 0.
 
 - [x] **Whole-project cleanup audit: dead code, unused dep, Inter fonts & fallback chrome (2026-12-28).**
       Ran a full multiline reachability audit from `src/main.jsx`, `api/*.js`,

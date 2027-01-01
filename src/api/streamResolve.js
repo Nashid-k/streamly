@@ -106,6 +106,15 @@ const RIVO_RESOLVE_TTL_MS = 60_000;
 const RIVO_RESOLVE_CACHE_MAX = 40;
 const resolveRivoCache = new Map(); // key -> { at, promise }
 
+/* Koddo resolve cache — separate key space from ZXC/Daoban even though the
+   payload shape (HLS source + variants) shares their envelope. */
+const KODDO_RESOLVE_CACHE_MAX = 40;
+const resolveKoddoCache = new Map(); // key -> { at, promise }
+
+function koddoResolveKey({ type, id, season, episode }) {
+  return ["koddo", type === "tv" ? "tv" : "movie", String(id || ""), season || "", episode || ""].join("|");
+}
+
 function zxcResolveKey({ type, id, season, episode, server, auto, prefer, sourceHeight }) {
   const kind = type === "tv" ? "tv" : "movie";
   const mode = prefer ? `prefer:${prefer}` : auto ? "auto" : `server:${server || ""}`;
@@ -390,6 +399,59 @@ export const streamResolve = {
     resolveCache.set(key, { at: Date.now(), promise: run });
     while (resolveCache.size > RESOLVE_CACHE_MAX) {
       resolveCache.delete(resolveCache.keys().next().value);
+    }
+    return run;
+  },
+
+  /** Resolve the Koddo row (action "resolveKoddo"). Koddo's own player is
+      Turnstile-gated client-side, so the handler plays the vidnest embed its
+      client builds from a TMDB id: a relay-only Cloudflare Worker HLS master
+      (`multiLevelMaster` with a separate audio rendition), with `primesrc`
+      and `primesrc-prem` tried server-side in one round trip. The selection
+      is not user-configurable (there is no picker for this row); the handler
+      falls through between the two backends, and the answer names the
+      `backend` that actually served for logs. */
+  resolveKoddo({ type, id, season, episode }, { signal, bypass } = {}) {
+    const kind = type === "tv" ? "tv" : "movie";
+    const key = koddoResolveKey({ type: kind, id, season, episode });
+    if (!bypass) {
+      const hit = resolveKoddoCache.get(key);
+      if (hit && Date.now() - hit.at < RESOLVE_TTL_MS) return hit.promise;
+      if (hit) resolveKoddoCache.delete(key);
+    }
+
+    const run = (async () => {
+      const body = { action: "resolveKoddo", type: kind, id: String(id || "") };
+      if (kind === "tv") {
+        if (season != null) body.season = String(season);
+        if (episode != null) body.episode = String(episode);
+      }
+      const data = await post(body, { signal });
+      const resolved = this.normalizeResolved(data);
+      resolved.server = data.server;
+      resolved.backend = data.backend || "";
+      resolved.subtitles = Array.isArray(data.subtitles) ? data.subtitles : [];
+      logInfo(
+        "stream",
+        `Resolved ${resolved.variants.length} Koddo variant(s) via ${data.backend || "vidnest"}`,
+        {
+          type: kind,
+          id,
+          backend: data.backend || null,
+          variants: resolved.variants.map((v) => v.label),
+          subtitles: resolved.subtitles.length,
+        },
+      );
+      return resolved;
+    })();
+
+    run.catch(() => {
+      const current = resolveKoddoCache.get(key);
+      if (current && current.promise === run) resolveKoddoCache.delete(key);
+    });
+    resolveKoddoCache.set(key, { at: Date.now(), promise: run });
+    while (resolveKoddoCache.size > KODDO_RESOLVE_CACHE_MAX) {
+      resolveKoddoCache.delete(resolveKoddoCache.keys().next().value);
     }
     return run;
   },

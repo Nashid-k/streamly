@@ -271,6 +271,25 @@ server-side master fetch may fail direct and fall back to one Auto rung; playbac
 still uses the relayed master. Do not move these bytes back onto Vercel to
 "fix" relay latency.
 
+**Koddo (Server 5) — `resolveKoddo`** — koddo.to's own player
+(`glendale`) is Turnstile-gated (`/api/player-gate/verify` refuses without a
+browser token), so the server-side source is the external embed Koddo's own
+client builds from a TMDB id: the vidnest embed API
+(`https://promox.vidnest.fun`), which answers plain HTTPS JSON, AES-256-GCM
+seals the payload (`{v:2,n,d}` with key `SHA-256(n|K3p8vQ2mX9rL5wZ0fN7bG1sH4tJ6dC9_y8S3wM1nQ5pL2)`),
+and returns a Cloudflare Worker HLS master (`*.workers.dev/hls/<token>/…`,
+relay-only under the `nativeHlsLoader` fence). `api/stream.js`
+(`handleResolveKoddo`) tries `primesrc` then `primesrc-prem`, verifies each
+master is a real `#EXTM3U`, issues the master/variant/subtitle hosts, and
+returns the standard `{source, variants, audioTracks, subtitles}` envelope
+with `server:"koddo"`, `provider:"Koddo"` and the serving `backend`. The
+client keeps a separate resolve cache key space (`resolveKoddo` in
+`src/api/streamResolve.js`) and the roster gains one row
+(`koddo-1` / "Server 5"); the two vidnest backends are tried inside one
+request, so there is no cloud sub-server picker for this row. The response
+`refUrl` is `https://vidnest.fun/` because the vidnest worker proxy refuses
+segment-byte requests without a Referer/Origin.
+
 **The provider origin stays `zxcstream.cc` (re-probed 2026-11-15).** `zxcstream.com`
 is a DIFFERENT app: it serves `/watch` and `/search` but 404s `/player/{type}/{id}`,
 `/embed/…` and the mint route, while `.cc` serves `/player` and `/embed` with 200 and

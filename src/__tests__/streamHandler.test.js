@@ -13,6 +13,7 @@
 // These tests drive the actual handler with a stub req/res, so a future link or
 // dispatch regression shows up here instead of on someone's title page.
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import crypto from "node:crypto";
 
 // Hermetic DNS: the handler's SSRF pass resolves hostnames, so without this the
 // issued-host fence tests would depend on real resolution (and on a particular
@@ -864,5 +865,253 @@ describe("resolveRivo", () => {
     const res = await call({ action: "resolveRivo", type: "movie", id: "1339713", server: "library" });
     const body = JSON.parse(res.body);
     expect(body).toMatchObject({ ok: false, code: "no-source" });
+  });
+});
+
+/* Koddo's native player is Turnstile-gated; its vidnest embed contract is
+   server-feasible: an AES-256-GCM sealed JSON payload pointing at a Cloudflare
+   Worker HLS master. These tests pin validation, the encrypted request/decrypt
+   round trip, master verification, backend fallback and relay-host issuance. */
+describe("resolveKoddo", () => {
+  const VIDNEST_KEY = "K3p8vQ2mX9rL5wZ0fN7bG1sH4tJ6dC9_y8S3wM1nQ5pL2";
+  const WORKER_HOST = "web-utils.koddo1.workers.dev";
+  const MASTER_URL = `https://${WORKER_HOST}/hls/tok/master.m3u8`;
+  const MASTER = [
+    "#EXTM3U",
+    '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio0",NAME="default",DEFAULT=YES,AUTOSELECT=YES,URI="https://' +
+      WORKER_HOST +
+      '/hls/tok/index-a1.m3u8"',
+    '#EXT-X-STREAM-INF:BANDWIDTH=2153496,RESOLUTION=1280x720,CODECS="avc1.64001f,mp4a.40.2",AUDIO="audio0"',
+    `https://${WORKER_HOST}/hls/tok/index-v1.m3u8`,
+  ].join("\n");
+
+  function sealKoddoPayload(payload, nonce) {
+    const key = crypto
+      .createHash("sha256")
+      .update(`${nonce}|${VIDNEST_KEY}`)
+      .digest();
+    const iv = Buffer.alloc(12, 7);
+    const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+    const ciphertext = Buffer.concat([
+      cipher.update(JSON.stringify(payload), "utf8"),
+      cipher.final(),
+    ]);
+    const packed = Buffer.concat([iv, ciphertext, cipher.getAuthTag()]).toString("base64url");
+    return JSON.stringify({ v: 2, n: nonce, d: packed });
+  }
+
+  const hlsPayload = (url = MASTER_URL) => ({
+    title: "Inception",
+    year: 2010,
+    host: "voe",
+    server: "voe.sx",
+    sources: [{ language: "Multi", quality: "auto", type: "hls", url }],
+    streams: [{ language: "Original", quality: "", type: "hls", url }],
+    subtitles: [{ lang: "English", url: "https://subs.example/e.vtt" }],
+  });
+
+  it("rejects a malformed TMDB id with a 400 before any provider call", async () => {
+    const fetchMock = vi.fn(async () => new Response("nope", { status: 502 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await call({ action: "resolveKoddo", type: "movie", id: "not-a-number" });
+    expect(res.statusCode).toBe(400);
+    expect(JSON.parse(res.body)).toMatchObject({ ok: false, code: "bad-id" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("seals the nonce, decrypts the payload and returns the HLS master ladder", async () => {
+    const fetchMock = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.startsWith("https://promox.vidnest.fun/primesrc/movie/27205")) {
+        const nonce = new URL(target).searchParams.get("_n");
+        expect(nonce).toBeTruthy();
+        return new Response(sealKoddoPayload(hlsPayload(), nonce), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (target === MASTER_URL) {
+        return new Response(MASTER, {
+          status: 200,
+          headers: { "content-type": "application/vnd.apple.mpegurl" },
+        });
+      }
+      return new Response("nope", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await call({ action: "resolveKoddo", type: "movie", id: "27205" });
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body).toMatchObject({
+      ok: true,
+      server: "koddo",
+      provider: "Koddo",
+      backend: "primesrc",
+      source: {
+        kind: "hls",
+        url: MASTER_URL,
+        refUrl: "https://vidnest.fun/",
+        multiLevelMaster: true,
+      },
+      audioTracks: [],
+    });
+    expect(body.variants.map((v) => v.height)).toEqual([720]);
+    expect(body.variants[0].uri).toBe(`https://${WORKER_HOST}/hls/tok/index-v1.m3u8`);
+    expect(body.subtitles).toEqual([
+      { label: "English", lang: "English", uri: "https://subs.example/e.vtt" },
+    ]);
+  });
+
+  it("carries season/episode into the TV request", async () => {
+    const fetchMock = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.startsWith("https://promox.vidnest.fun/primesrc/tv/1399/2/7")) {
+        const nonce = new URL(target).searchParams.get("_n");
+        return new Response(sealKoddoPayload(hlsPayload(), nonce), { status: 200 });
+      }
+      if (target === MASTER_URL) return new Response(MASTER, { status: 200 });
+      return new Response("nope", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await call({
+      action: "resolveKoddo",
+      type: "tv",
+      id: "1399",
+      season: "2",
+      episode: "7",
+    });
+    expect(JSON.parse(res.body).ok).toBe(true);
+    const called = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(called[0]).toContain("https://promox.vidnest.fun/primesrc/tv/1399/2/7?_n=");
+  });
+
+  it("falls through to primesrc-prem when the first backend is down", async () => {
+    const premMasterUrl = "https://web-utils.koddo2.workers.dev/hls/tok2/master.m3u8";
+    const fetchMock = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.startsWith("https://promox.vidnest.fun/primesrc/")) {
+        return new Response("bad gateway", { status: 502 });
+      }
+      if (target.startsWith("https://promox.vidnest.fun/primesrc-prem/movie/27205")) {
+        const nonce = new URL(target).searchParams.get("_n");
+        return new Response(sealKoddoPayload(hlsPayload(premMasterUrl), nonce), { status: 200 });
+      }
+      if (target === premMasterUrl) {
+        return new Response(MASTER.replaceAll(WORKER_HOST, "web-utils.koddo2.workers.dev"), {
+          status: 200,
+        });
+      }
+      return new Response("nope", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await call({ action: "resolveKoddo", type: "movie", id: "27205" });
+    const body = JSON.parse(res.body);
+    expect(body.ok).toBe(true);
+    expect(body.backend).toBe("primesrc-prem");
+    expect(body.source.url).toBe(premMasterUrl);
+  });
+
+  it("rejects a backend whose decrypted source is not a real m3u8 and tries the other", async () => {
+    const fetchMock = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.startsWith("https://promox.vidnest.fun/primesrc/")) {
+        const nonce = new URL(target).searchParams.get("_n");
+        return new Response(sealKoddoPayload(hlsPayload("https://dead.example/master.m3u8"), nonce), {
+          status: 200,
+        });
+      }
+      if (target === "https://dead.example/master.m3u8") {
+        return new Response("<html>not a playlist</html>", { status: 200 });
+      }
+      if (target.startsWith("https://promox.vidnest.fun/primesrc-prem/")) {
+        const nonce = new URL(target).searchParams.get("_n");
+        return new Response(sealKoddoPayload(hlsPayload(), nonce), { status: 200 });
+      }
+      if (target === MASTER_URL) return new Response(MASTER, { status: 200 });
+      return new Response("nope", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await call({ action: "resolveKoddo", type: "movie", id: "27205" });
+    const body = JSON.parse(res.body);
+    expect(body.ok).toBe(true);
+    expect(body.backend).toBe("primesrc-prem");
+  });
+
+  it("answers no-source when both backends return empty source lists", async () => {
+    const fetchMock = vi.fn(async (url) => {
+      if (String(url).startsWith("https://promox.vidnest.fun/")) {
+        const nonce = new URL(String(url)).searchParams.get("_n");
+        return new Response(sealKoddoPayload({ sources: [], streams: [] }, nonce), { status: 200 });
+      }
+      return new Response("nope", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await call({ action: "resolveKoddo", type: "movie", id: "27205" });
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body)).toMatchObject({ ok: false, code: "no-source" });
+  });
+
+  it("answers no-source when the backend says 404 and upstream when every attempt is 502", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("missing", { status: 404 })));
+    const notFound = await call({ action: "resolveKoddo", type: "movie", id: "27205" });
+    expect(JSON.parse(notFound.body)).toMatchObject({ ok: false, code: "no-source" });
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("bad gateway", { status: 502 })));
+    const down = await call({ action: "resolveKoddo", type: "movie", id: "27205" });
+    expect(JSON.parse(down.body)).toMatchObject({ ok: false, code: "upstream" });
+  });
+
+  it("answers upstream instead of throwing on a tampered ciphertext", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        const nonce = new URL(String(url)).searchParams.get("_n");
+        const raw = JSON.parse(sealKoddoPayload(hlsPayload(), nonce));
+        raw.d = raw.d.slice(0, -4) + "AAAA";
+        return new Response(JSON.stringify(raw), { status: 200 });
+      }),
+    );
+    const res = await call({ action: "resolveKoddo", type: "movie", id: "27205" });
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body)).toMatchObject({ ok: false, code: "upstream" });
+  });
+
+  it("issues the worker host so playlist and segment relays pass the fence", async () => {
+    const SEGMENT_URL = `https://${WORKER_HOST}/hls/tok/seg.webp`;
+    const fetchMock = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.startsWith("https://promox.vidnest.fun/primesrc/movie/27205")) {
+        const nonce = new URL(target).searchParams.get("_n");
+        return new Response(sealKoddoPayload(hlsPayload(), nonce), { status: 200 });
+      }
+      if (target === MASTER_URL) return new Response(MASTER, { status: 200 });
+      if (target === SEGMENT_URL) {
+        return new Response(Buffer.from("ftyp"), {
+          status: 206,
+          headers: { "content-range": "bytes 0-3/4", "content-length": "4" },
+        });
+      }
+      return new Response("nope", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const resolved = await call({ action: "resolveKoddo", type: "movie", id: "27205" });
+    expect(JSON.parse(resolved.body).ok).toBe(true);
+
+    const playlist = await call({ action: "playlist", playlistUrl: MASTER_URL });
+    expect(playlist.statusCode).toBe(200);
+    expect(String(playlist.body)).toContain("#EXTM3U");
+
+    const segment = await call({
+      action: "segment",
+      url: SEGMENT_URL,
+      range: { start: 0, max: 1024 },
+    });
+    expect(segment.statusCode).toBe(200);
+    expect(Buffer.from(segment.body).toString()).toBe("ftyp");
   });
 });
