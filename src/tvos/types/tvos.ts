@@ -60,6 +60,14 @@ export interface TmdbMediaItem {
   providerName?: string;
 }
 
+export interface TmdbPersonSearchItem {
+  id: number;
+  name: string;
+  department: string;
+  profileUrl: string | null;
+  knownFor: string;
+}
+
 export interface TmdbCastMember {
   id: number;
   name: string;

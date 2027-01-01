@@ -297,20 +297,30 @@
 .tvos-search-skeleton {
   width: 100%;
   height: 100%;
-  padding: var(--tvos-safe-vertical) var(--tvos-safe-horizontal);
+  padding: max(18px, var(--tvos-safe-vertical)) max(16px, var(--tvos-safe-horizontal)) 36px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(38, 56, 92, 0.28) 0%, transparent 65%),
-    #07080c;
+    radial-gradient(ellipse 95% 58% at 50% -12%, rgba(56, 92, 160, 0.28) 0%, transparent 66%),
+    radial-gradient(ellipse 70% 50% at 88% 100%, rgba(92, 52, 132, 0.2) 0%, transparent 60%),
+    linear-gradient(180deg, #0a0e17 0%, #07090f 48%, #05060a 100%);
+}
+
+.tvos-search-skeleton__inner {
+  max-width: 1480px;
+  width: 100%;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .tvos-search-toolbar--skeleton {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .tvos-watchlist-skeleton-grid {

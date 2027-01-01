@@ -5,6 +5,7 @@ import type {
   TmdbMediaDetails,
   TmdbMediaItem,
   TmdbPersonLink,
+  TmdbPersonSearchItem,
   TmdbProductionCompany,
 } from '../types/tvos';
 
@@ -63,6 +64,9 @@ interface RawTmdbResult {
   overview?: string;
   backdrop_path?: string | null;
   poster_path?: string | null;
+  profile_path?: string | null;
+  known_for_department?: string;
+  known_for?: Array<{ title?: string; name?: string }>;
   vote_average?: number;
   release_date?: string;
   first_air_date?: string;
@@ -474,6 +478,34 @@ export async function searchTmdbMulti(query: string): Promise<TmdbMediaItem[]> {
   return (res.results || [])
     .filter((r) => (r.media_type === 'movie' || r.media_type === 'tv') && (r.backdrop_path || r.poster_path))
     .map((r) => mapRawItem(r, r.media_type === 'tv' ? 'tv' : 'movie'));
+}
+
+/**
+ * Reuses the exact same cached `/search/multi` TMDB request as `searchTmdbMulti`
+ * so searching titles + people costs zero extra network round trips.
+ */
+export async function searchTmdbPeople(query: string): Promise<TmdbPersonSearchItem[]> {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+  const res = await tmdbFetch<{ results: RawTmdbResult[] }>('/search/multi', {
+    query: trimmed,
+    include_adult: 'false',
+  });
+  return (res.results || [])
+    .filter((r) => r.media_type === 'person' && r.id && r.name)
+    .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+    .slice(0, 12)
+    .map((r) => ({
+      id: r.id,
+      name: r.name || 'Unknown',
+      department: r.known_for_department || 'Talent',
+      profileUrl: r.profile_path ? `${TMDB_IMG_PROFILE}${r.profile_path}` : null,
+      knownFor: (r.known_for || [])
+        .map((k) => k.title || k.name)
+        .filter((t): t is string => Boolean(t))
+        .slice(0, 2)
+        .join(' · '),
+    }));
 }
 
 interface RawVideo {

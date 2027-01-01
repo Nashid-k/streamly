@@ -182,31 +182,40 @@ function ProviderFallback() {
 function SearchFallback() {
   return (
     <div className="tvos-search-skeleton">
-      <div className="tvos-search-toolbar--skeleton" aria-hidden="true">
-        <span className="tvos-skel tvos-skel-circle" />
-        <span
-          className="tvos-skel"
-          style={{ flex: 1, height: 62, borderRadius: 999 }}
-        />
-      </div>
-
-      <div
-        className="liquid-glass-surface"
-        style={{ display: "flex", gap: 6, padding: 5, borderRadius: 999, alignSelf: "flex-start" }}
-        aria-hidden="true"
-      >
-        {[72, 86, 64, 96, 58].map((width, index) => (
+      <div className="tvos-search-skeleton__inner">
+        <div className="tvos-search-toolbar--skeleton" aria-hidden="true">
+          <span className="tvos-skel tvos-skel-pill" style={{ width: 92, height: 54 }} />
           <span
             className="tvos-skel"
-            key={index}
-            style={{ width, height: 40, borderRadius: 999 }}
+            style={{ flex: 1, height: 54, borderRadius: 999 }}
           />
-        ))}
+        </div>
+
+        <div
+          style={{
+            display: "inline-flex",
+            gap: 4,
+            padding: 4,
+            borderRadius: 999,
+            alignSelf: "flex-start",
+            background: "rgba(255,255,255,0.06)",
+            border: "1px solid rgba(255,255,255,0.1)",
+          }}
+          aria-hidden="true"
+        >
+          {[56, 74, 86, 72, 68, 58].map((width, index) => (
+            <span
+              className="tvos-skel"
+              key={index}
+              style={{ width, height: 36, borderRadius: 999 }}
+            />
+          ))}
+        </div>
+
+        <span className="tvos-skel" style={{ width: 180, height: 22, borderRadius: 9 }} aria-hidden="true" />
+
+        <TvSkeletonPosterGrid count={12} heading={false} label="Loading search results" />
       </div>
-
-      <span className="tvos-skel" style={{ width: 210, height: 22, borderRadius: 9 }} aria-hidden="true" />
-
-      <TvSkeletonPosterGrid count={10} heading={false} label="Loading search results" />
     </div>
   );
 }

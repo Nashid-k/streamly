@@ -69,6 +69,32 @@
       vidnest still 502s Aakasamlo Oka Tara (`1322273`); Harry Potter (`224377`)
       exposes one audio rendition.
 
+- [x] **Search page complete UI/UX redesign (2027-01-01).**
+      Replaced the flat inline-styled Search modal and its `!important` rules
+      in `src/tvos/styles/global.css` with a dedicated Liquid Glass stylesheet
+      (`src/tvos/styles/search.css`), rebuilt `SearchInterface.tsx` with a
+      dynamic ambient backdrop derived from the lead title, a unified sticky
+      glass command header (`/` shortcut focus, Escape-clears-before-close,
+      inline spinner, category result-count badges, and Relevance / Top Rated /
+      Newest sort controls using `rankSearchResults`), a cinematic non-duplicate
+      Top Result hero card with `Play Now` + `More Info`, unobstructed `2:3`
+      poster cards with metadata cleanly below the artwork (plus rank badges,
+      rating pills, hover play orbs, and missing-poster fallbacks), a People
+      (actors & directors) section powered by a new `searchTmdbPeople` helper
+      that reuses the cached `/search/multi` response with zero extra network
+      requests, square `1:1` Apple Music cards, branded `5:3` streaming app
+      cards, empty-query discovery (Recent Searches backed by existing
+      `aios_search_history` via `useAppAuth()`, deduplicated Try Searching
+      chips, Browse by Genre cards linking to `/genre/:slug`, and ranked
+      Trending Now), and upgraded empty/error recovery cards. Updated
+      `SearchPage.jsx`, `RouteFallback.jsx`, and `skeletons.css` to match.
+      Added `src/__tests__/searchInterface.test.jsx` (5 tests) and updated the
+      `skeletons.test.jsx` mock for `searchTmdbPeople`.
+      Gates: `npm run lint` 0 errors (129 warnings), targeted Vitest suite
+      4/4 files / 75 passed (`searchInterface`, `skeletons`, `routeFallback`,
+      `routing`), full suite prior to deduplicating `Severance` chip 37/38
+      files / 548 passed (1 fixed), `npm run build` exit 0 (975ms).
+
 - [x] **Koddo (Server 5): `resolveKoddo` action + `koddo-1` row over the vidnest embed (2027-01-01).**
       Koddo's native player is Turnstile-gated (`/api/player-gate/verify`), so
       the server-side source is the external embed Koddo's own client builds

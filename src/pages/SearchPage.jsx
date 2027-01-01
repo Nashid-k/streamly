@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import SEO from "../components/SEO";
-import { ROUTES, buildProviderHref } from "../constants/routes";
+import { ROUTES, buildGenreHref, buildProviderHref } from "../constants/routes";
+import { useAppAuth } from "../context/auth";
 import { APPS } from "../tvos/data/apps";
 import { SearchInterface } from "../tvos/components/SearchInterface";
 import { FocusProvider, useFocusActions } from "../tvos/focus/FocusManager";
-import { buildTitlePath, buildWatchPath } from "../tvos/streamlyBridge";
+import { buildPersonPath, buildTitlePath, buildWatchPath } from "../tvos/streamlyBridge";
 
-const VALID_TYPES = new Set(["all", "movie", "tv", "music", "apps"]);
+const VALID_TYPES = new Set(["all", "movie", "tv", "people", "music", "apps"]);
 
 function SearchShell() {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ function SearchShell() {
   const [animateEntrance] = useState(() => location.key !== "default");
   const [searchParams, setSearchParams] = useSearchParams();
   const { setSystemCallbacks } = useFocusActions();
+  const { searchHistory, addSearch, removeSearch, clearSearchHistory } = useAppAuth();
 
   const initialQuery = searchParams.get("q") || "";
   const rawType = searchParams.get("type") || "all";
@@ -88,6 +90,20 @@ function SearchShell() {
     [navigate],
   );
 
+  const handleOpenPerson = useCallback(
+    (person) => {
+      navigate(buildPersonPath(person));
+    },
+    [navigate],
+  );
+
+  const handleBrowseGenre = useCallback(
+    (genre) => {
+      navigate(buildGenreHref(genre));
+    },
+    [navigate],
+  );
+
   return (
     <div className="tvos-stage">
       <div className="tvos-modal-transition" data-anim={animateEntrance ? "entering" : undefined}>
@@ -98,6 +114,12 @@ function SearchShell() {
           onOpenApp={handleOpenApp}
           onMoreInfo={handleMoreInfo}
           onPlayMedia={handlePlayMedia}
+          onOpenPerson={handleOpenPerson}
+          onBrowseGenre={handleBrowseGenre}
+          searchHistory={searchHistory}
+          onAddSearch={addSearch}
+          onRemoveSearch={removeSearch}
+          onClearSearchHistory={clearSearchHistory}
           onClose={goBack}
         />
       </div>

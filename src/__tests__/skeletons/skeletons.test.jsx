@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   fetchProviderCatalog: vi.fn(),
   fetchTrendingAll: vi.fn(),
   searchTmdbMulti: vi.fn(),
+  searchTmdbPeople: vi.fn(),
   searchMusicTracks: vi.fn(),
   buildCatalogRail: vi.fn(),
   buildProviderRailBlueprints: vi.fn(),
@@ -32,6 +33,7 @@ vi.mock("../../tvos/services/tmdb", () => ({
   fetchProviderCatalog: mocks.fetchProviderCatalog,
   fetchTrendingAll: mocks.fetchTrendingAll,
   searchTmdbMulti: mocks.searchTmdbMulti,
+  searchTmdbPeople: mocks.searchTmdbPeople,
   buildCatalogRail: mocks.buildCatalogRail,
   buildProviderRailBlueprints: mocks.buildProviderRailBlueprints,
   buildHomeRailBlueprints: mocks.buildHomeRailBlueprints,
@@ -130,6 +132,7 @@ describe("ProviderApp loading state", () => {
 describe("SearchInterface loading state", () => {
   it("paints a poster grid before the first search response", () => {
     mocks.searchTmdbMulti.mockReset().mockReturnValue(new Promise(() => {}));
+    mocks.searchTmdbPeople.mockReset().mockReturnValue(new Promise(() => {}));
     mocks.searchMusicTracks.mockReset().mockReturnValue(new Promise(() => {}));
 
     render(
