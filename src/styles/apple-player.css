@@ -325,27 +325,31 @@
   text-wrap: balance;
 }
 
+/* Subtitle scale (2027-01-01): the former XL size is now Medium, and the
+   other three rungs are rescaled around it. Index order stays S/M/L/XL
+   (0..3); only the rendered sizes moved. */
 .np-apple .np-subtitle-line--sm {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: clamp(19px, 1.76vw, 24px);
+  line-height: 1.28;
   font-weight: 500;
 }
 
+/* Exactly the old XL declaration — the current XL now lives on Medium. */
 .np-apple .np-subtitle-line--md {
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 400;
+  font-size: clamp(24px, 2.2vw, 30px);
+  line-height: 1.28;
+  font-weight: 600;
 }
 
 .np-apple .np-subtitle-line--lg {
-  font-size: 20px;
-  line-height: 27px;
+  font-size: clamp(30px, 2.75vw, 38px);
+  line-height: 1.26;
   font-weight: 600;
 }
 
 .np-apple .np-subtitle-line--xl {
-  font-size: clamp(24px, 2.2vw, 30px);
-  line-height: 1.28;
+  font-size: clamp(36px, 3.3vw, 46px);
+  line-height: 1.24;
   font-weight: 600;
 }
 
@@ -977,9 +981,21 @@
   pointer-events: none;
 }
 
-.np-apple .ap-subtitle-pill--xl {
+/* Medium renders at the old XL size, so its pill gets the old XL container;
+   Large/XL widen further so the larger lines do not wrap needlessly early. */
+.np-apple .ap-subtitle-pill--md {
   padding: 6px var(--ap-gutter-xl);
   max-width: min(760px, calc(100vw - 2 * var(--ap-section)));
+}
+
+.np-apple .ap-subtitle-pill--lg {
+  padding: 6px var(--ap-gutter-xl);
+  max-width: min(880px, calc(100vw - 2 * var(--ap-section)));
+}
+
+.np-apple .ap-subtitle-pill--xl {
+  padding: 8px var(--ap-gutter-xl);
+  max-width: min(1000px, calc(100vw - 2 * var(--ap-section)));
 }
 
 .np-apple .ap-subtitle-pill--solid {

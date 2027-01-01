@@ -10,7 +10,7 @@
 > **Archived history:** earlier pre-tvOS 1.0/player logs live in git history
 > (`git log -- docs/task.md`).
 
-## Current state (2026-12-10)
+## Current state (2027-01-01)
 
 - **UI Surface:** tvOS 27 Glass shell under `src/tvos/` (`HomeScreen`,
   `MoreInfoPage`, `ProviderApp`, `MusicApp`, `SearchInterface`, `SettingsApp`,
@@ -25,12 +25,49 @@
 - **Player:** native HLS pipeline (`NativePlayerView.jsx`, `player/engine/`,
   `player/hooks/`) + Liquid Glass Apple-TV chrome (`ApplePlayerShell.jsx` +
   `src/components/player/apple/*` + `src/styles/apple-player.css`).
-- **Server roster (`src/constants/sources.js`):** Server 1 (RIVO, backends in
-  TopBar Cloud menu), Server 2 (ZXC), Server 3 (ZXC Orion), Server 4 (Daoban),
-  Server 5 (Koddo — one row over the vidnest backends tried inside one
-  request; no cloud picker).
+- **Server roster (`src/constants/sources.js`):** Server 1 (RIVO, four
+  backends in TopBar Cloud menu, availability probe) and Server 2 (Koddo — one
+  row over the vidnest `primesrc`/`primesrc-prem` backends tried inside one
+  request; no cloud picker). ZXC/VIDSTUCK and Daoban rows, sub-servers,
+  resolvers and relay were removed 2027-01-01.
+- **Quality & subtitles:** bandwidth-aware ABR seed (2–120 Mbps),
+  `pickVariantForBandwidth` opens/upgrades up to 4K, `capLevelToPlayerSize:
+  false`, `abrBandWidthUpFactor: 0.85`, realtime `nextLevel` switches; subtitle
+  S/M/L/XL remapped so the former XL renders as M.
 
 ## Open work queue (top-down)
+
+- [x] **Two-server roster, subtitle size remap & bandwidth-first quality engine (2027-01-01).**
+      Removed ZXC/VIDSTUCK (old Server 2/3) and Daoban (old Server 4) everywhere:
+      `src/constants/sources.js` now has exactly Server 1 RIVO (`rivo-1`) and
+      Server 2 Koddo (`koddo-1`); deleted `zxcServers.js`, `daobanServers.js`,
+      `skipProviderSource.js`, `server/dashToHls.js`, `relays/apps-script/zxc-relay.gs`,
+      ZXC/Daoban tests, and their resolvers/actions from `api/stream.js`,
+      `streamResolve.js`, `NativePlayerView.jsx`, `nativeHlsLoader.js`,
+      `fastStartEngine.js`, `relayProxy.js`, `AtlanticEmbedPlayer.jsx`,
+      `GlobalShortcuts.jsx`, docs/config/env/CSP. RIVO's own backend picker
+      (`rivoServers.js`) and availability probe remain (session-only);
+      `availability` returns `{ ok, title, rivo, rivoServers, checkedAt }`.
+      Tests pin the retired-action fence for `resolvezxc`, `zxcintro`,
+      `resolvedaoban` and `capabilities`. Subtitle CSS remapped in
+      `src/styles/apple-player.css`: old XL declaration now lives on M
+      (`clamp(24px, 2.2vw, 30px)`, 1.28, 600); S/L/XL rescaled around it
+      (`19–24px`, `30–38px`, `36–46px`), `SubtitleBanner.jsx` emits per-size
+      `ap-subtitle-pill--<size>` and pills widen for M/L/XL. Quality engine:
+      `MAX_SEED_BITS` 40→120 Mbps, added `VARIANT_FALLBACK_BITS`,
+      `variantBitrateBits`, `pickVariantForBandwidth` in `streamTuning.js`;
+      `useSourceResolve.js` removes the ≤1080p open cap and relay ≤720p cap,
+      uses `pickVariantForBandwidth` (headroom 1.1) for startup, `AUTO_UPGRADE_HEADROOM`
+      2.2→1.5 with no 1080p ceiling for non-master Auto, sets
+      `capLevelToPlayerSize: false` and `abrBandWidthUpFactor: 0.85`, remembers
+      successful auto upgrades; `useQualitySwitch.js` uses `hls.nextLevel` for
+      realtime master rung/Auto switches; low-buffer step-down stays Auto.
+      Added `streamTuning.test.js` picker cases and updated stream/prefs/smoke
+      tests. Docs updated (`README.md`, `docs/prd.md`, `docs/architecture.md`).
+      Gates: `npm run lint` 0 errors (129 warnings), `npm run test` 38/38 files
+      / 554 passed, `npm run build` exit 0 (2.35s). Live upstream note:
+      vidnest still 502s Aakasamlo Oka Tara (`1322273`); Harry Potter (`224377`)
+      exposes one audio rendition.
 
 - [x] **Koddo (Server 5): `resolveKoddo` action + `koddo-1` row over the vidnest embed (2027-01-01).**
       Koddo's native player is Turnstile-gated (`/api/player-gate/verify`), so

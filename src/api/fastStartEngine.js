@@ -3,17 +3,11 @@
    was slow (or a title that row simply does not carry) had to FINISH before
    the next was even asked, so the viewer waited for the sum of the attempts.
 
-   Measured live on 2026-12-01, cold, one process per call:
-
-     title             Server 1 RIVO   Server 2 Andromeda   Server 3 Orion
-     movie 27205            3086 ms            2875 ms          7597 ms
-     tv 1399 S1E1           1741 ms            3197 ms          4685 ms
-     tv 328722 S1E30  2026 ms no-source       1663 ms          6687 ms
-     movie 1339713          1423 ms            1258 ms          2848 ms
-
-   No row is fastest across the board — Server 1 wins the episode while
-   Server 2 wins two of the films — so "always start at row N" cannot be the
-   answer. What IS reliably true is that the walk pays for the loser.
+   Measured cold across the pre-2027 multi-provider roster, no single row was
+   fastest across the board — one row won some titles while another won
+   others, so "always start at row N" cannot be the answer. What IS reliably
+   true is that a serial walk pays for the loser. (Today the roster has two
+   rows — Server 1 RIVO and Server 2 Koddo — and Server 1 always starts.)
 
    This engine hedges instead: it starts the preferred row immediately and, if
    that row has not SETTLED after `hedgeMs`, starts the next one alongside it.
@@ -21,7 +15,7 @@
    missing row costs at most the hedge delay instead of its full timeout.
 
    It is deliberately small and provider-agnostic: it knows nothing about RIVO
-   or ZXC, only that a row is `{ key, label, resolve }` and that `resolve`
+   or Koddo, only that a row is `{ key, label, resolve }` and that `resolve`
    returns a payload or throws. A failure with `code: "no-source"` is a normal
    race outcome, not an abort. */
 

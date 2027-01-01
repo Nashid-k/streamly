@@ -30,12 +30,12 @@ const BASE_PROPS = {
   qualities: [{ uri: "a", height: 1080, label: "1080p" }],
   orderedSources: [
     { key: "rivo-1", label: "Server 1", tag: "4K" },
-    { key: "zxc-andromeda", label: "Server 2", tag: "HD" },
+    { key: "koddo-1", label: "Server 2", tag: "HLS · Original audio" },
   ],
   activeSourceKey: "rivo-1",
   rivoServers: [
-    { server: "3", name: "Rivo · Orion", tag: "4K" },
-    { server: "5", name: "Rivo · Atlas", tag: "1080p" },
+    { server: "3", name: "Rivo · Meridian", tag: "Balanced · Adaptive" },
+    { server: "4", name: "Rivo · Horizon", tag: "Mirror · Adaptive" },
   ],
   rivoServer: "3",
   onPickRivoServer: vi.fn(),
@@ -84,7 +84,7 @@ describe("ApplePlayerShell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Servers" }));
     expect(onRequestAvailability).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("menu", { name: "Player servers" })).toBeTruthy();
-    expect(screen.getByText("Rivo · Orion")).toBeTruthy();
+    expect(screen.getByText("Rivo · Meridian")).toBeTruthy();
     expect(screen.getByText("Server 1 · Backends")).toBeTruthy();
     expect(screen.queryByRole("menuitemradio", { name: /Server 2/i })).toBeNull();
   });
@@ -95,7 +95,7 @@ describe("ApplePlayerShell", () => {
         {...BASE_PROPS}
         orderedSources={[
           { key: "rivo-1", label: "Server 1", tag: "Up to 4K · Multi-audio · 4 backends" },
-          { key: "zxc-andromeda", label: "Server 2", tag: "Up to 1080p · Original audio" },
+          { key: "koddo-1", label: "Server 2", tag: "HLS · Original audio" },
         ]}
         panel="servers"
       />,
@@ -103,7 +103,7 @@ describe("ApplePlayerShell", () => {
     expect(screen.getByText("Server 1")).toBeTruthy();
     expect(screen.getByText("Up to 4K · Multi-audio · 4 backends")).toBeTruthy();
     expect(screen.getByText("Server 2")).toBeTruthy();
-    expect(screen.getByText("Up to 1080p · Original audio")).toBeTruthy();
+    expect(screen.getByText("HLS · Original audio")).toBeTruthy();
   });
 
   it("resolves __auto__ activeSourceKey via requestedServer when highlighting Source", () => {
@@ -111,7 +111,7 @@ describe("ApplePlayerShell", () => {
       <ApplePlayerShell
         {...BASE_PROPS}
         activeSourceKey="__auto__"
-        requestedServer="zxc-andromeda"
+        requestedServer="koddo-1"
         panel="servers"
       />,
     );

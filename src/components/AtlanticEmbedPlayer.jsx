@@ -5,9 +5,9 @@
 // 4K support. Its stream resolution uses encrypted payloads delivered through
 // totallyacdn.cc — reverse-engineering that protocol is fragile (keys rotate
 // "within hours of discovery" per their own notice) and would break on every
-// rotation. Instead we embed Atlantic's own player, the same way we already
-// embed the ZXC provider's custom player (ProviderEmbedPlayer): the viewer's
-// residential browser mints and plays the stream, no server-side resolve needed.
+// rotation. Instead we embed Atlantic's own player (ProviderEmbedPlayer): the
+// viewer's residential browser mints and plays the stream, no server-side
+// resolve needed.
 //
 // Atlantic's watch route: /watch/{tmdbId} (movie) or /watch/{tmdbId}?s=&e=
 // (TV). The page sets no X-Frame-Options / CSP blocking, so it embeds cleanly.

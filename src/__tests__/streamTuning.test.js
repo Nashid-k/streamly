@@ -5,6 +5,8 @@
 import { describe, expect, it } from "vitest";
 import {
   pickInitialBandwidthBits,
+  pickVariantForBandwidth,
+  variantBitrateBits,
   DEFAULT_INITIAL_BW_BITS,
   MIN_SEED_BITS,
   MAX_SEED_BITS,
@@ -113,5 +115,42 @@ describe("pickInitialBandwidthBits", () => {
         DEFAULT_INITIAL_BW_BITS,
       );
     }
+  });
+});
+
+
+describe("pickVariantForBandwidth (high-quality-first ladder selection)", () => {
+  const variants = [
+    { uri: "480.m3u8", height: 480, bandwidth: 1_600_000 },
+    { uri: "1080.m3u8", height: 1080, bandwidth: 9_000_000 },
+    { uri: "1440.m3u8", height: 1440, bandwidth: 18_000_000 },
+    { uri: "2160.m3u8", height: 2160, bandwidth: 32_000_000 },
+  ];
+
+  it("reads advertised bandwidth or falls back by height", () => {
+    expect(variantBitrateBits({ height: 1080, bandwidth: 12_000_000 })).toBe(12_000_000);
+    expect(variantBitrateBits({ height: 2160 })).toBe(32_000_000);
+    expect(variantBitrateBits({ height: 1080, bandwidth: 0 })).toBe(9_000_000);
+    expect(variantBitrateBits({ height: 0 })).toBe(0);
+  });
+
+  it("reaches 4K when the connection can sustain it", () => {
+    expect(pickVariantForBandwidth(variants, 60_000_000).height).toBe(2160);
+  });
+
+  it("picks 1440p/1080p when that is what the pipe can carry", () => {
+    expect(pickVariantForBandwidth(variants, 25_000_000).height).toBe(1440);
+    expect(pickVariantForBandwidth(variants, 12_000_000).height).toBe(1080);
+    expect(pickVariantForBandwidth(variants, 2_000_000).height).toBe(480);
+  });
+
+  it("returns the lowest rung rather than null when even that exceeds the budget", () => {
+    expect(pickVariantForBandwidth(variants, 500_000).height).toBe(480);
+    expect(pickVariantForBandwidth(variants, 0).height).toBe(2160);
+    expect(pickVariantForBandwidth([], 50_000_000)).toBeNull();
+  });
+
+  it("still supports an explicit maxHeight ceiling when a caller wants one", () => {
+    expect(pickVariantForBandwidth(variants, 60_000_000, { maxHeight: 1080 }).height).toBe(1080);
   });
 });

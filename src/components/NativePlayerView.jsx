@@ -12,25 +12,12 @@ import "../styles/apple-player.css";
 import { buildAudioTrackList, languageNameFromCode } from "../utils/audioLabels";
 import { prefetchSources, warmResolve } from "../api/warmResolve";
 import {
-  getDaobanServer,
-  getDaobanServers,
-  setDaobanServer,
-  subscribeDaobanServer,
-} from "../constants/daobanServers";
-import {
-  ZXC_SUBSERVERS,
-  getZxcServer,
-  setZxcServer,
-  subscribeZxcServer,
-} from "../constants/zxcServers";
-import {
   RIVO_SUBSERVERS,
   getRivoServer,
   setRivoServer,
   subscribeRivoServer,
 } from "../constants/rivoServers";
 import { fetchSkipBoundaries } from "../api/skipBoundarySource";
-import { fetchZxcIntroBounds } from "../api/skipProviderSource";
 import { logDebug, logWarn } from "../utils/debugLogger";
 import { readStoredNumber } from "../utils/storedNumber";
 import { isEpAired } from "../utils/titleDetails";
@@ -316,12 +303,12 @@ export default function NativePlayerView({
        the menu row order — never the start. */
     const next = orderedSources.find((s) => s.key !== DEFAULT_SOURCE_KEY);
     // When that fallback IS the row AUTO_SOURCE itself falls back to
-    //        (Server 2 = Andromeda), the behavior is byte-identical to AUTO_SOURCE:
+    // (Server 2 = Koddo), the behavior is byte-identical to AUTO_SOURCE:
     // return ITS object identity so the details-page warm token stays
     // consumable — takeWarmResolve compares `autoDef === AUTO_SOURCE`, and a
     // look-alike object would silently break the handover and add 2–5s to
     // every cold start.
-    if (!next || next.server === "andromeda") return AUTO_SOURCE;
+    if (!next || next.key === "koddo-1") return AUTO_SOURCE;
     return {
       key: AUTO_SOURCE.key,
       label: AUTO_SOURCE.label,
@@ -462,31 +449,13 @@ export default function NativePlayerView({
      = the auto rotation's winner, the default being RIVO). A manual pick
      re-resolves through runSourceOnce's `forceSource` argument. */
   const [requestedServer, setRequestedServer] = useState(null);
-  // Daoban's fifteen mirrors live behind one row; the cloud pill reads these.
-  // The store notifies on BOTH a new selection and a refreshed roster (the
-  // resolver echoes the provider's own list on every answer), so the pill never
-  // shows a stale mirror name.
-  const [daobanServers, setDaobanServers] = useState(getDaobanServers);
-  const [daobanServer, setDaobanServerState] = useState(getDaobanServer);
-  useEffect(
-    () =>
-      subscribeDaobanServer(() => {
-        setDaobanServers([...getDaobanServers()]);
-        setDaobanServerState(getDaobanServer());
-      }),
-    [],
-  );
-  // ZXC's five backends live behind Server 2 the same way; the cloud pill reads
-  // the pick here and the row resolves with it as `prefer`.
-  const [zxcServer, setZxcServerState] = useState(getZxcServer);
-  useEffect(() => subscribeZxcServer(() => setZxcServerState(getZxcServer())), []);
   // RIVO's four backends (Oracle/Phoenix/Kraken/Titan) live behind Server 1 the
-  // same way ZXC's five live behind Server 2; the cloud pill reads the pick.
+  // same way; the cloud pill reads the pick.
   const [rivoServer, setRivoServerState] = useState(getRivoServer);
   useEffect(() => subscribeRivoServer(() => setRivoServerState(getRivoServer())), []);
-  // Which rows and mirrors can play THIS episode, for the cloud picker. Probed
+  // Which rows can play THIS episode, for the cloud picker. Probed
   // LAZILY — only when the picker is opened — because the probe costs one
-  // request per Daoban mirror (15) plus a RIVO and a ZXC call, and a viewer who
+  // request per RIVO backend, and a viewer who
   // never opens the menu should not pay that before their first frame. The
   // answer is cached per title/episode for five minutes on both sides, so
   // reopening the panel is free. `null` renders every row as "checking", which
@@ -504,18 +473,6 @@ export default function NativePlayerView({
         if (k.startsWith("rivo:")) rs[k.slice(5)] = false;
       }
       out.rivoServers = rs;
-    }
-    if (out.zxc && typeof out.zxc === "object") {
-      const z = { ...out.zxc };
-      for (const k of failedSubServers) {
-        if (k.startsWith("zxc:")) z[k.slice(4)] = false;
-      }
-      out.zxc = z;
-    }
-    if (Array.isArray(out.mirrors)) {
-      out.mirrors = out.mirrors.map((m) =>
-        failedSubServers.has(`daoban:${m?.id}`) ? { ...m, available: false } : m,
-      );
     }
     return out;
   }, [availability, failedSubServers]);
@@ -815,7 +772,7 @@ export default function NativePlayerView({
   // Transient honest note for a quality pick the player must refuse (e.g. while
   // a pinned dub is playing) — the old silent early-return read as "the button
   // is dead". Cleared by any pick that actually runs. Also carries an audio-track
-  // failure note: a dub the provider advertises but cannot deliver (Orion's hi/ta
+  // failure note: a dub the provider advertises but cannot deliver (a dead hi/ta
   // for many titles) used to fail SILENTLY, which reads as "the audio won't change".
   const [qualityNote, setQualityNote] = useState(null);
   // Dub rows (by their pickDub index) a probe already proved dead THIS source/
@@ -872,9 +829,9 @@ export default function NativePlayerView({
   const [bufferedRanges, setBufferedRanges] = useState([]);
   // Master-mode (multi-variant) sources start on ABR auto; picking a level pins it.
   // The state starts NULL, not true: for a fixed-ladder source (single-variant HLS
-  // like NHD/ZXC-atlas) the source is NOT in ABR auto — Auto just replays the
+  // like NHD) the source is NOT in ABR auto — Auto just replays the
   // open rung — and starting true left the quality menu with NO active row until
-  // the viewer touched it (the Server 3/4 bug). The commit block sets it honestly
+  // the viewer touched it. The commit block sets it honestly
   // from the shape of what actually opened.
   const [autoLevel, setAutoLevel] = useState(null);
   const [manualHeight, setManualHeight] = useState(null);
@@ -2101,10 +2058,10 @@ export default function NativePlayerView({
      dub pin is dropped so no NHD dub URL leaks across servers. The transport
      row highlights this icon while a Servers-menu panel is open. */
   /* `force` re-runs the resolve for a row that is ALREADY selected. Picking a
-     Daoban mirror changes nothing about the row (it is still Server 4), so the
+     sub-server changes nothing about the row, so the
      same-key no-op guard would swallow the switch and the title would keep
-     playing from the old mirror. */
-  /* The cloud picker's write path: remember the mirror, then re-run the Daoban
+     playing from the old sub-server. */
+  /* The cloud picker's write path: remember the sub-server, then re-run the
      row's resolve. `force` is what makes a same-row pick actually re-resolve. */
   const hasSource = (resolved) =>
     Boolean(
@@ -2112,76 +2069,6 @@ export default function NativePlayerView({
         (resolved.source?.url ||
           (Array.isArray(resolved.variants) && resolved.variants.length > 0)),
     );
-
-  /* Probe a sub-server before switching: only switch when it actually serves
-     this title. Returns true on success. */
-  const pickDaobanServer = async (id) => {
-    const known = (availability?.mirrors || []).find((m) => m.id === id)?.available;
-    if (known === false) return false;
-    // Always resolve first so the current sub-server keeps playing until the
-    // new one is ready; only then tear down and switch.
-    setProbingSubServer(`daoban:${id}`);
-    let ok = false;
-    try {
-      const resolved = await streamResolve.resolveDaoban({ ...resolveArgs, server: id });
-      ok = hasSource(resolved);
-    } catch {
-      ok = false;
-    }
-    if (!ok) {
-      setProbingSubServer(null);
-      setFailedSubServers((prev) => {
-        const next = new Set(prev);
-        next.add(`daoban:${id}`);
-        return next;
-      });
-      return false;
-    }
-    setFailedSubServers((prev) => {
-      if (!prev.has(`daoban:${id}`)) return prev;
-      const next = new Set(prev);
-      next.delete(`daoban:${id}`);
-      return next;
-    });
-    setDaobanServer(id);
-    pickServer("daoban-1", { force: true, dropdown: true });
-    return true;
-  };
-
-  /* Same write path for the ZXC family: probe first, then switch. */
-  const pickZxcServer = async (server) => {
-    const known = availability?.zxc?.[server];
-    if (known === false) return false;
-    setProbingSubServer(`zxc:${server}`);
-    let ok = false;
-    try {
-      const resolved = await streamResolve.resolveZxc({
-        ...resolveArgs,
-        prefer: server,
-      });
-      ok = hasSource(resolved);
-    } catch {
-      ok = false;
-    }
-    if (!ok) {
-      setProbingSubServer(null);
-      setFailedSubServers((prev) => {
-        const next = new Set(prev);
-        next.add(`zxc:${server}`);
-        return next;
-      });
-      return false;
-    }
-    setFailedSubServers((prev) => {
-      if (!prev.has(`zxc:${server}`)) return prev;
-      const next = new Set(prev);
-      next.delete(`zxc:${server}`);
-      return next;
-    });
-    setZxcServer(server);
-    pickServer("zxc-andromeda", { force: true, dropdown: true });
-    return true;
-  };
 
   /* Same write path for the RIVO family: probe first, then switch. */
   const pickRivoServer = async (server) => {
@@ -2403,7 +2290,9 @@ export default function NativePlayerView({
       // viewer back to the original-language track, so leave the dub alone.
       if (activeDubRef.current > 0) return;
       if (!target || activeUri === target.uri) return;
-      pickQualityRef.current?.(target.uri, target.height)?.catch?.(() => {});
+      // Keep Auto mode: once the pipe recovers, the measured walker/hls ABR is
+      // allowed to climb back up instead of leaving the viewer pinned low.
+      pickQualityRef.current?.(target.uri, target.height, { auto: true })?.catch?.(() => {});
       return;
     }
     st.since = 0;
@@ -2589,32 +2478,6 @@ export default function NativePlayerView({
       controller.abort();
     };
   }, [imdbId, type, season, episode, mergeBoundaries, localPlayerMode]);
-
-  /* Provider boundaries (ZXC/vidstuck `/backend/intro`, TV-only), fetched in
-     parallel with SkipDB through our own function (the endpoint has no CORS
-     headers, so the browser cannot call it directly). Same merge path: a
-     measured provider record outranks the community dataset but never a cue
-     tag embedded in the manifest itself. An absent imdbId simply means no
-     lookup, exactly like SkipDB. */
-  useEffect(() => {
-    if (localPlayerMode === "embed") return undefined;
-    if (!imdbId || type !== "tv") return undefined;
-    const controller = new AbortController();
-    let alive = true;
-    fetchZxcIntroBounds({
-      imdbId,
-      tmdbId: id,
-      season,
-      episode,
-      signal: controller.signal,
-    }).then((bounds) => {
-      if (alive && bounds) mergeBoundaries(bounds, "provider");
-    });
-    return () => {
-      alive = false;
-      controller.abort();
-    };
-  }, [imdbId, id, type, season, episode, mergeBoundaries, localPlayerMode]);
 
   const skipIntroTarget = getSkipIntroTarget({
     type,
@@ -2846,12 +2709,6 @@ const showSkipOutro = shouldShowSkipOutro({
       onSeekTo={safeSeek}
       activeDub={activeDub}
       activeSourceKey={cloudActiveKey}
-      daobanServers={daobanServers}
-      daobanServer={daobanServer}
-      onPickDaobanServer={pickDaobanServer}
-      zxcServers={ZXC_SUBSERVERS}
-      zxcServer={zxcServer}
-      onPickZxcServer={pickZxcServer}
       rivoServers={RIVO_SUBSERVERS}
       rivoServer={rivoServer}
       onPickRivoServer={pickRivoServer}

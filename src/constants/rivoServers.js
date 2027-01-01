@@ -9,8 +9,7 @@
  * names a stable four, and all four answered with an HLS source on both a film
  * (tmdb 27205) and an episode (tv 1399 S1E1) when this list was taken.
  *
- * The backend is chosen in the player's cloud picker, exactly like ZXC's five on
- * Server 2 and Daoban's mirrors on Server 4: these are mirrors of the same
+ * The backend is chosen in the player's cloud picker: these are mirrors of the same
  * catalogue, not capability rows, so numbering them 1-4 in the Servers menu would
  * bury the real choices.
  *

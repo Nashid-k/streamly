@@ -313,7 +313,7 @@ const pickDub = async (index) => {
     if (!isCurrent()) return;
     if (!probe.ok) {
       // The provider advertises this dub but does not serve it (verified live:
-      // Orion lists Hindi/Tamil for tmdb 1101383 and answers HTTP 404 "Main
+      // A provider can list a dub it cannot serve and answer HTTP 404 "Main
       // request failed" for both). Previously this returned silently, so the row
       // looked dead — the "audio track won't change" report. Say so AND mark the
       // row, so the viewer stops retrying and picks a working language.

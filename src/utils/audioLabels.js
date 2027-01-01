@@ -1,7 +1,7 @@
 /* Audio track labels, normalised for display.
    ── Why this exists ─────────────────────────────────────────────────────────
-   Two providers supply the sibling-URL dub list, and they word it differently:
-   ZXC sends `lanName` straight through (so the player shows the provider's own
+   Providers that supply the sibling-URL dub list word it differently: some
+   send `lanName` straight through (so the player shows the provider's own
    "Tamil Dub"), and the original track is a row literally titled "Original".
    Neither is wrong, and neither is good: a list reading
 
@@ -37,7 +37,7 @@ const FILM_LANG = {
 };
 
 /* Provider language CODES that are neither a 2-letter ISO code nor a name. The
-   ZXC/dub payload speaks in these: `esla` = Spanish (Latin America), `ptbr` =
+   dub payload speaks in these: `esla` = Spanish (Latin America), `ptbr` =
    Portuguese (Brazil). Left unmapped they leaked into the Audio menu verbatim —
    a row literally reading "esla" beside "French" (live 2026-10-15). Regional
    codes are kept apart on purpose: "Spanish" and "Spanish (Latin America)" are
@@ -60,7 +60,7 @@ const LANG_ALIASES = {
 
 /* ISO 639-2/B three-letter codes. The transcoded DASH master names its audio
    group by the MPD's own `lang` ("eng", "hin", "fra"), so a single-audio source
-   (Andromeda) showed a bare "eng" row. */
+   showed a bare "eng" row. */
 const ISO3_LANG = {
   eng: "English", spa: "Spanish", fra: "French", fre: "French", deu: "German",
   ger: "German", ita: "Italian", por: "Portuguese", rus: "Russian", jpn: "Japanese",

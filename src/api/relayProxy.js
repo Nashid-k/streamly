@@ -9,7 +9,7 @@
 //
 // ZERO-ENV DEFAULT: the deployed worker URL below is the code default, so a
 // build with no VITE_STREAMLY_RELAY_URL at all still gets the fast leg — this
-// matters because WITHOUT it every relayed ZXC seek fragment and every manifest
+// matters because WITHOUT it every relayed seek fragment and every manifest
 // reload is a cold-capable Vercel round trip (~2s warm, worse when scale-to-zero
 // bites), which is exactly what read as "ff/bw and server switching load forever".
 // Resolution order: an explicitly set URL wins; an explicitly EMPTY string

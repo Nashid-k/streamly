@@ -87,87 +87,6 @@ function fetchNoRedirect(url, opts) {
   return fetch(url, { ...opts, redirect: "manual" });
 }
 
-/* Provider hosts whose WAF refuses datacenter egress. Every /backend* path
-   answers 502 from the Vercel function (AWS ranges), yet the identical request
-   succeeds from a residential or Google IP — verified against the live provider
-   (see task.md). When ZXC_RELAY_URL is set, TEXT fetches to these hosts are
-   proxied through that external relay (an Apps Script web app running on a
-   Google egress IP) instead of being attempted directly. Only manifests/JSON
-   ride the relay: the final media CDN sends `access-control-allow-origin: *`,
-   so segment bytes are never routed through it (as === "buffer" stays direct). */
-const RELAY_HOSTS = new Set(["zxcstream.cc", "vidstuck.cc", "vidstuck.xyz"]);
-const RELAY_TIMEOUT_MS = 25000;
-
-function relayTargetFor(url) {
-  const relay = String(process.env.ZXC_RELAY_URL || "").trim();
-  if (!relay) return null;
-  try {
-    const host = new URL(url).hostname.toLowerCase();
-    return RELAY_HOSTS.has(host) ? relay : null;
-  } catch {
-    return null;
-  }
-}
-
-/* Text-only passthrough through the external relay. The relay echoes the
-   upstream status, content-type and body as JSON; a non-2xx upstream is
-   re-raised with `status` so fetchUpstream's 403-retry and the callers' error
-   mapping behave exactly as they do on the direct path.
-
-   The relay is driven with GET, not POST: Google Apps Script answers a POST to
-   its /exec endpoint with a 302 to script.googleusercontent.com, and following
-   that drops the request body, so the JSON envelope never survives. Everything
-   the upstream request needs therefore travels in the query string — the target
-   URL, the method, the few provider-relevant headers, and the (small, text)
-   body for the POST mint. */
-async function relayFetch(relayUrl, { url, method, body, headers, signal, maxTextBytes }) {
-  const upstreamMethod = method ? String(method).toUpperCase() : "GET";
-  const hasBody = body != null && upstreamMethod !== "GET" && upstreamMethod !== "HEAD";
-  const passthrough = {};
-  for (const [name, value] of Object.entries(headers || {})) {
-    // Only the headers a provider actually reads are forwarded; hop-by-hop and
-    // framing headers are recomputed by the relay's own fetch.
-    const key = name.toLowerCase();
-    if (
-      key === "referer" ||
-      key === "origin" ||
-      key === "accept" ||
-      key === "content-type"
-    ) {
-      passthrough[key] = value;
-    }
-  }
-  const params = new URLSearchParams();
-  params.set("url", url);
-  params.set("method", upstreamMethod);
-  if (passthrough.referer) params.set("referer", String(passthrough.referer));
-  if (passthrough.origin) params.set("origin", String(passthrough.origin));
-  if (passthrough.accept) params.set("accept", String(passthrough.accept));
-  if (passthrough["content-type"]) params.set("ctype", String(passthrough["content-type"]));
-  if (hasBody) params.set("body", typeof body === "string" ? body : String(body));
-  const relayTarget = `${relayUrl}${relayUrl.includes("?") ? "&" : "?"}${params.toString()}`;
-
-  const response = await fetch(relayTarget, { method: "GET", signal });
-  if (!response.ok) throw new Error(`relay HTTP ${response.status}`);
-  const data = await response.json().catch(() => null);
-  if (!data || typeof data !== "object") throw new Error("relay returned non-JSON");
-  if (data.ok === false) {
-    // The relay's own refusal (bad token, host not on its allow-list, upstream
-    // fetch error). Surface its message instead of collapsing every one of
-    // those to "Upstream unknown (relay)".
-    throw new Error(`Relay: ${String(data.error || "request rejected").slice(0, 140)}`);
-  }
-  const status = Number(data.status) || 0;
-  if (status < 200 || status >= 300) {
-    const err = new Error(`Upstream ${status || "unknown"} (relay)`);
-    err.status = status;
-    throw err;
-  }
-  const text = typeof data.body === "string" ? data.body : "";
-  if (text.length > maxTextBytes) throw new Error("upstream response too large");
-  return text;
-}
-
 function baseHeaders() {
   return {
     "user-agent": getRandomUA(),
@@ -183,8 +102,8 @@ function baseHeaders() {
   };
 }
 
-/* `init` carries method/body for the few upstreams that are POST-only (the ZXC
-   token mint). Redirects are walked by hand, and each hop is re-validated. A
+/* `init` carries method/body for upstreams that need a POST. Redirects are
+   walked by hand, and each hop is re-validated. A
    303 — and the 301/302 that browsers treat as "see other" for a POST — drops
    the body and downgrades to GET, so a redirect can never replay a JSON payload
    onto a GET endpoint. */
@@ -215,20 +134,15 @@ async function followRedirects(url, headers, signal, as, init, maxTextBytes = MA
 }
 
 async function fetchUpstream(url, { as = "text", timeoutMs = 12000, referer, retryCount = 0, extraHeaders = {}, method, body, maxTextBytes = MAX_TEXT_BYTES } = {}) {
-  // Buffer reads are media bytes and stay direct; only text legs from a
-  // WAF-blocked provider host are routed through the relay, which can take
-  // longer than the default budget (cold start + upstream fetch).
-  const relay = as === "buffer" ? null : relayTargetFor(url);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), relay ? Math.max(timeoutMs, RELAY_TIMEOUT_MS) : timeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const safeUrl = await assertPublicDestination(url);
     const headers = baseHeaders();
     // A caller may explicitly DELETE a default header by passing it as null.
     // That matters for providers that fingerprint the browser: the default set
     // advertises Chrome client hints, and leaving `sec-ch-ua: "Chromium"…` next
-    // to a Safari user-agent is a contradiction the WAF rejects with 403 (it is
-    // exactly how daoban.lol answered every request until this was allowed).
+    // to a Safari user-agent is a contradiction a WAF can reject with 403.
     for (const [name, value] of Object.entries(extraHeaders || {})) {
       if (value === null || value === undefined) delete headers[name];
       else headers[name] = value;
@@ -242,9 +156,6 @@ async function fetchUpstream(url, { as = "text", timeoutMs = 12000, referer, ret
     const init = method ? { method: String(method).toUpperCase(), ...(body !== undefined ? { body } : {}) } : {};
 
     try {
-      if (relay) {
-        return await relayFetch(relay, { url: safeUrl, method, body, headers, signal: controller.signal, maxTextBytes });
-      }
       return await followRedirects(safeUrl, headers, controller.signal, as, init, maxTextBytes);
     } catch (error) {
       // 403 is a WAF fingerprint block, so a different user agent is a

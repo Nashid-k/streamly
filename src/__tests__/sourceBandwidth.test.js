@@ -30,7 +30,7 @@ describe("source bandwidth memory", () => {
     const store = fakeStorage();
     expect(write(store, "rivo-1", 8_000_000, 1_000)).toBe(8_000_000);
     expect(readSourceBandwidth("rivo-1", { storage: store, now: 1_000 })).toBe(8_000_000);
-    expect(readSourceBandwidth("zxc-valstrax", { storage: store, now: 1_000 })).toBeNull();
+    expect(readSourceBandwidth("koddo-1", { storage: store, now: 1_000 })).toBeNull();
   });
 
   it("EWMA-blends a new sample instead of letting one fragment define the seed", () => {

@@ -3,12 +3,10 @@
    being computed inline in a render body.
 
     ── The honest caveat, stated once here because it governs everything ───────
-    Streamly knows where an intro ends and where credits start because studios
-    supply that metadata. Of our providers, only ZXC does: its
-    `/backend/intro` endpoint publishes measured per-encode intro/outro
-    windows (fetched as the "provider" source below). Everything else here —
-    dataset, overrides, guesses — exists for what that endpoint does not
-    cover, and the UI must still behave as though a boundary might be wrong:
+    Streamly knows where an intro ends and where credits start because manifests
+    or studios supply that metadata. Everything else here — dataset, overrides,
+    guesses — exists for what a manifest does not cover, and the UI must still
+    behave as though a boundary might be wrong:
     an opt-in button, never an automatic jump except where the viewer
     explicitly asked for that. `SKIP_INTRO_OVERRIDES` is the seam for real
     boundaries — drop confirmed ones in and they win over the guess.
@@ -18,7 +16,7 @@
     reads `#EXT-X-CUE-OUT` / `#EXT-X-CUE-IN` and hands the result in as
     `cueIntroEnd` / `cueCreditsStart`. Precedence is therefore:
 
-      measured cue > provider (ZXC) > dataset (SkipDB) > hand-verified override > duration guess
+      measured cue > dataset (SkipDB) > hand-verified override > duration guess
 
     Measured wins because it describes the exact asset being played; the
     provider record describes the provider's own encode (identical bytes on

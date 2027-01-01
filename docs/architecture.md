@@ -175,499 +175,138 @@ capped concurrency (≤ 300 items, 6 parallel).
 External services: `api.themoviedb.org/3` (catalog, 10s timeout in
 `tmdbClient.js`), `image.tmdb.org` (artwork, `cdnImageAdapter` sizes
 w92→w1280), `omdbapi.com` (IMDb/RT, env-key `VITE_OMDB_API_KEY`, 24h cache),
-`youtube iframe API`
-(hover trailers), 8 third-party iframe stream hosts (`videoSourceAdapter.js`).
-Email: SMTP over `server/mailer.js` (Nodemailer transport, Gmail), driven by
-`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS` + `SITE_URL` for the link.
-VidSrc is a
-third-party provider via the `resolvevidsrc` action, whose embed `var Q` token is walked
-server-side so CORS no longer blocks resolution) and proxy media segments
-through the same-origin Vercel function `api/stream.js`. VidCore (Server 5)
-is a second third-party provider via `resolvevidcore`: unlike its iframe host,
-the vidcore.org/embed sources catalogue is fully serverless — the "videasy" API
-(`vidrack.created.app/api/sources/videasy`) lists direct HLS ladders incl. 4K,
-and the m3u8s/segments are relayed with `Referer: https://vidcore.io/`
-(`source.refUrl` drives the manifest/segment actions; the fMP4 segments on
-`paperorbit.top` also allow browser-direct CORS). A fourth third-party
-provider, NHD (`resolvenhd`), serves the native PLAYER: a two-step server-side scrape of the nhdapi.com embed — the per-title
-`var API_PATH`/`var API_KEY` pair read off the embed page, then the
-`{API_PATH}?key=…` extraction JSON with the embed page as referer — walking
-the provider ladder their own player uses (`meowtvru` first — the only one
-whose extractions carry `audioTracks` — then the all-provider race, then the
-race with meowtvru excluded), with every minted token VERIFY- gated server-side
-(a cheap GET must answer a real m3u8 — meowtvru mints come out born-403 some
-of the time, and mp4-kind extractions are refused because the native pipeline
-is HLS-only). The winning `playUrl` is a tokenized `nhdapi.streamfinder.st`
-HLS manifest (CORS *, no referer needed), and dubbed titles ship SIBLING
-full-stream URLs (one manifest per dub, each individually verified) in
-`audioTracks`, which the player's Audio menu surfaces as a position-preserving
-manifest swap rather than hls.js audio groups. A quality pick while a sibling
-dub is active pins the rung inside that dub's OWN master (dubs are full ladders,
-so changing quality no longer requires switching audio back to Original); only
-a single-rung dub refuses, with a visible note.
+`youtube iframe API` (hover trailers), and Atlantic's public player route
+(`atlantic.bz`, legacy embedded fallback via `AtlanticEmbedPlayer.jsx`). The
+same-origin Vercel function `api/stream.js` resolves and relays the native
+streams below. Email: SMTP over `server/mailer.js` (Nodemailer transport),
+driven by `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS` + `SITE_URL` for the
+link.
 
-**RIVO (`resolveRivo`) is a SIXTH source family and owns Servers-menu Server 1**
-(2026-11-02; re-synced to the shipped player 2026-11-19) - rivo.st's own player
-backend (f.rivo.st) exposes `/api/servers?v=7` and
-`/api/source/{movie|tv}/{tmdbId}?s=&e=&server=` with
-`{ provider, server, sources: [{ url, kind, quality, subProvider, direct, ... }],
-subtitles }`. `api/stream.js` now follows the provider player's own order: ask
-the requested id first (the Server 1 row sends `server=1`, the library), then if
-it misses, discover the roster and walk the advertised ids before the aggregate
-`/api/source/{type}/{id}` (no `server`) fallback. The requested row's identity is
-kept for the final error while the sibling that actually served is echoed for
-diagnostics. A failed discovery uses a static 1-9 list; an authoritative empty
-roster skips straight to aggregate. `lookmovie`/`movy` rows are dropped with the
-provider's own all-filtered fallback. The integration keeps
-`src/api/streamResolve.js`'s `resolveRivo` envelope/caching contract and
-`src/constants/sources.js`'s single `rivo-1` menu row.
+### Native playback providers — two rows, frozen roster
 
-Every RIVO source is a full playback attempt (its own playlist), not a quality
-rung; the action re-shapes the winning row for the native player. `source` is
-the first untagged row when the provider ships one, otherwise the row whose
-quality label matches the film's TMDB `original_language` (sent by the
-resolver), and only then the first row - RIVO does NOT order the original
-first (Premalu `1149791` once listed Hindi before Malayalam). It keeps
-`multiLevelMaster: true`; `variants` is that entry playlist's real ladder
-(fetched and parsed server-side, one `Auto` rung when it is not a master or the
-fetch fails), and other LANGUAGE-TAGGED rows become `audioTracks` - the same
-sibling-full-manifest model the player switches for ZXC Centaurus/NHD. Only recognised language labels
-count: Server 5 now puts technical metadata such as `(6.0 Mbps AAC)` in the same
-parentheses, and those rows stay untagged instead of inventing Audio tracks. The
-entry's OWN language is reported as `audioOriginalLang`, so row 0 is named from
-the source rather than guessed from TMDB, and a sibling in the entry's language
-(a lower rung of the same dub) is not listed twice. The native pipeline accepts
-HLS only; `direct:true` on Server 3 does not bypass the relay.
+`src/constants/sources.js` is the single ordered catalogue. As of 2027-01-01 it
+contains exactly two rows; ZXC/VIDSTUCK (old Server 2/3) and Daoban (old
+Server 4) — including all their sub-servers, resolvers, client constants,
+`skipProviderSource.js`, `server/dashToHls.js` and the Apps Script relay — are
+removed. Their retired actions (`resolvezxc`, `zxcintro`, `resolvedaoban`,
+`capabilities`) answer the handler's clean 400 bad-action; `streamHandler`
+tests pin that fence.
 
-**Measured RIVO matrix 2026-11-19** (movie `27205`, movie `1339713`, movie
-`1149791`, tv `1399` S1E1): library/`server=1` returned `sources: []` on all
-four; servers 2/4/7/8/9 were empty; server 3 served 3/4 with one `auto` HLS row
-(`direct:true`); server 5 served 4/4 with 10-17 HLS rows (1080p and 4K,
-untagged); server 6 served 1/4 (1080p/720p/480p). The handler therefore tries
-the measured-fast ids 3/5/6 first, then every remaining advertised id, then the
-aggregate. The Server 1 tag is "Up to 4K when available - Multi audio when
-tagged".
+| Row | Provider key | Resolver | Notes |
+| --- | --- | --- | --- |
+| Server 1 | `rivo-1` | `resolveRivo` | RIVO (`rivo.st` / `f.rivo.st`); full HLS master per language, `variants` ladder, `audioTracks`; four backend nodes behind the Cloud picker (`src/constants/rivoServers.js`, session-only state). Tag: "Up to 4K · Multi-audio · 4 backends". |
+| Server 2 | `koddo-1` | `resolveKoddo` | Koddo (`koddo.to` → vidnest embed API); relay-only HLS master from `primesrc` then `primesrc-prem`, source `audioTracks` extracted from `#EXT-X-MEDIA:TYPE=AUDIO`; no sub-server picker. Tag: "HLS · Original audio". |
 
-**Servers menu (re-measured 2026-11-19): three rows.** Server 1 RIVO (up to 4K
-and multi-audio when the provider tags it; its live roster may move), Server 2
-ZXC Valstrax, Server 3 ZXC Alatreon. Ursa and Orion were removed at 0/3; Atlas
-and Daedalus were already retired on the same evidence. Every row is walked
-through the real handler (`resolve` -> `action:"playlist"` -> `action:"segment"`,
-real bytes) before it keeps a row, because a menu entry that cannot deliver is a
-promise the player never keeps. RIVO gets a 10s client resolve budget (generic is
-7s) because the answering sibling can sit behind several empty roster ids.
+**RIVO (`resolveRivo`).** `api/stream.js` follows the provider player's own
+order: ask the requested backend first (Server 1 defaults to `server=1`, or the
+viewer's session pick), discover the live roster via `/api/servers?v=7` when it
+misses and walk the advertised ids, then fall back to the aggregate
+`/api/source/{movie|tv}/{tmdbId}`. The winning source becomes `source` with
+`multiLevelMaster: true`; its real ladder is fetched and returned as
+`variants`; language-tagged sibling entries become sibling-manifest
+`audioTracks` (row 0 is the entry's original language, reported as
+`audioOriginalLang`). `lookmovie`/`movy` rows are dropped. Availability is a
+separate `action:"availability"` call returning
+`{ ok, title, rivo, rivoServers, checkedAt }`; only RIVO's backends have an
+availability/sub-server picker, and the selection is React/session state (no
+new localStorage key). The client caches RIVO resolves in
+`src/api/streamResolve.js`'s own key space.
 
-**RIVO delivery is relay-first, by measured browser behavior.** Current rows are
-`b.rivo.st/proxy?u=...` (Server 3) and `1.rivo.st/m3u8-proxy.m3u8?p=...` (Server
-5/6), backed by IP-literal origins. Playlists are HLS; Server 3's first media
-segment is `video/mp4`, Server 5's is `video/mp2t`. Direct `1.rivo.st` fetches
-from the local residential IP reset, so `nativeHlsLoader` relays through
-`relayProxyConfig()`'s worker (`streamly-proxy...workers.dev`, a zero-env default)
-and only falls to the Vercel `/api/stream` leg if that fails. Proof on
-2026-11-19 through the worker: Server 3 entry playlist 785 bytes -> variant
-playlist 281,931 bytes -> first segment 6,241,809 bytes `video/mp4`; Server 5
-entry 710,061 bytes -> first segment 1,311,488 bytes `video/mp2t`. The
-server-side master fetch may fail direct and fall back to one Auto rung; playback
-still uses the relayed master. Do not move these bytes back onto Vercel to
-"fix" relay latency.
+**Koddo (`resolveKoddo`).** Koddo's native player is Turnstile-gated
+(`/api/player-gate/verify`), so the server-side source is the external embed
+Koddo's own client builds from a TMDB id. `handleResolveKoddo` tries the
+`primesrc` then `primesrc-prem` vidnest backends, decrypts the provider's
+sealed payload server-side, verifies the returned master is a real `#EXTM3U`,
+issues its hosts, extracts verified `#EXT-X-MEDIA:TYPE=AUDIO` renditions as
+`audioTracks`, and returns the standard `{ source, variants, audioTracks,
+subtitles }` envelope with `server: "koddo"`, `provider: "Koddo"` and the
+serving `backend`. `refUrl` is `https://vidnest.fun/`. The client caches Koddo
+under its own key space in `streamResolve.js`. (Upstream vidnest backends can
+still answer 502 for a title; that surfaces as a clean no-source, not a client
+failure. Aakasamlo Oka Tara `1322273` was one such upstream 502.)
 
-**Koddo (Server 5) — `resolveKoddo`** — koddo.to's own player
-(`glendale`) is Turnstile-gated (`/api/player-gate/verify` refuses without a
-browser token), so the server-side source is the external embed Koddo's own
-client builds from a TMDB id: the vidnest embed API
-(`https://promox.vidnest.fun`), which answers plain HTTPS JSON, AES-256-GCM
-seals the payload (`{v:2,n,d}` with key `SHA-256(n|K3p8vQ2mX9rL5wZ0fN7bG1sH4tJ6dC9_y8S3wM1nQ5pL2)`),
-and returns a Cloudflare Worker HLS master (`*.workers.dev/hls/<token>/…`,
-relay-only under the `nativeHlsLoader` fence). `api/stream.js`
-(`handleResolveKoddo`) tries `primesrc` then `primesrc-prem`, verifies each
-master is a real `#EXTM3U`, issues the master/variant/subtitle hosts, and
-returns the standard `{source, variants, audioTracks, subtitles}` envelope
-with `server:"koddo"`, `provider:"Koddo"` and the serving `backend`.
-`#EXT-X-MEDIA:TYPE=AUDIO` renditions are fetched, verified as real
-playlists, and returned as `audioTracks` (label from the rendition `NAME`,
-uri = the rendition playlist URL). The
-client keeps a separate resolve cache key space (`resolveKoddo` in
-`src/api/streamResolve.js`) and the roster gains one row
-(`koddo-1` / "Server 5"); the two vidnest backends are tried inside one
-request, so there is no cloud sub-server picker for this row. The response
-`refUrl` is `https://vidnest.fun/` because the vidnest worker proxy refuses
-segment-byte requests without a Referer/Origin.
+**Handler contract (`api/stream.js`).** Active actions are `resolveRivo`,
+`resolveKoddo`, `availability`, `playlist` and `segment`; everything else is
+rejected with 400. `playlist`/`segment` are not an open proxy: the issued-host
+registry admits only registrable domains/exact hosts minted by a provider
+resolve (plus the trusted `b-cdn.net` root), refreshed by successful relays for
+a bounded TTL, with `MULTI_LABEL_PUBLIC_SUFFIXES` so shared platforms such as
+`workers.dev` stay tenant-isolated. Every upstream hop — redirects included — is
+DNS-resolved and checked against private/link-local addresses by
+`server/ssrf.js`. `segment` fetches one URL at a time in bounded Range chunks
+(≤ ~3.5 MB, Vercel body cap) and signals continuation via `x-streamly-more`;
+playlist/body sizes are capped. Shared helpers (`issueHost`, registrable-domain
+logic, `handlePlaylist`, `handleSegment`) are retained and covered by
+`streamHandler.test.js`.
 
-**The provider origin stays `zxcstream.cc` (re-probed 2026-11-15).** `zxcstream.com`
-is a DIFFERENT app: it serves `/watch` and `/search` but 404s `/player/{type}/{id}`,
-`/embed/…` and the mint route, while `.cc` serves `/player` and `/embed` with 200 and
-answers the mint route (500 JSON for a parameter-less probe). A migration to `.com`
-would break Servers 2–3, so it was reverted, not shipped.
+**Auto path and resolution caches.** No-pick playback uses `AUTO_SOURCE` from
+`src/constants/sources.js`: Server 1 RIVO always starts alone
+(`resolveRivo` with the session backend); only after Server 1 fails does
+`raceSources` (`src/api/fastStartEngine.js`) race the remaining row(s), with
+Koddo as the fallback. Details-page warm prefetch (`warmResolve.js`) is
+`startOnly`: it warms only Server 1, so a fallback can never become the start
+of a later play. Opening the Servers sheet runs `prefetchSources`, skipping
+already-fresh keys and capping concurrency; `streamResolve` caches promise
+payloads per resolver (`hasFreshResolve`), so tab/click joins an in-flight
+resolve. A server switch re-resolves the picked row, arms a reload carry to
+preserve position, and a new title/episode resets the per-video server/audio
+state.
 
-**VIDSTUCK / ZXC (`resolvezxc`) is a provider that contributes ONE family row
-plus a shortcut** — `zxc-andromeda` (Server 2) is the whole family: its five
-backends (`andromeda`, `orion`, `milkyway`, `atlas`, `berkas`) are chosen from
-the player's cloud picker and sent as `prefer` (`src/constants/zxcServers.js`),
-so a backend with no source for the current title falls through the family
-instead of dead-ending the viewer; `zxc-orion` (Server 3) stays as an
-Orion-first shortcut. Backends are mirrors of one catalogue, not menu rows of
-their own — numbering them 2–6 would have renumbered Server 4 (Daoban) on every
-provider rotation. It fronts
-independent backends with different capabilities, not one source with quality
-rungs. **The roster ROTATES upstream**, so it is re-derived at runtime from the
-client chunk's shipped `ec=[…]` array (`parseZxcRoster` in `api/stream.js`:
-ordered `{name, server, dubSupport}`; the legacy `SERVERS` export is still
-parsed) and drives the menu order, the default, and the rotation tie-break. The
-roster is present again in the current build (verified 2026-12-09); when a build
-ships without one, discovery leaves the seed in place.
-`ZXC_ROSTER_SEED` in `api/stream.js` is only the seed for before-discovery and
-offline (its order is the measured fallback order, not a live claim; the live
-roster on 2026-12-09 was Centaurus, Orion, Aquarius, Andromeda, Ursa, Milky Way,
-Atlas, Daedalus, with `resshin` a separate download-only row outside the array).
-Minting is
-a single `POST {ZXC_ORIGIN}{ZXC_MINT_PATH}` whose body
-carries the obfuscated field keys (`ZXC_PARAM`: `id`, `mediaType`, `path` for the
-server, plus `season`/`episode` for TV) **and the sealed frontend token** —
-`AES.encrypt(JSON.stringify({id, media_type, path[, season, episode]}),
-ZXC_LINK_KEY)` sent under a LITERAL body key that rotates with the contract
-(`pussy` on 2026-12-06, the mint path's own tail on 2026-12-09). Missing any
-required key answers `400 {"error":"Invalid request"}`, so a half-read contract
-fails every row at once. The mint answers `{token, ts}`; the sources query
-replays the minted `token`/`ts`. The links are then fetched from
-`GET {ZXC_ORIGIN}/backend/servers/{server}?<obfuscated query>`,
-which answers `{success, links:[{type, link, resolution}], dubs, cached, server}`
-— each `link` is AES-256-CBC sealed with `ZXC_LINK_KEY` (CryptoJS `Salted__`
-envelope) and decrypted by `decryptZxcLink`. The whole exchange runs server-side.
-`ZXC_ORIGIN` is `https://vidstuck.cc` (the v1 `vidstuck.xyz` origin and the dead
-`player.zxcprime.xyz`/`zxcstream.icu` hosts are retired). `link.type` is read per
-response: `hls` playlists are probed, `dash` MPDs are transcoded to HLS, and
-since 2026-12-09 some rows (orion/centaurus/milkyway) answer a progressive
-`mp4` file, published as `kind:"mp4"` so the player attaches it directly.
-**A rename or a param rotation cannot take the
-provider down:** the mint path, obfuscated param names, the literal fToken body
-key and the discovered roster live in a mutable `zxcContract` (seeded from the constants) and a contract-shaped mint
-failure (HTTP 400/404 / non-JSON body / "no token") re-derives them from the
-provider's own shipped chunk and retries once. The parser accepts single- or
-double-quoted literals (minifiers flip quote style), reads the fToken body key
-structurally (the mint-body pair whose value is the seal call, so the literal key
-survives its own rotation), and still understands the legacy `FIELD_MAP` object;
-discovery fetches the bundle chunk-by-chunk and retries only FAILED
-chunk paths once, because FIELD_MAP and the mint path ship in different chunks.
-Chunk names are NOT restricted to `[A-Za-z0-9._/-]` — the live mint chunk is
-`0f91~k5lj67ju.js`, so the enumeration regex accepts the full filename charset
-(a narrow class silently skipped the mint chunk and made a reachable provider
-look unreachable). Retired `ZXC_MINT_PATH` names include `fuckyou →
-fuckoffniggawtf → fuckoffniggawtaf → WRONGPATH → getthefuckoutniiguh → boobs →
-zzzzz`; the CURRENT value lives only in the constant and the seed pin, so a
-rename touches one place.
-Discovery is throttled three ways: 60s after a successful discovery, 10s after a
-failed one, and 10s for the sources-side forced path. A successful discovery
-clears the MPD and resolve caches so the old contract's URLs are never replayed,
-and clears the per-server health cooldowns, whose old-contract 400 reasons no
-longer apply. The FIELD_MAP parser anchors on the `FIELD_MAP` declaration itself
-(with the fToken literal, then mediaType, as fallbacks for a minified inline
-object), so a future contract without fToken is still readable instead of
-silently keeping a dead seed. The sources call has its own self-heal: after a
-successful mint, an HTTP **400** means the param names moved between the mint
-and that query, so the resolver forces one re-discovery,
-re-mints under the new contract, and retries the query once. A sources 404
-("no streams for this title"), timeout/429/5xx is not drift and must NOT trigger
-discovery. Minted tokens are tagged with the exact contract that minted them;
-`zxcServerLinks` builds the query from the token's contract (not whatever
-`zxcContract` happens to be at send time) and discards a prefetched token whose
-contract is stale (or which pre-dates fToken) instead of sending it and waiting
-for a 400. The mint retry compares discovery against the contract the FAILED
-attempt used, so a concurrent discovery cannot make it skip a needed retry.
-Generated playlist marker URLs use STABLE internal keys (`zs`, `zi`, `zm`, ...)
-rather than the rotating FIELD_MAP names: the viewer holds that URL for the
-session, so a provider rotation between resolve and replay must not rename its
-identity fields. They still carry `imdbId` (plus title/year/date), so a replayed
-playlist asks for the same title, and the parser falls back to the retired
-contract keys for markers issued before this change; a marker with a blank
-title/year/date is rejected before it can reach the provider. Timeouts/429/5xx deliberately do NOT trigger discovery (discovery asks
-for a higher response ceiling than the default 1.5MB text cap, because the
-provider's contract chunk is a ~1.7MB bundle). The committed seed is guarded by
-the contract tests (`zxcMintPath.test.js`, `zxcSelfHeal.test.js`): runtime
-discovery may replace the in-memory value, but the seed in `api/stream.js` is
-what tests compare against, so a provider rename cannot silently ship. The old
-out-of-band auto-sync workflow and Cron watchdog have been removed. The sources
-response's `links` are decrypted per-server links whose wire `type` picks the
-playback path (DASH→`server/dashToHls.js`, else native HLS); wire format and dubs
-are read per response, not frozen. The seed roster maps each backend to a row:
+**Native transport.** `src/api/nativeHlsLoader.js` parses manifests with
+`hls.js`'s loader, probes playability with a real media byte, and relays
+browser-blocked manifests/segments through the Cloudflare Worker relay
+(`src/api/relayProxy.js`, default bundled worker URL; optional
+`VITE_STREAMLY_RELAY_URL` override, or an explicit empty value to use only
+`/api/stream`). A relay failure cascades to the same-origin Vercel
+`playlist`/`segment` actions. The active `source.refUrl` travels as the
+Referer/Origin for provider fetches. Fatal errors fail over to the next source
+row; per-source FPS/error state is logged via `[Streamly][scope]` helpers.
 
-| row | backend | multi-audio |
-| --- | --- | --- |
-| Server 1 RIVO | `1` | when tagged |
-| Server 2 Valstrax | `valstrax` | no |
-| Server 3 Alatreon | `alatreon` | no |
+**Quality engine (bandwidth-first, up to 4K).** `src/utils/streamTuning.js`
+holds pure helpers:
+- `pickInitialBandwidthBits(connection, fallback, rememberedBits)` derives the
+  ABR seed from Network Information API (`downlink` × 0.75, class-capped for
+  slow `effectiveType`, respecting `saveData`), then a remembered provider
+  throughput × 0.8, then `INITIAL_BW_BITS` (10 Mbps). Bounds:
+  `MIN_SEED_BITS = 2 Mbps`, `MAX_SEED_BITS = 120 Mbps` (raised from 40 Mbps so
+  fast fibre/5G links are no longer treated as mid-tier).
+- `variantBitrateBits(variant)` reads advertised `BANDWIDTH` or falls back by
+  height (`VARIANT_FALLBACK_BITS`, incl. 1080p=9 Mbps, 1440p=18 Mbps,
+  2160p=32 Mbps).
+- `pickVariantForBandwidth(variants, bits, { headroom, maxHeight })` picks the
+  tallest rung whose bitrate × headroom fits the budget, including 2160p. It
+  returns the lowest rung when even that exceeds the budget, and supports an
+  explicit `maxHeight` when a caller wants a cap.
 
-(Server 1 is RIVO's umbrella backend since 2026-11-02; it returned language-tagged
-multi-audio on 2026-11-15 but only untagged 1080p/4K rows on 2026-11-19. The ZXC
-backends serve
-Servers 2–3.)
+`useSourceResolve.js` no longer caps opening ladders at ≤1080p or relay seeds
+at ≤720p: startup uses `pickVariantForBandwidth` with
+`START_VARIANT_HEADROOM = 1.1`; non-master Auto upgrades step up when measured
+`hls.bandwidthEstimate` clears the next rung by
+`AUTO_UPGRADE_HEADROOM = 1.5` with **no height ceiling** (4K allowed when
+measured bandwidth sustains it), remembering the accepted rung in
+`autoUriRef`/`autoUriHeightRef`. hls.js is configured with
+`abrEwmaDefaultEstimate: streamSeedBits`, `abrMaxWithRealBitrate: true`,
+`capLevelToPlayerSize: false` (CSS window size no longer pins quality low) and
+`abrBandWidthUpFactor: 0.85`; the low-buffer step-down remains as the safety
+valve and keeps Auto mode so ABR can climb back. Manual master picks use
+`hls.nextLevel` (in-manifest realtime switch without flushing the buffer) and
+Auto restores `hls.nextLevel = -1`; non-master auto upgrades ride
+`pickQuality`'s probe/rollback path. `hlsConfigKeys.test.js` guards that every
+config key is a real hls.js option; `streamTuning.test.js` covers the
+bandwidth picker.
 
-**The no-pick path starts at Server 1, then falls through the ZXC rotation.** When
-the viewer has NOT picked a row the player resolves through `AUTO_SOURCE`
-(`src/constants/sources.js`): it asks RIVO Server 1 first
-(`resolveRivo` with `server:"1"`), and only when RIVO has no source for the title
-does it call `resolvezxc` with `prefer:"valstrax"` — Server 2 first, then the SAME
-request walks the ZXC backends in health order (healthy first, then
-most-recently-successful, then the Servers-menu order). It used to ask for
-`auto: true` with no server named, which let the backend's own health rotation
-answer with a LATE row instead of the start of
-the line. Soft misses (server up, title absent)
-continue to the next backend; the walk ends early after 3 HARD transport
-failures. A backend that fails HARD (its own HTTP 4xx/5xx — the provider's
-`atlas` delivery host answering `427` is the current motivating case — or a
-network/abort
-error) is remembered for a 90s cooldown (`zxcServerHealth` in `api/stream.js`,
-module-level so the first failure of the minute spares every viewer after it)
-and skipped by later automatic resolves; any success clears the mark. A SOFT
-miss must never cool a server, or one obscure title would sideline a healthy
-backend. The response echoes the `server` that actually served it, which the
-player maps back onto its row via `sourceByServer` so the Servers menu
-highlights the backend that is really playing. A MANUAL pick (a Servers-menu
-row) resolves with `prefer:"<backend>"`, not `server`: the picked backend is
-tried FIRST and, when it has no source, the SAME request keeps walking the
-health-ordered rotation — the fast one-round-trip fallback that replaced the old
-dead end. The response still echoes the backend that actually served it, so a
-fallen-through pick re-derives the real row and the player tells the viewer which
-server is playing. The strict form remains: `server:"<backend>"` tries ONLY that
-one and never silently another (kept for callers that need it, and pinned by
-test). The warm-resolve token (details page) is minted **start-only**: Server 1 is
-the only row it can contain, so a fallback row can never become the start of a
-later play. The token is consumed only for the no-pick case (any explicit pick
-resolves its own server live); if the warm failed, the player retries Server 1
-live before its loop is allowed to advance to a fallback row.
-
-**A cold resolve runs the playback-token mint CONCURRENTLY with the metadata
-lookup.** Since the 2026-12-06 contract the details GET is itself tokenized:
-`zxcTitleMeta` mints under path `details` and replays `ts`/`token` plus the path
-marker (and the TV season/episode pair) on `GET /backend/tmdb/details/{t}/{id}`.
-That details mint runs in parallel with the first playback server's prefetched
-mint, so the critical path is `max(prefetch(server), mint(details) → details) →
-/backend/servers → MPD`. The playback mint depends only on
-type/id/server/season/episode and never on the metadata, so `handleResolveZxc`
-starts the first server's mint BEFORE awaiting `zxcTitleMeta` and hands the
-settled token to `zxcServerLinks` (via an optional `prefetchedToken`) so the
-servers call does not mint twice. A failed prefetch is not fatal — the token is
-simply absent and `zxcServerLinks` re-mints, which is also where the real error
-(including contract-rename recovery) surfaces. Measured live (2026-10-15, movie
-1101383 / TV 1399): this removes ~0.2–0.5s from the ~1.2s resolve. The MPD fetch
-(408–842ms) is already collapsed across playlist loads by the 30s `mpdCache`, so
-no second mint+servers trip is paid when the marker playlist replays.
-
-**A server SWITCH reuses that same "start the independent work early" idea, on
-four fronts** (2026-10-15). (1) `streamResolve.resolveZxc` keeps a resolve-payload
-cache keyed by `type|id|season|episode|mode`, where `mode` is `server:X`,
-`prefer:X`, or `auto`, TTL 5 minutes — the payload's variant/audio URLs are
-marker URLs that re-mint server-side, so they are replayable, which is exactly
-the provider's own `staleTime: Infinity` per server. It caches the PROMISE, so
-a prefetch still in flight when the viewer taps is COALESCED with the player's
-own resolve (one request, not two). `bypass:true` (every retry/token-refresh)
-skips the read so a payload a probe just proved dead is never replayed, and a
-failed resolve deletes its entry. (2) Opening the Servers sheet runs
-`prefetchSources` (`src/api/warmResolve.js`): it warms every row, skipping ones
-already fresh and capping at 2 in flight, so the open cannot recreate the
-request burst whose 429 once cascaded into series playback; the cancel function
-stops only NEW warms. (3) `pickServer` starts the target's resolve immediately —
-while the previous frame is still on screen — instead of waiting for the load
-effect to re-run, and the player's resolve joins that in-flight promise. (4) For
-a `prefer` (manual) pick the server mints the SECOND candidate's token
-concurrently with the first hop (`handleResolveZxc`), so a dead pick falls
-through without also paying a mint round trip; gated to `prefer` and bounded to
-two, so the pure-`auto` happy path pays nothing extra.
-
-**DASH is transcoded to HLS fMP4 server-side** (`server/dashToHls.js`) rather
-than played with `dash.js`: the MPD's `SegmentTemplate` is substituted per
-representation, and `buildMasterPlaylist`/`buildMediaPlaylist` emit a replayable
-HLS pair addressed by a marker URL that re-runs the conversion on demand —
-`…/backend_/sources/{server}?zx=streamly&zv=master|media&zs={server}&zi={tmdbId}&zm={movie|tv}&zr={representationId}`
-(plus `zt`/`zy`/`zd` and, for TV, `zn`/`ze`; dubs add `dubCode`/`dubType`), so
-the browser never sees a time-scoped MPD. Every identity key in that marker is a
-STABLE internal name, never a rotating FIELD_MAP name, so a provider rotation
-mid-session cannot orphan a URL the player already holds. This
-keeps the whole native pipeline HLS-only (one MSE append path, one manifest
-parser, the existing relay). Real upstream captures confirm hundreds of fMP4
-segments per 1080p DASH rendition with `ftyp` init + `styp` segments and
-no unsubstituted `$Number$`/`$RepresentationID$` left behind. Generated masters
-set `source.multiLevelMaster: true` so the player loads the master and keeps the
-ladder in one document; native HLS masters and single-rung media
-playlists are parsed as-is. Which rows are DASH versus HLS is decided
-from each response's link `type`, not a frozen server list — the provider moved
-Orion onto DASH on 2026-10-14 without warning.
-
-**An HLS link is only a candidate if it can deliver VIDEO.** A media playlist
-that starts with `#EXTM3U` can still be a storyboard: Daedalus has returned three
-"1080/720/480" links that all decrypt to the same `index_287.m3u8` whose entries
-are `.jpg` sprites. Publishing that as the source makes the player request a
-poster as if it were a segment, so the row reports PLAYING and paints nothing.
-`resolveZxcOnServer` now parses every media playlist and rejects one whose
-segments are ALL preview assets (JPEG/PNG/WebP/GIF/AVIF/BMP/SVG images or
-VTT/SRT/ASS sidecars), plus `#EXT-X-I-FRAMES-ONLY` seek tracks; masters are
-judged by their `#EXT-X-STREAM-INF` variants, and mixed playlists stay playable.
-If every HLS link is preview-only the resolver returns a soft `no-source`
-("has no video playlist"); if none answered at all it says "HLS links
-unreadable". Neither falls into the DASH branch or logs a misleading "manifest
-unreadable", and `prefer`/auto then falls through normally.
-The byte probe uses the same `#EXT-X-STREAM-INF` video variant and only passes a
-row when the first segment carries real fMP4/TS bytes.
-
-The multi-audio row (Orion) exposes dubs as SIBLING masters, not
-`#EXT-X-MEDIA` groups: the servers payload's `dubs` array lists them (`en/0`→
-`eng`, `fr/0`→`ave`, `esla/0`→`aka`), and they are listed UNVERIFIED — exactly
-as the provider's own player builds its Audio menu from `data.dubs` (its chunk
-passes `dubs: eT`). Each dub used to be minted + transcoded server-side and
-dropped when its manifest failed, which (a) hid real languages whenever a single
-probe hit a transient `429` and (b) fanned ~18 requests for a 6-dub title into a
-burst the provider throttled, whose `429` then cascaded into the mandatory
-`/backend/tmdb/details` lookup and killed series playback (`zxcDubTracks`,
-2026-10-15). A genuinely dead dub now fails at PLAY time on its sibling master,
-matching the provider site. Which rows carry dubs is read from that array per
-response, not from a frozen server set — the provider promoted Orion to
-multi-audio on 2026-10-14. Duplicate `en/0` rows are
-deduplicated so one language cannot appear twice under two labels, and the
-provider-flagged `original` row is dropped (it IS the base master). Because a
-transcoded master *always* carries an in-manifest audio group for its own muxed
-AAC, the Audio panel checks `dubTracks` BEFORE `audioTracks` — testing
-`audioTracks` first showed a single lonely "eng" row and hid every real dub.
-Sibling rows are index-shifted by one (row 0 is "Original", row N is
-`dubTracks[N-1]`), and the same shift applies to the pinned-dub restore on token
-refresh and to the Settings → Audio label.
-
-Each dub row also carries its raw language CODE (`lang`), and the Audio menu
-names the row from it before falling back to the provider label: the provider
-only sends "esla dub"/"ptbr dub" for those tracks, so the label is resolved
-through `languageNameFromCode` (`audioLabels.js`) — `esla` → "Spanish (Latin
-America)", `ptbr` → "Portuguese (Brazil)", and ISO-639-2 codes → names. The same
-helper names the in-manifest group a transcoded DASH master carries (its
-`#EXT-X-MEDIA NAME`/`LANGUAGE` is `eng`/`hin`/`fra`), so a single-audio source
-(Valstrax/Atlas/…) no longer shows a bare "eng" row. A dub whose code is unknown keeps
-the normalised provider label rather than a guess (live 2026-10-15).
-
-A dub listed UNVERIFIED can genuinely be dead: verified live, Orion advertises
-Hindi/Tamil for tmdb 1101383 and answers HTTP **404 "Main request failed"** for
-both sibling masters. `pickDub` probes the target master before committing, and a
-failed probe is no longer a silent return — it sets the honest transient note
-("… isn't available on <server> (dead provider track)") and disables that row
-("Not available on this server") for the rest of the session. The silent return
-was the report "the audio track won't change on Orion". Also, a successful audio
-change now auto-resumes: `pickDub` → `pickQuality` previously called
-`video.play()` AFTER the bounded canplay wait, i.e. outside the click's user-
-activation window, so a strict browser refused it and the viewer had to press
-play; `play()` now fires before the wait and is awaited after (2026-10-15).
-
-**Server pick resets per video.** `requestedServer`, `activeDub` and `dubTracks`
-are keyed to the media: a `mediaKeyRef` (`type|id|season|episode`) clears them
-whenever the title/episode changes, so opening a new video always starts on the
-default server order instead of re-requesting whatever server the PREVIOUS title
-used. A same-media `reloadToken` bump (an actual server pick) is not a media
-change, so the pick still applies (2026-10-15). The settings card is now ONE
-compact 340px popover on every device — the touch full-width bottom sheet that
-buried the picture was removed (`PlayerPanel.jsx`, `player.css`), and the
-autoplay on/off switch was removed from the transport bar (the `autoplay`
-preference is still honoured and persisted).
-
-**ZXC bytes are relay-only in practice.** Its rotating worker/CDN hosts
-(`*.workers.dev`, `sopas9`, `onion18`, `invalid4`, `hakunaymatata`, and the
-`vidstuck.cc` database relay) gate on the
-owning origin: verified live, a request carrying a foreign `Origin` gets a bare
-`403 Forbidden`, and only `Origin: https://zxcstream.cc` is answered (with
-`ACAO: https://zxcstream.cc`). A browser XHR always sends `Origin`, so the player can never fetch
-those fragments directly — it does not need to: `nativeHlsLoader` probes direct,
-sees no usable `ACAO`, and falls back to the server-side relay, which sends no
-`Origin` and carries the embed referer (that path returns real `styp` bytes with
-`ACAO: *` for every server). The player has no native-`canPlayType` HLS path, so
-this holds on Safari too. Cost consequence: ZXC fragments ride the relay, and the
-Cloudflare worker is now the relay's CODE DEFAULT (`relayProxy.js`): with
-`VITE_STREAMLY_RELAY_URL` unset — the zero-env deploy shape — the bundled worker
-URL serves each fragment in ONE request (no serverless slicing, nothing on the
-critical path can cold-start); an explicitly set URL overrides it, and an
-explicitly EMPTY value opts out onto the Vercel `/api/stream` leg, where every
-fragment is a serverless round trip again. The worker failure path still cascades
-to `/api/stream` per request, so a dead or rate-limited worker degrades to the
-old behaviour instead of breaking playback.
-
-**The ZXC provider migrated to a v2 sources contract, and the app plays it natively again.**
-`vidstuck.xyz` and `/backend/servers/` are retired. The live
-origin is `https://zxcstream.cc` and it serves the v2 API: mint at
-`POST /backend/fucku` (body keyed by the `FIELD_MAP` hex params) → then
-`GET /backend_/sources/{server}` (AES-sealed links). A first attempt to solve this
-server-side wrongly assumed the embed/sentinel handshake was required (it answers
-`400` to us) and briefly switched playback to the provider's own embed iframe.
-The handshake is NOT required: the mint takes the plain
-`{id, mediaType, path[, season, episode]}` body and the sources endpoint decrypts,
-so the server-side `resolvezxc` resolver works and native playback is restored.
-**The resolver works, but the provider WAF-blocks our datacenter egress, so
-native playback needs a relay on an allowed IP.** The provider put
-`/backend*` behind a Cloudflare WAF rule that answers **`403` (a hard "Attention
-Required!" block, not a JS challenge)** to datacenter IPs. Verified live: the
-same request (`POST /backend/fsdfsfdf34354fd4354` with path `details`, then
-`GET /backend/tmdb/details/movie/27205?<path>=details&<ts>=…&<token>=…`; a bare
-GET now answers `400 "missing params"`) returns `200` from a residential IP but
-`403`/`502` from the Vercel function (`region: bom1`), from
-our own Cloudflare worker (`streamly-proxy….workers.dev`, which already sends a
-Chrome UA + `Accept-Language` + `Referer`), and from every datacenter CORS proxy
-— while `/`, `/player/*` and `/embed/*` still answer `200` from Vercel. (Path
-sweep from the deployed function: `/embed/movie/27205` → `200`; `/backend`,
-`/backend/`, `/backend/fucku`, `/backend/intro`, `/backend_/sources/orion`, and
-`/backend/tmdb/details/...` → all `502`. The block is the `/backend*` prefix for
-datacenter IPs, on both `zxcstream.cc` and `vidstuck.cc`.) So `resolvezxc` dies
-at its first call (`zxcTitleMeta`) in ~0.5s on the deployed site. The client
-cannot fill the gap either: `.cc/backend/*` emits **no `ACAO`** for any `Origin`,
-so a browser XHR cannot read the API cross-origin, and the `/embed/*` page is
-not SSR'd. The WAF *does* allow Google's own egress (Google's translate proxy
-reaches `/backend` from `34.16.151.18`, Google Cloud), so a relay on an allowed
-ASN is the route back to native.
-
-**The relay is a Google Apps Script web app (`relays/apps-script/zxc-relay.gs`).**
-When `ZXC_RELAY_URL` is set, `server/net.js` `fetchUpstream` routes the small
-TEXT fetches to the WAF-blocked provider hosts (`zxcstream.cc`, `vidstuck.cc`,
-`vidstuck.xyz`) through it instead of attempting them from Vercel; the relay
-runs on Google's egress and forwards status/content-type/body back as JSON.
-The relay is driven with **GET**, not POST: Apps Script answers a POST to its
-`/exec` endpoint with a 302 to `script.googleusercontent.com` and following that
-redirect drops the request body, so the target URL, method and (small text) body
-all travel in the query string. Only manifests/JSON ride the relay — the final
-media CDN (`sacdn.hakunaymatata.com`) sends `access-control-allow-origin: *`, so
-segment bytes stay direct (`as: "buffer"` is never relayed). The relay is called
-server-side, so it needs no CORS; a `?token=` shared secret and a host allow-list
-keep it from being an open proxy if the URL leaks.
-
-**Which engine mounts is a runtime capability, not a build constant.**
-`api/stream.js` exposes `capabilities` → `{ ok, zxcNative }`, where `zxcNative`
-is true iff `ZXC_RELAY_URL` is set. `TitleDetailsPage` asks for it once (cached
-for the session in `streamResolve.getZxcCapabilities`) and mounts
-`NativePlayerView` when native is available, else `ProviderEmbedPlayer`; while
-the answer is pending it holds a black frame rather than flash the embed and
-swap. `ProviderEmbedPlayer` frames the provider's **CUSTOM PLAYER** route,
-`https://zxcstream.cc/player/{movie|tv}/{tmdbId}` (series take `?season=&episode=`
-query params) — the route the provider's own site uses, which emits no
-`X-Frame-Options`/CSP, so it embeds cleanly (`vercel.json`'s CSP `frame-src`
-allows `https://zxcstream.cc`). The built-in `/embed/{movie|tv}/{tmdbId}` route
-is deliberately NOT used: it runs a separate `/backend_/embed/sentinel`
-handshake and shows a black screen. `PROVIDER_EMBED_PLAYBACK` in
-`src/constants/playback.js` is now a hard override (**default `false`**) that
-forces the embed regardless of capabilities — the escape hatch if the relay ever
-misbehaves. The native ZXC resolver documented in this section
-(mint/discovery/relay/contract-sync) is unchanged and mounted by default once
-the relay is configured. (Note: `zxcstream.com` is a *different* host — an
-iframe aggregator that frames `.cc`'s `/player/*` as "Backup I"; it exposes no
-API and returns `404` for `/backend`, so it is not usable as an API mirror.)
- A third third-party
-provider, CineSrc, was REMOVED: its stream tokens are minted inside a real
-browser (canvas/TLS fingerprint-bound), so it only ever worked through a
-separately-hosted Chrome mint service (`cinesrc-resolver/`, Render-hosted) that
-is now retired — along with it went the `resolvecinesrc` action, the
-`resolveCinesrc` client method, the `cinesrc-resolver/` folder, the
-`CINESRC_RESOLVER_*` env plumbing, and the fMP4 A/V muxer. The embed host
-`cinesrc.st` stays allow-listed (Server 1 iframe URL builder).
-The `segment` action is single-URL + `{ range: { start, max } }` in ≤3.5MB
-chunks with an `x-streamly-more` "more bytes?" header — saved from the old
-6-URL-per-POST batch that blew Vercel's 4.5MB response cap with
-`FUNCTION_PAYLOAD_TOO_LARGE`. The native player's loader pulls segments through
-this relay (and/or the Cloudflare worker) for providers a browser cannot read
-directly. Embed-host allowlist + DNS-resolved private-IP SSRF guard (every
-redirect hop re-validated; decimal/hex IP literals included).
-Stream-service calling code was deleted (`src/api/env.js` removed);
-the client no longer makes those HTTP calls. Every function is wrapped in a request
-logger (`server/logger.js`); `vercel.json` sets `maxDuration` per function
-(15s tmdb / 30s register+verify+login+sync) to stay inside the Hobby ceiling.
+**Audio and subtitles.** RIVO language siblings and Koddo `#EXT-X-MEDIA` audio
+renditions surface in the Audio menu. A sibling dub is its own manifest; a
+quality pick while a multi-rung dub is active uses that manifest's ladder
+(`useQualitySwitch.js`), while a single-rung dub refuses with a visible note.
+Audio switches probe the target, auto-resume inside the activation window, and
+keep position. Subtitle size indices remain `0..3` (`S/M/L/XL`,
+`SIZE_TO_NAME` in `ApplePlayerShell.jsx`); the rendered CSS in
+`src/styles/apple-player.css` was remapped on 2027-01-01 so **M uses the former
+XL size** (`clamp(24px, 2.2vw, 30px)`, line-height 1.28, weight 600), with
+S ≈ `clamp(19px, 1.76vw, 24px)`, L ≈ `clamp(30px, 2.75vw, 38px)` and XL ≈
+`clamp(36px, 3.3vw, 46px)`; `SubtitleBanner.jsx` emits
+`ap-subtitle-pill--<size>` for per-size pill padding/max-width.
 
 ## 3. Folders — where things go
 
@@ -724,7 +363,7 @@ Streamly supports clean `@/` root path aliasing mapped to `src/` (configured in 
 - `src/constants/` — canonical single sources: `routes.js` (`ROUTES` + semantic
   path builders/matchers), `navigation.js` (`NAV_ITEMS`), `settings.js`,
   `playerUi.js` (`PLAYER_SPEEDS`, `ASPECT_RATIOS`, `hudMetrics`), `sources.js`,
-  `rivoServers.js`, `daobanServers.js`, `zxcServers.js`, `motion.js`, `theme.js`.
+  `rivoServers.js`, `motion.js`, `theme.js`.
 - `src/tvos/` — primary tvOS 27 surface components (`HomeScreen`, `MoreInfoPage`,
   `ProviderApp`, `MusicApp`, `SearchInterface`, `SettingsApp`, `ControlCenter`,
   `MediaPlayer`, `ScreenSaver`, `FocusManager`), services (`tmdb`, `music`,

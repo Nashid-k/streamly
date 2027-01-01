@@ -130,18 +130,21 @@ VITE_SITE_URL=https://your-project.vercel.app
    `isSeries`), then lives in the **React Query** cache
    (`src/queryClient.js`).
 4. **Playback:** titles play through the native player and the same-origin
-   /api/stream resolver. The current server catalogue exposes five selectable
-   rows: **Server 1 (RIVO)** for HLS and source-provided alternate audio,
-   **Server 2 (ZXC)** for its provider family, **Server 3 (ZXC Orion)**,
-   **Server 4 (Daoban)** for progressive MP4 with byte-range playback, and
-   **Server 5 (Koddo)** for the vidnest HLS that Koddo's own client builds
-   from a TMDB id (its native player is Turnstile-gated, so the server uses
-   the public vidnest backends that answer without a browser gate). The
-   RIVO, ZXC and Daoban families also expose provider-specific sub-server or
-   mirror pickers; Server 5 has none. Availability and capabilities are
-   title/episode dependent; quality and audio labels are descriptive rather
-   than guarantees. Viewers can re-order the five rows in Settings → Server
-   Order.
+   `/api/stream` resolver. The server catalogue has **two** selectable rows:
+   **Server 1 (RIVO)** for HLS with source-provided alternate audio and its
+   four-backend Cloud sub-server picker, and **Server 2 (Koddo)** for the
+   vidnest HLS that Koddo's own client builds from a TMDB id (its native
+   player is Turnstile-gated, so the server uses the public vidnest backends
+   that answer without a browser gate; it has no sub-server picker). The old
+   ZXC/VIDSTUCK and Daoban rows, their sub-servers and their resolvers were
+   removed on 2027-01-01. Auto playback always opens Server 1 RIVO and only
+   falls back to Server 2 Koddo when Server 1 fails. Availability and
+   capabilities are title/episode dependent; quality and audio labels are
+   descriptive rather than guarantees. Viewers can re-order the two rows in
+   Settings → Server Order. The quality engine seeds ABR from the connection
+   and remembered provider throughput (up to 120 Mbps) and can open/upgrade to
+   4K when bandwidth allows; subtitle sizes are S/M/L/XL with the former XL
+   rendered as M.
 5. **Personal state:** `localStorage` first — `aios_my_list`,
    `aios_my_collections` (named folders), `aios_continue_watching`,
    `aios_search_history`, `setting-*` preference
@@ -166,10 +169,9 @@ api/
 ├── verifyEmail.js       ← POST: create the account from a valid token
 ├── login.js             ← POST: email + password → session + sync token
 ├── sync.js              ← cloud sync (HMAC-signed, MongoDB, merge policy)
-├── stream.js       ← native-stream resolver + relay (RIVO, ZXC, Daoban
-│                           and Koddo provider adapters, Range-aware media
-│                           transport, SSRF guard, supported DASH→HLS fMP4
-│                           conversion)
+├── stream.js       ← native-stream resolver + relay (RIVO and Koddo
+│                           provider adapters, Range-aware media transport,
+│                           SSRF guard, issued-host fence)
 ├── publicCollections.js ← publish / read public collections
 ├── groq.js              ← optional AI helper endpoint
 └── lib/                 ← db.js, passwords.js, verifyToken.js, mailer.js, users.js,
@@ -177,8 +179,8 @@ api/
 server/
 ├── net.js               ← guarded outbound fetch (redirect re-validation, retries,
 │                           optional POST method/body for provider token mints)
-└── dashToHls.js         ← MPD → HLS fMP4 transcoder (SegmentTemplate expansion,
-                            replayable marker URLs for VIDSTUCK's DASH backends)
+├── providerDns.js       ← DNS resolution with authoritative-nameserver fallback
+└── ssrf.js              ← public-IP destination guard (every redirect hop)
 public/
 └── sw.js               ← Service worker (offline shell, caches streamly-v19.5)
 
@@ -200,10 +202,10 @@ src/
 │   ├── tmdbClient.js                ← proxy-first fetch + 10s timeout + direct fallback
 │   ├── movieService/                ← TMDB domain facade split by concern
 │   ├── omdbClient.js / ratingService.js / subtitleFetcher.js / cdnImageAdapter.js
-│   ├── streamResolve.js / nativeHlsLoader.js / previewThumbs.js / skipProviderSource.js
+│   ├── streamResolve.js / nativeHlsLoader.js / previewThumbs.js
 │   └── publicCollections.js / prefetchAdapter.js / warmResolve.js
 ├── constants/                       ← Single sources: routes.js (ROUTES & URL builders),
-│                                       navigation, settings, playerUi, sources, rivo/daoban/zxcServers
+│                                       navigation, settings, playerUi, sources, rivoServers
 ├── context/
 │   ├── AuthContext.jsx              ← AppProvider + useAppAuth() (myList + continueWatching + auth)
 │   ├── PreferencesContext.jsx       ← settings engine (localStorage `setting-*`)
@@ -268,7 +270,7 @@ src/
 
 ### `NativePlayerView` & `ApplePlayerShell`
 - Liquid Glass Apple-TV chrome (`src/components/player/apple/`, `src/styles/apple-player.css`);
-  play/pause, volume popover, Server 1 Cloud backends, `Subtitles` (`S/M/L/XL` + color/bg),
+  play/pause, volume popover, Server 1 RIVO Cloud backends, `Subtitles` (`S/M/L/XL` + color/bg, former XL = M),
   `Audio`, `Settings` (`Quality`, `Source`, `Playback Control`, `Player Appearance`), `Episodes`
 - HLS streaming through hls.js with the manifest relay + warm sibling servers + embed fallback
 - Touch gestures, hold-to-2×, skip intro/outro pills, resume card, Up Next countdown, Still Watching
@@ -327,7 +329,7 @@ import { usePreferences } from '../context/preferences';
 
 const {
   theme,            // "default" | "emerald" | "amethyst" | "ocean" | "crimson" | "solar"
-  serverOrder,      // ordered iframe server names
+  serverOrder,      // ordered Server 1 / Server 2 row labels
   subtitleFont, subtitleSize, subtitleColor, subtitleBgBlur,
   setPreference,    // (key, value) => void — persists to localStorage
 } = usePreferences();

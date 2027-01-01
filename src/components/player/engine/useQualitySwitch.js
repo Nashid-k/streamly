@@ -71,7 +71,7 @@ const pickQuality = async (uri, height, opts = {}) => {
   if (!videoRef.current) return false;
   if (!hls) return false;
   // A sibling dub is its OWN manifest. When that manifest carries a real
-  // ladder (RIVO and ZXC dubs are full masters), a rung pick is pinned right
+  // ladder (RIVO dubs are full masters), a rung pick is pinned right
   // here in the CURRENT manifest — the old blanket refusal made the viewer
   // switch back to Original first just to change quality (user report).
   // Only a genuinely single-rung dub cannot change quality without dropping
@@ -126,7 +126,10 @@ const pickQuality = async (uri, height, opts = {}) => {
       hls.levels.forEach((lvl, i) => {
         if (Math.abs((lvl.height || 0) - (height || 0)) < Math.abs((hls.levels[best].height || 0) - (height || 0))) best = i;
       });
-      hls.currentLevel = best;
+      // `nextLevel` switches as soon as the next fragment loads WITHOUT the
+      // buffer flush `currentLevel` causes — a realtime rung change that keeps
+      // playback going instead of interrupting/re-buffering the picture.
+      hls.nextLevel = best;
       setAutoLevel(false);
       // Highlight the ROW the viewer clicked, not the manifest rung hls.js
       // pinned to it. A coarse manifest ladder (or a resolver that reports
@@ -282,6 +285,12 @@ const pickQuality = async (uri, height, opts = {}) => {
     if (!isCurrent()) return false;
     if (resumePlay) await resumePlay;
     setActiveUri(chosenUri);
+    // Keep Auto's remembered rung in step with an auto upgrade; pressing Auto
+    // later must stay on the best rung found, not jump back to the open rung.
+    if (opts.auto) {
+      autoUriRef.current = chosenUri;
+      autoUriHeightRef.current = chosenHeight ?? null;
+    }
     // The full-reload path never sees LEVEL_SWITCHED's height when the new
     // media playlist carries NO RESOLUTION (a heightless level reports 0),
     // which drove Auto's "Now" line and the HD chip to "0p". Seed currentHeight
@@ -373,8 +382,9 @@ const pickAuto = () => {
     Array.isArray(hls.levels) &&
     hls.levels.length > 0
   ) {
-    // Master: hand level selection back to hls.js ABR.
-    hls.currentLevel = -1;
+    // Master: hand level selection back to hls.js ABR (seamless next-level
+    // switch instead of flushing the buffer with currentLevel = -1).
+    hls.nextLevel = -1;
     setActiveUri(null);
   } else if (!isMasterMode && autoUri && autoUri !== activeUri) {
     // Non-master "Auto" = the rung negotiated at settle, applied live but never pinned.

@@ -43,9 +43,10 @@ persistence is MongoDB (Atlas) reached exclusively from those functions.
    `src/components/NativePlayerView.jsx` -> `ApplePlayerShell.jsx` +
    `src/components/player/apple/`. Includes cast/crew, seasons/episodes,
    trailer curation, native HLS / multi-server switching
-   (`Server 1..5`; only Servers 1–4 expose provider sub-server/mirror
-   pickers, Server 5 is one row over the vidnest backends tried inside one
-   request), PiP, subtitles (S/M/L/XL + color/bg), chapters,
+   (`Server 1` RIVO with Cloud sub-server picker; `Server 2` Koddo over the
+   vidnest backends tried inside one request), PiP, subtitles (S/M/L/XL +
+   color/bg; the former XL size is now Medium and the rest are rescaled around
+   it), chapters,
    skip intro/outro, and resume prompts.
 3. **Discover, Providers, Music, Search & Genre/Category browsing** —
    `DiscoveryPage` (`/discover`, `/movies`, `/series`), `ProviderPage`
@@ -108,10 +109,13 @@ Liquid Glass Apple-TV view layer (`src/components/player/shell/ApplePlayerShell.
   floating `Subtitles` / `Audio` / `Settings` (`Quality`, `Source`, `Playback
   Control`, `Player Appearance`) popups, `PausePreview` settle overlay, and
   `ResumeCard` / `StillWatching` / `FatalBanner` dialogs.
-- **Capabilities:** multi-server failover + subservers/mirrors, `Up Next`
-  countdown, PiP, `Hold 2x` forward speed gesture, keyboard shortcuts (`Space`/
-  `K`/`M`/`F`/arrows/`Escape`), `S/M/L/XL` subtitle sizing + colors/backgrounds,
-  and embedded playback fallback (`AtlanticEmbedPlayer.jsx`).
+- **Capabilities:** Server 1 RIVO → Server 2 Koddo failover + RIVO backend
+  sub-server picker, bandwidth-aware quality engine (seeded ABR up to 120 Mbps,
+  high-quality/4K rungs preferred when the connection allows, realtime
+  `nextLevel` switches and Auto climb-back), `Up Next` countdown, PiP,
+  `Hold 2x` forward speed gesture, keyboard shortcuts (`Space`/`K`/`M`/`F`/
+  arrows/`Escape`), `S/M/L/XL` subtitle sizing (former XL is now M) +
+  colors/backgrounds, and embedded playback fallback (`AtlanticEmbedPlayer.jsx`).
 
 ## 7. Canonical UI/UX target — `streamly_2.0.html`
 

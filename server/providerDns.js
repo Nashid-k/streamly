@@ -1,16 +1,16 @@
 // server/providerDns.js — DNS resolution with an authoritative-nameserver
 // fallback for hosts the OS resolver can no longer see.
 //
-// WHY THIS EXISTS (2026-10-15): the stream provider's registrar placed
-// vidstuck.xyz on `client hold`. A client hold keeps the domain's registration
-// record alive but strips its delegation from the .xyz TLD zone, so EVERY
-// recursive resolver on the public internet answers NXDOMAIN — while the zone
-// itself still lives, unchanged, on the registrant's own nameservers
-// (Cloudflare), which still answer for the name. The provider's site, mint,
-// server list, manifests and segments were all fully operational the whole
-// time; only the directory door was locked. A mint-path rename is invisible in
-// that state (no HTTP request can even leave), and no embed-chunk self-heal
-// can run without DNS either — the fallback has to live BELOW the HTTP layer.
+// WHY THIS EXISTS (2026-10-15): a stream provider's registrar placed its
+// domain on `client hold`. A client hold keeps the domain's registration
+// record alive but strips its delegation from the TLD zone, so EVERY recursive
+// resolver on the public internet answers NXDOMAIN — while the zone itself
+// still lives, unchanged, on the registrant's own nameservers, which still
+// answer for the name. The provider's site, APIs, and manifests were all fully
+// operational the whole time; only the directory door was locked. No HTTP
+// request can leave in that state, so the fallback has to live BELOW the HTTP
+// layer. The fallback is generic and stays for any provider host that hits
+// this failure mode.
 //
 // STRATEGY, per hostname:
 //   1. OS resolution first (healthy domains behave exactly as before, cached).
@@ -65,7 +65,7 @@ const failCache = new Map(); // hostname -> { expiresAt }
    on a TLD the map does not know. */
 const RDAP_LADDER = [
   process.env.STREAMLY_RDAP_BASE, // highest priority: instance-specific override
-  "https://rdap.centralnic.com/xyz/domain/", // .xyz registry (vidstuck.xyz et al.)
+  "https://rdap.centralnic.com/xyz/domain/", // .xyz registry
   "https://rdap.verisign.com/com/v1/domain/", // .com
   "https://rdap.nic.google/domain/", // .dev and friends
   /* The IANA bootstrap redirector goes LAST: it 403s non-browser clients from
@@ -85,7 +85,7 @@ const rdapNsCache = new Map(); // hostname -> { ns: [...] } or { ns: null }
    live in the PARENT zone's registration record, and a registrar hold strips
    the delegation from the recursive tree for the WHOLE zone at once — so when
    the exact host yields no nameservers (e.g. the provider moved its site onto
-   `backup.vidstuck.xyz` while the held apex still owns the registration), we
+   `backup.example.xyz` while the held apex still owns the registration), we
    walk up to the registrable domain and read ITS registration record. The
    authoritative query later still asks for the ORIGINAL host, which that zone
    answers. */

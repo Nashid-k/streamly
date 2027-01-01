@@ -23,13 +23,7 @@ import crypto from "node:crypto";
 const { lookup } = vi.hoisted(() => ({ lookup: vi.fn() }));
 vi.mock("node:dns/promises", () => ({ lookup, default: { lookup } }));
 
-const { default: handler, clearZxcMpdCache, clearZxcTitleMetaCache, zxcContractSeed } = await import("../../api/stream.js");
-
-// The obfuscated param names the mint body carries. Derived from the module seed
-// so a provider rename can never strand this suite on stale hex literals.
-const ZXC_PARAM = zxcContractSeed().params;
-const DETAILS_PATH = zxcContractSeed().detailsPath;
-const MINT_PATH = zxcContractSeed().mintPath;
+const { default: handler, clearAvailabilityCache } = await import("../../api/stream.js");
 
 function makeRes() {
   const res = {
@@ -74,8 +68,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
   lookup.mockReset();
   lookup.mockResolvedValue([{ address: "93.184.216.34" }]);
-  clearZxcMpdCache();
-  clearZxcTitleMetaCache();
+  clearAvailabilityCache();
   // Hermetic: no test may reach a real provider. A refused upstream is itself a
   // legitimate structured failure, so the assertions below still hold.
   vi.stubGlobal(
@@ -118,7 +111,17 @@ describe("POST /api/stream", () => {
        · `resolve` — the old embed-download resolver; its hosts (CineSrc,
          VidCore, 2embed, peachify, vidup) were all retired with it;
        · `manifest` — redundant now that hls.js parses playlists itself. */
-  it.each(["resolve", "resolvevidcore", "resolvevidsrc", "resolvenhd", "manifest"])(
+  it.each([
+    "resolve",
+    "resolvevidcore",
+    "resolvevidsrc",
+    "resolvenhd",
+    "resolvezxc",
+    "zxcintro",
+    "resolvedaoban",
+    "capabilities",
+    "manifest",
+  ])(
     "answers the retired action %s with a clean 400",
     async (action) => {
       const res = await call({ action, type: "movie", id: "27205" });
@@ -134,7 +137,7 @@ describe("POST /api/stream", () => {
     expect(res.statusCode).not.toBe(500);
   });
 
-  it.each(["resolvezxc", "zxcintro", "playlist", "segment"])(
+  it.each(["availability", "playlist", "segment"])(
     "%s without a URL returns a structured refusal, never a 500",
     async (action) => {
       // No upstream host supplied, so the handler must bail out through its own
@@ -149,111 +152,6 @@ describe("POST /api/stream", () => {
     },
   );
 
-});
-
-describe("POST /api/stream — resolvezxc", () => {
-  const callZxc = (body) => call({ action: "resolvezxc", type: "movie", id: "1101383", ...body });
-
-  it("rejects an unknown server before any provider request", async () => {
-    const fetchMock = vi.fn(async () => new Response("nope", { status: 502 }));
-    vi.stubGlobal("fetch", fetchMock);
-    const res = await callZxc({ server: "not-a-server" });
-    expect(res.statusCode).toBe(400);
-    const payload = JSON.parse(res.body);
-    expect(payload.ok).toBe(false);
-    expect(payload.error).toMatch(/server/i);
-    // A bad server key is a client bug — it must not spend an upstream call.
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("defaults to the provider's first server when no server is named", async () => {
-    // The client always names a server (each SOURCES row binds one), so a
-    // missing key is a lenient fallback rather than an error.
-    const fetchMock = vi.fn(async () => new Response("nope", { status: 502 }));
-    vi.stubGlobal("fetch", fetchMock);
-    const res = await callZxc({});
-    expect([200, 400]).toContain(res.statusCode);
-    expect(JSON.parse(res.body).ok).toBe(false);
-  });
-
-  it("returns a structured refusal when the provider is unreachable, not a 500", async () => {
-    // beforeEach stubs every fetch to a 502, so the mint/lookup chain fails
-    // upstream. The handler must still answer with a JSON envelope.
-    const res = await callZxc({ server: "orion" });
-    expect(res.statusCode).toBe(200);
-    const payload = JSON.parse(res.body);
-    expect(payload.ok).toBe(false);
-    expect(typeof payload.error).toBe("string");
-  });
-
-  it("carries season/episode into the TV provider request", async () => {
-    // TV identity has to reach the provider's mint call, or every episode
-    // would resolve to the same stream.
-    // Title metadata is mandatory upstream, so the details lookup gets a
-    // canned success while everything else stays refused.
-    const fetchMock = vi.fn(async (url) =>
-      String(url).includes(DETAILS_PATH)
-        ? new Response(JSON.stringify({ title: "T", release_date: "2020-01-01", imdb_id: "tt0000001" }), { status: 200 })
-        : new Response("nope", { status: 502 }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    await callZxc({ type: "tv", season: 2, episode: 7, server: "atlas" });
-    const bodies = fetchMock.mock.calls
-      .map(([, init]) => init?.body)
-      .filter(Boolean)
-      .map((b) => JSON.parse(b));
-    const mint = bodies.find((b) => b[ZXC_PARAM.path] === "atlas");
-    expect(mint).toBeTruthy();
-    expect(mint[ZXC_PARAM.season]).toBe(2);
-    expect(mint[ZXC_PARAM.episode]).toBe(7);
-  });
-
-  it("omits season/episode for a movie", async () => {
-    // Same canned-metadata arrangement as the TV case above: metadata is
-    // mandatory, so only the details lookup succeeds.
-    const fetchMock = vi.fn(async (url) =>
-      String(url).includes(DETAILS_PATH)
-        ? new Response(JSON.stringify({ title: "T", release_date: "2020-01-01", imdb_id: "tt0000001" }), { status: 200 })
-        : new Response("nope", { status: 502 }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    await callZxc({ type: "movie", season: 2, episode: 7, server: "atlas" });
-    const bodies = fetchMock.mock.calls
-      .map(([, init]) => init?.body)
-      .filter(Boolean)
-      .map((b) => JSON.parse(b));
-    const mint = bodies.find((b) => b[ZXC_PARAM.path] === "atlas");
-    expect(mint).toBeTruthy();
-    // Sending empty episode keys would make the provider answer episode 0.
-    expect(mint[ZXC_PARAM.season]).toBeUndefined();
-    expect(mint[ZXC_PARAM.episode]).toBeUndefined();
-  });
-
-  it("shares the title-metadata lookup across episodes of the same title", async () => {
-    // The details endpoint is per-TITLE (same data for every episode), so the
-    // cache key is `type|tmdbId` — season/episode must NOT leak into it, or a
-    // two-episode session re-fetches identical metadata per episode.
-    let detailsCalls = 0;
-    const fetchMock = vi.fn(async (url) => {
-      // The details GET is tokenized (2026-12-06 contract): answer its mint so
-      // the lookup can run at all, and count only the details GETs.
-      if (String(url).includes(MINT_PATH)) {
-        return new Response(JSON.stringify({ token: "tok", ts: "1700000000" }), { status: 200 });
-      }
-      if (String(url).includes(DETAILS_PATH)) {
-        detailsCalls += 1;
-        return new Response(JSON.stringify({ title: "T", release_date: "2020-01-01" }), { status: 200 });
-      }
-      return new Response("nope", { status: 502 });
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    await callZxc({ type: "tv", season: 1, episode: 1, server: "atlas" });
-    expect(detailsCalls).toBe(1);
-    await callZxc({ type: "tv", season: 1, episode: 5, server: "atlas" });
-    expect(detailsCalls).toBe(1); // cross-episode: one details call for the title
-    await callZxc({ type: "movie", id: "99999" });
-    expect(detailsCalls).toBe(2); // a different tmdbId is a separate key
-  });
 });
 
 describe("POST /api/stream — issued-host relay fence", () => {
@@ -285,11 +183,11 @@ describe("POST /api/stream — issued-host relay fence", () => {
   });
 
   it("admits the trusted provider origin without a prior issuance", async () => {
-    // zxcstream.cc is the ZXC origin every marker/master/media URL lives on, so
-    // it is always allowed — a fresh instance must be able to play immediately.
+    // b-cdn.net is a trusted CDN root whose subdomains rotate per title, so it
+    // is always allowed — a fresh instance must be able to play immediately.
     const fetchMock = vi.fn(async () => new Response("nope", { status: 502 }));
     vi.stubGlobal("fetch", fetchMock);
-    const res = await call({ action: "playlist", playlistUrl: "https://zxcstream.cc/provider/master.m3u8" });
+    const res = await call({ action: "playlist", playlistUrl: "https://b-cdn.net/provider/master.m3u8" });
     expect(res.statusCode).not.toBe(403);
     expect(fetchMock).toHaveBeenCalled();
   });
@@ -300,14 +198,14 @@ describe("POST /api/stream — issued-host relay fence", () => {
     // the very next segment on that host passes the fence it would have failed
     // a request earlier.
     const fetchMock = vi.fn((url) =>
-      String(url).includes("zxcstream.cc")
+      String(url).includes("b-cdn.net")
         ? Promise.resolve(
             new Response("#EXTM3U\n#EXTINF:10,\nhttps://example.com/seg1.ts\n", { status: 200 }),
           )
         : Promise.resolve(new Response("nope", { status: 502 })),
     );
     vi.stubGlobal("fetch", fetchMock);
-    const playlist = await call({ action: "playlist", playlistUrl: "https://zxcstream.cc/provider/master.m3u8" });
+    const playlist = await call({ action: "playlist", playlistUrl: "https://b-cdn.net/provider/master.m3u8" });
     expect(playlist.statusCode).toBe(200);
     const seg = await call({
       action: "segment",
@@ -324,14 +222,14 @@ describe("POST /api/stream — issued-host relay fence", () => {
     // grouping must not fold every *.workers.dev host onto one shared root, or
     // planting a single URL would open the relay to every other tenant.
     const fetchMock = vi.fn((url) =>
-      String(url).includes("zxcstream.cc")
+      String(url).includes("b-cdn.net")
         ? Promise.resolve(
             new Response("#EXTM3U\n#EXTINF:10,\nhttps://alpha.workers.dev/seg1.ts\n", { status: 200 }),
           )
         : Promise.resolve(new Response("nope", { status: 502 })),
     );
     vi.stubGlobal("fetch", fetchMock);
-    const playlist = await call({ action: "playlist", playlistUrl: "https://zxcstream.cc/provider/master.m3u8" });
+    const playlist = await call({ action: "playlist", playlistUrl: "https://b-cdn.net/provider/master.m3u8" });
     expect(playlist.statusCode).toBe(200);
 
     const own = await call({
@@ -348,46 +246,6 @@ describe("POST /api/stream — issued-host relay fence", () => {
     });
     expect(sibling.statusCode).toBe(403);
     expect(JSON.parse(sibling.body)).toMatchObject({ ok: false, code: "host-not-issued" });
-  });
-});
-
-describe("POST /api/stream — zxcintro", () => {
-  it("answers a miss (200, null bounds) when imdbId is absent, spending no call", async () => {
-    // upstream answers "Missing params" for a malformed/absent imdbId — that is
-    // upstream saying "no record", not the client being wrong, so the handler
-    // short-circuits to a miss before any network I/O.
-    const fetchMock = vi.fn(async () => new Response("nope", { status: 502 }));
-    vi.stubGlobal("fetch", fetchMock);
-    const res = await call({ action: "zxcintro", tmdbId: "1399", season: "1", episode: "1" });
-    expect(res.statusCode).toBe(200);
-    expect(JSON.parse(res.body)).toMatchObject({
-      ok: true,
-      introEndSeconds: null,
-      creditsStartSeconds: null,
-      confidence: null,
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("answers a miss for movies (no season/episode) instead of querying upstream", async () => {
-    // Upstream has no movie records — a call would only burn a request to learn
-    // that, so movies short-circuit to the same honesty-preserving miss.
-    const fetchMock = vi.fn(async () => new Response("nope", { status: 502 }));
-    vi.stubGlobal("fetch", fetchMock);
-    const res = await call({ action: "zxcintro", tmdbId: "1101383" });
-    expect(res.statusCode).toBe(200);
-    expect(JSON.parse(res.body)).toMatchObject({
-      ok: true,
-      introEndSeconds: null,
-      creditsStartSeconds: null,
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("rejects a malformed tmdb id with a 400, not a 500", async () => {
-    const res = await call({ action: "zxcintro", tmdbId: "not-a-number" });
-    expect(res.statusCode).toBe(400);
-    expect(JSON.parse(res.body)).toMatchObject({ ok: false, code: "bad-id" });
   });
 });
 

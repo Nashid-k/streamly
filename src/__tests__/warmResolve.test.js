@@ -23,14 +23,14 @@ describe("warmResolve start row", () => {
   it("mints Server 1 only and clears itself when Server 1 fails", async () => {
     const missing = Object.assign(new Error("no source"), { code: "no-source" });
     vi.spyOn(streamResolve, "resolveRivo").mockRejectedValue(missing);
-    const zxc = vi.spyOn(streamResolve, "resolveZxc").mockResolvedValue({
-      server: "andromeda",
+    const koddo = vi.spyOn(streamResolve, "resolveKoddo").mockResolvedValue({
+      server: "koddo",
       source: { url: "https://server2.test/master.m3u8" },
       variants: [],
     });
 
     await expect(warmResolve(args)).rejects.toBe(missing);
-    expect(zxc).not.toHaveBeenCalled();
+    expect(koddo).not.toHaveBeenCalled();
     // A failed warm is not a handover: the player resolves Server 1 itself.
     expect(takeWarmResolve(args)).toBeNull();
   });

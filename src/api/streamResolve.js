@@ -6,6 +6,8 @@
 // the RESOLVE contract: one method per server, every one normalizing to
 // `{ source, variants, audioTracks }` so the player treats providers uniformly.
 //
+// Only two server rows remain: Server 1 (RIVO) and Server 2 (Koddo).
+//
 // Renamed from downloadService.js (2026-10-07): the browser download
 // (save-to-disk) flow it once also served was removed — buildManifest /
 // saveStream / pickSaveTarget / the pause gate are gone — and the old name
@@ -13,7 +15,6 @@
 // normalizeResolved stay because playback depends on them.
 
 import { estimateBytes, variantLabel } from "../utils/hlsPlaylist.js";
-import { setDaobanServers } from "../constants/daobanServers";
 import { logError, logInfo } from "../utils/debugLogger.js";
 
 const ENDPOINT = "/api/stream";
@@ -23,8 +24,7 @@ class StreamUnavailableError extends Error {
     super(message);
     this.name = "StreamUnavailableError";
     this.code = code || "unavailable";
-    // Keep structured provider metadata on failed resolves too. Some providers
-    // return a refreshed mirror roster alongside a no-source result.
+    // Keep structured provider metadata on failed resolves too.
     this.payload = payload;
   }
 }
@@ -71,24 +71,9 @@ async function post(body, { signal } = {}) {
   return json;
 }
 
-/* Resolve-payload cache with IN-FLIGHT coalescing. The payload's variant/audio
-   URLs are marker URLs that re-mint server-side on every playlist load, so they
-   are replayable and safe to reuse — which is exactly what the provider's own
-   client does (`staleTime: Infinity` per server). Caching the PROMISE (not the
-   settled value) means a Servers-menu prefetch and the player's own resolve for
-   the same row collapse onto ONE network request instead of racing, which is
-   what makes a server SWITCH start near-instantly: the target was already being
-   resolved while the previous frame was still on screen.
-
-   Failure deletes the entry, and every retry/failover path passes `bypass:true`
-   so a payload the probe just proved dead is never served twice. The TTL bounds
-   staleness if a delivery host changes state mid-session. */
-const RESOLVE_TTL_MS = 5 * 60 * 1000;
-const RESOLVE_CACHE_MAX = 60;
-
 /* Availability answers are cached SEPARATELY from resolves. They describe the
-   provider's catalogue (which rows have this episode), not a playback payload,
-   and the cloud picker asks for them without playing anything. */
+   provider's catalogue (which RIVO backends have this episode), not a playback
+   payload, and the cloud picker asks for them without playing anything. */
 const AVAILABILITY_TTL_MS = 5 * 60 * 1000;
 const AVAILABILITY_CACHE_MAX = 40;
 const availabilityCache = new Map();
@@ -98,16 +83,14 @@ function availabilityKey({ type, id, season, episode }) {
     ? `tv|${id}|${season || 1}|${episode || 1}`
     : `movie|${id}`;
 }
-const resolveCache = new Map(); // key -> { at, promise }
 
-/* RIVO (rivo.st / f.rivo.st) resolve cache — same promise-coalescing shape as
-   the ZXC one, kept separate because the upstream contract differs. */
+/* RIVO (rivo.st / f.rivo.st) resolve cache — promise-coalescing shape. */
+const RESOLVE_TTL_MS = 5 * 60 * 1000;
 const RIVO_RESOLVE_TTL_MS = 60_000;
 const RIVO_RESOLVE_CACHE_MAX = 40;
 const resolveRivoCache = new Map(); // key -> { at, promise }
 
-/* Koddo resolve cache — separate key space from ZXC/Daoban even though the
-   payload shape (HLS source + variants) shares their envelope. */
+/* Koddo resolve cache — separate key space from RIVO. */
 const KODDO_RESOLVE_CACHE_MAX = 40;
 const resolveKoddoCache = new Map(); // key -> { at, promise }
 
@@ -115,45 +98,44 @@ function koddoResolveKey({ type, id, season, episode }) {
   return ["koddo", type === "tv" ? "tv" : "movie", String(id || ""), season || "", episode || ""].join("|");
 }
 
-function zxcResolveKey({ type, id, season, episode, server, auto, prefer, sourceHeight }) {
-  const kind = type === "tv" ? "tv" : "movie";
-  const mode = prefer ? `prefer:${prefer}` : auto ? "auto" : `server:${server || ""}`;
-  const src = sourceHeight ? `:src${sourceHeight}` : "";
-  return [kind, id, season || "", episode || "", `${mode}${src}`].join("|");
+function rivoResolveKey({ type, id, season, episode, server, sourceHeight, originalLanguage }) {
+  return [
+    type === "tv" ? "tv" : "movie",
+    String(id || ""),
+    season || "",
+    episode || "",
+    `server:${server || ""}`,
+    sourceHeight ? `:src${sourceHeight}` : "",
+    // RIVO picks WHICH language master is the entry from this, so two
+    // requests that differ only here are not the same stream.
+    originalLanguage ? `:lang${String(originalLanguage).toLowerCase()}` : "",
+  ].join("|");
 }
 
-/* Does a FRESH cached payload exist for this request? Lets a prefetch skip rows
-   that are already warm instead of re-asking (dedupe is otherwise implicit: a
-   second resolve just returns the cached promise). */
-export function hasFreshResolve(args) {
-  const entry = resolveCache.get(zxcResolveKey(args));
-  return Boolean(entry && Date.now() - entry.at < RESOLVE_TTL_MS);
-}
-/* Whether this DEPLOYMENT can serve native ZXC playback — true only when the
-   server has a relay configured (its egress is otherwise WAF-blocked; see
-   server/net.js). Cached for the session: it is a deployment property, not a
-   per-title one. A failure (static hosting, function down) resolves to
-   `{ zxcNative:false }` instead of throwing — the caller only needs a yes/no to
-   pick an engine, and the fallback is the provider embed, not an error. */
-let capabilitiesPromise = null;
-export function getZxcCapabilities() {
-  if (!capabilitiesPromise) {
-    capabilitiesPromise = post({ action: "capabilities" })
-      .then((data) => ({ zxcNative: Boolean(data?.zxcNative) }))
-      .catch(() => ({ zxcNative: false }));
+/* Does a FRESH cached payload exist for this row? Lets the Servers-menu
+   prefetch skip rows that are already warm instead of re-asking (dedupe is
+   otherwise implicit: a second resolve just returns the cached promise). */
+export function hasFreshResolve(args = {}, rowKey) {
+  const kind = args.type === "tv" ? "tv" : "movie";
+  const now = Date.now();
+  if (rowKey === "koddo-1") {
+    const hit = resolveKoddoCache.get(koddoResolveKey({ ...args, type: kind }));
+    return Boolean(hit && now - hit.at < RESOLVE_TTL_MS);
   }
-  return capabilitiesPromise;
-}
-
-export function clearZxcCapabilitiesCacheForTests() {
-  capabilitiesPromise = null;
+  // RIVO: any fresh entry for this title/episode (the key embeds the chosen
+  // backend, source-height pin and original-language tag).
+  const prefix = `${kind}|${String(args.id || "")}|${args.season || ""}|${args.episode || ""}|`;
+  for (const [key, entry] of resolveRivoCache) {
+    if (key.startsWith(prefix) && now - entry.at < RIVO_RESOLVE_TTL_MS) return true;
+  }
+  return false;
 }
 
 export const streamResolve = {
   /** Normalize a resolver `{ ok, source, variants }` payload into the shape
-      the player consumes (labeled variants, per-variant index). Sibling-URL
-      dub tracks (ZXC Centaurus `audioTracks`) ride through untouched — the
-      native player's Audio menu consumes them. */
+      the player consumes (labeled variants, per-variant index). Alternate
+      audio entries (`audioTracks`) ride through untouched — the native
+      player's Audio menu consumes them. */
   normalizeResolved(data) {
     const variants = (data.variants || [])
       .filter((v) => !!v.uri)
@@ -172,8 +154,7 @@ export const streamResolve = {
     const audioOriginalLang =
       typeof data.audioOriginalLang === "string" ? data.audioOriginalLang : "";
     // Distinct raw source resolutions (>1 only) that the HLS servers expose —
-    // the "Source quality" ladder the player shows as its own selector. Absent
-    // (undefined) for DASH servers and single-link sources.
+    // the "Source quality" ladder the player shows as its own selector.
     const sourceVariants = Array.isArray(data.sourceVariants)
       ? data.sourceVariants
           .filter((v) => v && Number(v.height) > 0)
@@ -182,111 +163,17 @@ export const streamResolve = {
     return { source: data.source, variants, audioTracks, audioOriginalLang, sourceVariants };
   },
 
-  /** Resolve one of the ZXC/VIDSTUCK servers (action "resolvezxc"). The
-      `server` arg picks the row (orion | andromeda | centaurus | atlas | meow),
-      so every server stays individually selectable instead of racing to a
-      winner. `auto:true` (the no-pick path) instead asks the server to choose
-      the healthiest backend and fall through internally — one round trip
-      instead of walking every row. `prefer:"<server>"` is a manual pick that is
-      allowed to fall THROUGH: the picked backend is tried first and, when it has
-      no source, the same request walks the rest — the fast fallback. Either way
-      the backend echoes the `server` it actually used, which the player maps
-      back onto its row. DASH servers come back as a transcoded multi-level
-      master plus sibling-URL `audioTracks` (orion/centaurus dubs); HLS servers
-      pass their own ladder through.
-
-      `bypass:true` skips the cache READ (used by the token-refresh retry and
-      the player's source retries, so a payload a probe just proved dead is not
-      served again); a successful result is still written. Prefetch callers get
-      the coalesced promise for free. */
-  resolveZxc({ type, id, season, episode, server, auto, prefer, sourceHeight }, { signal, bypass } = {}) {
-    const kind = type === "tv" ? "tv" : "movie";
-    const key = zxcResolveKey({ type: kind, id, season, episode, server, auto, prefer, sourceHeight });
-    if (!bypass) {
-      const hit = resolveCache.get(key);
-      if (hit && Date.now() - hit.at < RESOLVE_TTL_MS) return hit.promise;
-      if (hit) resolveCache.delete(key);
-    }
-
-    const run = (async () => {
-      const body = { action: "resolvezxc", type: kind, id: String(id || "") };
-      // Serialize exactly one of the three modes: an explicit pick names one
-      // server and ONLY that server, `prefer` names one that may fall through to
-      // the health-ordered rotation, and `auto` (no name) lets the backend choose.
-      if (prefer) {
-        body.auto = true;
-        body.prefer = String(prefer);
-      } else if (auto) {
-        body.auto = true;
-      } else {
-        body.server = String(server || "");
-      }
-      if (kind === "tv") {
-        if (season != null) body.season = String(season);
-        if (episode != null) body.episode = String(episode);
-      }
-      if (Number(sourceHeight) > 0) body.sourceHeight = Number(sourceHeight);
-      const data = await post(body, { signal });
-      const resolved = this.normalizeResolved(data);
-      // Which backend actually served this — the automatic path is the reason
-      // this must survive normalization.
-      resolved.server = data.server;
-      logInfo(
-        "stream",
-        `Resolved ${resolved.variants.length} variant(s) via ZXC ${data.server || prefer || server || "auto"}` +
-          (resolved.audioTracks.length ? ` with ${resolved.audioTracks.length} audio track(s).` : "."),
-        {
-          type: kind,
-          id,
-          server: prefer || (auto ? null : server),
-          auto: !!auto || !!prefer,
-          prefer: prefer || null,
-          resolvedServer: data.server ?? null,
-          season: season ?? null,
-          episode: episode ?? null,
-          variants: resolved.variants.map((v) => v.label),
-          audioTracks: resolved.audioTracks.map((t) => t.label),
-        },
-      );
-      return resolved;
-    })();
-
-    // A failed resolve must not stay cached, or the next attempt would replay
-    // the same error; the catch also marks the shared promise as handled so a
-    // fire-and-forget prefetch cannot raise an unhandled rejection.
-    run.catch(() => {
-      const current = resolveCache.get(key);
-      if (current && current.promise === run) resolveCache.delete(key);
-    });
-    resolveCache.set(key, { at: Date.now(), promise: run });
-    while (resolveCache.size > RESOLVE_CACHE_MAX) {
-      resolveCache.delete(resolveCache.keys().next().value);
-    }
-    return run;
-  },
-
   /** Resolve a RIVO (rivo.st / f.rivo.st) source row — action "resolveRivo".
-      Mirrors `resolveZxc`'s envelope/caching shape so the player treats both
-      families uniformly; the payload normalizes to the same
-      `{ source, variants, audioTracks, … }` shape. RIVO's Server 1 lists one
-      master PER LANGUAGE, so those sibling masters surface as `audioTracks`
-      (the same full-alternate-stream dub model the player already switches). */
+      The payload normalizes to `{ source, variants, audioTracks, … }`. RIVO's
+      Server 1 lists one master PER LANGUAGE, so those sibling masters surface
+      as `audioTracks` (the same full-alternate-stream dub model the player
+      already switches). */
   resolveRivo(
     { type, id, season, episode, server, sourceHeight, originalLanguage },
     { signal, bypass } = {},
   ) {
     const kind = type === "tv" ? "tv" : "movie";
-    const key = [
-      kind,
-      String(id || ""),
-      season || "",
-      episode || "",
-      `server:${server || ""}`,
-      sourceHeight ? `:src${sourceHeight}` : "",
-      // RIVO picks WHICH language master is the entry from this, so two
-      // requests that differ only here are not the same stream.
-      originalLanguage ? `:lang${String(originalLanguage).toLowerCase()}` : "",
-    ].join("|");
+    const key = rivoResolveKey({ type: kind, id, season, episode, server, sourceHeight, originalLanguage });
     if (!bypass) {
       const hit = resolveRivoCache.get(key);
       if (hit && Date.now() - hit.at < RIVO_RESOLVE_TTL_MS) return hit.promise;
@@ -326,79 +213,6 @@ export const streamResolve = {
     resolveRivoCache.set(key, { at: Date.now(), promise: run });
     while (resolveRivoCache.size > RIVO_RESOLVE_CACHE_MAX) {
       resolveRivoCache.delete(resolveRivoCache.keys().next().value);
-    }
-    return run;
-  },
-
-  /** Resolve the Daoban row (action "resolvedaoban"). ONE menu row fronts the
-      provider's FIFTEEN backends; `server` names which of them to ask (empty =
-      the provider's own default) and the answer always carries the full roster
-      back as `servers`, which is what the player's cloud picker lists.
-
-      The source is a PROGRESSIVE mp4 (`kind:"mp4"`), not HLS: the provider's
-      own proxy serves it with Range support and CORS `*`, so the browser plays
-      it directly and nothing is relayed. `variants` still carries the ladder
-      (1080p/720p/480p) so the Quality menu can re-pick without a second
-      resolve, and `partial` reports the provider's own honesty flag: it set
-      that when only SOME backends had the episode. */
-  resolveDaoban({ type, id, season, episode, server }, { signal, bypass } = {}) {
-    const kind = type === "tv" ? "tv" : "movie";
-    const key = zxcResolveKey({ type: kind, id, season, episode, server: String(server || "") });
-    if (!bypass) {
-      const hit = resolveCache.get(key);
-      if (hit && Date.now() - hit.at < RESOLVE_TTL_MS) return hit.promise;
-      if (hit) resolveCache.delete(key);
-    }
-
-    const run = (async () => {
-      const body = { action: "resolvedaoban", type: kind, id: String(id || "") };
-      if (kind === "tv") {
-        if (season != null) body.season = String(season);
-        if (episode != null) body.episode = String(episode);
-      }
-      if (server) body.server = String(server);
-      let data;
-      try {
-        data = await post(body, { signal });
-      } catch (error) {
-        // A no-source response can still contain the provider's current roster.
-        // Adopt it before rethrowing so the picker can offer working mirrors.
-        if (Array.isArray(error?.payload?.servers)) {
-          setDaobanServers(error.payload.servers);
-        }
-        throw error;
-      }
-      const resolved = this.normalizeResolved(data);
-      resolved.server = data.server;
-      resolved.servers = Array.isArray(data.servers) ? data.servers : [];
-      // The provider echoes its live roster on successful answers too.
-      setDaobanServers(resolved.servers);
-      resolved.serverName = data.serverName || "";
-      resolved.subtitles = Array.isArray(data.subtitles) ? data.subtitles : [];
-      resolved.partial = Boolean(data.partial);
-      logInfo(
-        "stream",
-        `Resolved ${resolved.variants.length} Daoban variant(s) via ${data.serverName || data.server || "default"}`,
-        {
-          type: kind,
-          id,
-          server: server || null,
-          resolvedServer: data.server ?? null,
-          partial: resolved.partial,
-          variants: resolved.variants.map((v) => v.label),
-          subtitles: resolved.subtitles.length,
-        },
-      );
-      return resolved;
-    })();
-
-    run.catch(() => {
-      const current = resolveCache.get(key);
-      if (current && current.promise === run) resolveCache.delete(key);
-    });
-    resolveCache.set(key, { at: Date.now(), promise: run });
-    while (resolveCache.size > RESOLVE_CACHE_MAX) {
-      resolveCache.delete(resolveCache.keys().next().value);
     }
     return run;
   },
@@ -456,13 +270,12 @@ export const streamResolve = {
     return run;
   },
 
-  /** Which rows can actually play THIS episode (action "availability").
+  /** Which RIVO backends can actually play THIS episode (action "availability").
 
-      One POST answers the whole picker: Server 1 (RIVO), Server 2/3 (ZXC) and
-      every one of Server 4's fifteen mirrors, probed server-side in parallel.
-      The player calls it once per title/episode; results are cached for five
-      minutes because a catalogue's coverage does not change between two opens
-      of the same menu. */
+      One POST answers the whole cloud picker: Server 1's RIVO backends are
+      probed server-side in parallel. The player calls it once per
+      title/episode; results are cached for five minutes because a catalogue's
+      coverage does not change between two opens of the same menu. */
   resolveAvailability({ type, id, season, episode }, { signal } = {}) {
     const kind = type === "tv" ? "tv" : "movie";
     const key = availabilityKey({ type: kind, id, season, episode });

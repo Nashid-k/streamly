@@ -117,9 +117,9 @@ describe("raceSources", () => {
       error.code = "no-source";
       throw error;
     });
-    const hit = row("zxc-andromeda", async () => ({ from: "andromeda" }));
+    const hit = row("koddo-1", async () => ({ from: "koddo" }));
     await raceSources([slowMiss, hit], args, { hedgeMs: 10 });
-    expect(preferredSourceKey(args)).toBe("zxc-andromeda");
+    expect(preferredSourceKey(args)).toBe("koddo-1");
     // A different episode is a different answer, not a shared assumption.
     expect(preferredSourceKey({ ...args, episode: 29 })).toBe("");
     expect(preferredSourceKey({ type: "movie", id: "27205" })).toBe("");

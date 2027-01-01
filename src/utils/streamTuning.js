@@ -33,7 +33,76 @@ const MEASURED_TRUST = 0.8;
 /** Hard bounds. Below the floor, 4K/1080p can never start; above the ceiling
     there is no rung left to climb to, so extra headroom is pure optimism. */
 export const MIN_SEED_BITS = 2 * 1000 * 1000;
-export const MAX_SEED_BITS = 40 * 1000 * 1000;
+/* Upper bound raised from 40 Mbps to 120 Mbps (2027-01-01): 2160p rungs sit
+   around 32 Mbps, and the old ceiling made the quality engine treat a fast
+   fibre/4G link as a mid-tier connection. The seed is still only a prior —
+   hls.js's measured estimate replaces it after the first fragments. */
+export const MAX_SEED_BITS = 120 * 1000 * 1000;
+
+/* Representative bitrates for providers that omit EXT-X-STREAM-INF BANDWIDTH
+   (or return only a height). Shared by the startup picker and the non-master
+   Auto upgrade walker so both judge every rung the same way. */
+export const VARIANT_FALLBACK_BITS = Object.freeze({
+  240: 5e5,
+  360: 8e5,
+  420: 1.1e6,
+  480: 1.6e6,
+  540: 2.2e6,
+  576: 2.6e6,
+  720: 4e6,
+  900: 6e6,
+  1080: 9e6,
+  1440: 18e6,
+  2160: 32e6,
+});
+
+/** The best bitrate estimate for a variant: advertised BANDWIDTH, else the
+    fallback table keyed by height. Zero when neither is known. */
+export function variantBitrateBits(variant) {
+  const advertised = Number(variant?.bandwidth) || 0;
+  if (advertised > 0) return advertised;
+  const height = Number(variant?.height) || 0;
+  return VARIANT_FALLBACK_BITS[height] || 0;
+}
+
+/**
+ * Pick the highest rendition the available bandwidth can sustain.
+ *
+ * The quality engine used to hard-stop at 1080p (and 720p over a slow relay
+ * seed), so a fast connection never got the 1440p/2160p rungs the provider
+ * served. This picks the tallest variant whose bitrate × headroom fits the
+ * budget, including 4K when the link allows it. When even the lowest rung
+ * exceeds the budget we still return the lowest rung (a start, not a refusal)
+ * so the provider's ABR/step-down can negotiate from real measurements.
+ *
+ * @param {Array<{uri?:string,height?:number,bandwidth?:number}>} variants
+ * @param {number} availableBits measured or seeded bits per second
+ * @param {{headroom?: number, maxHeight?: number}} [options]
+ */
+export function pickVariantForBandwidth(
+  variants,
+  availableBits,
+  { headroom = 1.1, maxHeight = Infinity } = {},
+) {
+  const list = (Array.isArray(variants) ? variants : [])
+    .filter((v) => v && Number(v.height) > 0 && Number(v.height) <= maxHeight)
+    .slice()
+    .sort(
+      (a, b) =>
+        (Number(a.height) || 0) - (Number(b.height) || 0) ||
+        variantBitrateBits(a) - variantBitrateBits(b),
+    );
+  if (list.length === 0) return null;
+  const budget = Number(availableBits);
+  if (!Number.isFinite(budget) || budget <= 0) return list[list.length - 1];
+  let best = null;
+  for (const variant of list) {
+    const bitrate = variantBitrateBits(variant);
+    if (bitrate <= 0) continue;
+    if (budget >= bitrate * headroom) best = variant;
+  }
+  return best || list[0];
+}
 
 /* Effective connection classes, per the Network Information API, mapped to a
    CEILING. Only the slow classes are listed, and that omission is deliberate:

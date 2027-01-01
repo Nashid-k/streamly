@@ -14,12 +14,12 @@
 // player's ordinary resolve failure; the retry ladder is already around it.
 //
 // The warm mount is `AUTO_SOURCE` with `startOnly`, NOT a literal default row:
-// the default key has moved before (vidcore → zxc-orion → rivo-1) and a
-// hardcoded key here used to warm a server the player would then refuse to
-// consume. Warming auto also means a dead backend cannot waste the warm leg —
-// the server picks a live one internally. `startOnly` keeps the warm token to
+// the default key has moved before (vidcore → rivo-1) and a hardcoded key
+// here used to warm a server the player would then refuse to consume.
+// Warming auto also means a dead backend cannot waste the warm leg — the
+// server picks a live one internally. `startOnly` keeps the warm token to
 // Server 1: a warm captured while Server 1 has a hiccup must not snapshot a
-// FALLBACK row, or the next play would begin on Server 2/3/4 without ever
+// FALLBACK row, or the next play would begin on Server 2 without ever
 // retrying Server 1. The player owns the fallback, at play time.
 
 import { AUTO_SOURCE, PLAYER_SOURCES } from "../constants/sources";
@@ -111,7 +111,7 @@ const MAX_PREFETCH_IN_FLIGHT = 2;
 
 export function prefetchSources(args, { skipKey } = {}) {
   let cancelled = false;
-  const rows = PLAYER_SOURCES.filter((s) => s.key !== skipKey && !hasFreshResolve({ ...args, prefer: s.server }));
+  const rows = PLAYER_SOURCES.filter((s) => s.key !== skipKey && !hasFreshResolve(args, s.key));
   let active = 0;
   let index = 0;
   const pump = () => {

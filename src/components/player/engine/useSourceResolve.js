@@ -22,7 +22,11 @@ import { logDebug, logWarn } from "../../../utils/debugLogger";
 import { createStreamlyLoader, probeSourcePlayable } from "../../../api/nativeHlsLoader";
 import { takeWarmResolve } from "../../../api/warmResolve";
 import { PLAYER_SOURCES, AUTO_SOURCE, DEFAULT_SOURCE_KEY, sourceByKey, sourceByServer, sourceLabel } from "../../../constants/sources";
-import { pickInitialBandwidthBits } from "../../../utils/streamTuning";
+import {
+  pickInitialBandwidthBits,
+  pickVariantForBandwidth,
+  variantBitrateBits,
+} from "../../../utils/streamTuning";
 import { readSourceBandwidth, rememberSourceBandwidth } from "../../../utils/sourceBandwidth";
 import { LOAD_PHASE, reduceLoadingStage } from "./loadingStage";
 import { clearPreviewCache } from "../../../api/previewThumbs";
@@ -30,17 +34,16 @@ import { buildQualityRows } from "../nativePlayerHelpers";
 
 /* Auto's per-rung ladder upgrades (non-master Auto only). A settled rung walks
    UP one beat at a time when the MEASURED throughput clears the next rung's
-   advertised bitrate by AUTO_UPGRADE_HEADROOM — relayed fragments carry their
-   real overhead inside the estimate, so the factor stays honest. Providers
-   that omit `bandwidth` fall back to mainstream H.264 presets. */
-const AUTO_UPGRADE_HEADROOM = 2.2;
-/* The open cap (≤720p on a slow relay seed) is a STARTUP rule, not a ceiling
-   for the whole session. Once real fragments measure the pipe, the walker may
-   climb up to this height even if the seed opened lower — otherwise a slow
-   measurement from a previous network would trap a now-fast connection at
-   720p for the entire film. 4K stays a manual pick: a 4K segment needs
-   sustained bandwidth the walker cannot guarantee from one buffered fragment. */
-const AUTO_UPGRADE_CEILING_HEIGHT = 1080;
+   bitrate by AUTO_UPGRADE_HEADROOM. The old 2.2× factor plus a 1080p ceiling
+   meant a connection that comfortably sustained 1440p/2160p still sat on a
+   mid rung forever; 1.5× keeps one fragment of safety margin while letting a
+   fast pipe actually reach the top of the ladder. Providers that omit
+   `bandwidth` fall back to mainstream H.264 presets via `variantBitrateBits`.
+   There is no height ceiling: the bandwidth measurement is the ceiling. */
+const AUTO_UPGRADE_HEADROOM = 1.5;
+/* Startup's own headroom (lower than the upgrade factor because the first rung
+   only has to start cleanly, and hls.js/the walker correct from real bytes). */
+const START_VARIANT_HEADROOM = 1.1;
 const SOURCE_RESOLVE_TIMEOUT_MS = 7_000;
 /* RIVO's resolver walks the live backend roster server-side. Its bounded
    worst-case budget is 52s (requested backend + roster discovery + sibling
@@ -55,20 +58,6 @@ export function sourceResolveTimeout(key) {
     ? SLOW_SOURCE_RESOLVE_TIMEOUT_MS
     : SOURCE_RESOLVE_TIMEOUT_MS;
 }
-
-const AUTO_UPGRADE_FALLBACK_BITS = {
-  240: 5e5,
-  360: 8e5,
-  420: 1.1e6,
-  480: 1.6e6,
-  540: 2.2e6,
-  576: 2.6e6,
-  720: 4e6,
-  900: 6e6,
-  1080: 9e6,
-  1440: 18e6,
-  2160: 32e6,
-};
 
 export default function useSourceResolve({
   // Media identity: the effect re-runs (full teardown → fresh resolve) when any
@@ -220,8 +209,8 @@ export default function useSourceResolve({
     // server's audioTracks — see the publish guard in the commit block.
     const prevSourceKey = metaRef.current?.sourceKey || null;
     // A NEW title/episode drops any manual server pick, so playback always
-    // opens on the default AUTO rotation (the ZXC family, health-ordered)
-    // instead of whatever server the viewer happened to pick for the PREVIOUS
+    // opens on the default AUTO path (Server 1, RIVO) instead of whatever
+    // server the viewer happened to pick for the PREVIOUS
     // title. A same-media reload
     // (reloadToken bump from pickServer) keeps the key unchanged and so keeps
     // the pick. Done here, synchronously, so the resolve below sees it.
@@ -521,8 +510,11 @@ export default function useSourceResolve({
       const isAuthFatal = (detail) =>
         /\[relay:(segment-fetch-failed|manifest-fetch-failed)\]/.test(detail || "") ||
         /failed \((401|403|429)\)/.test(detail || "");
-      const pickSmooth = (list) =>
-        list.filter((v) => (v.height || 0) > 0 && (v.height || 0) <= 1080).sort((a, b) => (b.height || 0) - (a.height || 0))[0] ||
+      const pickSmooth = (list, availableBits) =>
+        pickVariantForBandwidth(list, availableBits, {
+          headroom: START_VARIANT_HEADROOM,
+        }) ||
+        list.find((v) => v?.uri) ||
         list[0];
 
       // Set when any source attempt dies on an upstream 429 (see reportFatal).
@@ -531,9 +523,8 @@ export default function useSourceResolve({
       // error while the real story is the provider's daily quota, so the banner
       // should say THAT instead of a bare "no stream".
       let anyUpstreamQuota = false;
-      // A preferred ZXC request can be served by the other visible ZXC row.
-      // Remember that actual row so the outer client walk does not request it
-      // a second time after its probe fails.
+      // Remember which row actually served last so the outer client walk does
+      // not request it a second time after its probe fails.
       let lastResolvedSourceKey = null;
 
       // The position a re-run of THIS effect must resume at. Seeded from the
@@ -661,9 +652,10 @@ export default function useSourceResolve({
         for (let attempt = 0; attempt < 2; attempt += 1) {
           if (stale()) return true;
           const pool = preferHeight != null ? variants.filter((v) => (v.height || 0) === preferHeight) : [];
-          // Smooth start: open on the tallest rendition ≤1080p (a 4K segment needs
-          // ~20Mbps sustained — opening there is what stalled playback after 5-10s).
-          let smoothStart = pool[0] || pickSmooth(variants);
+          // High-quality start: open on the tallest rendition the seeded/measured
+          // bandwidth can sustain (up to 4K when the link allows it). No fixed
+          // 1080p/720p ceiling — a slow seed still naturally lands on a lower rung.
+          let smoothStart = pool[0] || pickSmooth(variants, streamSeedBits);
           // A pinned dub re-opens on ITS OWN sibling manifest (the token-refresh
           // attempt below), not the original-language entry — the position restore
           // then lands the viewer back inside the dub they were watching.
@@ -702,106 +694,9 @@ export default function useSourceResolve({
             return false;
           }
           setTransportRelay(probe?.via === "relay");
-          // Relay delivery is latency-bound (fresh serverless round trip per
-          // chunk), so the auto OPEN is seeded by the connection prior, not a
-          // blind cap: a connection that comfortably sustains 1080p (the seed
-          // knows) opens ON 1080p even through the relay; a modem-pace seed
-          // keeps the old ≤720p guard. That guard is for the OPEN only: the
-          // walker below judges later rungs by MEASURED bandwidth and may
-          // climb past it up to AUTO_UPGRADE_CEILING_HEIGHT, so a slow prior
-          // cannot pin a now-fast connection to 720p for the whole film.
-          const autoTopHeight =
-            probe?.via === "relay" && streamSeedBits < 25_000_000 ? 720 : 1080;
-          if (!isMaster && (smoothStart?.height || 0) > autoTopHeight) {
-            const relayFriendly = variants
-              .filter((v) => (v.height || 0) > 0 && (v.height || 0) <= autoTopHeight)
-              .sort((a, b) => (b.height || 0) - (a.height || 0))[0];
-            if (relayFriendly && relayFriendly.uri !== smoothStart?.uri) {
-              smoothStart = relayFriendly;
-              entryUrl = pinnedDub?.uri || entryUrlFor(def, { source: liveSource }, smoothStart);
-              // A per-quality source whose variant lacks a uri must not reach
-              // hls.loadSource(undefined) — that surfaced as ?url=undefined at
-              // the worker (500 + CORS noise) instead of a clean failover.
-              if (!entryUrl) {
-                return false;
-              }
-            }
-          }
-          /* ── Progressive MP4 (Daoban) ─────────────────────────────────
-             That provider serves a plain `video/mp4` over a Range-capable,
-             CORS-open proxy: there is no manifest and no ladder, so hls.js has
-             nothing to chew on and attaching it would fail the parse gate.
-             Attach the file to the media element directly and publish the same
-             bookkeeping the HLS path publishes, so the quality menu, the stage
-             and the resume logic keep seeing one consistent state.
-
-             Deliberately narrow: only `kind === "mp4"` takes this branch, so
-             every existing HLS/DASH row walks the code below untouched. */
-          const progressiveUrl =
-            String(liveSource?.kind || "").toLowerCase() === "mp4" ? entryUrl : "";
-          if (progressiveUrl) {
-            try {
-              hlsRef.current?.destroy();
-            } catch {
-              // previous instance already gone
-            }
-            hlsRef.current = null;
-            const video = videoRef.current;
-            if (!video) return false;
-            metaRef.current = {
-              variants: [],
-              sourceKey: def.key,
-              refUrl: liveRefUrl,
-              masterLevels: false,
-              entryUrl: progressiveUrl,
-            };
-            setActiveSourceKey(def.key);
-            clearPreviewCache(def.key);
-            setQualities(buildQualityRows(variants));
-            setDubTracks(dubTracks);
-            setDubOriginalLang(dubOriginalLang);
-            setIsMasterMode(false);
-            setActiveUri(progressiveUrl);
-            autoUriRef.current = progressiveUrl;
-            autoUriHeightRef.current =
-              variants.reduce((m, v) => Math.max(m, Number(v.height) || 0), 0) || null;
-            const onProgressiveError = () => failOver();
-            video.addEventListener("error", onProgressiveError, { once: true });
-            video.src = progressiveUrl;
-            video.load();
-            // Metadata (or a refusal) decides whether this row can play before
-            // the stage is torn down, so a dead mirror still fails over cleanly.
-            await new Promise((resolve) => {
-              let settled = false;
-              const done = () => {
-                if (settled) return;
-                settled = true;
-                video.removeEventListener("loadedmetadata", done);
-                video.removeEventListener("error", done);
-                resolve();
-              };
-              video.addEventListener("loadedmetadata", done, { once: true });
-              video.addEventListener("error", done, { once: true });
-              setTimeout(done, 12000);
-            });
-            if (stale()) return true;
-            if (!video.error && resumeTime != null && Number.isFinite(resumeTime) && resumeTime > 0) {
-              try {
-                video.currentTime = resumeTime;
-              } catch {
-                // a seek on an unbuffered file is best-effort
-              }
-            }
-            Promise.resolve(video.play()).catch(() => {
-              pendingResumeRef.current = true;
-            });
-            setBuffering(false);
-            setStageWhileLoading(false);
-            setStatus("playing");
-            stageLive = false;
-            publishStage({ type: "clear" });
-            return true;
-          }
+          // The adaptive pick above already chose the highest rung the seed can
+          // sustain (including 4K); there is no relay/direct cap lowering it here.
+          // Real fragment measurements below refine the decision upward/downward.
           try {
             hlsRef.current?.destroy();
           } catch {
@@ -870,10 +765,16 @@ export default function useSourceResolve({
             // 240p/360p first rung ended up on screen.
             abrEwmaDefaultEstimate: streamSeedBits,
             // Judge ABR by MEASURED bytes/sec, not the advertised bitrate (relayed sources
-            // lie), and never exceed the rendered size — a small window doesn't need 1080p
-            // and every rung saved off the relay is one fewer stall.
+            // lie). Do NOT cap the ladder to the CSS player size: on a normal laptop
+            // window that cap pinned even a fast fibre connection to 720p/1080p, which
+            // is exactly the "always mid/low quality" complaint. Bandwidth is the only
+            // ceiling; the low-buffer step-down still protects a slow pipe.
             abrMaxWithRealBitrate: true,
-            capLevelToPlayerSize: true,
+            capLevelToPlayerSize: false,
+            // Default 0.7 needs ~1.43× the rung bitrate before ABR climbs; 0.85 keeps
+            // a safety margin while genuinely using a fast connection's headroom for
+            // 1440p/2160p instead of parking below it.
+            abrBandWidthUpFactor: 0.85,
           });
           hlsRef.current = hls;
           let lastFatalDetail = "";
@@ -887,9 +788,9 @@ export default function useSourceResolve({
               `${data?.details || "error"}` +
               (data?.error?.message ? ` (${data.error.message})` : "") +
               (frag ? ` [sn ${frag.sn ?? "?"} ${String(frag.url || "").slice(0, 90)}]` : "");
-            // Logs name the PROVIDER, not the generic row: "Server 4" in a
-            // console tells you nothing, `zxc-centaurus` tells you which
-            // backend to go debug. The viewer-facing status line keeps the generic name.
+            // Logs name the PROVIDER, not the generic row: "Server 2" in a
+            // console tells you nothing, `Koddo` tells you which backend to go
+            // debug. The viewer-facing status line keeps the generic name.
             if (/\b429\b|quota/i.test(lastFatalDetail)) anyUpstreamQuota = true;
             logWarn("native", `${def.provider} (${def.label}) fatal during playback`, {
               sourceKey: def.key,
@@ -1181,14 +1082,17 @@ export default function useSourceResolve({
               if (estimate <= 0) return;
               for (const next of autoLadder) {
                 const h = next.height || 0;
-                if (h <= baseHeight || h > AUTO_UPGRADE_CEILING_HEIGHT || attemptedRungs.has(h)) continue;
-                const advertised = Number(next.bandwidth) || 0;
-                const need =
-                  (advertised > 0 ? advertised : AUTO_UPGRADE_FALLBACK_BITS[h] || 0) *
-                  AUTO_UPGRADE_HEADROOM;
+                if (h <= baseHeight || attemptedRungs.has(h)) continue;
+                const bitrate = variantBitrateBits(next);
+                const need = bitrate > 0 ? bitrate * AUTO_UPGRADE_HEADROOM : 0;
                 if (need > 0 && estimate >= need) {
                   attemptedRungs.add(h);
-                  pickQualityRef.current?.(next.uri, h, { auto: true });
+                  const pending = pickQualityRef.current?.(next.uri, h, { auto: true });
+                  Promise.resolve(pending).then((ok) => {
+                    if (!ok) return;
+                    autoUriRef.current = next.uri;
+                    autoUriHeightRef.current = h;
+                  });
                 }
                 break; // one rung per buffered fragment; a taller rung needs this one proven
               }
@@ -1247,7 +1151,7 @@ export default function useSourceResolve({
           // the measured walker above, so it is Auto too. A genuinely
           // single-rung source has nothing for Auto to choose — showing Auto
           // there just replayed the open rung. Without this the menu showed no
-          // active row on NHD/ZXC until the viewer picked one.
+          // active row until the viewer picked one.
           setAutoLevel(isMaster || autoLadder.length > 1);
           // Streamly resume gate: first real playback for this title/episode.
           maybeOfferResumeRef.current();

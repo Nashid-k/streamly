@@ -28,9 +28,8 @@ export const LEGACY_SERVER_NAME_MAP = Object.freeze({
 });
 
 /* Drop rows whose server has been RETIRED. Labels are reused as the roster
-   rotates (Server 1 is RIVO since 2026-11-02; Server 5/6/7 now name backends
-   that replaced VidRack/VidSrc/NHD), so the comparison is against the LIVE
-   catalogue only. A returning visitor's saved order can still name a removed
+   rotates (the live two-row roster is Server 1 RIVO and Server 2 Koddo since
+   2027-01-01), so the comparison is against the LIVE catalogue only. A returning visitor's saved order can still name a removed
    row, and a dead row in the Servers drag list is a promise the player will
    never keep — which is exactly why the legacy map above is still allowed to
    point at a retired label and let THIS filter drop it, rather than silently
@@ -91,8 +90,8 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   // theme, the picked theme's effect only when a seasonal theme is manual.
   dynamic: false,
   // Servers — plain labels, DERIVED from the live catalogue so a roster change
-    // can never leave the default missing a row (it did: Server 5 stayed absent
-    // after Orion came back live). Orders saved under the interim Lisbon/Nebula/…
+    // can never leave the default missing a row. Orders saved under the interim
+    // Lisbon/Nebula/…
     // or "Server N (suffix)" names are migrated on boot, and a saved order naming
     // a retired row (a number the live catalogue no longer offers) is filtered out
     // at render time rather than silently offering a dead server.

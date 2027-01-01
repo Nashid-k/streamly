@@ -58,7 +58,7 @@ export function SubtitleBanner({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.22, ease: LIQUID_EASE }}
-            className={`ap-subtitle-pill ${size === "xl" ? "ap-subtitle-pill--xl" : ""} ${bgClass} ${colorClass}`}
+            className={`ap-subtitle-pill ap-subtitle-pill--${size} ${bgClass} ${colorClass}`}
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
