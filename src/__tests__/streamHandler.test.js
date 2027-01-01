@@ -876,6 +876,8 @@ describe("resolveKoddo", () => {
   const VIDNEST_KEY = "K3p8vQ2mX9rL5wZ0fN7bG1sH4tJ6dC9_y8S3wM1nQ5pL2";
   const WORKER_HOST = "web-utils.koddo1.workers.dev";
   const MASTER_URL = `https://${WORKER_HOST}/hls/tok/master.m3u8`;
+  const AUDIO_URL = `https://${WORKER_HOST}/hls/tok/index-a1.m3u8`;
+  const AUDIO_PLAYLIST = ["#EXTM3U", "#EXT-X-VERSION:6"].join("\n");
   const MASTER = [
     "#EXTM3U",
     '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio0",NAME="default",DEFAULT=YES,AUTOSELECT=YES,URI="https://' +
@@ -936,6 +938,12 @@ describe("resolveKoddo", () => {
           headers: { "content-type": "application/vnd.apple.mpegurl" },
         });
       }
+      if (target === AUDIO_URL) {
+        return new Response(AUDIO_PLAYLIST, {
+          status: 200,
+          headers: { "content-type": "application/vnd.apple.mpegurl" },
+        });
+      }
       return new Response("nope", { status: 404 });
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -954,7 +962,7 @@ describe("resolveKoddo", () => {
         refUrl: "https://vidnest.fun/",
         multiLevelMaster: true,
       },
-      audioTracks: [],
+      audioTracks: [{ label: "default", uri: AUDIO_URL }],
     });
     expect(body.variants.map((v) => v.height)).toEqual([720]);
     expect(body.variants[0].uri).toBe(`https://${WORKER_HOST}/hls/tok/index-v1.m3u8`);

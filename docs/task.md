@@ -42,8 +42,10 @@
       relay-only under the `nativeHlsLoader` fence). `api/stream.js`
       (`handleResolveKoddo`) tries `primesrc` then `primesrc-prem`,
       verifies each master is a real `#EXTM3U`, issues the master/variant/
-      subtitle hosts, and returns the standard `{source, variants, audioTracks,
-      subtitles}` envelope with `server:"koddo"`, `provider:"Koddo"` and the
+      subtitle hosts, extracts any `#EXT-X-MEDIA:TYPE=AUDIO` rendition
+      (verified as a real playlist, surfaced as an audioTrack), and returns
+      the standard `{source, variants, audioTracks, subtitles}` envelope
+      with `server:"koddo"`, `provider:"Koddo"` and the
       serving `backend`. Client: `streamResolve.resolveKoddo` (own cache key
       space) + a `koddo-1` / "Server 5" row in `src/constants/sources.js`
       (no sub-server picker: the two vidnest backends are tried inside one

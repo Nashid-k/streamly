@@ -46,7 +46,7 @@
 
 import crypto from "node:crypto";
 
-import { parseMasterPlaylist, parseMediaPlaylist } from "../src/utils/hlsPlaylist.js";
+import { parseMasterPlaylist, parseMediaPlaylist, parseAudioGroups } from "../src/utils/hlsPlaylist.js";
 import { parseMpd, buildMasterPlaylist, buildMediaPlaylist } from "../server/dashToHls.js";
 import { rateLimit, tooManyRequests, clientIp } from "../server/rateLimit.js";
 import { countUsage } from "../server/usage.js";
@@ -3361,6 +3361,31 @@ async function handleResolveKoddo(body, res) {
       uri: s.url,
     }));
   const variants = parseMasterPlaylist(masterText, source.url);
+  // The master may ship an AUDIO rendition (`#EXT-X-MEDIA:TYPE=AUDIO,
+  // URI=...`), which is a sibling full media playlist (fMP4, its own init
+  // segment). Surface it as an audioTrack — the same sibling-full-manifest
+  // model the player already switches for RIVO/ZXC dubs.
+  const audioTracks = [];
+  for (const group of parseAudioGroups(masterText, source.url)) {
+    const audioUrl = group?.url;
+    if (!audioUrl) continue;
+    // Verify the rendition is a real playlist before listing it.
+    let audioText = null;
+    try {
+      const budget = Math.min(KODDO_MASTER_TIMEOUT_MS, deadline - Date.now());
+      if (budget <= 0) break;
+      audioText = await fetchUpstream(audioUrl, {
+        timeoutMs: budget,
+        extraHeaders: { "user-agent": KODDO_UA },
+      });
+    } catch {
+      continue;
+    }
+    if (!audioText || !audioText.includes("#EXTM3U")) continue;
+    issueHost(audioUrl);
+    issueHostsInText(audioText);
+    audioTracks.push({ label: String(group.name || "Audio"), uri: audioUrl });
+  }
   issueHost(source.url);
   issueHostsInText(masterText);
   for (const track of subtitles) issueHost(track.uri);
@@ -3370,6 +3395,7 @@ async function handleResolveKoddo(body, res) {
     type: kind,
     id: tmdbId,
     variants: variants.length,
+    audioTracks: audioTracks.length,
     subtitles: subtitles.length,
     elapsedMs: Date.now() - startedAt,
   });
@@ -3383,7 +3409,7 @@ async function handleResolveKoddo(body, res) {
       multiLevelMaster: true,
     },
     variants,
-    audioTracks: [],
+    audioTracks,
     subtitles,
     sourceVariants: [],
     server: "koddo",
