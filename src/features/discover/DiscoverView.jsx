@@ -25,6 +25,7 @@ import {
 } from "../../design-system/motion";
 import {
   Button,
+  DynamicCatalogBanner,
   InlineSpinner,
   SkeletonIndexList,
   SkeletonWallGrid,
@@ -219,81 +220,68 @@ export function DiscoverView({
   const activeGenreObj = genres.find((g) => g.id === selectedGenre) || genres[0];
   const activeSortObj = SORT_OPTIONS.find((s) => s.id === sortBy) || SORT_OPTIONS[0];
   const ActiveSortIcon = activeSortObj.icon;
-  const ambientBackdrop = items.find((i) => i?.backdropUrl)?.backdropUrl || "";
   const isFiltered = selectedGenre != null || sortBy !== "popularity.desc";
+  const bannerContextLabel = isFiltered
+    ? `${activeGenreObj.label} · ${activeSortObj.label}`
+    : activeTab === "movies"
+      ? "Trending Films"
+      : activeTab === "tv"
+        ? "Trending Series"
+        : "Trending Now";
 
   return (
     <div className="st-cat-page">
-      {/* ── Compact Editorial Masthead ─────────────────────────────────── */}
-      <header className="st-cat-masthead" aria-label={pageTitle}>
-        <div className="st-cat-masthead-media" aria-hidden="true">
-          <AnimatePresence mode="sync">
-            {ambientBackdrop && (
-              <motion.img
-                key={ambientBackdrop}
-                src={ambientBackdrop}
-                alt=""
-                className="st-cat-masthead-img"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 0.28 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
-              />
-            )}
-          </AnimatePresence>
-          <div className="st-cat-masthead-scrim" />
-        </div>
-
-        <div className="st-cat-masthead-inner">
-          <div className="st-cat-masthead-left">
-            <span className="st-cat-eyebrow st-mono">
-              <span className="st-cat-eyebrow-dot" />
-              Catalog Explorer
-            </span>
-            <h1 className="st-cat-title">{pageTitle}</h1>
-            <p className="st-cat-subtitle">{pageSubtitle}</p>
+      {/* ── Dynamic Compact Editorial Banner ───────────────────────────── */}
+      <DynamicCatalogBanner
+        items={items}
+        loading={loading}
+        contextLabel={bannerContextLabel}
+        eyebrow="Catalog Explorer"
+        title={pageTitle}
+        subtitle={pageSubtitle}
+        showRank={sortBy === "popularity.desc" || sortBy === "vote_average.desc"}
+        onPlayTitle={onPlayTitle}
+        onSelectTitle={onSelectTitle}
+        tabs={
+          <div className="st-cat-mode-tabs" role="group" aria-label="Catalog section">
+            {MODE_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = tab.id === activeTab;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  data-selected={isActive ? "true" : undefined}
+                  aria-pressed={isActive}
+                  className={`st-cat-mode-tab${isActive ? " is-active" : ""}`}
+                  onClick={() => onTabChange?.(tab.id)}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="st-discover-tab-pill"
+                      transition={SPRING_SNAPPY}
+                      className="st-cat-mode-pill"
+                    />
+                  )}
+                  <span className="st-cat-mode-label">
+                    <Icon size={13} aria-hidden="true" />
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-
-          <div className="st-cat-masthead-right">
-            <div className="st-cat-mode-tabs" role="group" aria-label="Catalog section">
-              {MODE_TABS.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = tab.id === activeTab;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    data-selected={isActive ? "true" : undefined}
-                    aria-pressed={isActive}
-                    className={`st-cat-mode-tab${isActive ? " is-active" : ""}`}
-                    onClick={() => onTabChange?.(tab.id)}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="st-discover-tab-pill"
-                        transition={SPRING_SNAPPY}
-                        className="st-cat-mode-pill"
-                      />
-                    )}
-                    <span className="st-cat-mode-label">
-                      <Icon size={13} aria-hidden="true" />
-                      {tab.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {!loading && items.length > 0 && (
-              <div className="st-cat-meta-strip st-mono">
-                <span>{items.length} loaded</span>
-                <span aria-hidden="true">·</span>
-                <span>{activeGenreObj.label}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+        }
+        metaText={
+          !loading && items.length > 0 ? (
+            <>
+              <span>{items.length} loaded</span>
+              <span aria-hidden="true">·</span>
+              <span>{activeGenreObj.label}</span>
+            </>
+          ) : null
+        }
+      />
 
       {/* ── Sticky Compact Filter / Sort / View Toolbar ────────────────── */}
       <div className="st-cat-toolbar-wrap">

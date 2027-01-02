@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowLeft,
   ChevronRight,
@@ -19,12 +19,12 @@ import {
 } from "../../tvos/services/tmdb";
 import { ROUTES, buildProviderHref } from "../../constants/routes";
 import {
-  EASE_EDITORIAL,
   SPRING_SNAPPY,
   fadeUpItem,
   staggerFast,
 } from "../../design-system/motion";
 import {
+  DynamicCatalogBanner,
   ProviderIcon,
   SkeletonIndexList,
   SkeletonWallGrid,
@@ -257,130 +257,114 @@ export function ProviderCatalogView({
     [app?.brandColor],
   );
 
-  const ambientBackdrop =
-    heroItems.find((i) => i?.backdropUrl)?.backdropUrl ||
-    catalogItems.find((i) => i?.backdropUrl)?.backdropUrl ||
-    "";
+  const bannerItems = useMemo(() => {
+    if (sortBy === "popular" && heroItems.length > 0) return heroItems;
+    return catalogItems.length > 0 ? catalogItems : heroItems;
+  }, [sortBy, heroItems, catalogItems]);
+
+  const bannerContextLabel =
+    sortBy === "rating"
+      ? "Top Rated"
+      : sortBy === "newest"
+        ? "New Arrival"
+        : `${app?.name || "Provider"} Pick`;
 
   return (
     <div style={accentStyle} className="st-cat-page st-prov-v4">
-      {/* ── Compact Branded Provider Masthead ──────────────────────────── */}
-      <header className="st-cat-masthead st-cat-masthead--provider" aria-label={app?.name}>
-        <div className="st-cat-masthead-media" aria-hidden="true">
-          <AnimatePresence mode="sync">
-            {ambientBackdrop && (
-              <motion.img
-                key={ambientBackdrop}
-                src={ambientBackdrop}
-                alt=""
-                className="st-cat-masthead-img"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 0.24 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
-              />
-            )}
-          </AnimatePresence>
-          <div className="st-cat-masthead-scrim st-cat-masthead-scrim--accent" />
-        </div>
-
-        <div className="st-cat-masthead-inner">
-          <div className="st-cat-masthead-left">
-            <div className="st-prov-top-crumbs">
-              <Link to={ROUTES.PROVIDERS} className="st-cat-back-link st-mono">
-                <ArrowLeft size={13} aria-hidden="true" />
-                <span>All Providers</span>
-              </Link>
-              <span className="st-cat-crumb-sep" aria-hidden="true">/</span>
-              <span className="st-cat-eyebrow st-mono">
-                <span className="st-cat-eyebrow-dot" />
-                Provider Catalog
-              </span>
-            </div>
-
-            <div className="st-prov-identity">
-              <span className="st-prov-mark" aria-hidden="true">
-                <ProviderIcon id={app?.id} size={22} />
-              </span>
-              <div>
-                <h1 className="st-cat-title">{app?.name}</h1>
-                <p className="st-cat-subtitle">
-                  Curated movies and series streaming on {app?.name}.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="st-cat-masthead-right">
-            <div
-              className="st-cat-mode-tabs"
-              role="tablist"
-              aria-label={`${app?.name} sections`}
-            >
-              {TABS.map((tab) => {
-                const isActive = tab.id === activeTab;
-                const Icon = tab.Icon;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    data-selected={isActive ? "true" : undefined}
-                    aria-selected={isActive}
-                    className={`st-cat-mode-tab${isActive ? " is-active" : ""}`}
-                    onClick={() => handleTab(tab.id)}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="st-prov-mode-indicator"
-                        transition={SPRING_SNAPPY}
-                        className="st-cat-mode-pill"
-                      />
-                    )}
-                    <span className="st-cat-mode-label">
-                      <Icon size={13} aria-hidden="true" />
-                      {tab.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="st-cat-meta-strip st-mono">
-              {catalogItems.length > 0 ? (
-                <>
-                  <span>{catalogItems.length} titles</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{visibleRails.length}/{blueprints.length} shelves</span>
-                </>
-              ) : (
-                <span>{blueprints.length} shelves</span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Inline Provider Switcher Strip */}
-        <nav className="st-prov-switcher-strip" aria-label="Switch provider">
-          <div className="st-prov-switcher-inner st-no-scrollbar">
-            {allProviders.map((prov) => {
-              const isCurrent = prov.id === app?.id;
+      {/* ── Dynamic Branded Provider Banner ────────────────────────────── */}
+      <DynamicCatalogBanner
+        items={bannerItems}
+        accentBanner
+        loading={railsLoading && bannerItems.length === 0}
+        contextLabel={bannerContextLabel}
+        ariaLabel={app?.name}
+        title={app?.name}
+        subtitle={`Curated movies and series streaming on ${app?.name}.`}
+        showRank={sortBy === "popular"}
+        onPlayTitle={onPlayTitle}
+        onSelectTitle={onSelectTitle}
+        brandMark={<ProviderIcon id={app?.id} size={22} />}
+        breadcrumbs={
+          <>
+            <Link to={ROUTES.PROVIDERS} className="st-cat-back-link st-mono">
+              <ArrowLeft size={13} aria-hidden="true" />
+              <span>All Providers</span>
+            </Link>
+            <span className="st-cat-crumb-sep" aria-hidden="true">/</span>
+            <span className="st-cat-eyebrow st-mono">
+              <span className="st-cat-eyebrow-dot" />
+              Provider Catalog
+            </span>
+          </>
+        }
+        tabs={
+          <div
+            className="st-cat-mode-tabs"
+            role="tablist"
+            aria-label={`${app?.name} sections`}
+          >
+            {TABS.map((tab) => {
+              const isActive = tab.id === activeTab;
+              const Icon = tab.Icon;
               return (
-                <Link
-                  key={prov.id}
-                  to={buildProviderHref(prov)}
-                  className={`st-prov-switch-pill${isCurrent ? " is-current" : ""}`}
-                  style={{ "--st-switch-accent": prov.brandColor || "#ff4d2e" }}
-                  aria-current={isCurrent ? "page" : undefined}
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  data-selected={isActive ? "true" : undefined}
+                  aria-selected={isActive}
+                  className={`st-cat-mode-tab${isActive ? " is-active" : ""}`}
+                  onClick={() => handleTab(tab.id)}
                 >
-                  <ProviderIcon id={prov.id} size={13} />
-                  <span>{prov.name}</span>
-                </Link>
+                  {isActive && (
+                    <motion.span
+                      layoutId="st-prov-mode-indicator"
+                      transition={SPRING_SNAPPY}
+                      className="st-cat-mode-pill"
+                    />
+                  )}
+                  <span className="st-cat-mode-label">
+                    <Icon size={13} aria-hidden="true" />
+                    {tab.label}
+                  </span>
+                </button>
               );
             })}
           </div>
-        </nav>
-      </header>
+        }
+        metaText={
+          catalogItems.length > 0 ? (
+            <>
+              <span>{catalogItems.length} titles</span>
+              <span aria-hidden="true">·</span>
+              <span>{visibleRails.length}/{blueprints.length} shelves</span>
+            </>
+          ) : (
+            <span>{blueprints.length} shelves</span>
+          )
+        }
+        footer={
+          <nav className="st-prov-switcher-strip" aria-label="Switch provider">
+            <div className="st-prov-switcher-inner st-no-scrollbar">
+              {allProviders.map((prov) => {
+                const isCurrent = prov.id === app?.id;
+                return (
+                  <Link
+                    key={prov.id}
+                    to={buildProviderHref(prov)}
+                    className={`st-prov-switch-pill${isCurrent ? " is-current" : ""}`}
+                    style={{ "--st-switch-accent": prov.brandColor || "#ff4d2e" }}
+                    aria-current={isCurrent ? "page" : undefined}
+                  >
+                    <ProviderIcon id={prov.id} size={13} />
+                    <span>{prov.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        }
+      />
 
       {/* ── Sticky Compact Sort & View Toolbar ─────────────────────────── */}
       <div className="st-cat-toolbar-wrap">

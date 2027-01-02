@@ -5,6 +5,7 @@ export { MediaCard } from "./MediaCard";
 export { TopTenCard } from "./TopTenCard";
 export { Shelf } from "./Shelf";
 export { HeroStage } from "./HeroStage";
+export { DynamicCatalogBanner } from "./DynamicCatalogBanner";
 export { BentoSpotlight } from "./BentoSpotlight";
 export {
   TopProgressBar,

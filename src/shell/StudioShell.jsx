@@ -19,8 +19,13 @@ export function StudioShell({ children, mainRef }) {
 
   useEffect(() => {
     if (shellRef.current) {
-      shellRef.current.scrollTop = 0;
+      if (typeof shellRef.current.scrollTo === "function") {
+        shellRef.current.scrollTo({ top: 0, behavior: "auto" });
+      } else {
+        shellRef.current.scrollTop = 0;
+      }
     }
+    setScrolled(false);
   }, [pathname]);
 
   useEffect(() => {
