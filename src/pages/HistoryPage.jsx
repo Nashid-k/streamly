@@ -1,35 +1,22 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import useFeedSentinel from "../hooks/useFeedSentinel";
 import { useNavigate } from "react-router-dom";
-import { Clock, X, Check, Trash2 } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
-import EmptyState from "../components/EmptyState";
+import { Check, Clock, Search, Trash2, X } from "lucide-react";
+import useFeedSentinel from "../hooks/useFeedSentinel";
 import { useAppAuth } from "../context/auth";
 import { useToast } from "../components/Toast.jsx";
 import { useConfirmDialog } from "../components/ConfirmDialog.jsx";
-import HomeCard from "../components/home/HomeCard";
-import AmbientBackground from "../components/AmbientBackground";
-import SearchField from "../components/browse/SearchField";
-import PillAction from "../components/browse/PillAction";
 import { progressPct } from "../utils/resumeProgress";
 import ErrorBoundary from "../components/ErrorBoundary";
-import ContentPageHeader from "../components/ContentPageHeader";
 import SEO from "../components/SEO";
-import { ROUTES } from "../constants/routes";
+import { ROUTES, buildTitleHref } from "../constants/routes";
+import { Button, MediaCard } from "../ui";
 
-/* Calendar-day bucket for a history row, in the VIEWER's local time.
-   The old code measured a rolling 24h window (`(Date.now() - lastWatched) /
-   86_400_000`), so 11pm last night and 1am this morning both read "Today", and
-   a legacy string/absent timestamp produced a NaN that matched NO bucket — the
-   row silently vanished. This clamps an unparseable value to "Earlier" and
-   buckets by local midnight, so a day boundary is a real day boundary. */
 function historyBucket(lastWatched, now = Date.now()) {
   const ts = typeof lastWatched === "number" ? lastWatched : Number(lastWatched);
   if (!Number.isFinite(ts) || ts <= 0) return "Earlier";
   const at = new Date(ts);
   const today = new Date(now);
   const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  // Math.round keeps DST-shortened/longthened days from drifting a bucket.
   const diffDays = Math.round((startOfDay(today) - startOfDay(at)) / (1000 * 60 * 60 * 24));
   if (diffDays <= 0) return "Today";
   if (diffDays === 1) return "Yesterday";
@@ -38,7 +25,6 @@ function historyBucket(lastWatched, now = Date.now()) {
 
 export default function HistoryPage() {
   const navigate = useNavigate();
-  const shouldReduceMotion = useReducedMotion();
   const {
     continueWatching,
     removeFromContinueWatching,
@@ -62,15 +48,6 @@ export default function HistoryPage() {
     return list;
   }, [continueWatching, searchQuery]);
 
-  // Reset the window for a NEW search; when the list merely changes length
-  // (a delete or a failed-view reorder) only clamp, so removing one row never
-  // snaps the rows already on screen back to 20.
-  //
-  // A selection is a statement about the rows ON SCREEN, so it goes when the
-  // search changes. It used to survive: select 5 rows, type a new search, and
-  // the grid showed nothing selected while the bar still said "5 selected" —
-  // and Delete then removed 5 rows that were no longer visible. (Mirrors
-  // WatchlistPage.)
   useEffect(() => {
     setVisibleCount(20);
     setSelectedIds(new Set());
@@ -98,8 +75,7 @@ export default function HistoryPage() {
   const groupedHistory = useMemo(() => {
     const groups = { Today: [], Yesterday: [], Earlier: [] };
     for (const item of visibleResults) {
-      const bucket = historyBucket(item.lastWatched);
-      groups[bucket].push(item);
+      groups[historyBucket(item.lastWatched)].push(item);
     }
     return groups;
   }, [visibleResults]);
@@ -143,26 +119,17 @@ export default function HistoryPage() {
     });
   };
 
-  // "Select all visible" must mean exactly that: only the window on screen,
-  // not every filtered row across pagination. The larger scope made a
-  // destructive delete reach off-screen titles the label never mentioned.
-  // (Mirrors WatchlistPage.)
   const allVisibleSelected =
     visibleResults.length > 0 && visibleResults.every((m) => selectedIds.has(m.id));
 
   const handleSelectAll = () => {
-    if (allVisibleSelected) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(visibleResults.map((m) => m.id)));
-    }
+    if (allVisibleSelected) setSelectedIds(new Set());
+    else setSelectedIds(new Set(visibleResults.map((m) => m.id)));
   };
 
   const handleBatchDelete = () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-    // Gated: a refusal opens sign-in instead, so check the result before claiming
-    // anything was removed (and before leaving select mode for nothing).
     let removed = true;
     if (removeBatchFromContinueWatching) {
       removed = removeBatchFromContinueWatching(ids) !== false;
@@ -181,190 +148,182 @@ export default function HistoryPage() {
   };
 
   return (
-    <div className="main-content content-page content-page--library">
+    <div className="st-page-container">
       <SEO
         title="Watch History"
         description="Every title you've watched, ready to resume."
         noindex
       />
-      <AmbientBackground
-        src={
-          continueWatching[0]?.backdropUrl ||
-          continueWatching[0]?.posterUrl ||
-          continueWatching[0]?.poster
-        }
-      />
       <ConfirmDialogRenderer />
-      <div className="content-page__inner">
-        <ContentPageHeader
-          backTo={ROUTES.HOME}
-          backLabel="Home"
-          eyebrow="Your activity"
-          title="Watch History"
-          description="Pick up where you left off, without hunting for it."
-          count={continueWatching.length}
-          actions={continueWatching.length > 0 && (
-            <div className="content-page-header__action-row">
-              <PillAction
-                active={isSelectMode}
+
+      <header className="st-page-header">
+        <div>
+          <span className="st-eyebrow">Your Activity</span>
+          <h1 className="st-page-title">Watch History</h1>
+          <p className="st-page-subtitle">
+            Pick up right where you left off across movies and series.
+          </p>
+        </div>
+        <div className="st-page-header-meta">
+          <span className="st-badge">{continueWatching.length} Titles</span>
+          {continueWatching.length > 0 && (
+            <>
+              <Button
+                variant={isSelectMode ? "primary" : "ghost"}
                 onClick={() => {
                   setIsSelectMode((v) => !v);
                   setSelectedIds(new Set());
                 }}
               >
                 {isSelectMode ? "Cancel" : "Select"}
-              </PillAction>
-              <button
-                type="button"
-                className="page-danger-action"
-                onClick={clearHistory}
-              >
-                Clear All
-              </button>
-            </div>
+              </Button>
+              <Button variant="ghost" onClick={clearHistory}>
+                <Trash2 size={14} /> Clear All
+              </Button>
+            </>
           )}
-        />
+        </div>
+      </header>
 
-        {continueWatching.length > 0 && (
-          <div>
-            <SearchField
+      {continueWatching.length > 0 && (
+        <div className="st-history-toolbar">
+          <div className="st-history-search">
+            <Search size={15} className="st-history-search-icon" aria-hidden="true" />
+            <input
+              type="search"
+              className="st-history-input"
               value={searchQuery}
-              onChange={setSearchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search watch history…"
+              aria-label="Search watch history"
             />
           </div>
-        )}
+        </div>
+      )}
 
-        {continueWatching.length === 0 ? (
-          <EmptyState
-            icon={<Clock size={36} strokeWidth={1.5} />}
-            title="No watch history yet"
-            description="Titles you watch will automatically appear here so you can pick up right where you left off."
-            actions={
-              <button
-                type="button"
-                onClick={() => navigate(ROUTES.HOME)}
-                className="btn btn-primary"
+      {continueWatching.length === 0 ? (
+        <div className="st-empty-state">
+          <Clock size={36} strokeWidth={1.5} style={{ color: "var(--st-ink-muted)" }} />
+          <h3>No watch history yet</h3>
+          <p>Titles you watch will automatically appear here so you can resume anytime.</p>
+          <Button variant="primary" onClick={() => navigate(ROUTES.HOME)}>
+            Discover Content
+          </Button>
+        </div>
+      ) : filteredHistory.length === 0 ? (
+        <div className="st-empty-state">
+          <Search size={32} strokeWidth={1.5} style={{ color: "var(--st-ink-muted)" }} />
+          <h3>No titles match &ldquo;{searchQuery}&rdquo;</h3>
+          <p>Try a different title or clear the filter.</p>
+        </div>
+      ) : (
+        <ErrorBoundary>
+          {["Today", "Yesterday", "Earlier"].map((group) => {
+            const groupItems = groupedHistory[group];
+            if (groupItems.length === 0) return null;
+
+            return (
+              <section
+                key={group}
+                className="st-history-group"
+                aria-labelledby={`history-group-${group.toLowerCase()}`}
               >
-                Discover Content
-              </button>
-            }
-          />
-        ) : filteredHistory.length === 0 ? (
-          <EmptyState icon="search" title={`No titles match "${searchQuery}".`} compact />
-        ) : (
-          <ErrorBoundary>
-          <div className="history-groups">
-            {["Today", "Yesterday", "Earlier"].map((group) => {
-              const groupItems = groupedHistory[group];
-
-              if (groupItems.length === 0) return null;
-
-              return (
-                <motion.section
-                  key={group}
-                  className="history-group home-rails-section content-grid-section"
-                  initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                  aria-labelledby={`history-group-${group.toLowerCase()}`}
+                <h2
+                  id={`history-group-${group.toLowerCase()}`}
+                  className="st-history-group-title"
                 >
-                  <div className="sh-head">
-                    <h2 id={`history-group-${group.toLowerCase()}`} className="history-group__title">{group}</h2>
-                  </div>
-                  <div className="gr">
-                    {groupItems.map((movie, idx) => {
-                      const isSelected = selectedIds.has(movie.id);
-                      return (
-                        <div
-                          key={movie.id}
-                          className={`wl-card-wrap${isSelectMode ? " is-selecting" : ""}${
-                            isSelected ? " is-selected" : ""
-                          }`}
-                        >
-                          <HomeCard
-                            movie={movie}
-                            index={idx % 20}
-                            eager={idx < 12}
-                            showProgress={true}
-                            progressValue={progressPct(movie)}
-                            detailToken={`history:${group}:${idx}:${movie.id}`}
-                            hideActions={isSelectMode}
-                            onCardClick={
-                              isSelectMode ? () => toggleSelectCard(movie.id) : undefined
-                            }
-                          />
-                          {isSelectMode ? (
-                            <button
-                              type="button"
-                              className={`wl-select-check${isSelected ? " is-checked" : ""}`}
-                              aria-label={`${isSelected ? "Deselect" : "Select"} ${movie.title}`}
-                              aria-pressed={isSelected}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleSelectCard(movie.id);
-                              }}
-                            >
-                              {isSelected && <Check size={14} color="#fff" strokeWidth={3} />}
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={(e) => handleRemove(e, movie)}
-                              className="card-remove-button wl-card-action"
-                              title="Remove from History"
-                              aria-label={`Remove ${movie.title} from history`}
-                            >
-                              <X size={14} />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </motion.section>
-              );
-            })}
-          </div>
-          <div ref={historyEndRef} className="h-px" aria-hidden="true" />
-          </ErrorBoundary>
-        )}
+                  {group}
+                </h2>
+                <div className="st-history-grid">
+                  {groupItems.map((movie, idx) => {
+                    const isSelected = selectedIds.has(movie.id);
+                    const pct = progressPct(movie);
+                    return (
+                      <div
+                        key={movie.id}
+                        className={`st-history-card-wrap${isSelected ? " is-selected" : ""}`}
+                      >
+                        <MediaCard
+                          item={movie}
+                          index={idx}
+                          onSelect={() => {
+                            if (isSelectMode) toggleSelectCard(movie.id);
+                            else navigate(buildTitleHref(movie));
+                          }}
+                        />
+                        {pct > 0 && (
+                          <div className="st-history-progress" aria-label={`${pct}% watched`}>
+                            <div
+                              className="st-history-progress-fill"
+                              style={{ width: `${Math.min(100, pct)}%` }}
+                            />
+                          </div>
+                        )}
+                        {isSelectMode ? (
+                          <button
+                            type="button"
+                            className={`st-history-check${isSelected ? " is-checked" : ""}`}
+                            aria-label={`${isSelected ? "Deselect" : "Select"} ${movie.title}`}
+                            aria-pressed={isSelected}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleSelectCard(movie.id);
+                            }}
+                          >
+                            {isSelected && <Check size={14} strokeWidth={3} />}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => handleRemove(e, movie)}
+                            className="st-history-remove"
+                            title="Remove from History"
+                            aria-label={`Remove ${movie.title} from history`}
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+          <div ref={historyEndRef} style={{ height: 1 }} aria-hidden="true" />
+        </ErrorBoundary>
+      )}
 
-        {/* Floating Bulk Action Bar */}
-        {isSelectMode && (
-          <div className="wl-select-bar glass">
-            <span className="wl-select-bar__count" role="status" aria-live="polite" aria-atomic="true">
-              {selectedIds.size} selected
-            </span>
-            <button
-              type="button"
-              onClick={handleSelectAll}
-              className="wl-select-bar__btn"
-            >
-              {allVisibleSelected ? "Deselect All" : "Select All"}
-            </button>
-            <button
-              type="button"
-              disabled={selectedIds.size === 0}
-              onClick={handleBatchDelete}
-              className={`wl-select-bar__delete${selectedIds.size > 0 ? " is-armed" : ""}`}
-            >
-              <Trash2 size={13} />
-              Delete ({selectedIds.size})
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsSelectMode(false);
-                setSelectedIds(new Set());
-              }}
-              className="wl-select-bar__done"
-            >
-              Done
-            </button>
-          </div>
-        )}
-      </div>
+      {isSelectMode && (
+        <div className="st-bulk-bar">
+          <span
+            style={{ fontSize: 13, fontWeight: 600, paddingInline: 6 }}
+            role="status"
+            aria-live="polite"
+          >
+            {selectedIds.size} selected
+          </span>
+          <Button variant="ghost" onClick={handleSelectAll}>
+            {allVisibleSelected ? "Deselect All" : "Select All"}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={selectedIds.size === 0}
+            onClick={handleBatchDelete}
+          >
+            <Trash2 size={13} /> Delete ({selectedIds.size})
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setIsSelectMode(false);
+              setSelectedIds(new Set());
+            }}
+          >
+            Done
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

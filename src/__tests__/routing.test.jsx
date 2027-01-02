@@ -30,7 +30,6 @@ import { buildTitlePath, buildWatchPath } from "../tvos/streamlyBridge";
 import { AuthProvider } from "../context/AuthContext.jsx";
 import DiscoveryPage from "../pages/DiscoveryPage";
 import HomePage from "../pages/HomePage";
-import MusicPage from "../pages/MusicPage";
 import ProviderPage from "../pages/ProviderPage";
 import SearchPage from "../pages/SearchPage";
 import SettingsPage from "../pages/SettingsPage";
@@ -58,7 +57,6 @@ describe("route registry & path builders", () => {
 
     expect(buildProviderHref(8)).toBe("/providers/netflix");
     expect(buildProviderHref({ id: "apple-tv", tmdbProviderId: 350 })).toBe("/providers/apple-tv");
-    expect(buildProviderHref("apple-music")).toBe(ROUTES.MUSIC);
     expect(buildProviderHref("settings")).toBe(ROUTES.SETTINGS);
 
     expect(buildSearchHref("blade runner", "movie")).toBe("/search?q=blade+runner&type=movie");
@@ -83,7 +81,6 @@ describe("route registry & path builders", () => {
     expect(isCollectionsRoute("/explore/collections")).toBe(true);
 
     expect(isTvosViewportRoute(ROUTES.DISCOVER)).toBe(true);
-    expect(isTvosViewportRoute(ROUTES.MUSIC)).toBe(true);
     expect(isTvosViewportRoute("/providers/netflix")).toBe(true);
     expect(isTvosViewportRoute("/title/tmdb-movie-1/a")).toBe(true);
     expect(isTvosViewportRoute("/watch/tmdb-tv-2/b")).toBe(true);
@@ -112,12 +109,11 @@ describe("route registry & path builders", () => {
     expect(showsNav.match("/watch/tmdb-tv-2/y")).toBe(true);
 
     expect(routeLoaderForPath("/discover")).toBe(pageLoaders.discovery);
-    expect(routeLoaderForPath("/music")).toBe(pageLoaders.music);
     expect(routeLoaderForPath("/providers/netflix")).toBe(pageLoaders.provider);
     expect(routeLoaderForPath("/title/tmdb-movie-1/x")).toBe(pageLoaders.titleDetails);
     expect(routeLoaderForPath("/explore/collections")).toBe(pageLoaders.exploreCollections);
     expect(routeLoaderForPath("/continue-watching")).toBe(pageLoaders.history);
-    expect(WARM_ORDER).toContain(pageLoaders.music);
+    expect(WARM_ORDER).toContain(pageLoaders.provider);
   });
 });
 
@@ -153,19 +149,7 @@ describe("route behavior & page wiring", () => {
     expect(screen.getByTestId("location-echo").textContent).toBe(expected);
   });
 
-  it("renders MusicPage on /music and honors Movies vs Series tabs in DiscoveryPage", async () => {
-    const { unmount } = render(
-      <HelmetProvider>
-        <MemoryRouter initialEntries={[ROUTES.MUSIC]}>
-          <Routes>
-            <Route path={ROUTES.MUSIC} element={<MusicPage />} />
-          </Routes>
-        </MemoryRouter>
-      </HelmetProvider>,
-    );
-    expect(screen.getByText("Music")).toBeTruthy();
-    unmount();
-
+  it("honors Movies vs Series tabs in DiscoveryPage", async () => {
     render(
       <HelmetProvider>
         <MemoryRouter initialEntries={[ROUTES.SERIES]}>
@@ -182,12 +166,9 @@ describe("route behavior & page wiring", () => {
     expect(await screen.findByText("No titles found")).toBeTruthy();
   });
 
-  /* The tvOS Home dock/grid used to mount Music, Settings and every provider
-     as in-page state, so the screen changed but the URL stayed "/" — a refresh
-     there dropped the viewer back on Home. Each tile must be a real route. */
+  /* The Home dock/grid must open Settings and every provider as a real route. */
   it.each([
     ["Netflix", "/providers/netflix"],
-    ["Music", "/music"],
     ["Settings", "/settings"],
   ])("opens the %s tile from Home at %s", async (tile, expected) => {
     render(
@@ -197,7 +178,6 @@ describe("route behavior & page wiring", () => {
             <Routes>
               <Route path={ROUTES.HOME} element={<HomePage />} />
               <Route path={ROUTES.PROVIDER_DETAIL} element={<div>provider</div>} />
-              <Route path={ROUTES.MUSIC} element={<div>music</div>} />
               <Route path={ROUTES.SETTINGS} element={<div>settings</div>} />
             </Routes>
           </AuthProvider>
@@ -206,7 +186,8 @@ describe("route behavior & page wiring", () => {
       </HelmetProvider>,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: tile }));
+    const targets = await screen.findAllByRole("link", { name: tile });
+    fireEvent.click(targets[0]);
     expect(screen.getByTestId("location-echo").textContent).toBe(expected);
   });
 

@@ -17,7 +17,7 @@ import {
 /* ── Route-level Suspense fallbacks ────────────────────────────────────────
    The fallback is the first paint on a cold load, a refresh, and a chunk
    miss, so it must be shaped like the page that replaces it: the tvOS stage
-   for Home/Discover/Provider/Search/Details/Person/Music/Settings/Watchlist,
+   for Home/Discover/Provider/Search/Details/Person/Settings/Watchlist,
    and the web content-page shell for History/Collections. Legacy 2.0 web
    skeletons (`.home-page`, `.discovery-page`, `.sk-hero`, `.dp.sk-detail`)
    are gone — every route now paints its own current surface. */
@@ -37,7 +37,6 @@ const shapeFor = (pathname = "") => {
     return "provider";
   }
   if (path === ROUTES.SEARCH) return "search";
-  if (path === ROUTES.MUSIC) return "music";
   if (isTitleRoute(path)) return "details";
   if (isPersonRoute(path)) return "person";
   if (path.startsWith("/category/") || path.startsWith("/categories/")) return "category";
@@ -215,65 +214,6 @@ function SearchFallback() {
         <span className="tvos-skel" style={{ width: 180, height: 22, borderRadius: 9 }} aria-hidden="true" />
 
         <TvSkeletonPosterGrid count={12} heading={false} label="Loading search results" />
-      </div>
-    </div>
-  );
-}
-
-/* ── Music ───────────────────────────────────────────────────────────────
-   Mirrors MusicApp: glass sidebar with the Music wordmark and five tabs,
-   search shell + square album grid in the main column. */
-function MusicFallback() {
-  return (
-    <div className="tvos-split-280 tvos-music-skeleton">
-      <aside className="liquid-glass-sidebar tvos-music-sidebar--skeleton" aria-hidden="true">
-        <span className="tvos-skel" style={{ width: "58%", height: 30, marginBottom: 8 }} />
-        {Array.from({ length: 5 }, (_, index) => (
-          <span
-            className="tvos-skel"
-            key={index}
-            style={{ width: "100%", height: 46, borderRadius: 999 }}
-          />
-        ))}
-        <span
-          className="tvos-skel"
-          style={{ width: "100%", height: 1, marginBlock: 8, borderRadius: 0 }}
-        />
-        <span className="tvos-skel" style={{ width: "84%", height: 46, borderRadius: 999 }} />
-      </aside>
-
-      <div className="tvos-music-main--skeleton">
-        <span className="tvos-skel" style={{ width: "100%", height: 58, borderRadius: 999 }} />
-        <div
-          className="liquid-glass-surface tvos-music-engine--skeleton"
-          style={{
-            borderRadius: 28,
-            padding: "26px 32px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 24,
-            flexShrink: 0,
-          }}
-          aria-hidden="true"
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
-            <span className="tvos-skel" style={{ width: 190, height: 13, borderRadius: 7 }} />
-            <span className="tvos-skel" style={{ width: "min(420px, 58vw)", height: 32, borderRadius: 10 }} />
-            <span className="tvos-skel" style={{ width: "min(560px, 64vw)", height: 14 }} />
-          </div>
-          <div style={{ display: "flex", gap: 14, flexShrink: 0 }}>
-            <span className="tvos-skel" style={{ width: 156, height: 52, borderRadius: 999 }} />
-            <span className="tvos-skel" style={{ width: 196, height: 52, borderRadius: 999 }} />
-          </div>
-        </div>
-        <span className="tvos-skel" style={{ width: 220, height: 24, borderRadius: 9 }} aria-hidden="true" />
-        <TvSkeletonPosterGrid
-          count={10}
-          cardAspect="square"
-          heading={false}
-          label="Loading Apple Music"
-        />
       </div>
     </div>
   );
@@ -546,7 +486,6 @@ const SHAPES = {
   home: HomeFallback,
   provider: ProviderFallback,
   search: SearchFallback,
-  music: MusicFallback,
   settings: SettingsFallback,
   watchlist: WatchlistFallback,
   history: HistoryFallback,

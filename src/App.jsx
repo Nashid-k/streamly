@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { MotionConfig } from "framer-motion";
 import { BrowserRouter as Router } from "react-router-dom";
 import GlobalShortcuts from "./components/GlobalShortcuts";
 import Layout from "./app/Layout";
@@ -8,12 +9,14 @@ import { startRouteWarmup } from "./app/routeWarmup";
 function App() {
   useEffect(() => startRouteWarmup(), []);
   return (
-    <Router>
-      <GlobalShortcuts />
-      <Layout>
-        <AppRoutes />
-      </Layout>
-    </Router>
+    <MotionConfig reducedMotion="user">
+      <Router>
+        <GlobalShortcuts />
+        <Layout>
+          <AppRoutes />
+        </Layout>
+      </Router>
+    </MotionConfig>
   );
 }
 

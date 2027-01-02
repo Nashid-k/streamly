@@ -14,7 +14,6 @@ export const ROUTES = Object.freeze({
   SERIES: "/series",
   SERIES_ALIAS: "/shows",
   SEARCH: "/search",
-  MUSIC: "/music",
   PROVIDERS: "/providers",
   PROVIDER_DETAIL: "/providers/:providerId",
   LEGACY_PROVIDER: "/provider",
@@ -101,7 +100,6 @@ export function buildPersonHref(personOrId, maybeName) {
 
 export function buildProviderHref(appOrId) {
   if (appOrId && typeof appOrId === "object") {
-    if (appOrId.id === "apple-music") return ROUTES.MUSIC;
     if (appOrId.id === "settings") return ROUTES.SETTINGS;
     const slug = appOrId.id || PROVIDER_SLUG_BY_TMDB_ID[appOrId.tmdbProviderId];
     if (slug) return `/providers/${encodeURIComponent(String(slug))}`;
@@ -111,7 +109,6 @@ export function buildProviderHref(appOrId) {
   }
   const key = String(appOrId || "").trim();
   if (!key) return ROUTES.PROVIDERS;
-  if (key === "apple-music" || key === "music") return ROUTES.MUSIC;
   if (key === "settings") return ROUTES.SETTINGS;
   const mappedSlug = PROVIDER_SLUG_BY_TMDB_ID[key] || key;
   return `/providers/${encodeURIComponent(mappedSlug)}`;
@@ -182,7 +179,6 @@ export function isTvosViewportRoute(pathname = "") {
     pathname === ROUTES.SERIES ||
     pathname === ROUTES.SERIES_ALIAS ||
     pathname === ROUTES.SEARCH ||
-    pathname === ROUTES.MUSIC ||
     pathname === ROUTES.SETTINGS ||
     pathname === ROUTES.SETTINGS_ALIAS ||
     pathname === ROUTES.WATCHLIST ||

@@ -92,13 +92,6 @@ export const APPS: AppDefinition[] = [
     topShelfType: 'none',
   },
   {
-    id: 'apple-music',
-    name: 'Music',
-    inDock: false,
-    brandColor: '#ff375f',
-    topShelfType: 'none',
-  },
-  {
     id: 'youtube-premium',
     name: 'YouTube Premium',
     inDock: false,

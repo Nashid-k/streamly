@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "../tvos/styles/appletv-player.css";
 import "../styles/apple-player.css";
+import "../design-system/cinema-player.css";
 import { buildAudioTrackList, languageNameFromCode } from "../utils/audioLabels";
 import { prefetchSources, warmResolve } from "../api/warmResolve";
 import {

@@ -7,7 +7,6 @@ import { movieService } from "../api/movieService";
 import HomeCard from "../components/home/HomeCard";
 import MovieCardSkeleton from "../components/MovieCardSkeleton";
 import DiscoveryRails from "../components/DiscoveryRails";
-import AmbientBackground from "../components/AmbientBackground";
 import ErrorBoundary from "../components/ErrorBoundary";
 import Button from "../components/Button";
 import Chip from "../components/Chip";
@@ -111,12 +110,8 @@ export default function GenrePage() {
         title={`${genre || "Genre"} Movies & TV Shows`}
         description={`Browse the best ${genre} movies and TV shows streaming now on Streamly.`}
       />
-      {/* Ambient background — banner-at-the-time gradient blur, like the watch page */}
-      <AmbientBackground
-        src={results[0]?.backdropUrl || results[0]?.posterUrl || results[0]?.poster}
-      />
 
-      <div ref={pageRef} className="main-content content-page content-page--genre">
+      <div ref={pageRef} className="st-legacy-wrap main-content content-page content-page--genre">
         <div className="content-page__inner">
           {/* Header */}
           <ContentPageHeader

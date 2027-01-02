@@ -1,0 +1,49 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import OfflineBanner from "../components/OfflineBanner";
+import { CommandPalette } from "./CommandPalette";
+import { StudioFooter } from "./StudioFooter";
+import { TopNav } from "./TopNav";
+
+export function StudioShell({ children, mainRef }) {
+  const { pathname } = useLocation();
+  const shellRef = useRef(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  const handleScroll = useCallback((e) => {
+    setScrolled(e.currentTarget.scrollTop > 28);
+  }, []);
+
+  useEffect(() => {
+    if (shellRef.current) {
+      shellRef.current.scrollTop = 0;
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  return (
+    <div ref={shellRef} className="st-shell" onScroll={handleScroll}>
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      <TopNav scrolled={scrolled} onOpenPalette={() => setPaletteOpen(true)} />
+      <OfflineBanner />
+      <main ref={mainRef} id="main-content" tabIndex={-1} className="st-main">
+        {children}
+      </main>
+      <StudioFooter />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+    </div>
+  );
+}

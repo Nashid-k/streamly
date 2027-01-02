@@ -1,0 +1,67 @@
+/* ==========================================================================
+   Streamly v3 — Editorial Studio-Cinema Design Tokens
+   Obsidian canvas · Hairline geometry · Signal Vermilion accent
+   Zero Apple / tvOS Liquid Glass.
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces */
+  --st-bg: #09090b;
+  --st-bg-subtle: #0d0d10;
+  --st-surface: #111114;
+  --st-surface-2: #16161a;
+  --st-elevated: #1c1c21;
+  --st-overlay: rgba(9, 9, 11, 0.88);
+
+  /* Hairline Borders */
+  --st-border: rgba(255, 255, 255, 0.08);
+  --st-border-subtle: rgba(255, 255, 255, 0.05);
+  --st-border-strong: rgba(255, 255, 255, 0.16);
+
+  /* Typography Ink */
+  --st-ink: #f4f4f5;
+  --st-ink-secondary: #a1a1aa;
+  --st-ink-muted: #71717a;
+  --st-ink-faint: #52525b;
+
+  /* Brand Accent (provider routes override --st-accent locally) */
+  --st-accent: #ff4d2e;
+  --st-accent-hover: #ff6247;
+  --st-accent-soft: rgba(255, 77, 46, 0.14);
+  --st-accent-border: rgba(255, 77, 46, 0.35);
+  --st-accent-ink: #ffffff;
+
+  /* Status */
+  --st-success: #22c55e;
+  --st-warning: #f59e0b;
+  --st-danger: #ef4444;
+
+  /* Type Families */
+  --st-font-display: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif;
+  --st-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --st-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Geometry */
+  --st-radius-xs: 4px;
+  --st-radius-sm: 6px;
+  --st-radius-md: 10px;
+  --st-radius-lg: 14px;
+  --st-radius-xl: 20px;
+  --st-radius-pill: 9999px;
+
+  /* Layout */
+  --st-nav-height: 64px;
+  --st-gutter: clamp(20px, 3.5vw, 56px);
+  --st-max-width: 1680px;
+
+  /* Elevation (matte dark shadows, no frosted blur slabs) */
+  --st-shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --st-shadow-overlay: 0 24px 64px rgba(0, 0, 0, 0.72);
+
+  /* Z-Layers */
+  --st-z-base: 1;
+  --st-z-nav: 100;
+  --st-z-popover: 200;
+  --st-z-modal: 300;
+  --st-z-palette: 400;
+}

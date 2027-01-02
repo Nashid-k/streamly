@@ -7,7 +7,41 @@ import Header from "./Header";
 import MobileBottomNav from "./MobileBottomNav";
 import { useScrollRestoration } from "../hooks/useScrollRestoration";
 import { useDetailPopGuard } from "../hooks/useDetailView";
-import { isTvosViewportRoute } from "../constants/routes";
+import {
+  ROUTES,
+  isCollectionsRoute,
+  isPersonRoute,
+  isProviderRoute,
+  isTitleRoute,
+  isTvosViewportRoute,
+} from "../constants/routes";
+import { StudioShell } from "../shell/StudioShell";
+
+function isStudioV3Route(pathname = "") {
+  return (
+    pathname === ROUTES.HOME ||
+    pathname === ROUTES.DISCOVER ||
+    pathname === ROUTES.MOVIES ||
+    pathname === ROUTES.SERIES ||
+    pathname === ROUTES.SERIES_ALIAS ||
+    pathname === ROUTES.SEARCH ||
+    pathname === ROUTES.WATCHLIST ||
+    ROUTES.WATCHLIST_ALIASES.includes(pathname) ||
+    pathname === ROUTES.HISTORY ||
+    pathname === ROUTES.HISTORY_ALIAS ||
+    pathname === ROUTES.SETTINGS ||
+    pathname === ROUTES.SETTINGS_ALIAS ||
+    pathname === ROUTES.VERIFY_EMAIL ||
+    isProviderRoute(pathname) ||
+    isTitleRoute(pathname) ||
+    isPersonRoute(pathname) ||
+    isCollectionsRoute(pathname) ||
+    pathname.startsWith("/category/") ||
+    pathname.startsWith("/categories/") ||
+    pathname.startsWith("/genre/") ||
+    pathname.startsWith("/genres/")
+  );
+}
 
 function Layout({ children }) {
   useScrollRestoration();
@@ -41,6 +75,9 @@ function Layout({ children }) {
   /* The transition key is the PATH, never the full URL, so query-string
      updates (live search, settings tabs, episode picks) never remount chrome. */
   const routeKey = location.pathname;
+  if (isStudioV3Route(routeKey)) {
+    return <StudioShell mainRef={mainRef}>{children}</StudioShell>;
+  }
   const isTvosRoute = isTvosViewportRoute(routeKey);
 
   return (

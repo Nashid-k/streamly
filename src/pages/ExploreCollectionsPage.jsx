@@ -2,7 +2,6 @@ import React, { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { CloudOff, FolderOpen, RotateCcw, ArrowLeft } from "lucide-react";
-import AmbientBackground from "../components/AmbientBackground";
 import SEO from "../components/SEO";
 import { ROUTES, buildCollectionHref } from "../constants/routes";
 import { useI18n } from "../i18n";
@@ -68,7 +67,7 @@ export default function ExploreCollectionsPage() {
       : collection.itemCount ?? 0;
 
   return (
-    <AmbientBackground fallback>
+    <div className="st-page-container">
       <SEO title={t("explore.title")} description={t("explore.subtitle")} noindex />
       <div className="main-content content-page content-page--collection">
         <div className="content-page__inner">
@@ -86,7 +85,7 @@ export default function ExploreCollectionsPage() {
           </header>
 
           {loadError && (
-            <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 md:p-5 backdrop-blur-xl">
+            <div className="flex flex-col items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4 md:p-5">
               <div className="flex items-center gap-2 text-sm font-medium text-red-300">
                 <CloudOff size={16} />
                 {t("explore.errorTitle")}
@@ -95,7 +94,7 @@ export default function ExploreCollectionsPage() {
               <button
                 type="button"
                 onClick={() => refetch()}
-                className="browse-pill glass"
+                className="st-btn st-btn-ghost"
               >
                 <RotateCcw size={14} />
                 {t("explore.retry")}
@@ -121,7 +120,7 @@ export default function ExploreCollectionsPage() {
                 <div key={collection.publicId}>
                   <Link
                     to={buildCollectionHref(collection.publicId)}
-                    className="flex items-center gap-3.5 rounded-[18px] border border-white/10 bg-white/[0.045] p-4 backdrop-blur-xl transition-colors duration-300 hover:bg-white/[0.09] hover:border-white/20"
+                    className="flex items-center gap-3.5 rounded-lg border border-white/10 bg-[#121216] p-4 transition-colors duration-200 hover:bg-[#1a1a20] hover:border-white/20"
                   >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.07]">
                       <FolderOpen size={18} />
@@ -143,6 +142,6 @@ export default function ExploreCollectionsPage() {
           )}
         </div>
       </div>
-    </AmbientBackground>
+    </div>
   );
 }

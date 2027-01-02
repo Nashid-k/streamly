@@ -18,6 +18,5 @@ export const pageLoaders = {
   history: () => import("../pages/HistoryPage"),
   settings: () => import("../pages/SettingsPage"),
   provider: () => import("../pages/ProviderPage"),
-  music: () => import("../pages/MusicPage"),
   notFound: () => import("../pages/NotFoundPage"),
 };

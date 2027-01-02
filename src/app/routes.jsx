@@ -28,7 +28,6 @@ const PublicCollectionPage = lazy(pageLoaders.publicCollection);
 const HistoryPage = lazy(pageLoaders.history);
 const SettingsPage = lazy(pageLoaders.settings);
 const ProviderPage = lazy(pageLoaders.provider);
-const MusicPage = lazy(pageLoaders.music);
 const NotFoundPage = lazy(pageLoaders.notFound);
 // Not lazy, unlike its neighbours: this page is the first paint after clicking a
 // link in an email, and a second Suspense flash before "Confirm my email" is
@@ -65,7 +64,6 @@ function AppRoutes() {
           <Route path={ROUTES.SERIES} element={<DiscoveryPage key="series" mode="series" />} />
           <Route path={ROUTES.MOVIES} element={<DiscoveryPage key="movies" mode="movies" />} />
           <Route path={ROUTES.SEARCH} element={<SearchPage />} />
-          <Route path={ROUTES.MUSIC} element={<MusicPage />} />
 
           {/* Streaming providers (canonical slugged `/providers/:providerId`, legacy `/provider` kept alive) */}
           <Route path={ROUTES.PROVIDERS} element={<ProviderPage />} />

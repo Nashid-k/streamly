@@ -17,7 +17,6 @@ describe("RouteFallback shapeFor", () => {
     ["/providers", "provider"],
     ["/providers/netflix", "provider"],
     ["/search", "search"],
-    ["/music", "music"],
     ["/settings", "settings"],
     ["/preferences", "settings"],
     ["/watchlist", "watchlist"],
@@ -46,7 +45,7 @@ describe("RouteFallback shapeFor", () => {
 
   it("ignores a trailing slash on a route path", () => {
     expect(shapeFor("/movies/")).toBe("provider");
-    expect(shapeFor("/music/")).toBe("music");
+    expect(shapeFor("/settings/")).toBe("settings");
   });
 });
 
@@ -55,7 +54,6 @@ describe("RouteFallback rendering", () => {
     ["/", ".tvos-home-screen--skeleton"],
     ["/discover", ".tvos-provider-skeleton"],
     ["/search", ".tvos-search-skeleton"],
-    ["/music", ".tvos-music-skeleton"],
     ["/settings", ".tvos-settings-skeleton"],
     ["/watchlist", ".tvos-watchlist-page"],
     ["/history", ".content-page--library"],

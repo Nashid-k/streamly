@@ -149,9 +149,9 @@ describe("getPersonDetails & PersonDetailsPage", () => {
     expect(screen.getAllByText("Interstellar").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Horizon Protocol").length).toBeGreaterThan(0);
 
-    const ppRoot = container.querySelector(".pp-root");
-    expect(ppRoot).toBeTruthy();
-    expect(ppRoot.getAttribute("tabindex")).toBe("-1");
+    const pageRoot = container.querySelector(".st-page-container");
+    expect(pageRoot).toBeTruthy();
+    expect(pageRoot.getAttribute("tabindex")).toBe("-1");
 
     fireEvent.click(screen.getByRole("button", { name: /^Crew/i }));
     expect(screen.getAllByText("Interstellar").length).toBeGreaterThan(0);

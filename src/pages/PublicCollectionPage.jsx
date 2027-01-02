@@ -2,7 +2,6 @@ import React, { useEffect, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CloudOff, FolderOpen, RotateCcw } from "lucide-react";
-import AmbientBackground from "../components/AmbientBackground";
 import HomeCard from "../components/home/HomeCard";
 import MovieCardSkeleton from "../components/MovieCardSkeleton";
 import SEO from "../components/SEO";
@@ -104,7 +103,7 @@ export default function PublicCollectionPage() {
 
   if (remoteError && !collection) {
     return (
-      <AmbientBackground>
+      <div className="st-page-container">
         <SEO title={seoTitle} description={seoDescription} />
         <div className="main-content content-page content-page--collection">
           <div className="content-page__inner">
@@ -114,7 +113,7 @@ export default function PublicCollectionPage() {
                 {t("explore.title")}
               </Link>
             </div>
-            <div className="flex flex-col items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 md:p-5 backdrop-blur-xl">
+            <div className="flex flex-col items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4 md:p-5">
               <div className="flex items-center gap-2 text-sm font-medium text-red-300">
                 <CloudOff size={16} />
                 {t("explore.errorTitle")}
@@ -123,7 +122,7 @@ export default function PublicCollectionPage() {
               <button
                 type="button"
                 onClick={() => remoteQuery.refetch()}
-                className="browse-pill glass"
+                className="st-btn st-btn-ghost"
               >
                 <RotateCcw size={14} />
                 {t("explore.retry")}
@@ -131,14 +130,14 @@ export default function PublicCollectionPage() {
             </div>
           </div>
         </div>
-      </AmbientBackground>
+      </div>
     );
   }
 
   if (!collection) {
     // Remote lookup still in flight — show a skeleton, never a blank null.
     return (
-      <AmbientBackground>
+      <div className="st-page-container">
         <SEO title={seoTitle} description={seoDescription} />
         <div className="main-content content-page content-page--collection" aria-busy="true">
           <div className="content-page__inner">
@@ -158,7 +157,7 @@ export default function PublicCollectionPage() {
             </div>
           </div>
         </div>
-      </AmbientBackground>
+      </div>
     );
   }
 
@@ -166,7 +165,7 @@ export default function PublicCollectionPage() {
   const itemsMissing = !local && itemCount > 0 && items.length < itemCount;
 
   return (
-    <AmbientBackground>
+    <div className="st-page-container">
       <SEO title={seoTitle} description={seoDescription} />
       <div className="main-content content-page content-page--collection">
         <div className="content-page__inner">
@@ -229,6 +228,6 @@ export default function PublicCollectionPage() {
           )}
         </div>
       </div>
-    </AmbientBackground>
+    </div>
   );
 }

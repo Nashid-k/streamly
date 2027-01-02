@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { movieService } from "../api/movieService";
 import HomeCard from "../components/home/HomeCard";
 import MovieCardSkeleton from "../components/MovieCardSkeleton";
-import AmbientBackground from "../components/AmbientBackground";
 import ErrorBoundary from "../components/ErrorBoundary";
 import ContentPageHeader from "../components/ContentPageHeader";
 import EmptyState from "../components/EmptyState";
@@ -224,15 +223,8 @@ export default function CategoryPage() {
   const visibleMovies = allMovies.slice(0, visibleCount);
 
   return (
-    <div ref={pageRef} className="main-content content-page content-page--collection">
+    <div ref={pageRef} className="st-legacy-wrap main-content content-page content-page--collection">
       {seo}
-      <AmbientBackground
-        src={
-          visibleMovies[0]?.backdropUrl ||
-          visibleMovies[0]?.posterUrl ||
-          visibleMovies[0]?.poster
-        }
-      />
       <div className="content-page__inner">
       <ContentPageHeader
         eyebrow="Collection"

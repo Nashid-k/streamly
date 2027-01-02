@@ -1,28 +1,21 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import React, { useCallback, useMemo } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import SEO from "../components/SEO";
 import NotFoundPage from "./NotFoundPage";
-import { ROUTES } from "../constants/routes";
 import { APPS } from "../tvos/data/apps";
-import { ProviderApp } from "../tvos/components/ProviderApp";
-import { FocusProvider, useFocusActions } from "../tvos/focus/FocusManager";
+import { ProvidersIndexView } from "../features/providers/ProvidersIndexView";
+import { ProviderCatalogView } from "../features/providers/ProviderCatalogView";
 import { buildTitlePath, buildWatchPath } from "../tvos/streamlyBridge";
 
 const VALID_TABS = new Set(["home", "movies", "tv"]);
 
-function ProviderShell() {
+export default function ProviderPage() {
   const { providerId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const location = useLocation();
-  const [animateEntrance] = useState(() => location.key !== "default");
   const navigate = useNavigate();
-  const { setSystemCallbacks } = useFocusActions();
 
-  // `/providers` with no slug is the provider hub (Apple TV+ leads it); an
-  // explicit slug must resolve to a real provider, or the URL is a lie and the
-  // visitor gets a truthful 404 instead of some other provider's catalogue.
   const app = useMemo(() => {
-    if (!providerId) return APPS[0];
+    if (!providerId) return null;
     return (
       APPS.find(
         (a) =>
@@ -50,18 +43,7 @@ function ProviderShell() {
     [setSearchParams],
   );
 
-  useEffect(() => {
-    if (!app) return undefined;
-    setSystemCallbacks({
-      onBack: () => {
-        if (location.key !== "default") navigate(-1);
-        else navigate(ROUTES.HOME);
-        return true;
-      },
-    });
-  }, [app, location.key, navigate, setSystemCallbacks]);
-
-  const handlePlayMedia = useCallback(
+  const handlePlayTitle = useCallback(
     (item) => {
       const { path, state } = buildWatchPath(item);
       navigate(path, { state });
@@ -69,7 +51,7 @@ function ProviderShell() {
     [navigate],
   );
 
-  const handleMoreInfo = useCallback(
+  const handleSelectTitle = useCallback(
     (item) => {
       const { path, state } = buildTitlePath(item);
       navigate(path, { state });
@@ -77,33 +59,27 @@ function ProviderShell() {
     [navigate],
   );
 
+  if (!providerId) {
+    return (
+      <>
+        <SEO title="Providers" />
+        <ProvidersIndexView />
+      </>
+    );
+  }
+
   if (!app) return <NotFoundPage />;
 
   return (
     <>
       <SEO title={app.name} />
-      <div className="tvos-stage">
-        <div className="tvos-app-transition" data-anim={animateEntrance ? "entering" : undefined}>
-          <ProviderApp
-            app={app}
-            initialTab={initialTab}
-            catalogMode="provider"
-            onTabChange={handleTabChange}
-            onPlayMedia={handlePlayMedia}
-            onMoreInfo={handleMoreInfo}
-            onOpenSearch={() => navigate(ROUTES.SEARCH)}
-            onClose={() => navigate(ROUTES.HOME)}
-          />
-        </div>
-      </div>
+      <ProviderCatalogView
+        app={app}
+        initialTab={initialTab}
+        onTabChange={handleTabChange}
+        onSelectTitle={handleSelectTitle}
+        onPlayTitle={handlePlayTitle}
+      />
     </>
-  );
-}
-
-export default function ProviderPage() {
-  return (
-    <FocusProvider initialScope="app-provider">
-      <ProviderShell />
-    </FocusProvider>
   );
 }

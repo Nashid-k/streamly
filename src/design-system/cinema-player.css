@@ -1,0 +1,93 @@
+/* ============================================================================
+ * Streamly v3 — Cinema Player Theme (Editorial Obsidian + Signal Vermilion)
+ * Removes Apple Liquid Glass blur/specular chrome in favor of crisp matte
+ * studio controls with hairline borders and high-contrast typography.
+ * ========================================================================= */
+
+.np-apple {
+  background: #09090b;
+  font-family: var(--st-font-sans, "Inter", system-ui, sans-serif);
+  color: #f4f4f5;
+}
+
+.np-apple .liquid-glass,
+.np-apple .glass-track {
+  background: rgba(17, 17, 20, 0.88) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+}
+
+.np-apple .ap-orb-btn {
+  background: rgba(17, 17, 20, 0.86) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease !important;
+}
+
+.np-apple .ap-orb-btn:hover,
+.np-apple .ap-orb-btn.is-focused {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.34) !important;
+  color: #ffffff !important;
+  transform: none !important;
+}
+
+.np-apple .ap-pill-btn,
+.np-apple .ap-mode-pill {
+  background: rgba(17, 17, 20, 0.88) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  font-family: var(--st-font-sans, "Inter", system-ui, sans-serif) !important;
+  letter-spacing: -0.01em !important;
+}
+
+.np-apple .ap-pill-btn:hover,
+.np-apple .ap-mode-pill:hover,
+.np-apple .ap-pill-btn.is-focused,
+.np-apple .ap-mode-pill.is-focused {
+  background: #ff4d2e !important;
+  border-color: #ff4d2e !important;
+  color: #09090b !important;
+}
+
+.np-apple .ap-liquid-hover-invert:hover {
+  background: #f4f4f5 !important;
+  color: #09090b !important;
+  border-color: #f4f4f5 !important;
+}
+
+.np-apple .text-mono-time {
+  font-family: var(--st-font-mono, "JetBrains Mono", monospace) !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: 0.02em !important;
+}
+
+.np-apple .tv-focus:focus-visible,
+.np-apple .tv-focus.is-focused {
+  outline: 2px solid #ff4d2e !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+}
+
+.np-apple .ap-cold-open {
+  background: #09090b !important;
+}
+
+.np-apple .np-apple-loader {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  border-top-color: #ff4d2e !important;
+}
+
+.np-apple .np-subtitle-line {
+  font-family: var(--st-font-sans, "Inter", system-ui, sans-serif) !important;
+  letter-spacing: -0.005em !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9) !important;
+}
