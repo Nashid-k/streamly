@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { IconBack, IconCheck, IconKeyboard, IconServer } from "./icons";
 
+const MENU_SPRING = { type: "spring", stiffness: 420, damping: 32, mass: 0.8 };
 const EASE = [0.22, 1, 0.36, 1];
 
 export function CinemaTopBar({
@@ -30,16 +31,19 @@ export function CinemaTopBar({
   return (
     <header className="sc-topbar">
       <div className="sc-topbar-left">
-        <button
+        <motion.button
           type="button"
           data-player-control-surface="true"
+          whileHover={{ x: -2 }}
+          whileTap={{ scale: 0.95 }}
+          transition={{ duration: 0.14, ease: EASE }}
           onClick={onBack}
           aria-label="Back"
           className="sc-back-btn"
         >
           <IconBack size={17} />
           <span className="sc-back-label">Back</span>
-        </button>
+        </motion.button>
 
         {title ? (
           <>
@@ -72,8 +76,9 @@ export function CinemaTopBar({
       <div className="sc-topbar-right" data-player-control-surface="true">
         <div className="sc-top-rail">
           {typeof onToggleMode === "function" ? (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.95 }}
               onClick={onToggleMode}
               aria-label="Switch player mode"
               className="sc-rail-btn"
@@ -83,23 +88,25 @@ export function CinemaTopBar({
                 aria-hidden="true"
               />
               <span>{playerMode === "embed" ? "Embed" : "Streamly"}</span>
-            </button>
+            </motion.button>
           ) : null}
 
           {typeof onToggleShortcuts === "function" ? (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.93 }}
               onClick={onToggleShortcuts}
               aria-label="Keyboard shortcuts"
               aria-pressed={shortcutsOpen}
               className={`sc-rail-btn sc-rail-btn--icon ${shortcutsOpen ? "is-active" : ""}`}
             >
               <IconKeyboard size={17} />
-            </button>
+            </motion.button>
           ) : null}
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.95 }}
             onClick={onToggleCloudMenu}
             aria-label="Servers"
             aria-expanded={cloudMenuOpen}
@@ -111,7 +118,7 @@ export function CinemaTopBar({
               className={`sc-live-dot ${cloudBusy ? "is-busy" : ""}`}
               aria-hidden="true"
             />
-          </button>
+          </motion.button>
         </div>
 
         <AnimatePresence>
@@ -120,10 +127,10 @@ export function CinemaTopBar({
               key="sc-server-menu"
               role="menu"
               aria-label="Player servers"
-              initial={{ opacity: 0, y: -8, scale: 0.97 }}
+              initial={{ opacity: 0, y: -10, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: 0.97 }}
-              transition={{ duration: 0.18, ease: EASE }}
+              exit={{ opacity: 0, y: -6, scale: 0.96 }}
+              transition={MENU_SPRING}
               style={{ transformOrigin: "top right" }}
               className="sc-server-menu"
             >
@@ -136,7 +143,7 @@ export function CinemaTopBar({
 
               <div className="sc-menu-list sc-scroll">
                 {subservers.length > 0 ? (
-                  subservers.map((sub) => {
+                  subservers.map((sub, idx) => {
                     const isDisabled = sub.available === false || sub.probing;
                     const dotClass =
                       sub.available === true
@@ -145,12 +152,16 @@ export function CinemaTopBar({
                           ? "sc-dot--off"
                           : "sc-dot--unknown";
                     return (
-                      <button
+                      <motion.button
                         key={sub.key}
                         type="button"
                         role="menuitemradio"
                         aria-checked={sub.selected}
                         disabled={isDisabled}
+                        initial={{ opacity: 0, x: 8 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.16, delay: Math.min(idx * 0.03, 0.18), ease: EASE }}
+                        whileTap={isDisabled ? undefined : { scale: 0.98 }}
                         onClick={() => onPickSubserver?.(sub.key)}
                         className={`sc-option-row ${sub.selected ? "is-selected" : ""}`}
                       >
@@ -169,7 +180,7 @@ export function CinemaTopBar({
                             <span className={`sc-dot ${dotClass}`} aria-hidden="true" />
                           )}
                         </span>
-                      </button>
+                      </motion.button>
                     );
                   })
                 ) : (

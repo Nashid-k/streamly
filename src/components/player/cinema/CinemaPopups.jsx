@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 import { IconCheck, IconChevronLeft, IconChevronRight } from "./icons";
 
 const EASE = [0.22, 1, 0.36, 1];
+const POPUP_SPRING = { type: "spring", stiffness: 420, damping: 32, mass: 0.82 };
+const SEG_SPRING = { type: "spring", stiffness: 480, damping: 36, mass: 0.7 };
 
 const ICON_SIZE_OPTIONS = [
   { value: "sm", label: "Compact" },
@@ -40,10 +42,10 @@ function ScrollList({ scrollKey, children }) {
 function PopupShell({ label, children }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10, scale: 0.97 }}
+      initial={{ opacity: 0, y: 12, scale: 0.955 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 8, scale: 0.97 }}
-      transition={{ duration: 0.18, ease: EASE }}
+      exit={{ opacity: 0, y: 8, scale: 0.96 }}
+      transition={POPUP_SPRING}
       style={{ transformOrigin: "bottom right" }}
       role="dialog"
       aria-label={label}
@@ -57,9 +59,10 @@ function PopupShell({ label, children }) {
 
 function OptionRow({ selected, onSelect, label, meta, description, disabled }) {
   return (
-    <button
+    <motion.button
       type="button"
       disabled={disabled}
+      whileTap={disabled ? undefined : { scale: 0.985 }}
       onClick={disabled ? undefined : onSelect}
       aria-pressed={selected}
       className={`sc-option-row ${selected ? "is-selected" : ""}`}
@@ -75,15 +78,25 @@ function OptionRow({ selected, onSelect, label, meta, description, disabled }) {
       {meta || selected ? (
         <span className="sc-option-meta">
           {meta ? <span className="truncate">{meta}</span> : null}
-          {selected ? <IconCheck size={14} /> : null}
+          {selected ? (
+            <motion.span
+              initial={{ scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.16, ease: EASE }}
+              style={{ display: "inline-flex" }}
+            >
+              <IconCheck size={14} />
+            </motion.span>
+          ) : null}
         </span>
       ) : null}
-    </button>
+    </motion.button>
   );
 }
 
 function Seg({ options, value, onChange, ariaLabel, columns = 4 }) {
   const cls = columns === 2 ? "sc-seg--2" : columns === 3 ? "sc-seg--3" : "sc-seg--4";
+  const groupId = String(ariaLabel || "seg").toLowerCase().replace(/[^a-z0-9]+/g, "-");
   return (
     <div className={`sc-seg ${cls}`} role="radiogroup" aria-label={ariaLabel}>
       {options.map((o) => {
@@ -97,7 +110,14 @@ function Seg({ options, value, onChange, ariaLabel, columns = 4 }) {
             onClick={() => onChange(o.value)}
             className={`sc-seg-btn ${active ? "is-active" : ""}`}
           >
-            {o.label}
+            {active ? (
+              <motion.span
+                layoutId={`sc-seg-pill-${groupId}`}
+                transition={SEG_SPRING}
+                className="sc-seg-pill"
+              />
+            ) : null}
+            <span className="sc-seg-label">{o.label}</span>
           </button>
         );
       })}
@@ -117,7 +137,11 @@ function SwitchRow({ label, checked, onToggle }) {
         onClick={onToggle}
         className={`sc-switch ${checked ? "is-on" : ""}`}
       >
-        <span className="sc-switch-knob" />
+        <motion.span
+          className="sc-switch-knob"
+          animate={{ x: checked ? 16 : 0 }}
+          transition={{ type: "spring", stiffness: 520, damping: 30 }}
+        />
       </button>
     </div>
   );
@@ -126,11 +150,17 @@ function SwitchRow({ label, checked, onToggle }) {
 function BackHeader({ pageLabel, onBack, meta }) {
   return (
     <div className="sc-popup-head">
-      <button type="button" onClick={onBack} className="sc-popup-back">
+      <motion.button
+        type="button"
+        whileHover={{ x: -2 }}
+        whileTap={{ scale: 0.96 }}
+        onClick={onBack}
+        className="sc-popup-back"
+      >
         <IconChevronLeft size={15} />
         <span>Settings</span>
         <span className="sc-popup-back-sub">/ {pageLabel}</span>
-      </button>
+      </motion.button>
       {meta ? <span className="sc-popup-meta">{meta}</span> : null}
     </div>
   );
@@ -213,10 +243,10 @@ export function CinemaSettingsPopup({
         {page === "root" ? (
           <motion.div
             key="sc-root"
-            initial={{ opacity: 0, x: -8 }}
+            initial={{ opacity: 0, x: -12 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -8 }}
-            transition={{ duration: 0.14, ease: EASE }}
+            exit={{ opacity: 0, x: -10 }}
+            transition={{ duration: 0.16, ease: EASE }}
             className="sc-popup-stack"
           >
             <div className="sc-popup-head">
@@ -227,9 +257,10 @@ export function CinemaSettingsPopup({
             </div>
             <div className="sc-option-list">
               {rootRows.map((row) => (
-                <button
+                <motion.button
                   key={row.id}
                   type="button"
+                  whileTap={{ scale: 0.985 }}
                   onClick={() => (row.action ? row.action() : onNavigate?.(row.id))}
                   className="sc-option-row"
                 >
@@ -238,7 +269,7 @@ export function CinemaSettingsPopup({
                     <span className="truncate">{row.value}</span>
                     <IconChevronRight size={14} />
                   </span>
-                </button>
+                </motion.button>
               ))}
             </div>
           </motion.div>
@@ -247,10 +278,10 @@ export function CinemaSettingsPopup({
         {page === "quality" ? (
           <motion.div
             key="sc-quality"
-            initial={{ opacity: 0, x: 10 }}
+            initial={{ opacity: 0, x: 14 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 10 }}
-            transition={{ duration: 0.14, ease: EASE }}
+            transition={{ duration: 0.16, ease: EASE }}
             className="sc-popup-stack"
           >
             <BackHeader pageLabel="Quality" onBack={() => onNavigate?.("root")} meta={qualityValue} />
@@ -300,10 +331,10 @@ export function CinemaSettingsPopup({
         {page === "source" ? (
           <motion.div
             key="sc-source"
-            initial={{ opacity: 0, x: 10 }}
+            initial={{ opacity: 0, x: 14 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 10 }}
-            transition={{ duration: 0.14, ease: EASE }}
+            transition={{ duration: 0.16, ease: EASE }}
             className="sc-popup-stack"
           >
             <BackHeader pageLabel="Source" onBack={() => onNavigate?.("root")} />
@@ -324,10 +355,10 @@ export function CinemaSettingsPopup({
         {page === "playback" ? (
           <motion.div
             key="sc-playback"
-            initial={{ opacity: 0, x: 10 }}
+            initial={{ opacity: 0, x: 14 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 10 }}
-            transition={{ duration: 0.14, ease: EASE }}
+            transition={{ duration: 0.16, ease: EASE }}
             className="sc-popup-stack sc-scroll"
             style={{ maxHeight: "56vh" }}
           >
@@ -370,9 +401,9 @@ export function CinemaSettingsPopup({
             {typeof onToggleMode === "function" ? (
               <div className="sc-switch-row">
                 <span>Player mode</span>
-                <button type="button" onClick={onToggleMode} className="sc-action-btn" style={{ height: 28 }}>
+                <motion.button type="button" whileTap={{ scale: 0.95 }} onClick={onToggleMode} className="sc-action-btn" style={{ height: 28 }}>
                   {playerMode === "embed" ? "Embed" : "Streamly"}
-                </button>
+                </motion.button>
               </div>
             ) : null}
           </motion.div>
@@ -381,10 +412,10 @@ export function CinemaSettingsPopup({
         {page === "appearance" ? (
           <motion.div
             key="sc-appearance"
-            initial={{ opacity: 0, x: 10 }}
+            initial={{ opacity: 0, x: 14 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 10 }}
-            transition={{ duration: 0.14, ease: EASE }}
+            transition={{ duration: 0.16, ease: EASE }}
             className="sc-popup-stack sc-scroll"
             style={{ maxHeight: "56vh" }}
           >
@@ -492,14 +523,16 @@ export function CinemaSubtitlesPopup({
         <div className="sc-popup-divider">
           <span className="sc-section-label">Live Preview</span>
           <div className="sc-sub-preview" aria-hidden="true">
-            <span
+            <motion.span
+              layout
+              transition={{ duration: 0.16, ease: EASE }}
               className={`sc-subtitle-pill sc-subtitle-pill--${
                 bgIndex === 2 ? "solid" : bgIndex === 3 ? "outline" : bgIndex === 0 ? "none" : "glass"
               } sc-sub-${colorName}`}
               style={{ fontSize: sizeIndex === 0 ? 12 : sizeIndex === 2 ? 16 : sizeIndex === 3 ? 18 : 14, padding: "2px 8px" }}
             >
               Sample caption line
-            </span>
+            </motion.span>
           </div>
         </div>
 

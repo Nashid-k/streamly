@@ -866,7 +866,9 @@ export default function ApplePlayerShell(props) {
 
   const hasChaptersTab = chapters.length > 0 || (isSeries && currentSeasonEpisodes.length > 0);
   const effectiveTab = activeTab === "chapters" && !hasChaptersTab ? null : activeTab;
-  const isOverlayOpen = Boolean(panel || effectiveTab || cloudOpen || libraryOpen || hoveringControls);
+  const isOverlayOpen = Boolean(
+    panel || effectiveTab || cloudOpen || libraryOpen || shortcutsOpen || hoveringControls
+  );
   const hideChrome = isPausePreviewVisible || (!controlsVisible && !isOverlayOpen) || isInitialStage;
   const hideTopBar = isPausePreviewVisible || (!controlsVisible && !isInitialStage && !isOverlayOpen);
 
@@ -1732,10 +1734,40 @@ export default function ApplePlayerShell(props) {
                     <CinemaDrawer
                       key="sc-drawer"
                       isSeries={isSeries}
+                      title={displayTitle}
                       infoMeta={[metaLabel, qualityLabel, currentAudioLabel]
                         .filter(Boolean)
                         .join(" · ")}
                       synopsis={synopsis}
+                      backdropUrl={backdropUrl}
+                      posterUrl={posterUrl}
+                      qualityLabel={qualityLabel}
+                      audioLabel={currentAudioLabel}
+                      activeSourceLabel={
+                        sourceRows.find((s) => s.key === effectiveSourceKey)?.label || ""
+                      }
+                      playbackRate={playbackRate}
+                      playerMode={playerMode}
+                      currentChapterTitle={currentChapter?.title || ""}
+                      watchedEpisodes={watchedEpisodes}
+                      season={season}
+                      seasonsAvailable={seasonsAvailable}
+                      onSelectSeason={onSelectSeason}
+                      onOpenLibrary={
+                        isSeries && currentSeasonEpisodes.length > 0
+                          ? () => {
+                              setPausePreview(false);
+                              setActiveTab(null);
+                              setPanel?.(null);
+                              setCloudOpen(false);
+                              setLibraryOpen(true);
+                            }
+                          : undefined
+                      }
+                      onClose={() => {
+                        setActiveTab(null);
+                        poke?.();
+                      }}
                       nextEpisode={nextInSeries}
                       activeTab={effectiveTab}
                       currentSeconds={currentTime}

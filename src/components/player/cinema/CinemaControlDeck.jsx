@@ -32,6 +32,7 @@ function formatTime(seconds) {
 
 const SPEED_CYCLE = [0.75, 1, 1.25, 1.5, 2];
 const EASE = [0.22, 1, 0.36, 1];
+const TAB_SPRING = { type: "spring", stiffness: 460, damping: 34, mass: 0.75 };
 
 export function CinemaControlDeck({
   currentSeconds,
@@ -94,6 +95,7 @@ export function CinemaControlDeck({
   const [volumeHovered, setVolumeHovered] = useState(false);
   const [isDraggingVolume, setIsDraggingVolume] = useState(false);
   const [showRemaining, setShowRemaining] = useState(false);
+  const [skipPulse, setSkipPulse] = useState({ rw: 0, ff: 0 });
 
   const durNum = Number(duration) || 0;
   const curNum = Number(currentSeconds) || 0;
@@ -161,6 +163,8 @@ export function CinemaControlDeck({
     ? `-${formatTime(Math.max(0, durNum - curNum))}`
     : formatTime(durNum);
 
+  const volKey = effectiveVolume === 0 ? "mute" : effectiveVolume < 50 ? "low" : "high";
+
   return (
     <div className="sc-deck" data-player-control-surface="true">
       <div className="sc-popup-anchor">{popupSlot}</div>
@@ -222,10 +226,15 @@ export function CinemaControlDeck({
             {pointerPercent !== null && hoverSeconds !== null ? (
               <motion.div
                 key="sc-preview"
-                initial={{ opacity: 0, y: 6, scale: 0.95, x: "-50%" }}
+                initial={{ opacity: 0, y: 8, scale: 0.94, x: "-50%" }}
                 animate={{ opacity: 1, y: 0, scale: 1, x: "-50%", left: `${clampedPreviewLeft}%` }}
-                exit={{ opacity: 0, y: 4, scale: 0.96, x: "-50%" }}
-                transition={{ duration: 0.14, ease: EASE }}
+                exit={{ opacity: 0, y: 6, scale: 0.95, x: "-50%" }}
+                transition={{
+                  left: { type: "spring", stiffness: 460, damping: 36, mass: 0.7 },
+                  y: { duration: 0.16, ease: EASE },
+                  scale: { duration: 0.16, ease: EASE },
+                  opacity: { duration: 0.12, ease: EASE },
+                }}
                 className="sc-preview-card"
               >
                 <div className="sc-preview-frame">
@@ -264,59 +273,99 @@ export function CinemaControlDeck({
       <div className="sc-controls-row">
         {/* LEFT: Vermilion Play + Prev/Next + Skip + Timecode + Volume */}
         <div className="sc-zone sc-zone--left">
-          <button
+          <motion.button
             type="button"
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ duration: 0.14, ease: EASE }}
             onClick={onTogglePlay}
             aria-label={isPlaying ? "Pause" : "Play"}
             className="sc-play-btn"
           >
-            {isPlaying ? <IconPause size={playSz} /> : <IconPlay size={playSz} />}
-          </button>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={isPlaying ? "pause" : "play"}
+                initial={{ opacity: 0, scale: 0.72, rotate: -10 }}
+                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                exit={{ opacity: 0, scale: 0.72, rotate: 10 }}
+                transition={{ duration: 0.12, ease: EASE }}
+                style={{ display: "inline-flex" }}
+              >
+                {isPlaying ? <IconPause size={playSz} /> : <IconPlay size={playSz} />}
+              </motion.span>
+            </AnimatePresence>
+          </motion.button>
 
           {showEpisodeNav ? (
-            <button
+            <motion.button
               type="button"
+              whileTap={prevDisabled ? undefined : { scale: 0.9, x: -1.5 }}
               disabled={prevDisabled}
               onClick={onPrevEpisode}
               aria-label="Previous episode"
               className="sc-ctrl-btn"
             >
               <IconPrevEp size={17} />
-            </button>
+            </motion.button>
           ) : null}
 
-          <button
+          <motion.button
             type="button"
-            onClick={onRewind10}
+            whileTap={{ scale: 0.9 }}
+            onClick={() => {
+              setSkipPulse((p) => ({ ...p, rw: p.rw + 1 }));
+              onRewind10?.();
+            }}
             aria-label={`Rewind ${skipSeconds} seconds`}
             className="sc-ctrl-btn"
           >
-            <IconSkipBack size={iconSz + 2} label={String(skipSeconds)} />
-          </button>
+            <motion.span
+              key={`rw-${skipPulse.rw}`}
+              initial={skipPulse.rw > 0 ? { rotate: -22 } : false}
+              animate={{ rotate: 0 }}
+              transition={{ type: "spring", stiffness: 380, damping: 20 }}
+              style={{ display: "inline-flex" }}
+            >
+              <IconSkipBack size={iconSz + 2} label={String(skipSeconds)} />
+            </motion.span>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
             onPointerDown={(e) => onForwardHoldStart?.(e)}
             onPointerUp={(e) => onForwardHoldEnd?.(e)}
             onPointerLeave={(e) => onForwardHoldEnd?.(e)}
             onPointerCancel={(e) => onForwardHoldEnd?.(e)}
-            onClick={onForward10}
+            onClick={() => {
+              setSkipPulse((p) => ({ ...p, ff: p.ff + 1 }));
+              onForward10?.();
+            }}
             aria-label={`Forward ${skipSeconds} seconds`}
             className="sc-ctrl-btn"
           >
-            <IconSkipForward size={iconSz + 2} label={String(skipSeconds)} />
-          </button>
+            <motion.span
+              key={`ff-${skipPulse.ff}`}
+              initial={skipPulse.ff > 0 ? { rotate: 22 } : false}
+              animate={{ rotate: 0 }}
+              transition={{ type: "spring", stiffness: 380, damping: 20 }}
+              style={{ display: "inline-flex" }}
+            >
+              <IconSkipForward size={iconSz + 2} label={String(skipSeconds)} />
+            </motion.span>
+          </motion.button>
 
           {showEpisodeNav ? (
-            <button
+            <motion.button
               type="button"
+              whileTap={nextDisabled ? undefined : { scale: 0.9, x: 1.5 }}
               disabled={nextDisabled}
               onClick={onNextEpisode}
               aria-label="Next episode"
               className="sc-ctrl-btn"
             >
               <IconNextEp size={17} />
-            </button>
+            </motion.button>
           ) : null}
 
           {/* Expandable Volume */}
@@ -336,21 +385,33 @@ export function CinemaControlDeck({
               onChangeVolume(Math.min(100, Math.max(0, effectiveVolume + (e.deltaY < 0 ? 5 : -5))));
             }}
           >
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.9 }}
               aria-label={effectiveVolume === 0 ? "Unmute" : "Mute"}
               aria-pressed={effectiveVolume === 0}
               onClick={onToggleMute}
               className={`sc-ctrl-btn ${effectiveVolume === 0 ? "is-active" : ""}`}
             >
-              {effectiveVolume === 0 ? (
-                <IconVolumeMute size={iconSz} />
-              ) : effectiveVolume < 50 ? (
-                <IconVolumeLow size={iconSz} />
-              ) : (
-                <IconVolumeHigh size={iconSz} />
-              )}
-            </button>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={volKey}
+                  initial={{ opacity: 0, scale: 0.78 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.78 }}
+                  transition={{ duration: 0.12, ease: EASE }}
+                  style={{ display: "inline-flex" }}
+                >
+                  {effectiveVolume === 0 ? (
+                    <IconVolumeMute size={iconSz} />
+                  ) : effectiveVolume < 50 ? (
+                    <IconVolumeLow size={iconSz} />
+                  ) : (
+                    <IconVolumeHigh size={iconSz} />
+                  )}
+                </motion.span>
+              </AnimatePresence>
+            </motion.button>
 
             <div className="sc-vol-drawer">
               <div
@@ -397,20 +458,22 @@ export function CinemaControlDeck({
                   <div className="sc-vol-thumb" style={{ left: `${effectiveVolume}%` }} />
                 </div>
               </div>
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.9 }}
                 aria-label={volumeBoost > 1 ? `Volume boost ${volumeBoost}×` : "Cycle volume boost"}
                 onClick={() => onChangeVolumeBoost?.(volumeBoost === 1 ? 1.5 : volumeBoost === 1.5 ? 2 : 1)}
                 className={`sc-boost-chip ${volumeBoost > 1 ? "is-active" : ""}`}
               >
                 {volumeBoost}×
-              </button>
+              </motion.button>
             </div>
           </div>
 
           {/* Inline Timecode */}
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.96 }}
             onClick={() => setShowRemaining((v) => !v)}
             title={showRemaining ? "Show total duration" : "Show remaining time"}
             aria-label={showRemaining ? `Remaining time ${rightTime}` : `Total duration ${rightTime}`}
@@ -419,7 +482,7 @@ export function CinemaControlDeck({
             <span>{formatTime(curNum)}</span>
             <span className="sc-timecode-sep">/</span>
             <span className="sc-timecode-total">{rightTime}</span>
-          </button>
+          </motion.button>
         </div>
 
         {/* CENTER: Info / Episodes Tabs */}
@@ -428,30 +491,32 @@ export function CinemaControlDeck({
             {tabs.map((tab) => {
               const isActive = activePopup === "none" && activeTab === tab.id;
               return (
-                <button
+                <motion.button
                   key={tab.id}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
+                  whileTap={{ scale: 0.95 }}
                   onClick={() => onSelectTab(tab.id)}
                   className={`sc-tab-btn ${isActive ? "is-active" : ""}`}
                 >
                   {isActive ? (
                     <motion.span
                       layoutId="sc-active-tab-pill"
-                      transition={{ duration: 0.2, ease: EASE }}
+                      transition={TAB_SPRING}
                       className="sc-tab-pill"
                     />
                   ) : null}
                   <span className="sc-tab-label">{tab.label}</span>
-                </button>
+                </motion.button>
               );
             })}
           </div>
 
           {isSeries && episodeCount > 0 && typeof onOpenLibrary === "function" ? (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.9 }}
               aria-label="Open episode library"
               onClick={onOpenLibrary}
               title="All Episodes"
@@ -459,73 +524,110 @@ export function CinemaControlDeck({
               style={{ width: 34, height: 34 }}
             >
               <IconEpisodes size={15} />
-            </button>
+            </motion.button>
           ) : null}
         </div>
 
         {/* RIGHT: Speed, Captions, Audio, Settings, PiP, Fullscreen */}
         <div className="sc-zone sc-zone--right">
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.92 }}
             onClick={handleQuickSpeed}
             aria-label={`Playback speed ${Number(playbackRate || 1)}×`}
             title="Click to cycle speed"
             className={`sc-speed-btn ${Math.abs(Number(playbackRate || 1) - 1) > 0.01 ? "is-active" : ""}`}
           >
-            {Number(playbackRate || 1)}×
-          </button>
+            <motion.span
+              key={Number(playbackRate || 1)}
+              initial={{ opacity: 0.4, y: -3 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.14, ease: EASE }}
+              style={{ display: "inline-block" }}
+            >
+              {Number(playbackRate || 1)}×
+            </motion.span>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
             aria-expanded={activePopup === "subtitles"}
             onClick={() => onTogglePopup("subtitles")}
             aria-label="Subtitles"
             className={`sc-ctrl-btn ${activePopup === "subtitles" ? "is-active" : ""}`}
           >
             <IconCaptions size={iconSz} active={activePopup === "subtitles"} />
-            {subtitleEnabled ? <span className="sc-active-bar" aria-hidden="true" /> : null}
-          </button>
+            {subtitleEnabled ? (
+              <motion.span
+                layoutId="sc-sub-dot"
+                className="sc-active-bar"
+                aria-hidden="true"
+              />
+            ) : null}
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
             aria-expanded={activePopup === "audio"}
             onClick={() => onTogglePopup("audio")}
             aria-label="Audio options"
             className={`sc-ctrl-btn ${activePopup === "audio" ? "is-active" : ""}`}
           >
             <IconAudio size={iconSz} />
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
             aria-expanded={activePopup === "settings"}
             onClick={() => onTogglePopup("settings")}
             aria-label="Playback settings"
             className={`sc-ctrl-btn ${activePopup === "settings" ? "is-active" : ""}`}
           >
-            <IconSettings size={iconSz} />
-          </button>
+            <motion.span
+              animate={{ rotate: activePopup === "settings" ? 90 : 0 }}
+              transition={{ type: "spring", stiffness: 360, damping: 24 }}
+              style={{ display: "inline-flex" }}
+            >
+              <IconSettings size={iconSz} />
+            </motion.span>
+          </motion.button>
 
           {pipSupported ? (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.9 }}
               aria-label={pipActive ? "Exit picture-in-picture" : "Picture-in-picture"}
               aria-pressed={pipActive}
               onClick={() => onTogglePip?.()}
               className={`sc-ctrl-btn ${pipActive ? "is-active" : ""}`}
             >
               <IconPip size={iconSz} />
-            </button>
+            </motion.button>
           ) : null}
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
             aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
             onClick={() => onToggleFullscreen?.()}
             className="sc-ctrl-btn"
           >
-            {isFullscreen ? <IconFullscreenExit size={iconSz} /> : <IconFullscreenEnter size={iconSz} />}
-          </button>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={isFullscreen ? "exit" : "enter"}
+                initial={{ opacity: 0, scale: 0.78 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.78 }}
+                transition={{ duration: 0.12, ease: EASE }}
+                style={{ display: "inline-flex" }}
+              >
+                {isFullscreen ? <IconFullscreenExit size={iconSz} /> : <IconFullscreenEnter size={iconSz} />}
+              </motion.span>
+            </AnimatePresence>
+          </motion.button>
         </div>
       </div>
     </div>
