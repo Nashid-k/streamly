@@ -1,0 +1,189 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { IconBack, IconCheck, IconKeyboard, IconServer } from "./icons";
+
+const EASE = [0.22, 1, 0.36, 1];
+
+export function CinemaTopBar({
+  title,
+  subtitle,
+  qualityLabel = "",
+  audioLabel = "",
+  activeSourceLabel = "",
+  cloudMenuOpen,
+  onToggleCloudMenu,
+  onToggleShortcuts,
+  shortcutsOpen = false,
+  subservers = [],
+  subserverHeading = "",
+  onPickSubserver,
+  onBack,
+  cloudBusy = false,
+  onToggleMode,
+  playerMode,
+}) {
+  const backendOwner = subserverHeading
+    ? subserverHeading.replace(/\s*·\s*Backends$/i, "")
+    : "this server";
+
+  const hasSpecs = Boolean(qualityLabel || audioLabel || activeSourceLabel);
+
+  return (
+    <header className="sc-topbar">
+      <div className="sc-topbar-left">
+        <button
+          type="button"
+          data-player-control-surface="true"
+          onClick={onBack}
+          aria-label="Back"
+          className="sc-back-btn"
+        >
+          <IconBack size={17} />
+          <span className="sc-back-label">Back</span>
+        </button>
+
+        {title ? (
+          <>
+            <span className="sc-header-divider" aria-hidden="true" />
+            <div className="sc-header-meta">
+              <div className="sc-header-title-row">
+                {subtitle ? (
+                  <span className="sc-header-eyebrow">{subtitle}</span>
+                ) : null}
+                <h1 className="sc-header-title">{title}</h1>
+              </div>
+              {hasSpecs ? (
+                <div className="sc-header-specs">
+                  {qualityLabel ? (
+                    <span className="sc-spec-tag sc-spec-tag--accent">{qualityLabel}</span>
+                  ) : null}
+                  {audioLabel ? (
+                    <span className="sc-spec-tag">{audioLabel}</span>
+                  ) : null}
+                  {activeSourceLabel ? (
+                    <span className="sc-spec-tag">SRC · {activeSourceLabel}</span>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+      </div>
+
+      <div className="sc-topbar-right" data-player-control-surface="true">
+        <div className="sc-top-rail">
+          {typeof onToggleMode === "function" ? (
+            <button
+              type="button"
+              onClick={onToggleMode}
+              aria-label="Switch player mode"
+              className="sc-rail-btn"
+            >
+              <span
+                className={`sc-live-dot ${playerMode === "embed" ? "is-embed" : ""}`}
+                aria-hidden="true"
+              />
+              <span>{playerMode === "embed" ? "Embed" : "Streamly"}</span>
+            </button>
+          ) : null}
+
+          {typeof onToggleShortcuts === "function" ? (
+            <button
+              type="button"
+              onClick={onToggleShortcuts}
+              aria-label="Keyboard shortcuts"
+              aria-pressed={shortcutsOpen}
+              className={`sc-rail-btn sc-rail-btn--icon ${shortcutsOpen ? "is-active" : ""}`}
+            >
+              <IconKeyboard size={17} />
+            </button>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={onToggleCloudMenu}
+            aria-label="Servers"
+            aria-expanded={cloudMenuOpen}
+            className={`sc-rail-btn ${cloudMenuOpen ? "is-active" : ""}`}
+          >
+            <IconServer size={16} />
+            <span>Servers</span>
+            <span
+              className={`sc-live-dot ${cloudBusy ? "is-busy" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        <AnimatePresence>
+          {cloudMenuOpen ? (
+            <motion.div
+              key="sc-server-menu"
+              role="menu"
+              aria-label="Player servers"
+              initial={{ opacity: 0, y: -8, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.97 }}
+              transition={{ duration: 0.18, ease: EASE }}
+              style={{ transformOrigin: "top right" }}
+              className="sc-server-menu"
+            >
+              <div className="sc-menu-head">
+                <span className="truncate">
+                  {cloudBusy ? "Switching backend…" : subserverHeading || "Backends"}
+                </span>
+                {cloudBusy ? <span className="sc-spinner sc-spinner--sm" aria-hidden="true" /> : null}
+              </div>
+
+              <div className="sc-menu-list sc-scroll">
+                {subservers.length > 0 ? (
+                  subservers.map((sub) => {
+                    const isDisabled = sub.available === false || sub.probing;
+                    const dotClass =
+                      sub.available === true
+                        ? "sc-dot--on"
+                        : sub.available === false
+                          ? "sc-dot--off"
+                          : "sc-dot--unknown";
+                    return (
+                      <button
+                        key={sub.key}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={sub.selected}
+                        disabled={isDisabled}
+                        onClick={() => onPickSubserver?.(sub.key)}
+                        className={`sc-option-row ${sub.selected ? "is-selected" : ""}`}
+                      >
+                        <span className="sc-option-main">
+                          <span className="truncate">{sub.label}</span>
+                          {sub.tag ? (
+                            <span className="sc-option-desc truncate">{sub.tag}</span>
+                          ) : null}
+                        </span>
+                        <span className="sc-option-meta">
+                          {sub.probing ? (
+                            <span className="sc-spinner sc-spinner--sm" aria-hidden="true" />
+                          ) : sub.selected ? (
+                            <IconCheck size={14} />
+                          ) : (
+                            <span className={`sc-dot ${dotClass}`} aria-hidden="true" />
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })
+                ) : (
+                  <p className="sc-popup-empty">
+                    No backends available for {backendOwner}.
+                  </p>
+                )}
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
+    </header>
+  );
+}
+
+export default CinemaTopBar;

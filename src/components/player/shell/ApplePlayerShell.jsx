@@ -10,18 +10,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { CinemaTopBar } from "../cinema/CinemaTopBar";
+import { CinemaCenterHud } from "../cinema/CinemaCenterHud";
+import { CinemaControlDeck } from "../cinema/CinemaControlDeck";
+import { CinemaAudioPopup, CinemaSettingsPopup, CinemaSubtitlesPopup } from "../cinema/CinemaPopups";
+import { CinemaDrawer } from "../cinema/CinemaDrawer";
 import {
-  CenterActionOverlay,
-  ContentDrawer,
-  EpisodeLibraryOverlay,
-  PausePreviewOverlay,
-  ShortcutsModal,
-  SubtitleBanner,
-  TopBar,
-  TransportBar,
-  UpNextCard,
-} from "../apple";
-import { AudioPopup, SettingsPopup, SubtitlesPopup } from "../apple/PlayerPopups";
+  CinemaEpisodeLibrary,
+  CinemaPauseOverlay,
+  CinemaShortcuts,
+  CinemaSubtitleBar,
+  CinemaUpNext,
+} from "../cinema/CinemaOverlays";
 import { FLUID_MORPH_SPRING, LIQUID_EASE, LIQUID_SPRING } from "../apple/motion";
 import FatalBanner from "../chrome/FatalBanner";
 import ResumeCard from "../chrome/ResumeCard";
@@ -1172,7 +1172,7 @@ export default function ApplePlayerShell(props) {
         className={[
           "player",
           "np-root",
-          "np-apple",
+          "sc-root",
           !playing ? "paused" : "",
           ended ? "ended" : "",
           hideChrome && playing && !isPausePreviewVisible ? "idle" : "",
@@ -1232,7 +1232,7 @@ export default function ApplePlayerShell(props) {
             />
 
             {typeof switchFrame === "string" && switchFrame && playerMode !== "embed" ? (
-              <img src={switchFrame} alt="" className="ap-switch-frame" aria-hidden="true" />
+              <img src={switchFrame} alt="" className="sc-switch-frame" aria-hidden="true" />
             ) : null}
           </motion.div>
 
@@ -1253,33 +1253,25 @@ export default function ApplePlayerShell(props) {
                   referrerPolicy="origin"
                 />
                 {!embedLoaded && !embedTimedOut ? (
-                  <div className="np-embed-loader">
-                    <div className="np-apple-loader" aria-hidden="true" />
+                  <div className="sc-embed-loader">
+                    <div className="sc-spinner" aria-hidden="true" />
                   </div>
                 ) : null}
                 {embedTimedOut ? (
-                  <div className="ap-embed-fallback" role="alert">
-                    <div className="liquid-glass ap-embed-card">
-                      <p className="font-headline text-title-md text-dark-on-surface">
+                  <div className="sc-embed-fallback" role="alert">
+                    <div className="sc-embed-card">
+                      <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>
                         Embed player took too long to respond
                       </p>
-                      <p className="font-body text-body-md text-dark-on-surface-variant">
+                      <p style={{ margin: 0, fontSize: 13, color: "var(--sc-text-dim)" }}>
                         Retry loading the embed or switch back to Streamly native playback.
                       </p>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={retryEmbed}
-                          className="ap-upnext-primary-btn font-label text-label-lg"
-                        >
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button type="button" onClick={retryEmbed} className="sc-btn-primary" style={{ height: 36 }}>
                           Retry
                         </button>
                         {typeof onToggleMode === "function" ? (
-                          <button
-                            type="button"
-                            onClick={() => onToggleMode("streamly")}
-                            className="glass-track ap-upnext-dismiss-btn font-label text-label-sm"
-                          >
+                          <button type="button" onClick={() => onToggleMode("streamly")} className="sc-btn-secondary" style={{ height: 36 }}>
                             Use Streamly
                           </button>
                         ) : null}
@@ -1289,7 +1281,7 @@ export default function ApplePlayerShell(props) {
                 ) : null}
               </>
             ) : (
-              <div className="np-embed-empty">This title has no playable embed.</div>
+              <div className="sc-embed-empty">This title has no playable embed.</div>
             )
           ) : null}
         </div>
@@ -1302,41 +1294,28 @@ export default function ApplePlayerShell(props) {
               initial={{ opacity: 1 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.42, ease: LIQUID_EASE }}
-              className="ap-cold-open st-cold-open"
+              transition={{ duration: 0.36, ease: LIQUID_EASE }}
+              className="sc-cold-open"
             >
               {backdropUrl ? (
-                <img
-                  src={backdropUrl}
-                  alt=""
-                  className="st-cold-open-bg"
-                  aria-hidden="true"
-                />
+                <img src={backdropUrl} alt="" className="sc-cold-open-bg" aria-hidden="true" />
               ) : null}
-              <div className="st-cold-open-vignette" aria-hidden="true" />
-              <div className="ap-cold-open-inner st-cold-open-inner">
+              <div className="sc-cold-open-vignette" aria-hidden="true" />
+              <div className="sc-cold-open-inner">
                 {posterUrl ? (
-                  <img
-                    src={posterUrl}
-                    alt={displayTitle}
-                    className="st-cold-open-logo"
-                  />
+                  <img src={posterUrl} alt={displayTitle} className="sc-cold-open-logo" />
                 ) : (
-                  <div className="st-cold-open-title-wrap">
-                    {metaLabel ? (
-                      <span className="st-cold-open-eyebrow">{metaLabel}</span>
-                    ) : null}
-                    <h2 className="st-cold-open-title">{displayTitle}</h2>
+                  <div>
+                    {metaLabel ? <span className="sc-cold-open-eyebrow">{metaLabel}</span> : null}
+                    <h2 className="sc-cold-open-title">{displayTitle}</h2>
                   </div>
                 )}
-                <div className="st-cold-open-bar" aria-hidden="true">
-                  <span className="st-cold-open-bar-fill" />
+                <div className="sc-cold-open-bar" aria-hidden="true">
+                  <span className="sc-cold-open-bar-fill" />
                 </div>
-                <div className="st-cold-open-status">
-                  <span className="np-apple-loader st-cold-open-spinner" aria-hidden="true" />
-                  <p className="st-cold-open-note">
-                    {stageNote || "Preparing stream…"}
-                  </p>
+                <div className="sc-cold-open-status">
+                  <span className="sc-spinner sc-spinner--sm" aria-hidden="true" />
+                  <p style={{ margin: 0 }}>{stageNote || "Preparing stream…"}</p>
                 </div>
               </div>
             </motion.div>
@@ -1351,16 +1330,16 @@ export default function ApplePlayerShell(props) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none"
+              className="sc-buffer-layer"
             >
-              <div className="np-apple-loader" aria-hidden="true" />
+              <div className="sc-spinner" aria-hidden="true" />
             </motion.div>
           ) : null}
         </AnimatePresence>
 
         {/* Overlay */}
         <div
-          className="apple-ui"
+          className="sc-overlay"
           style={playerMode === "embed" ? { pointerEvents: "none" } : undefined}
           onClick={handleStageClick}
           onTouchStart={(e) => {
@@ -1409,25 +1388,21 @@ export default function ApplePlayerShell(props) {
             }
           }}
         >
-          <div
-            className="absolute inset-0 bg-gradient-to-t from-dark-surface-container-lowest/95 via-dark-surface-container-lowest/15 to-transparent pointer-events-none transition-opacity duration-500"
-            style={{ opacity: hideChrome ? 0.3 : 1 }}
-            aria-hidden="true"
-          />
+          <div className="sc-scrim-top" style={{ opacity: hideTopBar ? 0 : 1 }} aria-hidden="true" />
+          <div className="sc-scrim-bottom" style={{ opacity: hideChrome ? 0 : 1 }} aria-hidden="true" />
 
           <motion.div
-            animate={{ opacity: hideTopBar ? 0 : 1, y: hideTopBar ? -16 : 0 }}
-            transition={{ y: LIQUID_SPRING, opacity: { duration: 0.36, ease: LIQUID_EASE } }}
+            animate={{ opacity: hideTopBar ? 0 : 1, y: hideTopBar ? -14 : 0 }}
+            transition={{ y: LIQUID_SPRING, opacity: { duration: 0.28, ease: LIQUID_EASE } }}
             onPointerEnter={() => {
               if (!hideTopBar) setHoveringControls(true);
             }}
             onPointerLeave={() => setHoveringControls(false)}
-            className={`pointer-events-none ${hideTopBar ? "[&_*]:pointer-events-none" : ""}`}
+            className={`sc-topbar-wrap ${hideTopBar ? "[&_*]:pointer-events-none" : ""}`}
           >
-            <TopBar
+            <CinemaTopBar
               title={displayTitle}
               subtitle={metaLabel}
-              showTopTitle={playerMode === "embed"}
               qualityLabel={
                 autoLevel !== false
                   ? currentHeight
@@ -1454,9 +1429,6 @@ export default function ApplePlayerShell(props) {
                 setShortcutsOpen((v) => !v);
                 poke?.();
               }}
-              servers={[]}
-              activeServerKey={effectiveSourceKey}
-              onPickServer={handlePickSource}
               subservers={subservers}
               subserverHeading={subserverHeading}
               onPickSubserver={onPickSubserver}
@@ -1473,7 +1445,7 @@ export default function ApplePlayerShell(props) {
 
           <AnimatePresence>
             {!isPausePreviewVisible && !libraryOpen && !isInitialStage ? (
-              <CenterActionOverlay
+              <CinemaCenterHud
                 key="center-hud"
                 centerAction={centerAction}
                 rewindAction={rewindAction}
@@ -1492,44 +1464,37 @@ export default function ApplePlayerShell(props) {
               {showTopHudPill ? (
                 <motion.div
                   key={hold2x ? "apple-hold2x-hud" : `apple-hud-${hud?.kind}`}
-                  initial={{ opacity: 0, y: -10, scale: 0.96 }}
+                  initial={{ opacity: 0, y: -8, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                  transition={{
-                    ...LIQUID_SPRING,
-                    opacity: { duration: 0.16, ease: LIQUID_EASE },
-                  }}
+                  exit={{ opacity: 0, y: -6, scale: 0.96 }}
+                  transition={{ duration: 0.16, ease: LIQUID_EASE }}
                   aria-live="polite"
-                  className="liquid-glass ap-volume-hud"
+                  className="ap-volume-hud"
                 >
                   {hold2x ? (
-                    <span className="font-mono text-mono-time text-dark-on-surface tabular-nums font-semibold">
-                      2× Speed
-                    </span>
+                    <span>2× Speed</span>
                   ) : hud?.kind === "volume" ? (
                     <>
-                      <span className="font-mono text-mono-time text-dark-on-surface tabular-nums">
+                      <span>
                         {isMuted
                           ? "Muted"
                           : `${Math.round((Number(volume) || 0) * 100)}%${
                               Number(volumeBoost) > 1 ? ` · ${volumeBoost}×` : ""
                             }`}
                       </span>
-                      <div className="relative w-28 h-1.5 rounded-full bg-dark-surface-bright/80 overflow-hidden">
-                        <motion.div
-                          animate={{
+                      <div style={{ position: "relative", width: 96, height: 4, borderRadius: 999, background: "rgba(255,255,255,0.16)", overflow: "hidden" }}>
+                        <div
+                          style={{
+                            position: "absolute",
+                            inset: "0 auto 0 0",
                             width: `${isMuted ? 0 : Math.round((Number(volume) || 0) * 100)}%`,
+                            background: "#ff4d2e",
                           }}
-                          transition={LIQUID_SPRING}
-                          className="absolute inset-y-0 left-0 rounded-full"
-                          style={{ background: "#ff4d2e" }}
                         />
                       </div>
                     </>
                   ) : (
-                    <span className="font-label text-label-sm text-dark-on-surface">
-                      {String(hud?.value || "")}
-                    </span>
+                    <span>{String(hud?.value || "")}</span>
                   )}
                 </motion.div>
               ) : null}
@@ -1541,11 +1506,11 @@ export default function ApplePlayerShell(props) {
             {showUpNext ? (
               <motion.div
                 key="up-next-anchor"
-                className="ap-upnext-anchor"
-                animate={{ bottom: hideChrome ? 32 : 186 }}
+                className="sc-upnext-anchor"
+                animate={{ bottom: hideChrome ? 28 : 138 }}
                 transition={FLUID_MORPH_SPRING}
               >
-                <UpNextCard
+                <CinemaUpNext
                   nextEpisode={nextEpisode}
                   remainingSeconds={upNextRemaining}
                   totalCountdownSeconds={upNextWindow}
@@ -1565,19 +1530,18 @@ export default function ApplePlayerShell(props) {
 
           {/* Bottom stack: subtitles + skip intro stay visible while transport fades out */}
           {playerMode !== "embed" ? (
-            <div className="ap-bottom-stack">
+            <div className="sc-bottom-stack">
               <motion.div
                 animate={{
                   opacity: isPausePreviewVisible || libraryOpen || isInitialStage ? 0 : 1,
                 }}
-                transition={{ opacity: { duration: 0.32, ease: LIQUID_EASE } }}
-                className="ap-subtitle-layer pointer-events-none"
+                transition={{ opacity: { duration: 0.24, ease: LIQUID_EASE } }}
+                className="sc-subtitle-layer pointer-events-none"
                 data-idle={
                   hideChrome && !isPausePreviewVisible && !isInitialStage ? "true" : undefined
                 }
-                data-raised={effectiveTab || libraryOpen ? "true" : undefined}
               >
-                <SubtitleBanner
+                <CinemaSubtitleBar
                   text={visibleSubtitleText}
                   size={SIZE_TO_NAME[[0, 1, 2, 3].includes(Number(subtitleSize)) ? Number(subtitleSize) : 1]}
                   color={activeSubtitleColor}
@@ -1587,23 +1551,19 @@ export default function ApplePlayerShell(props) {
                   hasPopupOpen={activePopup !== "none"}
                   onSkipIntro={doSkipIntro}
                   onSkipOutro={doSkipOutro}
-                  focusedId=""
-                  onFocusId={() => {}}
                 />
               </motion.div>
 
               <motion.div
-                animate={{ opacity: hideChrome ? 0 : 1, y: hideChrome ? 24 : 0 }}
-                transition={{ y: LIQUID_SPRING, opacity: { duration: 0.38, ease: LIQUID_EASE } }}
+                animate={{ opacity: hideChrome ? 0 : 1, y: hideChrome ? 18 : 0 }}
+                transition={{ y: LIQUID_SPRING, opacity: { duration: 0.28, ease: LIQUID_EASE } }}
                 onPointerEnter={() => {
                   if (!hideChrome) setHoveringControls(true);
                 }}
                 onPointerLeave={() => setHoveringControls(false)}
-                className={`ap-transport-wrap ${hideChrome ? "[&_*]:pointer-events-none" : ""}`}
+                className={`sc-deck-wrap ${hideChrome ? "[&_*]:pointer-events-none" : ""}`}
               >
-                <TransportBar
-                  title={displayTitle}
-                  metaLabel={metaLabel}
+                <CinemaControlDeck
                   currentSeconds={currentTime}
                   duration={safeDuration}
                   bufferedRatio={bufferedRatio}
@@ -1617,6 +1577,11 @@ export default function ApplePlayerShell(props) {
                   chapters={chapters}
                   isSeries={isSeries}
                   episodeCount={currentSeasonEpisodes.length}
+                  showEpisodeNav={showEpisodeNav}
+                  prevDisabled={prevDisabled}
+                  nextDisabled={nextDisabled}
+                  onPrevEpisode={goEpPrev}
+                  onNextEpisode={goEpNext}
                   previewUrl={previewUrl}
                   previewBox={previewBox}
                   hoverRatio={hoverRatio}
@@ -1661,12 +1626,15 @@ export default function ApplePlayerShell(props) {
                     togglePip?.();
                     poke?.();
                   }}
+                  isFullscreen={isFullscreen}
+                  onToggleFullscreen={goFullscreen}
+                  volumeBoost={volumeBoost}
+                  onChangeVolumeBoost={onChangeVolumeBoost}
                   popupSlot={
                     <AnimatePresence mode="popLayout" custom={popupDirection}>
                       {activePopup === "settings" ? (
-                        <SettingsPopup
-                          key="apple-settings"
-                          direction={popupDirection}
+                        <CinemaSettingsPopup
+                          key="sc-settings"
                           page={effectiveSettingsPage}
                           onNavigate={handleSettingsNavigate}
                           qualityValue={
@@ -1726,18 +1694,16 @@ export default function ApplePlayerShell(props) {
                       ) : null}
 
                       {activePopup === "audio" ? (
-                        <AudioPopup
-                          key="apple-audio"
-                          direction={popupDirection}
+                        <CinemaAudioPopup
+                          key="sc-audio"
                           rows={audioRows}
                           onPick={handlePickTrack}
                         />
                       ) : null}
 
                       {activePopup === "subtitles" ? (
-                        <SubtitlesPopup
-                          key="apple-subs"
-                          direction={popupDirection}
+                        <CinemaSubtitlesPopup
+                          key="sc-subs"
                           tracks={subtitleLanguages}
                           currentLanguage={activeSubtitleLanguage}
                           fetching={isFetchingSubtitles}
@@ -1759,18 +1725,12 @@ export default function ApplePlayerShell(props) {
                       ) : null}
                     </AnimatePresence>
                   }
-                  focusedId=""
-                  onFocusId={() => {}}
-                  isFullscreen={isFullscreen}
-                  onToggleFullscreen={goFullscreen}
-                  volumeBoost={volumeBoost}
-                  onChangeVolumeBoost={onChangeVolumeBoost}
                 />
 
                 <AnimatePresence>
                   {activePopup === "none" && effectiveTab ? (
-                    <ContentDrawer
-                      key="apple-drawer"
+                    <CinemaDrawer
+                      key="sc-drawer"
                       isSeries={isSeries}
                       infoMeta={[metaLabel, qualityLabel, currentAudioLabel]
                         .filter(Boolean)
@@ -1815,25 +1775,14 @@ export default function ApplePlayerShell(props) {
           {/* Episode library */}
           <AnimatePresence>
             {libraryOpen ? (
-              <EpisodeLibraryOverlay
-                key="apple-library"
+              <CinemaEpisodeLibrary
+                key="sc-library"
                 seasons={seasonsAvailable}
                 season={season}
                 onSelectSeason={(s) => onSelectSeason?.(s)}
                 episodes={currentSeasonEpisodes}
                 currentEpisodeNumber={episode}
                 watchedEpisodes={watchedEpisodes}
-                showEpisodeNav={showEpisodeNav}
-                prevDisabled={prevDisabled}
-                nextDisabled={nextDisabled}
-                onPrevEpisode={() => {
-                  goEpPrev?.();
-                  setLibraryOpen(false);
-                }}
-                onNextEpisode={() => {
-                  goEpNext?.();
-                  setLibraryOpen(false);
-                }}
                 onSelectEpisode={handleSelectEpisode}
                 onClose={() => setLibraryOpen(false)}
               />
@@ -1843,12 +1792,11 @@ export default function ApplePlayerShell(props) {
           {/* Pause preview */}
           <AnimatePresence>
             {isPausePreviewVisible ? (
-              <PausePreviewOverlay
-                key="apple-pause-preview"
+              <CinemaPauseOverlay
+                key="sc-pause-preview"
                 title={displayTitle}
                 metaLabel={metaLabel}
                 synopsis={synopsis}
-                imageUrl={currentChapter?.thumbnailUrl || backdropUrl}
                 chapterTitle={
                   currentChapter?.title || (isSeries ? `Episode ${episode}` : displayTitle)
                 }
@@ -1888,7 +1836,7 @@ export default function ApplePlayerShell(props) {
           ) : null}
 
           {/* Keyboard shortcuts modal */}
-          <ShortcutsModal
+          <CinemaShortcuts
             open={shortcutsOpen}
             onClose={() => setShortcutsOpen(false)}
           />
