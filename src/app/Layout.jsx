@@ -75,7 +75,7 @@ function Layout({ children }) {
   /* The transition key is the PATH, never the full URL, so query-string
      updates (live search, settings tabs, episode picks) never remount chrome. */
   const routeKey = location.pathname;
-  if (isStudioV3Route(routeKey)) {
+  if (isStudioV3Route(routeKey) || !isTvosViewportRoute(routeKey)) {
     return <StudioShell mainRef={mainRef}>{children}</StudioShell>;
   }
   const isTvosRoute = isTvosViewportRoute(routeKey);

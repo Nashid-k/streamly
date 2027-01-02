@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import { SlidersHorizontal } from "lucide-react";
 import { fetchCatalogRailPage } from "../../tvos/services/tmdb";
+import { SPRING_SNAPPY } from "../../design-system/motion";
 import { Button, MediaCard, SkeletonGrid } from "../../ui";
 import { logWarn } from "../../utils/debugLogger";
 
@@ -172,9 +174,23 @@ export function DiscoverView({
                 data-selected={isActive ? "true" : undefined}
                 aria-pressed={isActive}
                 className={`st-mode-tab${isActive ? " is-active" : ""}`}
+                style={{ position: "relative" }}
                 onClick={() => onTabChange?.(tab.id)}
               >
-                {tab.label}
+                {isActive && (
+                  <motion.span
+                    layoutId="st-discover-tab-pill"
+                    transition={SPRING_SNAPPY}
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      borderRadius: "var(--st-radius-sm)",
+                      background: "var(--st-surface-3)",
+                      zIndex: 0,
+                    }}
+                  />
+                )}
+                <span style={{ position: "relative", zIndex: 1 }}>{tab.label}</span>
               </button>
             );
           })}

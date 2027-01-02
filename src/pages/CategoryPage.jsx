@@ -1,22 +1,35 @@
 import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import useFeedSentinel from "../hooks/useFeedSentinel";
-import { useParams, useLocation, useNavigate } from "react-router-dom";
+import { Link, useParams, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
+import { ArrowLeft, AlertCircle, Search } from "lucide-react";
 import { movieService } from "../api/movieService";
-import HomeCard from "../components/home/HomeCard";
-import MovieCardSkeleton from "../components/MovieCardSkeleton";
 import ErrorBoundary from "../components/ErrorBoundary";
-import ContentPageHeader from "../components/ContentPageHeader";
-import EmptyState from "../components/EmptyState";
 import SEO from "../components/SEO";
-import { ROUTES } from "../constants/routes";
+import { ROUTES, buildTitleHref } from "../constants/routes";
+import { fadeUpItem, staggerFast } from "../design-system/motion";
+import { Badge, Button, MediaCard, SkeletonCard } from "../ui";
 import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 
+function toCardItem(movie) {
+  const isTv = Boolean(movie?.isSeries || movie?.mediaType === "tv" || String(movie?.id || "").startsWith("tmdb-tv-"));
+  const tmdbId =
+    movie?.tmdbId || parseInt(String(movie?.id || "").replace(/^tmdb-(?:tv|movie)-/, ""), 10) || undefined;
+  return {
+    ...movie,
+    id: movie?.id,
+    tmdbId,
+    mediaType: isTv ? "tv" : "movie",
+    title: movie?.title || movie?.name || "Untitled",
+    posterUrl: movie?.posterUrl || movie?.poster || null,
+    backdropUrl: movie?.backdropUrl || movie?.backdrop || null,
+    voteAverage: Number(movie?.imdbRating || movie?.voteAverage || 0),
+    releaseYear: String(movie?.releaseYear || movie?.year || ""),
+  };
+}
+
 export default function CategoryPage() {
-  // useParams already percent-decodes (so "Popular%20Now" arrives as
-  // "Popular Now"); decoding AGAIN would turn a literal "%20" in a category
-  // name into a space, and throw an URIError on a malformed escape like
-  // "/category/%E0" — an uncaught crash, then a full ErrorBoundary fallback.
   const { name } = useParams();
   const navigate = useNavigate();
   const pageRef = useRef(null);
@@ -29,7 +42,6 @@ export default function CategoryPage() {
     />
   );
 
-  // Scroll to top on mount / param change (covers both container and document scroll)
   useEffect(() => {
     window.scrollTo(0, 0);
     if (pageRef.current) pageRef.current.scrollTop = 0;
@@ -53,11 +65,9 @@ export default function CategoryPage() {
 
   const category = useMemo(() => {
     if (!categoriesData) return null;
-    // 1. Exact match
     let found = categoriesData.find(
       (c) => c.name.toLowerCase() === categoryName.toLowerCase(),
     );
-    // 2. Partial / fuzzy match — handles slight naming differences between rails and categories
     if (!found) {
       found = categoriesData.find(
         (c) =>
@@ -65,7 +75,6 @@ export default function CategoryPage() {
           categoryName.toLowerCase().includes(c.name.toLowerCase()),
       );
     }
-    // 3. Token match — e.g. "Horror & Thrills" matches "Horror"
     if (!found) {
       const tokens = categoryName.toLowerCase().split(/[&\s]+/).filter(Boolean);
       found = categoriesData.find((c) => {
@@ -76,11 +85,13 @@ export default function CategoryPage() {
     return found;
   }, [categoriesData, categoryName]);
 
-  // NOTE: this effect lives below the `category` memo on purpose — referencing
-  // `category` any earlier throws "Cannot access before initialization".
   useEffect(() => {
     if (!isLoading && !categoriesError && categoriesData && !category) {
-      logEmptyData("CategoryPage", `No category matched "${categoryName}". Available: ${(categoriesData || []).map((c) => c.name).join(", ") || "none"}.`, { categoryName });
+      logEmptyData(
+        "CategoryPage",
+        `No category matched "${categoryName}". Available: ${(categoriesData || []).map((c) => c.name).join(", ") || "none"}.`,
+        { categoryName },
+      );
     }
   }, [isLoading, categoriesError, categoriesData, category, categoryName]);
 
@@ -107,12 +118,11 @@ export default function CategoryPage() {
     return [];
   }, [state?.movies, category?.movies, fallbackSearch]);
 
-  // Infinite scroll logic
   const [visibleCount, setVisibleCount] = useState(20);
 
   useEffect(() => {
     setVisibleCount(20);
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo({ top: 0, behavior: "instant" });
     if (pageRef.current) pageRef.current.scrollTop = 0;
   }, [categoryName]);
 
@@ -126,64 +136,68 @@ export default function CategoryPage() {
     grow: growCategory,
   });
 
-  // A failed request and an unknown category are different stories: the old
-  // code told a viewer whose network dropped that the collection "wasn't
-  // found" and offered no way back.
   const loadFailed =
     allMovies.length === 0 && Boolean(categoriesError || (fallbackError && !category));
 
-  if (isLoading || isFallbackLoading)
-    return (
-      <div ref={pageRef} className="main-content content-page content-page--collection">
-        <div className="content-page__inner">
-        {seo}
-        <ContentPageHeader
-          eyebrow="Collection"
-          title={categoryName}
-          description="Getting your collection ready."
-          backTo={ROUTES.HOME}
-          backLabel="Browse"
-        />
-        <div className="home-rails-section content-grid-section">
-          <div className="gr">
-            {[...Array(12)].map((_, i) => (
-              <MovieCardSkeleton key={i} lastLine="w40" />
-            ))}
-          </div>
+  const openTitle = useCallback(
+    (movie) => {
+      const card = toCardItem(movie);
+      navigate(buildTitleHref(card), { state: { movie, item: card } });
+    },
+    [navigate],
+  );
+
+  const header = (
+    <header className="st-page-header">
+      <div>
+        <Link to={ROUTES.HOME} className="st-provider-back" style={{ marginBottom: 14 }}>
+          <ArrowLeft size={14} />
+          <span>Browse</span>
+        </Link>
+        <span className="st-eyebrow" style={{ display: "block" }}>Collection</span>
+        <h1 className="st-page-title">{category?.name || categoryName}</h1>
+        <p className="st-page-subtitle">A curated selection, ready when you are.</p>
+      </div>
+      {allMovies.length > 0 && (
+        <div className="st-page-header-meta">
+          <Badge>{allMovies.length} titles</Badge>
         </div>
+      )}
+    </header>
+  );
+
+  if (isLoading || isFallbackLoading) {
+    return (
+      <div ref={pageRef} className="st-page-container">
+        {seo}
+        {header}
+        <div className="st-media-grid">
+          {Array.from({ length: 12 }, (_, i) => (
+            <SkeletonCard key={i} />
+          ))}
         </div>
       </div>
     );
+  }
 
   if (loadFailed) {
     return (
-      <div className="main-content content-page content-page--collection">
-        <div className="content-page__inner">
+      <div ref={pageRef} className="st-page-container">
         {seo}
-        <ContentPageHeader
-          eyebrow="Collection"
-          title={categoryName}
-          description="We couldn't load this collection."
-          backTo={ROUTES.HOME}
-          backLabel="Browse"
-        />
-        <EmptyState
-          icon="error"
-          title="Something interrupted the request"
-          description="Your connection or our catalogue service failed. Nothing is wrong with the link you followed."
-          actions={
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => {
-                if (categoriesError) refetchCategories();
-                refetchFallback();
-              }}
-            >
-              Try Again
-            </button>
-          }
-        />
+        {header}
+        <div className="st-empty-state">
+          <AlertCircle size={28} color="var(--st-danger)" />
+          <h2>Something interrupted the request</h2>
+          <p>Your connection or our catalogue service failed. Nothing is wrong with the link you followed.</p>
+          <Button
+            variant="primary"
+            onClick={() => {
+              if (categoriesError) refetchCategories();
+              refetchFallback();
+            }}
+          >
+            Try Again
+          </Button>
         </div>
       </div>
     );
@@ -191,30 +205,16 @@ export default function CategoryPage() {
 
   if (!category && allMovies.length === 0) {
     return (
-      <div ref={pageRef} className="main-content content-page content-page--collection">
-        <div className="content-page__inner">
+      <div ref={pageRef} className="st-page-container">
         {seo}
-        <ContentPageHeader
-          eyebrow="Collection"
-          title={categoryName}
-          description="Collection not found."
-          backTo={ROUTES.HOME}
-          backLabel="Browse"
-        />
-        <EmptyState
-          icon="search"
-          title="No matching titles"
-          description={`We couldn't find any titles for "${categoryName}".`}
-          actions={
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => navigate(ROUTES.HOME)}
-            >
-              Explore Trending Titles
-            </button>
-          }
-        />
+        {header}
+        <div className="st-empty-state">
+          <Search size={28} color="var(--st-ink-muted)" />
+          <h2>No matching titles</h2>
+          <p>{`We couldn't find any titles for "${categoryName}".`}</p>
+          <Button variant="primary" onClick={() => navigate(ROUTES.HOME)}>
+            Explore Trending Titles
+          </Button>
         </div>
       </div>
     );
@@ -223,45 +223,34 @@ export default function CategoryPage() {
   const visibleMovies = allMovies.slice(0, visibleCount);
 
   return (
-    <div ref={pageRef} className="st-legacy-wrap main-content content-page content-page--collection">
+    <div ref={pageRef} className="st-page-container">
       {seo}
-      <div className="content-page__inner">
-      <ContentPageHeader
-        eyebrow="Collection"
-        title={category?.name || categoryName}
-        description="A curated selection, ready when you are."
-        count={allMovies.length}
-        backTo={ROUTES.HOME}
-        backLabel="Browse"
-      />
-
+      {header}
       {allMovies.length === 0 ? (
-        <p className="content-page__notice">No titles are available in this collection yet.</p>
+        <div className="st-empty-state">
+          <h2>No titles yet</h2>
+          <p>No titles are available in this collection yet.</p>
+        </div>
       ) : (
         <ErrorBoundary>
-        <div className="home-rails-section content-grid-section">
-          <div className="gr">
-            {visibleMovies.map((movie, index) => (
-              <div
-                key={movie.id}
-
-
-
-              >
-                <HomeCard
-                  movie={movie}
-                  index={index % 20}
-                  eager={index < 12}
-                  detailToken={`category:${index}:${movie.id}`}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-        <div ref={categoryEndRef} className="h-px" aria-hidden="true" />
+          <motion.div
+            className="st-media-grid"
+            variants={staggerFast}
+            initial="hidden"
+            animate="show"
+          >
+            {visibleMovies.map((movie) => {
+              const card = toCardItem(movie);
+              return (
+                <motion.div key={movie.id} variants={fadeUpItem}>
+                  <MediaCard item={card} variant="poster" onSelect={() => openTitle(movie)} />
+                </motion.div>
+              );
+            })}
+          </motion.div>
+          <div ref={categoryEndRef} style={{ height: 1 }} aria-hidden="true" />
         </ErrorBoundary>
       )}
-      </div>
     </div>
   );
 }

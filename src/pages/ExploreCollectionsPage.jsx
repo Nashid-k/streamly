@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CloudOff, FolderOpen, RotateCcw, ArrowLeft } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowLeft, CloudOff, FolderOpen, RotateCcw } from "lucide-react";
 import SEO from "../components/SEO";
 import { ROUTES, buildCollectionHref } from "../constants/routes";
+import { fadeUpItem, staggerFast } from "../design-system/motion";
 import { useI18n } from "../i18n";
 import { useMyCollections, useMyList } from "../hooks/useUserData";
 import { fetchPublicCollections, ExploreError } from "../api/publicCollections";
+import { Button } from "../ui";
 import { logWarn } from "../utils/debugLogger";
-import { TvSkeletonBlock } from "../tvos/components/TvSkeleton";
 
 export default function ExploreCollectionsPage() {
   const { t } = useI18n();
@@ -43,9 +45,6 @@ export default function ExploreCollectionsPage() {
       : new ExploreError(queryError?.message || "Unknown error")
     : null;
 
-  // Merge the viewer's own public collections with every user's public
-  // collections from the backend, deduped by publicId (own copy wins — it
-  // carries the local itemIds). Anonymous: no owner identity shown anywhere.
   const merged = useMemo(() => {
     const map = new Map();
     for (const c of publicCollections) {
@@ -57,9 +56,6 @@ export default function ExploreCollectionsPage() {
     return [...map.values()];
   }, [publicCollections, remoteCollections]);
 
-  // Own public lists carry local itemIds; a title removed from My List leaves a
-  // dangling id there, so the displayed count intersects the live list. Remote
-  // lists carry only a server-side itemCount and are shown as-is.
   const liveIds = useMemo(() => new Set((myList || []).map((m) => m.id)), [myList]);
   const collectionCount = (collection) =>
     Array.isArray(collection.itemIds)
@@ -69,79 +65,83 @@ export default function ExploreCollectionsPage() {
   return (
     <div className="st-page-container">
       <SEO title={t("explore.title")} description={t("explore.subtitle")} noindex />
-      <div className="main-content content-page content-page--collection">
-        <div className="content-page__inner">
-          <div>
-            <Link to={ROUTES.WATCHLIST} className="lk page-back">
-              <ArrowLeft size={15} />
-              {t("nav.myList") || "My List"}
-            </Link>
-          </div>
-          <header className="content-page-header">
-            <div className="content-page-header__copy">
-              <h1 className="ph">{t("explore.title")}</h1>
-              <p className="pp">{t("explore.subtitle")}</p>
-            </div>
-          </header>
 
-          {loadError && (
-            <div className="flex flex-col items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4 md:p-5">
-              <div className="flex items-center gap-2 text-sm font-medium text-red-300">
-                <CloudOff size={16} />
-                {t("explore.errorTitle")}
-              </div>
-              <p className="text-sm text-white/65">{t("explore.errorMessage")}</p>
-              <button
-                type="button"
-                onClick={() => refetch()}
-                className="st-btn st-btn-ghost"
-              >
-                <RotateCcw size={14} />
-                {t("explore.retry")}
-              </button>
-            </div>
-          )}
-
-          {/* The viewer's OWN public lists live in localStorage: a remote outage
-              must not hide them. They render below the error note; the misleading
-              "nothing published yet" copy is suppressed while the remote list is
-              unknown. */}
-          {loadError && merged.length === 0 ? null : isLoading && merged.length === 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy="true">
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <TvSkeletonBlock key={i} style={{ height: "78px", borderRadius: "18px" }} />
-              ))}
-            </div>
-          ) : merged.length === 0 ? (
-            <p className="pp">{t("explore.empty")}</p>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {merged.map((collection) => (
-                <div key={collection.publicId}>
-                  <Link
-                    to={buildCollectionHref(collection.publicId)}
-                    className="flex items-center gap-3.5 rounded-lg border border-white/10 bg-[#121216] p-4 transition-colors duration-200 hover:bg-[#1a1a20] hover:border-white/20"
-                  >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.07]">
-                      <FolderOpen size={18} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-white">
-                        {collection.name}
-                      </span>
-                      <span className="block text-xs text-white/60">
-                        {t("explore.itemCount", {
-                          count: collectionCount(collection),
-                        })}
-                      </span>
-                    </span>
-                  </Link>
-                </div>
-              ))}
-            </div>
-          )}
+      <header className="st-page-header">
+        <div>
+          <Link to={ROUTES.WATCHLIST} className="st-provider-back" style={{ marginBottom: 14 }}>
+            <ArrowLeft size={14} />
+            <span>{t("nav.myList") || "My List"}</span>
+          </Link>
+          <span className="st-eyebrow" style={{ display: "block" }}>Collections</span>
+          <h1 className="st-page-title">{t("explore.title")}</h1>
+          <p className="st-page-subtitle">{t("explore.subtitle")}</p>
         </div>
-      </div>
+      </header>
+
+      {loadError && (
+        <div className="st-error-banner">
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 14 }}>
+            <CloudOff size={16} />
+            <span>{t("explore.errorTitle")}</span>
+          </div>
+          <p style={{ margin: 0, fontSize: 13.5, color: "var(--st-ink-secondary)" }}>
+            {t("explore.errorMessage")}
+          </p>
+          <Button variant="ghost" size="sm" onClick={() => refetch()}>
+            <RotateCcw size={14} />
+            {t("explore.retry")}
+          </Button>
+        </div>
+      )}
+
+      {loadError && merged.length === 0 ? null : isLoading && merged.length === 0 ? (
+        <div className="st-collections-grid" aria-busy="true">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="st-skel" style={{ height: 78 }} />
+          ))}
+        </div>
+      ) : merged.length === 0 ? (
+        <div className="st-empty-state">
+          <FolderOpen size={28} color="var(--st-ink-muted)" />
+          <h2>No collections yet</h2>
+          <p>{t("explore.empty")}</p>
+        </div>
+      ) : (
+        <motion.div
+          className="st-collections-grid"
+          variants={staggerFast}
+          initial="hidden"
+          animate="show"
+        >
+          {merged.map((collection) => (
+            <motion.div key={collection.publicId} variants={fadeUpItem}>
+              <Link to={buildCollectionHref(collection.publicId)} className="st-collection-card">
+                <span className="st-collection-icon">
+                  <FolderOpen size={18} />
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <span
+                    style={{
+                      display: "block",
+                      fontSize: 14.5,
+                      fontWeight: 600,
+                      color: "var(--st-ink)",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {collection.name}
+                  </span>
+                  <span style={{ display: "block", fontSize: 12.5, color: "var(--st-ink-muted)" }}>
+                    {t("explore.itemCount", { count: collectionCount(collection) })}
+                  </span>
+                </span>
+              </Link>
+            </motion.div>
+          ))}
+        </motion.div>
+      )}
     </div>
   );
 }

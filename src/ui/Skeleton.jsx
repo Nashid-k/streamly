@@ -41,6 +41,16 @@ export function SkeletonShelf({ count = 7 }) {
   );
 }
 
+export function SkeletonCard() {
+  return (
+    <div aria-hidden="true">
+      <div className="st-skel" style={{ width: "100%", aspectRatio: "2 / 3" }} />
+      <div className="st-skel" style={{ width: "75%", height: 14, marginTop: 10 }} />
+      <div className="st-skel" style={{ width: "42%", height: 11, marginTop: 6 }} />
+    </div>
+  );
+}
+
 export function SkeletonGrid({ count = 12 }) {
   return (
     <div

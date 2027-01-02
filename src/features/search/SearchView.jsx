@@ -1,6 +1,18 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Clock, Search, Trash2, Tv, User, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowUpRight,
+  Clock,
+  Flame,
+  RotateCw,
+  Search,
+  Sparkles,
+  Trash2,
+  Tv,
+  User,
+  X,
+} from "lucide-react";
 import { APPS } from "../../tvos/data/apps";
 import {
   fetchTrendingAll,
@@ -8,7 +20,8 @@ import {
   searchTmdbPeople,
 } from "../../tvos/services/tmdb";
 import { buildPersonHref, buildProviderHref } from "../../constants/routes";
-import { MediaCard, SkeletonGrid } from "../../ui";
+import { EASE_EDITORIAL, SPRING_SNAPPY, staggerFast, scaleInItem } from "../../design-system/motion";
+import { Button, Kbd, MediaCard, SkeletonGrid } from "../../ui";
 import { logWarn } from "../../utils/debugLogger";
 
 const CATEGORIES = [
@@ -17,6 +30,16 @@ const CATEGORIES = [
   { id: "tv", label: "TV Shows" },
   { id: "people", label: "People" },
   { id: "apps", label: "Providers" },
+];
+
+const QUICK_PICKS = [
+  "Dune",
+  "Severance",
+  "Christopher Nolan",
+  "Sci-Fi",
+  "Thriller",
+  "Anime",
+  "Documentary",
 ];
 
 export function SearchView({
@@ -31,12 +54,15 @@ export function SearchView({
   onRemoveSearch,
   onClearSearchHistory,
 }) {
+  const inputRef = useRef(null);
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
   const [mediaResults, setMediaResults] = useState([]);
   const [peopleResults, setPeopleResults] = useState([]);
   const [trending, setTrending] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
     setQuery(initialQuery);
@@ -45,6 +71,20 @@ export function SearchView({
   useEffect(() => {
     setCategory(initialCategory);
   }, [initialCategory]);
+
+  // Press '/' to jump into search box quickly
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const tag = document.activeElement?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Sync URL params
   useEffect(() => {
@@ -73,6 +113,7 @@ export function SearchView({
     if (!trimmed) {
       setMediaResults([]);
       setPeopleResults([]);
+      setError(null);
       setLoading(false);
       return undefined;
     }
@@ -80,9 +121,10 @@ export function SearchView({
     let cancelled = false;
     const timer = setTimeout(() => {
       setLoading(true);
+      setError(null);
       Promise.all([
-        searchTmdbMulti(trimmed).catch(() => []),
-        searchTmdbPeople(trimmed).catch(() => []),
+        searchTmdbMulti(trimmed),
+        searchTmdbPeople(trimmed),
       ])
         .then(([media, people]) => {
           if (cancelled) return;
@@ -92,24 +134,30 @@ export function SearchView({
         })
         .catch((err) => {
           logWarn("search-v3", "Search failed", { message: err?.message });
+          if (!cancelled) {
+            setError(err?.message || "Could not reach the catalog right now.");
+          }
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
         });
-    }, 280);
+    }, 260);
 
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, onAddSearch]);
+  }, [query, onAddSearch, retryTick]);
 
   const trimmed = query.trim();
+  const movieResults = useMemo(() => mediaResults.filter((i) => i.mediaType === "movie"), [mediaResults]);
+  const tvResults = useMemo(() => mediaResults.filter((i) => i.mediaType === "tv"), [mediaResults]);
+
   const filteredMedia = useMemo(() => {
-    if (category === "movie") return mediaResults.filter((i) => i.mediaType === "movie");
-    if (category === "tv") return mediaResults.filter((i) => i.mediaType === "tv");
+    if (category === "movie") return movieResults;
+    if (category === "tv") return tvResults;
     return mediaResults;
-  }, [mediaResults, category]);
+  }, [mediaResults, movieResults, tvResults, category]);
 
   const matchingApps = useMemo(() => {
     const q = trimmed.toLowerCase();
@@ -117,6 +165,14 @@ export function SearchView({
     if (!q) return list;
     return list.filter((a) => a.name.toLowerCase().includes(q));
   }, [trimmed]);
+
+  const counts = {
+    all: mediaResults.length + peopleResults.length + (trimmed ? matchingApps.length : 0),
+    movie: movieResults.length,
+    tv: tvResults.length,
+    people: peopleResults.length,
+    apps: matchingApps.length,
+  };
 
   const showMedia = category === "all" || category === "movie" || category === "tv";
   const showPeople = (category === "all" || category === "people") && peopleResults.length > 0;
@@ -127,233 +183,325 @@ export function SearchView({
     (showApps && matchingApps.length > 0);
 
   return (
-    <div className="st-page-container">
+    <div className="st-page-container st-search-page">
       <header className="st-search-hero">
-        <span className="st-eyebrow">Search Catalog</span>
-        <h1 className="st-page-title" style={{ marginBottom: 20 }}>
-          Find anything to watch
-        </h1>
+        <div className="st-search-hero-copy">
+          <span className="st-eyebrow">
+            <Sparkles size={11} style={{ marginRight: 6, verticalAlign: "-1px" }} />
+            Search Catalog
+          </span>
+          <h1 className="st-page-title">Find anything to watch</h1>
+          <p className="st-page-subtitle">
+            Search across films, series, cast, directors, and every streaming provider in one place.
+          </p>
+        </div>
 
         <form
-          className="st-search-form"
+          className="st-search-form st-search-form--hero"
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
             if (trimmed) onAddSearch?.(trimmed);
           }}
         >
-          <Search size={18} style={{ color: "var(--st-ink-muted)", flexShrink: 0 }} aria-hidden="true" />
+          <Search size={19} className="st-search-icon" aria-hidden="true" />
           <input
+            ref={inputRef}
             type="search"
             role="searchbox"
             aria-label="Search movies, TV shows, people, or providers"
             className="st-search-input"
-            placeholder="Search movies, TV shows, cast, or providers..."
+            placeholder="Movies, TV shows, cast, directors, or providers..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
           />
-          {query && (
+          {query ? (
             <button
               type="button"
               className="st-icon-btn"
               aria-label="Clear search"
-              onClick={() => setQuery("")}
+              onClick={() => {
+                setQuery("");
+                inputRef.current?.focus();
+              }}
             >
               <X size={16} />
             </button>
+          ) : (
+            <span className="st-search-hint" aria-hidden="true">
+              <Kbd>/</Kbd>
+            </span>
           )}
         </form>
 
-        <div className="st-chip-row" style={{ marginTop: 16 }} role="tablist" aria-label="Search categories">
+        <div className="st-search-tabs" role="tablist" aria-label="Search categories">
           {CATEGORIES.map((cat) => {
             const active = category === cat.id;
+            const count = trimmed ? counts[cat.id] : null;
             return (
               <button
                 key={cat.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                className={`st-chip${active ? " is-active" : ""}`}
+                className={`st-search-tab${active ? " is-active" : ""}`}
                 onClick={() => setCategory(cat.id)}
               >
-                {cat.label}
+                {active && (
+                  <motion.span
+                    layoutId="st-search-tab-pill"
+                    className="st-search-tab-bg"
+                    transition={SPRING_SNAPPY}
+                  />
+                )}
+                <span className="st-search-tab-label">{cat.label}</span>
+                {count != null && count > 0 && (
+                  <span className="st-search-tab-count">{count}</span>
+                )}
               </button>
             );
           })}
         </div>
       </header>
 
-      {/* Search History */}
-      {!trimmed && searchHistory.length > 0 && (
-        <section style={{ marginBottom: 40 }} aria-label="Recent searches">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-            <span className="st-eyebrow" style={{ margin: 0 }}>Recent Searches</span>
-            <button
-              type="button"
-              className="st-btn st-btn-quiet st-btn-sm"
-              onClick={() => onClearSearchHistory?.()}
-            >
-              <Trash2 size={13} />
-              Clear all
-            </button>
-          </div>
-          <div className="st-chip-row">
-            {searchHistory.slice(0, 10).map((term) => (
-              <span
-                key={term}
-                className="st-chip"
-                style={{ display: "inline-flex", alignItems: "center", gap: 6, paddingRight: 6 }}
-              >
+      {/* Idle Discovery: Quick Picks + Search History */}
+      {!trimmed && (
+        <div className="st-search-idle-strips">
+          <section className="st-search-strip" aria-label="Quick searches">
+            <span className="st-eyebrow" style={{ marginBottom: 10 }}>Quick Picks</span>
+            <div className="st-chip-row">
+              {QUICK_PICKS.map((term) => (
                 <button
+                  key={term}
                   type="button"
+                  className="st-chip"
                   onClick={() => setQuery(term)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    color: "inherit",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    cursor: "pointer",
-                    fontSize: "inherit",
-                    padding: 0,
-                  }}
                 >
-                  <Clock size={12} />
                   {term}
                 </button>
-                <button
-                  type="button"
-                  aria-label={`Remove ${term}`}
-                  onClick={() => onRemoveSearch?.(term)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    color: "var(--st-ink-muted)",
-                    display: "inline-flex",
-                    cursor: "pointer",
-                    padding: 2,
-                  }}
-                >
-                  <X size={12} />
-                </button>
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Results */}
-      {trimmed ? (
-        loading ? (
-          <SkeletonGrid count={10} />
-        ) : hasAnyResult ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 44 }}>
-            {showApps && matchingApps.length > 0 && (
-              <section aria-label="Matching providers">
-                <h2 className="st-shelf-title" style={{ marginBottom: 16 }}>Providers</h2>
-                <div className="st-providers-grid">
-                  {matchingApps.map((app) => (
-                    <Link
-                      key={app.id}
-                      to={buildProviderHref(app)}
-                      className="st-provider-tile"
-                      style={{ "--st-tile-accent": app.brandColor, minHeight: 112 }}
-                    >
-                      <div className="st-provider-tile-bar" />
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <span className="st-provider-tile-icon">
-                          <Tv size={15} />
-                        </span>
-                        <span className="st-provider-tile-name" style={{ fontSize: 18 }}>
-                          {app.name}
-                        </span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {showMedia && filteredMedia.length > 0 && (
-              <section aria-label="Title results">
-                <h2 className="st-shelf-title" style={{ marginBottom: 16 }}>
-                  {category === "movie" ? "Movies" : category === "tv" ? "TV Shows" : "Titles"}
-                </h2>
-                <div className="st-media-grid">
-                  {filteredMedia.map((item) => (
-                    <MediaCard
-                      key={`${item.mediaType}-${item.tmdbId}`}
-                      item={item}
-                      variant="poster"
-                      onSelect={onSelectTitle}
-                      onPlay={onPlayTitle}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {showPeople && (
-              <section aria-label="People results">
-                <h2 className="st-shelf-title" style={{ marginBottom: 16 }}>People</h2>
-                <div className="st-people-grid">
-                  {peopleResults.map((person) => (
-                    <Link
-                      key={person.id}
-                      to={buildPersonHref(person)}
-                      className="st-person-card"
-                      onClick={(e) => {
-                        if (onOpenPerson) {
-                          e.preventDefault();
-                          onOpenPerson(person);
-                        }
-                      }}
-                    >
-                      <div className="st-person-avatar">
-                        {person.profileUrl ? (
-                          <img src={person.profileUrl} alt={person.name} loading="lazy" />
-                        ) : (
-                          <User size={28} />
-                        )}
-                      </div>
-                      <span className="st-person-name">{person.name}</span>
-                      {person.knownForDepartment && (
-                        <span className="st-person-role">{person.knownForDepartment}</span>
-                      )}
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-        ) : (
-          <div className="st-empty-state">
-            <h2>No results for &ldquo;{trimmed}&rdquo;</h2>
-            <p>Check the spelling or try searching for another movie, show, or actor.</p>
-          </div>
-        )
-      ) : (
-        <section aria-label="Trending now">
-          <h2 className="st-shelf-title" style={{ marginBottom: 16 }}>Trending Now</h2>
-          {trending.length > 0 ? (
-            <div className="st-media-grid">
-              {trending.map((item) => (
-                <MediaCard
-                  key={`${item.mediaType}-${item.tmdbId}`}
-                  item={item}
-                  variant="poster"
-                  onSelect={onSelectTitle}
-                  onPlay={onPlayTitle}
-                />
               ))}
             </div>
-          ) : (
-            <SkeletonGrid count={12} />
+          </section>
+
+          {searchHistory.length > 0 && (
+            <section className="st-search-strip" aria-label="Recent searches">
+              <div className="st-search-strip-head">
+                <span className="st-eyebrow" style={{ margin: 0 }}>Recent Searches</span>
+                <button
+                  type="button"
+                  className="st-btn st-btn-quiet st-btn-sm"
+                  onClick={() => onClearSearchHistory?.()}
+                >
+                  <Trash2 size={13} />
+                  Clear all
+                </button>
+              </div>
+              <div className="st-chip-row">
+                {searchHistory.slice(0, 10).map((term) => (
+                  <span key={term} className="st-history-pill">
+                    <button
+                      type="button"
+                      className="st-history-pill-term"
+                      onClick={() => setQuery(term)}
+                    >
+                      <Clock size={12} />
+                      {term}
+                    </button>
+                    <button
+                      type="button"
+                      className="st-history-pill-rm"
+                      aria-label={`Remove ${term}`}
+                      onClick={() => onRemoveSearch?.(term)}
+                    >
+                      <X size={12} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </section>
           )}
-        </section>
+        </div>
       )}
+
+      {/* Error Banner */}
+      {error && trimmed && (
+        <div className="st-error-banner" role="alert">
+          <span style={{ fontSize: 14, fontWeight: 500 }}>
+            Search couldn&apos;t complete: {error}
+          </span>
+          <Button variant="ghost" size="sm" onClick={() => setRetryTick((t) => t + 1)}>
+            <RotateCw size={14} />
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {/* Results or Trending */}
+      <AnimatePresence mode="wait">
+        {trimmed ? (
+          loading ? (
+            <motion.div
+              key="search-loading"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+            >
+              <SkeletonGrid count={10} />
+            </motion.div>
+          ) : hasAnyResult ? (
+            <motion.div
+              key={`results-${category}-${trimmed}`}
+              className="st-search-results"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+            >
+              {showApps && matchingApps.length > 0 && (
+                <section aria-label="Matching providers">
+                  <div className="st-search-section-head">
+                    <h2 className="st-shelf-title">Providers</h2>
+                    <span className="st-search-count">{matchingApps.length}</span>
+                  </div>
+                  <div className="st-providers-grid">
+                    {matchingApps.map((app) => (
+                      <Link
+                        key={app.id}
+                        to={buildProviderHref(app)}
+                        className="st-provider-tile"
+                        style={{ "--st-tile-accent": app.brandColor, minHeight: 118 }}
+                      >
+                        <div className="st-provider-tile-bar" />
+                        <div className="st-provider-tile-top">
+                          <span className="st-provider-tile-icon">
+                            <Tv size={15} />
+                          </span>
+                          <ArrowUpRight size={15} className="st-provider-tile-arrow" />
+                        </div>
+                        <span className="st-provider-tile-name" style={{ fontSize: 19, marginTop: 12 }}>
+                          {app.name}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {showMedia && filteredMedia.length > 0 && (
+                <section aria-label="Title results">
+                  <div className="st-search-section-head">
+                    <h2 className="st-shelf-title">
+                      {category === "movie" ? "Movies" : category === "tv" ? "TV Shows" : "Titles"}
+                    </h2>
+                    <span className="st-search-count">{filteredMedia.length}</span>
+                  </div>
+                  <motion.div
+                    className="st-media-grid"
+                    variants={staggerFast}
+                    initial="hidden"
+                    animate="visible"
+                  >
+                    {filteredMedia.map((item) => (
+                      <motion.div key={`${item.mediaType}-${item.tmdbId}`} variants={scaleInItem}>
+                        <MediaCard
+                          item={item}
+                          variant="poster"
+                          onSelect={onSelectTitle}
+                          onPlay={onPlayTitle}
+                        />
+                      </motion.div>
+                    ))}
+                  </motion.div>
+                </section>
+              )}
+
+              {showPeople && (
+                <section aria-label="People results">
+                  <div className="st-search-section-head">
+                    <h2 className="st-shelf-title">People</h2>
+                    <span className="st-search-count">{peopleResults.length}</span>
+                  </div>
+                  <div className="st-people-grid">
+                    {peopleResults.map((person) => (
+                      <Link
+                        key={person.id}
+                        to={buildPersonHref(person)}
+                        className="st-person-card"
+                        onClick={(e) => {
+                          if (onOpenPerson) {
+                            e.preventDefault();
+                            onOpenPerson(person);
+                          }
+                        }}
+                      >
+                        <div className="st-person-avatar">
+                          {person.profileUrl ? (
+                            <img src={person.profileUrl} alt={person.name} loading="lazy" />
+                          ) : (
+                            <User size={28} />
+                          )}
+                        </div>
+                        <span className="st-person-name">{person.name}</span>
+                        {person.knownForDepartment && (
+                          <span className="st-person-role">{person.knownForDepartment}</span>
+                        )}
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </motion.div>
+          ) : (
+            <motion.div
+              key="search-empty"
+              className="st-empty-state"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.22 }}
+            >
+              <Search size={28} style={{ color: "var(--st-ink-muted)" }} aria-hidden="true" />
+              <h2>No results for &ldquo;{trimmed}&rdquo;</h2>
+              <p>Check the spelling or try searching for another movie, show, or actor.</p>
+              <Button variant="ghost" size="sm" onClick={() => setQuery("")}>
+                Clear search
+              </Button>
+            </motion.div>
+          )
+        ) : (
+          <motion.section
+            key="search-trending"
+            aria-label="Trending now"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.26, ease: EASE_EDITORIAL }}
+          >
+            <div className="st-search-section-head">
+              <h2 className="st-shelf-title" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <Flame size={18} style={{ color: "var(--st-accent)" }} aria-hidden="true" />
+                Trending Now
+              </h2>
+              <span className="st-eyebrow" style={{ margin: 0 }}>Updated daily</span>
+            </div>
+            {trending.length > 0 ? (
+              <div className="st-media-grid">
+                {trending.map((item) => (
+                  <MediaCard
+                    key={`${item.mediaType}-${item.tmdbId}`}
+                    item={item}
+                    variant="poster"
+                    onSelect={onSelectTitle}
+                    onPlay={onPlayTitle}
+                  />
+                ))}
+              </div>
+            ) : (
+              <SkeletonGrid count={12} />
+            )}
+          </motion.section>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

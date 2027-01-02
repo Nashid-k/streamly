@@ -1,10 +1,10 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Bookmark, Clock, Play, Search, Settings } from "lucide-react";
+import { Bookmark, Clock, Search, Settings } from "lucide-react";
 import { ROUTES } from "../constants/routes";
 import { SPRING_SNAPPY } from "../design-system/motion";
-import { IconButton, Kbd } from "../ui";
+import { BrandMark, IconButton, Kbd } from "../ui";
 
 const NAV_LINKS = [
   { label: "Home", to: ROUTES.HOME, match: (p) => p === "/" },
@@ -22,9 +22,7 @@ export function TopNav({ scrolled = false, onOpenPalette }) {
       <div className="st-nav-inner">
         <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
           <Link to={ROUTES.HOME} className="st-brand" aria-label="Streamly Home">
-            <span className="st-brand-mark" aria-hidden="true">
-              <Play size={12} fill="currentColor" strokeWidth={0} />
-            </span>
+            <BrandMark size={26} />
             <span>Streamly</span>
           </Link>
 

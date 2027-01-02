@@ -217,17 +217,7 @@ export function PersonView() {
         <span>Back</span>
       </button>
 
-      <header
-        style={{
-          display: "grid",
-          gridTemplateColumns: "220px minmax(0, 1fr)",
-          gap: 36,
-          alignItems: "start",
-          marginBottom: 48,
-          paddingBottom: 36,
-          borderBottom: "1px solid var(--st-border)",
-        }}
-      >
+      <header className="st-person-hero">
         <div
           style={{
             width: 220,

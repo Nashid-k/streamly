@@ -51,22 +51,24 @@ describe("RouteFallback shapeFor", () => {
 
 describe("RouteFallback rendering", () => {
   it.each([
-    ["/", ".tvos-home-screen--skeleton"],
-    ["/discover", ".tvos-provider-skeleton"],
-    ["/search", ".tvos-search-skeleton"],
-    ["/settings", ".tvos-settings-skeleton"],
-    ["/watchlist", ".tvos-watchlist-page"],
-    ["/history", ".content-page--library"],
-    ["/collections", ".content-page--collection"],
-    ["/collections/abc", ".content-page--collection"],
-    ["/category/action", ".content-page--collection"],
-    ["/genre/drama", ".content-page--genre"],
-    ["/title/tmdb-movie-1/inception", ".mi-root"],
-    ["/person/1190668/timothee-chalamet", ".pp-root"],
-    ["/no-such-page", ".not-found"],
-  ])("paints the matching surface for %s", (pathname, selector) => {
+    ["/", "home", ".st-hero"],
+    ["/discover", "provider", ".st-media-grid"],
+    ["/search", "search", ".st-media-grid"],
+    ["/settings", "settings", ".st-settings-layout"],
+    ["/watchlist", "watchlist", ".st-media-grid"],
+    ["/history", "history", ".st-media-grid"],
+    ["/collections", "collections", ".st-collections-grid"],
+    ["/collections/abc", "collection", ".st-media-grid"],
+    ["/category/action", "category", ".st-media-grid"],
+    ["/genre/drama", "genre", ".st-media-grid"],
+    ["/title/tmdb-movie-1/inception", "details", ".st-hero"],
+    ["/person/1190668/timothee-chalamet", "person", ".st-page-container"],
+    ["/no-such-page", "notfound", ".st-empty-state"],
+  ])("paints the matching surface for %s", (pathname, shape, selector) => {
     const { container } = render(<RouteFallback pathname={pathname} />);
     expect(container.querySelector(selector)).toBeTruthy();
-    expect(container.querySelector(".tvos-route-fallback[aria-busy='true']")).toBeTruthy();
+    expect(
+      container.querySelector(`.st-route-fallback[data-fallback-shape='${shape}'][aria-busy='true']`),
+    ).toBeTruthy();
   });
 });

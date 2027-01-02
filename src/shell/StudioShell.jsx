@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
 import OfflineBanner from "../components/OfflineBanner";
+import { pageVariants } from "../design-system/motion";
 import { CommandPalette } from "./CommandPalette";
 import { StudioFooter } from "./StudioFooter";
 import { TopNav } from "./TopNav";
@@ -40,7 +42,14 @@ export function StudioShell({ children, mainRef }) {
       <TopNav scrolled={scrolled} onOpenPalette={() => setPaletteOpen(true)} />
       <OfflineBanner />
       <main ref={mainRef} id="main-content" tabIndex={-1} className="st-main">
-        {children}
+        <motion.div
+          key={pathname}
+          variants={pageVariants}
+          initial="initial"
+          animate="animate"
+        >
+          {children}
+        </motion.div>
       </main>
       <StudioFooter />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

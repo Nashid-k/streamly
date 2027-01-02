@@ -1,8 +1,10 @@
 import React from "react";
+import { motion } from "framer-motion";
 import {
   Accessibility,
   Bell,
   Captions,
+  Check,
   Database,
   Palette,
   Play,
@@ -21,11 +23,14 @@ import {
   SUBTITLE_COLORS,
   DEFAULT_SERVER_ORDER,
 } from "../../constants/settings";
-import Toggle from "../../components/settings/Toggle";
-import SegmentControl from "../../components/settings/SegmentControl";
-import SettingRow from "../../components/settings/SettingRow";
-import SettingsDropdown from "../../components/settings/SettingsDropdown";
-import ServerOrderList from "../../components/settings/ServerOrderList";
+import { EASE_EDITORIAL, SPRING_SNAPPY } from "../../design-system/motion";
+import {
+  Toggle,
+  SegmentControl,
+  SettingRow,
+  SettingsDropdown,
+  ServerOrderList,
+} from "./controls";
 import { Button } from "../../ui";
 
 const SECTIONS = [
@@ -102,17 +107,37 @@ export function SettingsView({
                 key={entry.id}
                 type="button"
                 className={`st-settings-nav-btn${active ? " is-active" : ""}`}
+                style={{ position: "relative" }}
                 aria-current={active ? "page" : undefined}
                 onClick={() => onSectionChange(entry.id)}
               >
-                <Icon size={15} aria-hidden="true" />
-                <span>{entry.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="st-settings-active-pill"
+                    transition={SPRING_SNAPPY}
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      borderRadius: "var(--st-radius-sm)",
+                      background: "var(--st-surface-3)",
+                      zIndex: 0,
+                    }}
+                  />
+                )}
+                <Icon size={15} aria-hidden="true" style={{ position: "relative", zIndex: 1 }} />
+                <span style={{ position: "relative", zIndex: 1 }}>{entry.label}</span>
               </button>
             );
           })}
         </nav>
 
-        <section className="st-settings-panel">
+        <motion.section
+          key={activeSection}
+          className="st-settings-panel"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+        >
           {activeSection === "playback" && (
             <>
               <div className="st-settings-head">
@@ -265,25 +290,33 @@ export function SettingsView({
                   </p>
                 </div>
               </div>
-              <div className="st-settings-list">
-                <SettingRow
-                  title={auth?.hasAccount ? auth.user?.name || auth.user?.email || "Signed In" : "Signed Out"}
-                  description={
-                    auth?.hasAccount
+              <div className="st-account-card">
+                <div className="st-account-avatar" aria-hidden="true">
+                  {auth?.hasAccount
+                    ? (auth.user?.name || auth.user?.email || "S").charAt(0).toUpperCase()
+                    : <User size={22} />}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--st-ink)" }}>
+                    {auth?.hasAccount ? auth.user?.name || auth.user?.email || "Signed In" : "Guest Profile"}
+                  </h3>
+                  <p style={{ margin: "3px 0 0", fontSize: 13, color: "var(--st-ink-muted)" }}>
+                    {auth?.hasAccount
                       ? auth.user?.email || "Cloud account connected."
-                      : "Sign in to sync your library across devices."
-                  }
-                >
-                  {auth?.hasAccount ? (
-                    <Button variant="ghost" onClick={() => auth.logout?.()}>
-                      Sign Out
-                    </Button>
-                  ) : (
-                    <Button variant="primary" onClick={() => auth.openSignIn?.("signin")}>
-                      Sign In
-                    </Button>
-                  )}
-                </SettingRow>
+                      : "Sign in to sync your watchlist, history, and preferences across devices."}
+                  </p>
+                </div>
+                {auth?.hasAccount ? (
+                  <Button variant="ghost" onClick={() => auth.logout?.()}>
+                    Sign Out
+                  </Button>
+                ) : (
+                  <Button variant="primary" onClick={() => auth.openSignIn?.("signin")}>
+                    Sign In
+                  </Button>
+                )}
+              </div>
+              <div className="st-settings-list">
                 <SettingRow
                   title="Cloud Sync"
                   description={`Status: ${
@@ -296,9 +329,12 @@ export function SettingsView({
                           : "Not syncing"
                   }${lastSyncedAt ? ` · last synced ${new Date(lastSyncedAt).toLocaleDateString()}` : ""}`}
                 >
-                  <Button variant="ghost" onClick={() => auth.syncToCloud?.()}>
-                    Sync Now
-                  </Button>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <span className={`st-sync-dot st-sync-dot--${syncStatus || "idle"}`} aria-hidden="true" />
+                    <Button variant="ghost" onClick={() => auth.syncToCloud?.()}>
+                      Sync Now
+                    </Button>
+                  </div>
                 </SettingRow>
               </div>
             </>
@@ -376,17 +412,21 @@ export function SettingsView({
                 </div>
               </div>
               <div className="st-theme-grid">
-                {THEMES.map((theme) => (
-                  <button
-                    key={theme.id}
-                    type="button"
-                    className={`st-theme-btn${preferences.theme === theme.id ? " is-active" : ""}`}
-                    onClick={() => preferences.setPreference("theme", theme.id)}
-                  >
-                    <span className="st-theme-dot" style={{ background: theme.primary }} />
-                    {theme.name}
-                  </button>
-                ))}
+                {THEMES.map((theme) => {
+                  const active = preferences.theme === theme.id;
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      className={`st-theme-btn${active ? " is-active" : ""}`}
+                      onClick={() => preferences.setPreference("theme", theme.id)}
+                    >
+                      <span className="st-theme-dot" style={{ background: theme.primary }} />
+                      <span style={{ flex: 1, textAlign: "left" }}>{theme.name}</span>
+                      {active && <Check size={14} style={{ color: "var(--st-accent)" }} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
               </div>
               <div className="st-settings-list">
                 <SettingRow title="Custom Accent" description="Pick an accent colour for the active theme.">
@@ -458,7 +498,7 @@ export function SettingsView({
               </SettingRow>
             </>
           )}
-        </section>
+        </motion.section>
       </div>
     </div>
   );

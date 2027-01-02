@@ -10,6 +10,7 @@
   --st-bg-subtle: #0d0d10;
   --st-surface: #111114;
   --st-surface-2: #16161a;
+  --st-surface-3: #1f1f26;
   --st-elevated: #1c1c21;
   --st-overlay: rgba(9, 9, 11, 0.88);
 
@@ -51,8 +52,16 @@
 
   /* Layout */
   --st-nav-height: 64px;
+  --st-nav-h: var(--st-nav-height);
   --st-gutter: clamp(20px, 3.5vw, 56px);
   --st-max-width: 1680px;
+
+  /* Motion */
+  --st-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --st-ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --st-dur-fast: 160ms;
+  --st-dur-base: 240ms;
+  --st-dur-slow: 420ms;
 
   /* Elevation (matte dark shadows, no frosted blur slabs) */
   --st-shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);

@@ -1,23 +1,38 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import useFeedSentinel from "../hooks/useFeedSentinel";
-import { useParams } from "react-router-dom";
-import { RotateCw } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { motion } from "framer-motion";
+import { AlertCircle, Film, RotateCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { movieService } from "../api/movieService";
-import HomeCard from "../components/home/HomeCard";
-import MovieCardSkeleton from "../components/MovieCardSkeleton";
-import DiscoveryRails from "../components/DiscoveryRails";
 import ErrorBoundary from "../components/ErrorBoundary";
-import Button from "../components/Button";
-import Chip from "../components/Chip";
-import ContentPageHeader from "../components/ContentPageHeader";
-import EmptyState from "../components/EmptyState";
 import SEO from "../components/SEO";
+import { buildTitleHref } from "../constants/routes";
+import { SPRING_SNAPPY, fadeUpItem, staggerFast } from "../design-system/motion";
+import { Badge, Button, MediaCard, SkeletonCard } from "../ui";
 import { selectGenreResults } from "../utils/genreResults";
 import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 
+function toCardItem(movie) {
+  const isTv = Boolean(movie?.isSeries || movie?.mediaType === "tv" || String(movie?.id || "").startsWith("tmdb-tv-"));
+  const tmdbId =
+    movie?.tmdbId || parseInt(String(movie?.id || "").replace(/^tmdb-(?:tv|movie)-/, ""), 10) || undefined;
+  return {
+    ...movie,
+    id: movie?.id,
+    tmdbId,
+    mediaType: isTv ? "tv" : "movie",
+    title: movie?.title || movie?.name || "Untitled",
+    posterUrl: movie?.posterUrl || movie?.poster || null,
+    backdropUrl: movie?.backdropUrl || movie?.backdrop || null,
+    voteAverage: Number(movie?.imdbRating || movie?.voteAverage || 0),
+    releaseYear: String(movie?.releaseYear || movie?.year || ""),
+  };
+}
+
 export default function GenrePage() {
   const { genre } = useParams();
+  const navigate = useNavigate();
   const pageRef = useRef(null);
 
   const [filterType, setFilterType] = useState("All");
@@ -33,9 +48,6 @@ export default function GenrePage() {
     queryKey: ["genre-search", genre],
     queryFn: () => movieService.searchMovies(genre),
     enabled: !!genre,
-    // Keep the previous genre's grid on screen while the next one resolves;
-    // without this every genre switch threw the list away for a skeleton even
-    // when the new key was already cached.
     placeholderData: (previous) => previous,
   });
 
@@ -47,40 +59,32 @@ export default function GenrePage() {
 
   const error = queryError ? "Failed to load genre results." : null;
 
-  const results = useMemo(
-    () => selectGenreResults(rawResults, genre),
-    [rawResults, genre],
-  );
+  const results = useMemo(() => selectGenreResults(rawResults, genre), [rawResults, genre]);
 
   const filteredAndSortedList = useMemo(() => {
     let list = [...(results || [])];
-
     if (filterType === "Movies") list = list.filter((m) => !m.isSeries);
     else if (filterType === "TV Shows") list = list.filter((m) => m.isSeries);
-    else if (filterType === "Anime")
-      list = list.filter((m) => m.genres?.includes("Animation"));
-    if (sortBy === "Rating")
-      list.sort((a, b) => (b.imdbRating || 0) - (a.imdbRating || 0));
-    else if (sortBy === "Year (Newest)")
-      list.sort(
-        (a, b) =>
-          (b.releaseYear || b.year || 0) - (a.releaseYear || a.year || 0),
-      );
-    else if (sortBy === "Year (Oldest)")
-      list.sort(
-        (a, b) =>
-          (a.releaseYear || a.year || 0) - (b.releaseYear || b.year || 0),
-      );
-    else if (sortBy === "Popularity") {
+    else if (filterType === "Anime") list = list.filter((m) => m.genres?.includes("Animation"));
+
+    if (sortBy === "Rating") list.sort((a, b) => (b.imdbRating || 0) - (a.imdbRating || 0));
+    else if (sortBy === "Year (Newest)") {
+      list.sort((a, b) => (b.releaseYear || b.year || 0) - (a.releaseYear || a.year || 0));
+    } else if (sortBy === "Year (Oldest)") {
+      list.sort((a, b) => (a.releaseYear || a.year || 0) - (b.releaseYear || b.year || 0));
+    } else if (sortBy === "Popularity") {
       list.sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
     }
-
     return list;
   }, [results, filterType, sortBy]);
 
   useEffect(() => {
     if (!loading && !queryError && genre && filteredAndSortedList.length === 0) {
-      logEmptyData("GenrePage", `Genre "${genre}" produced 0 visible titles (filter=${filterType}, sort=${sortBy}). Raw results may have been filtered out.`, { genre, filterType, sortBy, rawCount: (results || []).length });
+      logEmptyData(
+        "GenrePage",
+        `Genre "${genre}" produced 0 visible titles (filter=${filterType}, sort=${sortBy}).`,
+        { genre, filterType, sortBy, rawCount: (results || []).length },
+      );
     }
   }, [loading, queryError, genre, filteredAndSortedList.length, filterType, sortBy, results]);
 
@@ -88,7 +92,7 @@ export default function GenrePage() {
 
   useEffect(() => {
     setVisibleCount(20);
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo({ top: 0, behavior: "instant" });
     if (pageRef.current) pageRef.current.scrollTop = 0;
   }, [genre, filterType, sortBy]);
 
@@ -102,122 +106,137 @@ export default function GenrePage() {
     grow: growGenreResults,
   });
 
+  const openTitle = useCallback(
+    (movie) => {
+      const card = toCardItem(movie);
+      navigate(buildTitleHref(card), { state: { movie, item: card } });
+    },
+    [navigate],
+  );
+
   const visibleResults = filteredAndSortedList.slice(0, visibleCount);
 
   return (
-    <div>
+    <div ref={pageRef} className="st-page-container">
       <SEO
         title={`${genre || "Genre"} Movies & TV Shows`}
         description={`Browse the best ${genre} movies and TV shows streaming now on Streamly.`}
       />
 
-      <div ref={pageRef} className="st-legacy-wrap main-content content-page content-page--genre">
-        <div className="content-page__inner">
-          {/* Header */}
-          <ContentPageHeader
-            eyebrow="Browse by genre"
-            title={genre}
-            description={`A handpicked view of the best ${genre} stories right now.`}
-            count={filteredAndSortedList.length || undefined}
-            actions={results.length > 0 && (
-              <div className="filter-controls">
-                <div className="filter-group" aria-label="Filter genre results by type">
-                  {["All", "Movies", "TV Shows"].map((f) => (
-                    <Chip
-                      key={f}
-                      active={filterType === f}
-                      onClick={() => setFilterType(f)}
-                    >
-                      {f}
-                    </Chip>
-                  ))}
-                </div>
-                <div className="filter-group filter-group--quiet" aria-label="Sort genre results">
-                  {[
-                    { label: "Popular", value: "Popularity" },
-                    { label: "Top Rated", value: "Rating" },
-                    { label: "Newest", value: "Year (Newest)" },
-                    { label: "Oldest", value: "Year (Oldest)" },
-                  ].map((opt) => (
-                    <Chip
-                      key={opt.value}
-                      size="sm"
-                      active={sortBy === opt.value}
-                      onClick={() => setSortBy(opt.value)}
-                    >
-                      {opt.label}
-                    </Chip>
-                  ))}
-                </div>
-              </div>
-            )}
-          />
-
-          {/* Discovery banners — Trending / Airing / Latest / Popular */}
-          <DiscoveryRails />
-
-          {/* Content */}
-          <ErrorBoundary>
-          {loading ? (
-            <div className="home-rails-section content-grid-section">
-              <div className="gr">
-                {[...Array(12)].map((_, i) => (
-                  <MovieCardSkeleton key={i} />
-                ))}
-              </div>
-            </div>
-          ) : error ? (
-            <EmptyState
-              icon="error"
-              title="Couldn't load this genre"
-              description={error}
-              actions={
-                <Button
-                  variant="secondary"
-                  pill
-                  icon={RotateCw}
-                  onClick={() => refetchGenreResults()}
-                >
-                  Try Again
-                </Button>
-              }
-            />
-          ) : filteredAndSortedList.length === 0 && !isPlaceholderData ? (
-            // Only a settled, genuinely-empty response is "no titles found". While
-            // the previous genre's placeholder is still on screen the new list is
-            // legitimately empty — don't call that a miss.
-            <EmptyState
-              icon="film"
-              title="No titles found"
-              description="We couldn't find any titles in this genre."
-            />
-          ) : (
-            <>
-              <div className="home-rails-section content-grid-section">
-                <div className="gr">
-                  {visibleResults.map((movie, idx) => (
-                    <div
-                      key={movie.id}
-
-
-
-                    >
-                      <HomeCard
-                        movie={movie}
-                        index={idx % 20}
-                        eager={idx < 12}
-                        detailToken={`genre:${idx}:${movie.id}`}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div ref={genreEndRef} className="h-px" aria-hidden="true" />
-            </>
-          )}
-          </ErrorBoundary>
+      <header className="st-page-header">
+        <div>
+          <span className="st-eyebrow">Browse by genre</span>
+          <h1 className="st-page-title">{genre}</h1>
+          <p className="st-page-subtitle">
+            {`A handpicked view of the best ${genre} stories right now.`}
+          </p>
         </div>
-      </div>
+        {filteredAndSortedList.length > 0 && (
+          <div className="st-page-header-meta">
+            <Badge>{filteredAndSortedList.length} titles</Badge>
+          </div>
+        )}
+      </header>
+
+      {results.length > 0 && (
+        <div className="st-filter-bar">
+          <div className="st-mode-tabs" role="tablist" aria-label="Filter genre results by type">
+            {["All", "Movies", "TV Shows"].map((f) => {
+              const active = filterType === f;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`st-mode-tab${active ? " is-active" : ""}`}
+                  style={{ position: "relative" }}
+                  onClick={() => setFilterType(f)}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="st-genre-type-pill"
+                      transition={SPRING_SNAPPY}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        borderRadius: "var(--st-radius-sm)",
+                        background: "var(--st-surface-3)",
+                        zIndex: 0,
+                      }}
+                    />
+                  )}
+                  <span style={{ position: "relative", zIndex: 1 }}>{f}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="st-chip-row" aria-label="Sort genre results">
+            {[
+              { label: "Popular", value: "Popularity" },
+              { label: "Top Rated", value: "Rating" },
+              { label: "Newest", value: "Year (Newest)" },
+              { label: "Oldest", value: "Year (Oldest)" },
+            ].map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`st-chip${sortBy === opt.value ? " is-active" : ""}`}
+                onClick={() => setSortBy(opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <ErrorBoundary>
+        {loading ? (
+          <div className="st-media-grid">
+            {Array.from({ length: 12 }, (_, i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
+        ) : error ? (
+          <div className="st-empty-state">
+            <AlertCircle size={28} color="var(--st-danger)" />
+            <h2>{"Couldn't load this genre"}</h2>
+            <p>{error}</p>
+            <Button variant="primary" onClick={() => refetchGenreResults()}>
+              <RotateCw size={14} />
+              Try Again
+            </Button>
+          </div>
+        ) : filteredAndSortedList.length === 0 && !isPlaceholderData ? (
+          <div className="st-empty-state">
+            <Film size={28} color="var(--st-ink-muted)" />
+            <h2>No titles found</h2>
+            <p>{"We couldn't find any titles in this genre."}</p>
+          </div>
+        ) : (
+          <>
+            <motion.div
+              key={`${genre}-${filterType}-${sortBy}`}
+              className="st-media-grid"
+              variants={staggerFast}
+              initial="hidden"
+              animate="show"
+            >
+              {visibleResults.map((movie) => {
+                const card = toCardItem(movie);
+                return (
+                  <motion.div key={movie.id} variants={fadeUpItem}>
+                    <MediaCard item={card} variant="poster" onSelect={() => openTitle(movie)} />
+                  </motion.div>
+                );
+              })}
+            </motion.div>
+            <div ref={genreEndRef} style={{ height: 1 }} aria-hidden="true" />
+          </>
+        )}
+      </ErrorBoundary>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Play } from "lucide-react";
 import { ROUTES } from "../constants/routes";
+import { BrandMark } from "../ui";
 
 export function StudioFooter() {
   return (
@@ -9,9 +9,7 @@ export function StudioFooter() {
       <div className="st-container st-footer-grid">
         <div>
           <Link to={ROUTES.HOME} className="st-brand" style={{ fontSize: 15 }}>
-            <span className="st-brand-mark" style={{ width: 20, height: 20 }} aria-hidden="true">
-              <Play size={10} fill="currentColor" strokeWidth={0} />
-            </span>
+            <BrandMark size={22} />
             <span>Streamly</span>
           </Link>
           <p style={{ margin: "10px 0 0", maxWidth: 320, lineHeight: 1.5 }}>

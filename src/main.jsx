@@ -1,8 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
-import "./design-system/tokens.css";
-import "./design-system/studio.css";
 import "./tvos/styles/tokens.css";
 import "./tvos/styles/global.css";
 import "./tvos/styles/home.css";
@@ -13,6 +11,8 @@ import "./tvos/styles/animations.css";
 import "./tvos/styles/skeletons.css";
 import "./tvos/styles/surfaces.css";
 import "./styles/web.css";
+import "./design-system/tokens.css";
+import "./design-system/studio.css";
 import { ToastProvider } from "./components/Toast.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { PreferencesProvider } from "./context/PreferencesContext.jsx";

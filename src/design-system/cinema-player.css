@@ -1,7 +1,7 @@
 /* ============================================================================
  * Streamly v3 — Cinema Player Theme (Editorial Obsidian + Signal Vermilion)
- * Removes Apple Liquid Glass blur/specular chrome in favor of crisp matte
- * studio controls with hairline borders and high-contrast typography.
+ * Replaces Apple Liquid Glass blur/specular chrome with crisp matte studio
+ * controls, hairline borders, high-contrast typography, and tactile motion.
  * ========================================================================= */
 
 .np-apple {
@@ -10,23 +10,29 @@
   color: #f4f4f5;
 }
 
+/* Matte studio surfaces — zero frosted glass blur */
 .np-apple .liquid-glass,
 .np-apple .glass-track {
-  background: rgba(17, 17, 20, 0.88) !important;
+  background: rgba(17, 17, 20, 0.92) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58) !important;
 }
 
+/* Orb / icon buttons with crisp press feedback */
 .np-apple .ap-orb-btn {
-  background: rgba(17, 17, 20, 0.86) !important;
+  background: rgba(17, 17, 20, 0.88) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease !important;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .np-apple .ap-orb-btn:hover,
@@ -34,12 +40,17 @@
   background: rgba(255, 255, 255, 0.14) !important;
   border-color: rgba(255, 255, 255, 0.34) !important;
   color: #ffffff !important;
-  transform: none !important;
+  transform: translateY(-1px) !important;
 }
 
+.np-apple .ap-orb-btn:active {
+  transform: scale(0.93) !important;
+}
+
+/* Pill / mode buttons */
 .np-apple .ap-pill-btn,
 .np-apple .ap-mode-pill {
-  background: rgba(17, 17, 20, 0.88) !important;
+  background: rgba(17, 17, 20, 0.9) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
@@ -47,6 +58,11 @@
   box-shadow: none !important;
   font-family: var(--st-font-sans, "Inter", system-ui, sans-serif) !important;
   letter-spacing: -0.01em !important;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .np-apple .ap-pill-btn:hover,
@@ -55,7 +71,13 @@
 .np-apple .ap-mode-pill.is-focused {
   background: #ff4d2e !important;
   border-color: #ff4d2e !important;
-  color: #09090b !important;
+  color: #ffffff !important;
+  transform: translateY(-1px) !important;
+}
+
+.np-apple .ap-pill-btn:active,
+.np-apple .ap-mode-pill:active {
+  transform: scale(0.95) !important;
 }
 
 .np-apple .ap-liquid-hover-invert:hover {
@@ -64,12 +86,14 @@
   border-color: #f4f4f5 !important;
 }
 
+/* Tabular mono timecodes */
 .np-apple .text-mono-time {
   font-family: var(--st-font-mono, "JetBrains Mono", monospace) !important;
   font-variant-numeric: tabular-nums !important;
   letter-spacing: 0.02em !important;
 }
 
+/* Focus ring in signal vermilion */
 .np-apple .tv-focus:focus-visible,
 .np-apple .tv-focus.is-focused {
   outline: 2px solid #ff4d2e !important;
@@ -77,6 +101,44 @@
   box-shadow: none !important;
 }
 
+/* Scrubber & progress accents */
+.np-apple .ap-scrub-fill,
+.np-apple .ap-progress-fill,
+.np-apple .np-progress-fill {
+  background: #ff4d2e !important;
+}
+
+.np-apple .ap-scrub-thumb,
+.np-apple .np-scrub-thumb {
+  background: #ff4d2e !important;
+  box-shadow: 0 0 0 3px rgba(255, 77, 46, 0.28) !important;
+  transition: transform 140ms cubic-bezier(0.34, 1.32, 0.64, 1) !important;
+}
+
+/* Menu & panel enter animation */
+@keyframes st-player-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.np-apple .ap-menu,
+.np-apple .ap-dialog,
+.np-apple .ap-popover,
+.np-apple .ap-settings-sheet {
+  animation: st-player-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  background: rgba(14, 14, 18, 0.96) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Cold open & loader */
 .np-apple .ap-cold-open {
   background: #09090b !important;
 }
@@ -86,8 +148,9 @@
   border-top-color: #ff4d2e !important;
 }
 
+/* Subtitle crispness */
 .np-apple .np-subtitle-line {
   font-family: var(--st-font-sans, "Inter", system-ui, sans-serif) !important;
   letter-spacing: -0.005em !important;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9) !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92) !important;
 }

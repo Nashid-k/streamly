@@ -1,23 +1,20 @@
-import React, { useEffect, useMemo } from "react";
-import { useParams, Link } from "react-router-dom";
+import React, { useCallback, useEffect, useMemo } from "react";
+import { useNavigate, useParams, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import { ArrowLeft, CloudOff, FolderOpen, RotateCcw } from "lucide-react";
-import HomeCard from "../components/home/HomeCard";
-import MovieCardSkeleton from "../components/MovieCardSkeleton";
 import SEO from "../components/SEO";
-import { ROUTES } from "../constants/routes";
+import { ROUTES, buildTitleHref } from "../constants/routes";
+import { fadeUpItem, staggerFast } from "../design-system/motion";
 import { useI18n } from "../i18n";
 import { useMyCollections } from "../hooks/useUserData";
 import { useAppAuth } from "../context/auth";
 import { fetchPublicCollection } from "../api/publicCollections";
 import { movieService } from "../api/movieService";
+import { Button, MediaCard, SkeletonCard } from "../ui";
 
-// Hard cap matching the server-side itemIds limit (api/sync.js). A hostile or
-// bloated payload can no longer explode into an unbounded TMDB request storm.
 const MAX_ITEMS = 300;
 
-// Fetched with bounded concurrency and stored in the shared React Query cache —
-// the old raw Promise.all hit TMDB once per item on EVERY visit, bypassing it.
 async function fetchCollectionItems(itemIds, queryClient) {
   const ids = [...new Set(itemIds)].slice(0, MAX_ITEMS);
   const results = [];
@@ -42,18 +39,33 @@ async function fetchCollectionItems(itemIds, queryClient) {
   return results.filter((r) => r.item).map((r) => r.item);
 }
 
+function toCardItem(movie) {
+  const isTv = Boolean(movie?.isSeries || movie?.mediaType === "tv" || String(movie?.id || "").startsWith("tmdb-tv-"));
+  const tmdbId =
+    movie?.tmdbId || parseInt(String(movie?.id || "").replace(/^tmdb-(?:tv|movie)-/, ""), 10) || undefined;
+  return {
+    ...movie,
+    id: movie?.id,
+    tmdbId,
+    mediaType: isTv ? "tv" : "movie",
+    title: movie?.title || movie?.name || "Untitled",
+    posterUrl: movie?.posterUrl || movie?.poster || null,
+    backdropUrl: movie?.backdropUrl || movie?.backdrop || null,
+    voteAverage: Number(movie?.imdbRating || movie?.voteAverage || 0),
+    releaseYear: String(movie?.releaseYear || movie?.year || ""),
+  };
+}
+
 export default function PublicCollectionPage() {
   const { publicId } = useParams();
+  const navigate = useNavigate();
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const { getPublicCollection } = useMyCollections();
   const { myList } = useAppAuth();
 
-  // Local public collection (the viewer's own device).
   const local = useMemo(() => getPublicCollection(publicId), [getPublicCollection, publicId]);
 
-    // Remote public collection (any user's public list, fetched by publicId). React
-    // Query owns loading/error/retry — no more blank-page null while in flight.
   const remoteQuery = useQuery({
     queryKey: ["public-collection", publicId],
     queryFn: ({ signal }) => fetchPublicCollection(publicId, { signal }),
@@ -70,7 +82,6 @@ export default function PublicCollectionPage() {
 
   const collection = local || remoteCollection;
 
-  // Page title + share metadata for the shared link (old page never set one).
   const seoTitle = collection?.name
     ? `${collection.name} — ${t("explore.title")}`
     : t("explore.title");
@@ -80,8 +91,6 @@ export default function PublicCollectionPage() {
       })
     : t("explore.subtitle");
 
-  // Remote items query — declared before the items memo below (hooks must
-  // not be conditional; enabled gates the actual fetching).
   const remoteItemsQuery = useQuery({
     queryKey: ["public-collection-items", publicId, collection?.publicId],
     queryFn: () => fetchCollectionItems(collection?.itemIds || [], queryClient),
@@ -90,72 +99,59 @@ export default function PublicCollectionPage() {
     retry: false,
   });
 
-    // Resolve the collection's items: the viewer's own list matches their saved
-    // myList, a remote one uses the items fetched (and cached) from TMDB above.
   const items = useMemo(() => {
     if (!collection) return [];
     const ids = new Set(collection.itemIds || []);
-    if (local) {
-      return myList.filter((m) => ids.has(m.id));
-    }
+    if (local) return myList.filter((m) => ids.has(m.id));
     return remoteItemsQuery.data || [];
   }, [collection, local, myList, remoteItemsQuery.data]);
+
+  const openTitle = useCallback(
+    (movie) => {
+      const card = toCardItem(movie);
+      navigate(buildTitleHref(card), { state: { movie, item: card } });
+    },
+    [navigate],
+  );
 
   if (remoteError && !collection) {
     return (
       <div className="st-page-container">
         <SEO title={seoTitle} description={seoDescription} />
-        <div className="main-content content-page content-page--collection">
-          <div className="content-page__inner">
-            <div>
-              <Link to={ROUTES.COLLECTIONS} className="lk page-back">
-                <ArrowLeft size={15} />
-                {t("explore.title")}
-              </Link>
-            </div>
-            <div className="flex flex-col items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4 md:p-5">
-              <div className="flex items-center gap-2 text-sm font-medium text-red-300">
-                <CloudOff size={16} />
-                {t("explore.errorTitle")}
-              </div>
-              <p className="text-sm text-white/65">{t("explore.errorMessage")}</p>
-              <button
-                type="button"
-                onClick={() => remoteQuery.refetch()}
-                className="st-btn st-btn-ghost"
-              >
-                <RotateCcw size={14} />
-                {t("explore.retry")}
-              </button>
-            </div>
+        <Link to={ROUTES.COLLECTIONS} className="st-provider-back" style={{ marginBottom: 20 }}>
+          <ArrowLeft size={14} />
+          <span>{t("explore.title")}</span>
+        </Link>
+        <div className="st-error-banner">
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
+            <CloudOff size={16} />
+            <span>{t("explore.errorTitle")}</span>
           </div>
+          <p style={{ margin: 0, fontSize: 13.5, color: "var(--st-ink-secondary)" }}>
+            {t("explore.errorMessage")}
+          </p>
+          <Button variant="ghost" size="sm" onClick={() => remoteQuery.refetch()}>
+            <RotateCcw size={14} />
+            {t("explore.retry")}
+          </Button>
         </div>
       </div>
     );
   }
 
   if (!collection) {
-    // Remote lookup still in flight — show a skeleton, never a blank null.
     return (
-      <div className="st-page-container">
+      <div className="st-page-container" aria-busy="true">
         <SEO title={seoTitle} description={seoDescription} />
-        <div className="main-content content-page content-page--collection" aria-busy="true">
-          <div className="content-page__inner">
-            <div>
-              <Link to={ROUTES.COLLECTIONS} className="lk page-back">
-                <ArrowLeft size={15} />
-                {t("explore.title")}
-              </Link>
-            </div>
-            <div className="h-10 w-64 sk rounded-xl" aria-hidden="true" />
-            <div className="home-rails-section content-grid-section">
-              <div className="gr">
-                {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-                  <MovieCardSkeleton key={i} />
-                ))}
-              </div>
-            </div>
-          </div>
+        <Link to={ROUTES.COLLECTIONS} className="st-provider-back" style={{ marginBottom: 20 }}>
+          <ArrowLeft size={14} />
+          <span>{t("explore.title")}</span>
+        </Link>
+        <div className="st-skel" style={{ width: 260, height: 42, marginBottom: 28 }} />
+        <div className="st-media-grid">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <SkeletonCard key={i} />
+          ))}
         </div>
       </div>
     );
@@ -167,67 +163,63 @@ export default function PublicCollectionPage() {
   return (
     <div className="st-page-container">
       <SEO title={seoTitle} description={seoDescription} />
-      <div className="main-content content-page content-page--collection">
-        <div className="content-page__inner">
-          <div>
-            <Link to={ROUTES.COLLECTIONS} className="lk page-back">
-              <ArrowLeft size={15} />
-              {t("explore.title")}
-            </Link>
+
+      <header className="st-page-header">
+        <div>
+          <Link to={ROUTES.COLLECTIONS} className="st-provider-back" style={{ marginBottom: 14 }}>
+            <ArrowLeft size={14} />
+            <span>{t("explore.title")}</span>
+          </Link>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <span className="st-collection-icon">
+              <FolderOpen size={20} />
+            </span>
+            <div>
+              <h1 className="st-page-title">{collection.name}</h1>
+              <p className="st-page-subtitle" style={{ marginTop: 4 }}>
+                {t("explore.itemCount", { count: itemCount })}
+              </p>
+              {itemsMissing && (
+                <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--st-ink-muted)" }}>
+                  {t("explore.someItemsUnavailable")}
+                </p>
+              )}
+            </div>
           </div>
-
-          <header className="content-page-header">
-            <div className="flex items-start gap-3.5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.07] mt-1">
-                <FolderOpen size={20} />
-              </span>
-              <div className="content-page-header__copy">
-                <h1 className="ph">{collection.name}</h1>
-                <p className="pp">{t("explore.itemCount", { count: itemCount })}</p>
-                {itemsMissing && (
-                  <p className="mt-1 text-xs text-white/55">
-                    {t("explore.someItemsUnavailable")}
-                  </p>
-                )}
-              </div>
-            </div>
-          </header>
-
-          {items.length === 0 ? (
-            remoteItemsQuery.isFetching && !local ? (
-              <div className="home-rails-section content-grid-section" aria-busy="true">
-                <div className="gr">
-                  {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-                    <MovieCardSkeleton key={i} />
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <p className="pp">{t("explore.empty")}</p>
-            )
-          ) : (
-            <div className="home-rails-section content-grid-section">
-              <div className="gr">
-                {items.map((movie, index) => (
-                  <div
-                    key={movie.id}
-
-
-
-                  >
-                    <HomeCard
-                      movie={movie}
-                      index={index % 20}
-                      eager={index < 12}
-                      detailToken={`public-col-${publicId}:${index}:${movie.id}`}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
-      </div>
+      </header>
+
+      {items.length === 0 ? (
+        remoteItemsQuery.isFetching && !local ? (
+          <div className="st-media-grid" aria-busy="true">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
+        ) : (
+          <div className="st-empty-state">
+            <FolderOpen size={28} color="var(--st-ink-muted)" />
+            <h2>Empty collection</h2>
+            <p>{t("explore.empty")}</p>
+          </div>
+        )
+      ) : (
+        <motion.div
+          className="st-media-grid"
+          variants={staggerFast}
+          initial="hidden"
+          animate="show"
+        >
+          {items.map((movie) => {
+            const card = toCardItem(movie);
+            return (
+              <motion.div key={movie.id} variants={fadeUpItem}>
+                <MediaCard item={card} variant="poster" onSelect={() => openTitle(movie)} />
+              </motion.div>
+            );
+          })}
+        </motion.div>
+      )}
     </div>
   );
 }
