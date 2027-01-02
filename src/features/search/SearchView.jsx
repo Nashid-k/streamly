@@ -9,7 +9,6 @@ import {
   Search,
   Sparkles,
   Trash2,
-  Tv,
   User,
   X,
 } from "lucide-react";
@@ -21,7 +20,7 @@ import {
 } from "../../tvos/services/tmdb";
 import { buildPersonHref, buildProviderHref } from "../../constants/routes";
 import { EASE_EDITORIAL, SPRING_SNAPPY, staggerFast, scaleInItem } from "../../design-system/motion";
-import { Button, Kbd, MediaCard, SkeletonGrid } from "../../ui";
+import { Button, Kbd, MediaCard, PageBanner, ProviderIcon, SkeletonGrid } from "../../ui";
 import { logWarn } from "../../utils/debugLogger";
 
 const CATEGORIES = [
@@ -182,20 +181,25 @@ export function SearchView({
     showPeople ||
     (showApps && matchingApps.length > 0);
 
+  const bannerBackdrop =
+    (trimmed && mediaResults.find((i) => i?.backdropUrl)?.backdropUrl) ||
+    trending.find((i) => i?.backdropUrl)?.backdropUrl ||
+    "";
+
   return (
-    <div className="st-page-container st-search-page">
-      <header className="st-search-hero">
-        <div className="st-search-hero-copy">
-          <span className="st-eyebrow">
+    <div className="st-page-with-banner st-search-page">
+      <PageBanner
+        compact
+        eyebrow={
+          <>
             <Sparkles size={11} style={{ marginRight: 6, verticalAlign: "-1px" }} />
             Search Catalog
-          </span>
-          <h1 className="st-page-title">Find anything to watch</h1>
-          <p className="st-page-subtitle">
-            Search across films, series, cast, directors, and every streaming provider in one place.
-          </p>
-        </div>
-
+          </>
+        }
+        title="Find anything to watch"
+        subtitle="Search across films, series, cast, directors, and every streaming provider in one place."
+        backdropUrl={bannerBackdrop}
+      >
         <form
           className="st-search-form st-search-form--hero"
           role="search"
@@ -263,7 +267,9 @@ export function SearchView({
             );
           })}
         </div>
-      </header>
+      </PageBanner>
+
+      <div className="st-page-body">
 
       {/* Idle Discovery: Quick Picks + Search History */}
       {!trimmed && (
@@ -375,8 +381,8 @@ export function SearchView({
                       >
                         <div className="st-provider-tile-bar" />
                         <div className="st-provider-tile-top">
-                          <span className="st-provider-tile-icon">
-                            <Tv size={15} />
+                          <span className="st-provider-tile-icon st-provider-tile-icon--mono" aria-hidden="true">
+                            <ProviderIcon id={app.id} size={18} />
                           </span>
                           <ArrowUpRight size={15} className="st-provider-tile-arrow" />
                         </div>
@@ -401,7 +407,7 @@ export function SearchView({
                     className="st-media-grid"
                     variants={staggerFast}
                     initial="hidden"
-                    animate="visible"
+                    animate="show"
                   >
                     {filteredMedia.map((item) => (
                       <motion.div key={`${item.mediaType}-${item.tmdbId}`} variants={scaleInItem}>
@@ -502,6 +508,7 @@ export function SearchView({
           </motion.section>
         )}
       </AnimatePresence>
+      </div>
     </div>
   );
 }

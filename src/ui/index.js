@@ -8,3 +8,5 @@ export { HeroStage } from "./HeroStage";
 export { BentoSpotlight } from "./BentoSpotlight";
 export { SkeletonHero, SkeletonShelf, SkeletonGrid, SkeletonCard } from "./Skeleton";
 export { BrandMark } from "./BrandMark";
+export { ProviderIcon } from "./ProviderIcon";
+export { PageBanner } from "./PageBanner";

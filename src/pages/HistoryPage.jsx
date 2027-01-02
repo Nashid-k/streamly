@@ -9,7 +9,7 @@ import { progressPct } from "../utils/resumeProgress";
 import ErrorBoundary from "../components/ErrorBoundary";
 import SEO from "../components/SEO";
 import { ROUTES, buildTitleHref } from "../constants/routes";
-import { Button, MediaCard } from "../ui";
+import { Button, MediaCard, PageBanner } from "../ui";
 
 function historyBucket(lastWatched, now = Date.now()) {
   const ts = typeof lastWatched === "number" ? lastWatched : Number(lastWatched);
@@ -147,8 +147,11 @@ export default function HistoryPage() {
     setIsSelectMode(false);
   };
 
+  const bannerBackdrop =
+    (continueWatching || []).find((m) => m?.backdropUrl)?.backdropUrl || "";
+
   return (
-    <div className="st-page-container">
+    <div className="st-page-with-banner">
       <SEO
         title="Watch History"
         description="Every title you've watched, ready to resume."
@@ -156,34 +159,36 @@ export default function HistoryPage() {
       />
       <ConfirmDialogRenderer />
 
-      <header className="st-page-header">
-        <div>
-          <span className="st-eyebrow">Your Activity</span>
-          <h1 className="st-page-title">Watch History</h1>
-          <p className="st-page-subtitle">
-            Pick up right where you left off across movies and series.
-          </p>
-        </div>
-        <div className="st-page-header-meta">
-          <span className="st-badge">{continueWatching.length} Titles</span>
-          {continueWatching.length > 0 && (
-            <>
-              <Button
-                variant={isSelectMode ? "primary" : "ghost"}
-                onClick={() => {
-                  setIsSelectMode((v) => !v);
-                  setSelectedIds(new Set());
-                }}
-              >
-                {isSelectMode ? "Cancel" : "Select"}
-              </Button>
-              <Button variant="ghost" onClick={clearHistory}>
-                <Trash2 size={14} /> Clear All
-              </Button>
-            </>
-          )}
-        </div>
-      </header>
+      <PageBanner
+        compact
+        eyebrow="Your Activity"
+        title="Watch History"
+        subtitle="Pick up right where you left off across movies and series."
+        backdropUrl={bannerBackdrop}
+        meta={
+          <>
+            <span className="st-badge">{continueWatching.length} Titles</span>
+            {continueWatching.length > 0 && (
+              <>
+                <Button
+                  variant={isSelectMode ? "primary" : "ghost"}
+                  onClick={() => {
+                    setIsSelectMode((v) => !v);
+                    setSelectedIds(new Set());
+                  }}
+                >
+                  {isSelectMode ? "Cancel" : "Select"}
+                </Button>
+                <Button variant="ghost" onClick={clearHistory}>
+                  <Trash2 size={14} /> Clear All
+                </Button>
+              </>
+            )}
+          </>
+        }
+      />
+
+      <div className="st-page-body">
 
       {continueWatching.length > 0 && (
         <div className="st-history-toolbar">
@@ -324,6 +329,7 @@ export default function HistoryPage() {
           </Button>
         </div>
       )}
+      </div>
     </div>
   );
 }

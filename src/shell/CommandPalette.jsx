@@ -7,6 +7,7 @@ import { searchTmdbMulti } from "../tvos/services/tmdb";
 import { buildTitlePath } from "../tvos/streamlyBridge";
 import { ROUTES, buildProviderHref, buildSearchHref } from "../constants/routes";
 import { EASE_EDITORIAL } from "../design-system/motion";
+import { ProviderIcon } from "../ui";
 import { logDebug } from "../utils/debugLogger";
 
 const QUICK_ROUTES = [
@@ -188,10 +189,9 @@ export function CommandPalette({ open, onClose }) {
                       className="st-palette-item"
                       onClick={() => go(buildProviderHref(provider))}
                     >
-                      <span
-                        className="st-provider-dot"
-                        style={{ background: provider.brandColor || "var(--st-accent)" }}
-                      />
+                      <span className="st-palette-provider-icon" aria-hidden="true">
+                        <ProviderIcon id={provider.id} size={16} />
+                      </span>
                       <span style={{ flex: 1, fontSize: 13.5, fontWeight: 500 }}>{provider.name}</span>
                       <ArrowRight size={14} style={{ color: "var(--st-ink-muted)" }} />
                     </button>

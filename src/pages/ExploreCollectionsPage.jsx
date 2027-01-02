@@ -9,7 +9,7 @@ import { fadeUpItem, staggerFast } from "../design-system/motion";
 import { useI18n } from "../i18n";
 import { useMyCollections, useMyList } from "../hooks/useUserData";
 import { fetchPublicCollections, ExploreError } from "../api/publicCollections";
-import { Button } from "../ui";
+import { Button, PageBanner } from "../ui";
 import { logWarn } from "../utils/debugLogger";
 
 export default function ExploreCollectionsPage() {
@@ -63,20 +63,23 @@ export default function ExploreCollectionsPage() {
       : collection.itemCount ?? 0;
 
   return (
-    <div className="st-page-container">
+    <div className="st-page-with-banner">
       <SEO title={t("explore.title")} description={t("explore.subtitle")} noindex />
 
-      <header className="st-page-header">
-        <div>
-          <Link to={ROUTES.WATCHLIST} className="st-provider-back" style={{ marginBottom: 14 }}>
+      <PageBanner
+        compact
+        eyebrow="Collections"
+        title={t("explore.title")}
+        subtitle={t("explore.subtitle")}
+        backLink={
+          <Link to={ROUTES.WATCHLIST} className="st-provider-back">
             <ArrowLeft size={14} />
             <span>{t("nav.myList") || "My List"}</span>
           </Link>
-          <span className="st-eyebrow" style={{ display: "block" }}>Collections</span>
-          <h1 className="st-page-title">{t("explore.title")}</h1>
-          <p className="st-page-subtitle">{t("explore.subtitle")}</p>
-        </div>
-      </header>
+        }
+      />
+
+      <div className="st-page-body">
 
       {loadError && (
         <div className="st-error-banner">
@@ -142,6 +145,7 @@ export default function ExploreCollectionsPage() {
           ))}
         </motion.div>
       )}
+      </div>
     </div>
   );
 }

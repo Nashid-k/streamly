@@ -13,6 +13,7 @@ import {
   Button,
   HeroStage,
   MediaCard,
+  ProviderIcon,
   Shelf,
   SkeletonHero,
   SkeletonShelf,
@@ -171,7 +172,9 @@ export function HomeView({
                 className="st-provider-chip"
                 style={{ "--chip-color": provider.brandColor || "var(--st-accent)" }}
               >
-                <span className="st-provider-dot" aria-hidden="true" />
+                <span className="st-provider-chip-icon" aria-hidden="true">
+                  <ProviderIcon id={provider.id} size={15} />
+                </span>
                 <span>{provider.name}</span>
               </Link>
             ))}

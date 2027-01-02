@@ -6,7 +6,7 @@ import { ROUTES } from "../constants/routes";
 import { useAppAuth } from "../context/auth";
 import { buildTitlePath, buildWatchPath, toTopShelfItem } from "../tvos/streamlyBridge";
 import { progressPct } from "../utils/resumeProgress";
-import { MediaCard } from "../ui";
+import { MediaCard, PageBanner } from "../ui";
 
 export default function WatchlistPage() {
   const navigate = useNavigate();
@@ -27,23 +27,30 @@ export default function WatchlistPage() {
     navigate(path, { state });
   };
 
+  const bannerBackdrop =
+    watching.find((e) => e?.backdropUrl)?.backdropUrl ||
+    savedList.find((e) => e?.backdropUrl)?.backdropUrl ||
+    "";
+
   return (
-    <div className="st-page-container">
+    <div className="st-page-with-banner">
       <SEO title="Watchlist" />
 
-      <header className="st-page-header">
-        <div>
-          <span className="st-eyebrow">Your Library</span>
-          <h1 className="st-page-title">Watchlist</h1>
-          <p className="st-page-subtitle">
-            Saved films and series ready whenever you are, plus titles you are currently watching.
-          </p>
-        </div>
-        <div className="st-page-header-meta">
-          <span className="st-badge">{savedList.length} Saved</span>
-          {watching.length > 0 && <span className="st-badge st-badge-accent">{watching.length} In Progress</span>}
-        </div>
-      </header>
+      <PageBanner
+        compact
+        eyebrow="Your Library"
+        title="Watchlist"
+        subtitle="Saved films and series ready whenever you are, plus titles you are currently watching."
+        backdropUrl={bannerBackdrop}
+        meta={
+          <>
+            <span className="st-badge">{savedList.length} Saved</span>
+            {watching.length > 0 && <span className="st-badge st-badge-accent">{watching.length} In Progress</span>}
+          </>
+        }
+      />
+
+      <div className="st-page-body">
 
       {watching.length > 0 && (
         <section style={{ marginBottom: 48 }} aria-label="Continue Watching">
@@ -100,6 +107,7 @@ export default function WatchlistPage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

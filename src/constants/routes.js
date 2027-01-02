@@ -62,12 +62,17 @@ export function slugForRoute(value, fallback = "title") {
 
 export function resolveTitleRouteId(item) {
   if (!item) return "";
+  const mediaType =
+    item.mediaType === "tv" || item.type === "tv" || item.isSeries ? "tv" : "movie";
   if (item.tmdbId) {
-    const mediaType =
-      item.mediaType === "tv" || item.type === "tv" || item.isSeries ? "tv" : "movie";
     return `tmdb-${mediaType}-${item.tmdbId}`;
   }
-  return String(item.id || "");
+  const rawId = String(item.id || "");
+  if (!rawId) return "";
+  if (/^\d+$/.test(rawId) && (item.mediaType === "tv" || item.mediaType === "movie" || item.type === "tv" || item.type === "movie" || item.isSeries != null)) {
+    return `tmdb-${mediaType}-${rawId}`;
+  }
+  return rawId;
 }
 
 export function buildTitleHref(item) {

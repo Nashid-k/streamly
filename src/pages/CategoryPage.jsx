@@ -9,7 +9,7 @@ import ErrorBoundary from "../components/ErrorBoundary";
 import SEO from "../components/SEO";
 import { ROUTES, buildTitleHref } from "../constants/routes";
 import { fadeUpItem, staggerFast } from "../design-system/motion";
-import { Badge, Button, MediaCard, SkeletonCard } from "../ui";
+import { Badge, Button, MediaCard, PageBanner, SkeletonCard } from "../ui";
 import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 
 function toCardItem(movie) {
@@ -147,34 +147,39 @@ export default function CategoryPage() {
     [navigate],
   );
 
+  const bannerBackdrop =
+    allMovies.find((m) => m?.backdropUrl || m?.backdrop)?.backdropUrl ||
+    allMovies.find((m) => m?.backdrop)?.backdrop ||
+    "";
+
   const header = (
-    <header className="st-page-header">
-      <div>
-        <Link to={ROUTES.HOME} className="st-provider-back" style={{ marginBottom: 14 }}>
+    <PageBanner
+      compact
+      eyebrow="Collection"
+      title={category?.name || categoryName}
+      subtitle="A curated selection, ready when you are."
+      backdropUrl={bannerBackdrop}
+      backLink={
+        <Link to={ROUTES.HOME} className="st-provider-back">
           <ArrowLeft size={14} />
           <span>Browse</span>
         </Link>
-        <span className="st-eyebrow" style={{ display: "block" }}>Collection</span>
-        <h1 className="st-page-title">{category?.name || categoryName}</h1>
-        <p className="st-page-subtitle">A curated selection, ready when you are.</p>
-      </div>
-      {allMovies.length > 0 && (
-        <div className="st-page-header-meta">
-          <Badge>{allMovies.length} titles</Badge>
-        </div>
-      )}
-    </header>
+      }
+      meta={allMovies.length > 0 ? <Badge>{allMovies.length} titles</Badge> : null}
+    />
   );
 
   if (isLoading || isFallbackLoading) {
     return (
-      <div ref={pageRef} className="st-page-container">
+      <div ref={pageRef} className="st-page-with-banner">
         {seo}
         {header}
-        <div className="st-media-grid">
-          {Array.from({ length: 12 }, (_, i) => (
-            <SkeletonCard key={i} />
-          ))}
+        <div className="st-page-body">
+          <div className="st-media-grid">
+            {Array.from({ length: 12 }, (_, i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -182,22 +187,24 @@ export default function CategoryPage() {
 
   if (loadFailed) {
     return (
-      <div ref={pageRef} className="st-page-container">
+      <div ref={pageRef} className="st-page-with-banner">
         {seo}
         {header}
-        <div className="st-empty-state">
-          <AlertCircle size={28} color="var(--st-danger)" />
-          <h2>Something interrupted the request</h2>
-          <p>Your connection or our catalogue service failed. Nothing is wrong with the link you followed.</p>
-          <Button
-            variant="primary"
-            onClick={() => {
-              if (categoriesError) refetchCategories();
-              refetchFallback();
-            }}
-          >
-            Try Again
-          </Button>
+        <div className="st-page-body">
+          <div className="st-empty-state">
+            <AlertCircle size={28} color="var(--st-danger)" />
+            <h2>Something interrupted the request</h2>
+            <p>Your connection or our catalogue service failed. Nothing is wrong with the link you followed.</p>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (categoriesError) refetchCategories();
+                refetchFallback();
+              }}
+            >
+              Try Again
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -205,16 +212,18 @@ export default function CategoryPage() {
 
   if (!category && allMovies.length === 0) {
     return (
-      <div ref={pageRef} className="st-page-container">
+      <div ref={pageRef} className="st-page-with-banner">
         {seo}
         {header}
-        <div className="st-empty-state">
-          <Search size={28} color="var(--st-ink-muted)" />
-          <h2>No matching titles</h2>
-          <p>{`We couldn't find any titles for "${categoryName}".`}</p>
-          <Button variant="primary" onClick={() => navigate(ROUTES.HOME)}>
-            Explore Trending Titles
-          </Button>
+        <div className="st-page-body">
+          <div className="st-empty-state">
+            <Search size={28} color="var(--st-ink-muted)" />
+            <h2>No matching titles</h2>
+            <p>{`We couldn't find any titles for "${categoryName}".`}</p>
+            <Button variant="primary" onClick={() => navigate(ROUTES.HOME)}>
+              Explore Trending Titles
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -223,34 +232,36 @@ export default function CategoryPage() {
   const visibleMovies = allMovies.slice(0, visibleCount);
 
   return (
-    <div ref={pageRef} className="st-page-container">
+    <div ref={pageRef} className="st-page-with-banner">
       {seo}
       {header}
-      {allMovies.length === 0 ? (
-        <div className="st-empty-state">
-          <h2>No titles yet</h2>
-          <p>No titles are available in this collection yet.</p>
-        </div>
-      ) : (
-        <ErrorBoundary>
-          <motion.div
-            className="st-media-grid"
-            variants={staggerFast}
-            initial="hidden"
-            animate="show"
-          >
-            {visibleMovies.map((movie) => {
-              const card = toCardItem(movie);
-              return (
-                <motion.div key={movie.id} variants={fadeUpItem}>
-                  <MediaCard item={card} variant="poster" onSelect={() => openTitle(movie)} />
-                </motion.div>
-              );
-            })}
-          </motion.div>
-          <div ref={categoryEndRef} style={{ height: 1 }} aria-hidden="true" />
-        </ErrorBoundary>
-      )}
+      <div className="st-page-body">
+        {allMovies.length === 0 ? (
+          <div className="st-empty-state">
+            <h2>No titles yet</h2>
+            <p>No titles are available in this collection yet.</p>
+          </div>
+        ) : (
+          <ErrorBoundary>
+            <motion.div
+              className="st-media-grid"
+              variants={staggerFast}
+              initial="hidden"
+              animate="show"
+            >
+              {visibleMovies.map((movie) => {
+                const card = toCardItem(movie);
+                return (
+                  <motion.div key={movie.id} variants={fadeUpItem}>
+                    <MediaCard item={card} variant="poster" onSelect={() => openTitle(movie)} />
+                  </motion.div>
+                );
+              })}
+            </motion.div>
+            <div ref={categoryEndRef} style={{ height: 1 }} aria-hidden="true" />
+          </ErrorBoundary>
+        )}
+      </div>
     </div>
   );
 }

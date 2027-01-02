@@ -10,6 +10,7 @@ import { ROUTES } from "../../constants/routes";
 import {
   HeroStage,
   MediaCard,
+  ProviderIcon,
   Shelf,
   SkeletonHero,
   SkeletonShelf,
@@ -213,11 +214,9 @@ export function ProviderCatalogView({
             </Link>
             <span className="st-provider-bar-divider" aria-hidden="true" />
             <div className="st-provider-bar-brand">
-              <span
-                className="st-provider-bar-swatch"
-                style={{ background: app?.brandColor || "var(--st-accent)" }}
-                aria-hidden="true"
-              />
+              <span className="st-provider-bar-icon" aria-hidden="true">
+                <ProviderIcon id={app?.id} size={18} />
+              </span>
               <h1>{app?.name}</h1>
             </div>
           </div>

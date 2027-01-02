@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { SlidersHorizontal } from "lucide-react";
 import { fetchCatalogRailPage } from "../../tvos/services/tmdb";
 import { SPRING_SNAPPY } from "../../design-system/motion";
-import { Button, MediaCard, SkeletonGrid } from "../../ui";
+import { Button, MediaCard, PageBanner, SkeletonGrid } from "../../ui";
 import { logWarn } from "../../utils/debugLogger";
 
 const MODE_TABS = [
@@ -155,47 +155,54 @@ export function DiscoverView({
         ? "Ongoing dramas, limited series, and acclaimed shows."
         : "Explore trending movies and series across the entire catalog.";
 
-  return (
-    <div className="st-page-container">
-      <header className="st-page-header">
-        <div>
-          <span className="st-eyebrow">Catalog Explorer</span>
-          <h1 className="st-page-title">{pageTitle}</h1>
-          <p className="st-page-subtitle">{pageSubtitle}</p>
-        </div>
+  const bannerBackdrop = useMemo(
+    () => items.find((i) => i?.backdropUrl)?.backdropUrl || "",
+    [items],
+  );
 
-        <div className="st-mode-tabs" role="group" aria-label="Catalog section">
-          {MODE_TABS.map((tab) => {
-            const isActive = tab.id === activeTab;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                data-selected={isActive ? "true" : undefined}
-                aria-pressed={isActive}
-                className={`st-mode-tab${isActive ? " is-active" : ""}`}
-                style={{ position: "relative" }}
-                onClick={() => onTabChange?.(tab.id)}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="st-discover-tab-pill"
-                    transition={SPRING_SNAPPY}
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      borderRadius: "var(--st-radius-sm)",
-                      background: "var(--st-surface-3)",
-                      zIndex: 0,
-                    }}
-                  />
-                )}
-                <span style={{ position: "relative", zIndex: 1 }}>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </header>
+  return (
+    <div className="st-page-with-banner">
+      <PageBanner
+        eyebrow="Catalog Explorer"
+        title={pageTitle}
+        subtitle={pageSubtitle}
+        backdropUrl={bannerBackdrop}
+        meta={
+          <div className="st-mode-tabs" role="group" aria-label="Catalog section">
+            {MODE_TABS.map((tab) => {
+              const isActive = tab.id === activeTab;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  data-selected={isActive ? "true" : undefined}
+                  aria-pressed={isActive}
+                  className={`st-mode-tab${isActive ? " is-active" : ""}`}
+                  style={{ position: "relative" }}
+                  onClick={() => onTabChange?.(tab.id)}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="st-discover-tab-pill"
+                      transition={SPRING_SNAPPY}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        borderRadius: "var(--st-radius-sm)",
+                        background: "var(--st-surface-3)",
+                        zIndex: 0,
+                      }}
+                    />
+                  )}
+                  <span style={{ position: "relative", zIndex: 1 }}>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        }
+      />
+
+      <div className="st-page-body">
 
       {/* Filter Toolbar */}
       <div className="st-filter-bar">
@@ -274,6 +281,7 @@ export function DiscoverView({
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }
