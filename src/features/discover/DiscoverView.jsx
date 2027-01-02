@@ -27,9 +27,9 @@ import {
   Badge,
   BentoSpotlight,
   Button,
-  MediaCard,
+  InlineSpinner,
   RatingBadge,
-  SkeletonGrid,
+  SkeletonFeatureGrid,
 } from "../../ui";
 import { logWarn } from "../../utils/debugLogger";
 
@@ -70,6 +70,8 @@ const TV_GENRES = [
   { id: 9648, label: "Mystery" },
   { id: 10765, label: "Sci-Fi & Fantasy" },
 ];
+
+const itemKey = (item) => `${item?.mediaType || "movie"}-${item?.id ?? item?.tmdbId}`;
 
 export function DiscoverView({
   mode = "all",
@@ -169,10 +171,10 @@ export function DiscoverView({
     try {
       const res = await fetchCatalogRailPage(query, nextPage);
       setItems((prev) => {
-        const seen = new Set(prev.map((i) => `${i.mediaType}-${i.tmdbId}`));
+        const seen = new Set(prev.map(itemKey));
         const next = [...prev];
         for (const item of res.items || []) {
-          const key = `${item.mediaType}-${item.tmdbId}`;
+          const key = itemKey(item);
           if (!seen.has(key)) {
             seen.add(key);
             next.push(item);
@@ -216,8 +218,8 @@ export function DiscoverView({
 
   const gridItems = useMemo(() => {
     if (!showEditorialBento) return items;
-    const used = new Set([spotlightItem, ...bentoItems].filter(Boolean).map((i) => `${i.mediaType}-${i.tmdbId}`));
-    return items.filter((i) => !used.has(`${i.mediaType}-${i.tmdbId}`));
+    const used = new Set([spotlightItem, ...bentoItems].filter(Boolean).map(itemKey));
+    return items.filter((i) => !used.has(itemKey(i)));
   }, [items, showEditorialBento, spotlightItem, bentoItems]);
 
   const spotlightBackdrop = spotlightItem?.backdropUrl || spotlightItem?.posterUrl || "";
@@ -311,7 +313,7 @@ export function DiscoverView({
               {/* Right column: Featured spotlight pick card */}
               {spotlightItem && (
                 <motion.article
-                  key={`spot-${spotlightItem.mediaType}-${spotlightItem.tmdbId}`}
+                  key={`spot-${itemKey(spotlightItem)}`}
                   className="st-disc-spotlight-card"
                   initial={{ opacity: 0, y: 16, scale: 0.97 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -504,26 +506,93 @@ export function DiscoverView({
         </div>
 
         {loading ? (
-          <SkeletonGrid count={12} />
+          <SkeletonFeatureGrid count={9} />
         ) : gridItems.length > 0 ? (
           <>
             <motion.div
               key={`${activeTab}-${selectedGenre ?? "all"}-${sortBy}`}
-              className="st-media-grid"
+              className="st-disc-index-grid"
               variants={staggerFast}
               initial="hidden"
               animate="show"
             >
-              {gridItems.map((item) => (
-                <motion.div key={`${item.mediaType}-${item.tmdbId}`} variants={fadeUpItem}>
-                  <MediaCard
-                    item={item}
-                    variant="poster"
-                    onSelect={onSelectTitle}
-                    onPlay={onPlayTitle}
-                  />
-                </motion.div>
-              ))}
+              {gridItems.map((item, idx) => {
+                const art = item.backdropUrl || item.posterUrl || "";
+                const title = item.title || item.name || "Untitled";
+                const score = Number(item.voteAverage || 0);
+                const typeLabel = item.mediaType === "tv" ? "Series" : "Film";
+                return (
+                  <motion.article
+                    key={itemKey(item)}
+                    variants={fadeUpItem}
+                    className="st-disc-card"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${title}${item.releaseYear ? ` (${item.releaseYear})` : ""}`}
+                    onClick={() => onSelectTitle?.(item)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelectTitle?.(item);
+                      }
+                    }}
+                  >
+                    <div className="st-disc-card-media" aria-hidden="true">
+                      {art && <img src={art} alt="" loading="lazy" />}
+                    </div>
+                    <div className="st-disc-card-scrim" aria-hidden="true" />
+                    <div className="st-disc-card-sweep" aria-hidden="true" />
+
+                    <div className="st-disc-card-top">
+                      <span className="st-disc-card-idx st-mono">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <div className="st-disc-card-pills st-mono">
+                        {item.releaseYear && (
+                          <span className="st-disc-card-pill">{item.releaseYear}</span>
+                        )}
+                        {score > 0 && (
+                          <span className="st-disc-card-pill st-disc-card-pill--rating">
+                            ★ {score.toFixed(1)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="st-disc-card-content">
+                      <span className="st-disc-card-type st-mono">{typeLabel}</span>
+                      <h3 className="st-disc-card-title">{title}</h3>
+                      {item.overview && (
+                        <p className="st-disc-card-overview">{item.overview}</p>
+                      )}
+                      <div className="st-disc-card-actions">
+                        <button
+                          type="button"
+                          className="st-disc-card-btn st-disc-card-btn--primary"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onPlayTitle?.(item);
+                          }}
+                        >
+                          <Play size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+                          Watch
+                        </button>
+                        <button
+                          type="button"
+                          className="st-disc-card-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectTitle?.(item);
+                          }}
+                        >
+                          <Info size={12} aria-hidden="true" />
+                          Details
+                        </button>
+                      </div>
+                    </div>
+                  </motion.article>
+                );
+              })}
             </motion.div>
 
             {hasMore && (
@@ -534,7 +603,14 @@ export function DiscoverView({
                 viewport={VIEWPORT_ONCE}
               >
                 <Button variant="ghost" size="lg" onClick={handleLoadMore} disabled={loadingMore}>
-                  {loadingMore ? "Loading more…" : "Load More Titles"}
+                  {loadingMore ? (
+                    <>
+                      <InlineSpinner size={14} />
+                      <span>Loading more…</span>
+                    </>
+                  ) : (
+                    "Load More Titles"
+                  )}
                 </Button>
               </motion.div>
             )}

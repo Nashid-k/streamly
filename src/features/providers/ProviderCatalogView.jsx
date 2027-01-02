@@ -232,13 +232,13 @@ export function ProviderCatalogView({
     const map = new Map();
     for (const rail of visibleRails) {
       for (const item of rail.items || []) {
-        const key = `${item.mediaType || "movie"}-${item.tmdbId}`;
+        const key = `${item.mediaType || "movie"}-${item.id ?? item.tmdbId}`;
         if (!map.has(key)) map.set(key, item);
       }
     }
     const list = Array.from(map.values());
     if (sortBy === "rating") {
-      list.sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
+      list.sort((a, b) => Number(b.voteAverage ?? b.rating ?? 0) - Number(a.voteAverage ?? a.rating ?? 0));
     } else if (sortBy === "newest") {
       list.sort((a, b) => getItemYear(b) - getItemYear(a));
     }
@@ -254,7 +254,7 @@ export function ProviderCatalogView({
     const keys = new Set();
     for (const rail of visibleRails) {
       for (const item of rail.items || []) {
-        keys.add(`${item.mediaType || "movie"}-${item.tmdbId}`);
+        keys.add(`${item.mediaType || "movie"}-${item.id ?? item.tmdbId}`);
       }
     }
     return keys.size;
@@ -438,7 +438,7 @@ export function ProviderCatalogView({
             >
               {gridItems.map((item) => (
                 <motion.div
-                  key={`${item.mediaType}-${item.tmdbId}`}
+                  key={`${item.mediaType}-${item.id ?? item.tmdbId}`}
                   variants={fadeUpItem}
                 >
                   <MediaCard
@@ -456,7 +456,7 @@ export function ProviderCatalogView({
                 {rail.ranked
                   ? rail.items.map((item, idx) => (
                       <TopTenCard
-                        key={`${rail.id}-${item.mediaType}-${item.tmdbId}`}
+                        key={`${rail.id}-${item.mediaType}-${item.id ?? item.tmdbId}`}
                         item={item}
                         rank={idx + 1}
                         onSelect={onSelectTitle}
@@ -464,7 +464,7 @@ export function ProviderCatalogView({
                     ))
                   : rail.items.map((item) => (
                       <MediaCard
-                        key={`${rail.id}-${item.mediaType}-${item.tmdbId}`}
+                        key={`${rail.id}-${item.mediaType}-${item.id ?? item.tmdbId}`}
                         item={item}
                         variant="poster"
                         onSelect={onSelectTitle}

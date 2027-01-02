@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, Calendar, Film, MapPin, RotateCw, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Calendar, Film, MapPin, RotateCw, Sparkles } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import useFeedSentinel from "../../hooks/useFeedSentinel";
 import { movieService } from "../../api/movieService";
@@ -13,7 +13,7 @@ import {
   fadeUpItem,
   staggerFast,
 } from "../../design-system/motion";
-import { Badge, Button, MediaCard, Shelf, SkeletonGrid } from "../../ui";
+import { Badge, Button, MediaCard, Shelf, SkeletonPersonLedger } from "../../ui";
 import { logEmptyData, reportQueryError } from "../../utils/debugLogger";
 import SEO from "../../components/SEO";
 
@@ -163,9 +163,9 @@ export function PersonView() {
 
   if (loading) {
     return (
-      <div className="st-page-container">
+      <div className="st-page-container" tabIndex={-1}>
         <SEO title="Person" noindex />
-        <SkeletonGrid count={10} />
+        <SkeletonPersonLedger count={8} />
       </div>
     );
   }
@@ -377,17 +377,56 @@ export function PersonView() {
             <>
               <motion.div
                 key={`credits-${roleTab}`}
-                className="st-media-grid"
+                className="st-person-ledger"
                 variants={staggerFast}
                 initial="hidden"
                 animate="show"
               >
                 {activeCredits.slice(0, visibleCount).map((movie) => {
                   const cardItem = toCardItem(movie);
+                  const roleDetail = movie.character || movie.job || "";
                   return (
-                    <motion.div key={`credit-${roleTab}-${creditKey(movie)}`} variants={fadeUpItem}>
-                      <MediaCard item={cardItem} variant="poster" onSelect={openTitle} />
-                    </motion.div>
+                    <motion.article
+                      key={`credit-${roleTab}-${creditKey(movie)}`}
+                      variants={fadeUpItem}
+                      className="st-person-row"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={cardItem.title}
+                      onClick={() => openTitle(cardItem)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          openTitle(cardItem);
+                        }
+                      }}
+                    >
+                      <span className="st-person-row-year st-mono">
+                        {cardItem.year || "TBA"}
+                      </span>
+                      <div className="st-person-row-thumb" aria-hidden="true">
+                        {cardItem.posterUrl && (
+                          <img src={cardItem.posterUrl} alt="" loading="lazy" />
+                        )}
+                      </div>
+                      <div className="st-person-row-main">
+                        <span className="st-person-row-title">{cardItem.title}</span>
+                        <div className="st-person-row-sub">
+                          <span className="st-mono" style={{ textTransform: "uppercase", fontSize: 10.5 }}>
+                            {cardItem.category}
+                          </span>
+                          {roleDetail && <span>· {roleDetail}</span>}
+                        </div>
+                      </div>
+                      <div className="st-person-row-end">
+                        {cardItem.voteAverage > 0 && (
+                          <span className="st-person-row-rating st-mono">
+                            ★ {cardItem.voteAverage.toFixed(1)}
+                          </span>
+                        )}
+                        <ArrowUpRight size={15} className="st-person-row-arrow" aria-hidden="true" />
+                      </div>
+                    </motion.article>
                   );
                 })}
               </motion.div>

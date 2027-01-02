@@ -11,7 +11,7 @@ import { useMyCollections } from "../hooks/useUserData";
 import { useAppAuth } from "../context/auth";
 import { fetchPublicCollection } from "../api/publicCollections";
 import { movieService } from "../api/movieService";
-import { Button, MediaCard, PageBanner, SkeletonCard } from "../ui";
+import { Button, PageBanner, SkeletonRankGrid } from "../ui";
 
 const MAX_ITEMS = 300;
 
@@ -169,11 +169,7 @@ export default function PublicCollectionPage() {
           }
         />
         <div className="st-page-body">
-          <div className="st-media-grid">
-            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-              <SkeletonCard key={i} />
-            ))}
-          </div>
+          <SkeletonRankGrid count={8} />
         </div>
       </div>
     );
@@ -214,11 +210,7 @@ export default function PublicCollectionPage() {
       <div className="st-page-body">
         {items.length === 0 ? (
           remoteItemsQuery.isFetching && !local ? (
-            <div className="st-media-grid" aria-busy="true">
-              {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-                <SkeletonCard key={i} />
-              ))}
-            </div>
+            <SkeletonRankGrid count={8} />
           ) : (
             <div className="st-empty-state">
               <FolderOpen size={28} color="var(--st-ink-muted)" />
@@ -228,17 +220,45 @@ export default function PublicCollectionPage() {
           )
         ) : (
           <motion.div
-            className="st-media-grid"
+            className="st-rank-grid"
             variants={staggerFast}
             initial="hidden"
             animate="show"
           >
-            {items.map((movie) => {
+            {items.map((movie, idx) => {
               const card = toCardItem(movie);
               return (
-                <motion.div key={movie.id} variants={fadeUpItem}>
-                  <MediaCard item={card} variant="poster" onSelect={() => openTitle(movie)} />
-                </motion.div>
+                <motion.article
+                  key={movie.id}
+                  variants={fadeUpItem}
+                  className="st-rank-card"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={card.title}
+                  onClick={() => openTitle(movie)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      openTitle(movie);
+                    }
+                  }}
+                >
+                  <div className="st-rank-card-art">
+                    {card.posterUrl && <img src={card.posterUrl} alt="" loading="lazy" />}
+                    <span className="st-rank-card-num st-mono">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+                  <div className="st-rank-card-body">
+                    <h3 className="st-rank-card-title">{card.title}</h3>
+                    <div className="st-rank-card-meta st-mono">
+                      <span>{card.releaseYear || (card.mediaType === "tv" ? "Series" : "Film")}</span>
+                      {card.voteAverage > 0 && (
+                        <span className="st-rank-card-rating">★ {card.voteAverage.toFixed(1)}</span>
+                      )}
+                    </div>
+                  </div>
+                </motion.article>
               );
             })}
           </motion.div>

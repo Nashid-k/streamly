@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Clock,
   Flame,
+  Play,
   RotateCw,
   Search,
   Sparkles,
@@ -20,7 +21,15 @@ import {
 } from "../../tvos/services/tmdb";
 import { buildPersonHref, buildProviderHref } from "../../constants/routes";
 import { EASE_EDITORIAL, SPRING_SNAPPY, staggerFast, scaleInItem } from "../../design-system/motion";
-import { BentoSpotlight, Button, Kbd, MediaCard, PageBanner, ProviderIcon, SkeletonGrid } from "../../ui";
+import {
+  BentoSpotlight,
+  Button,
+  Kbd,
+  PageBanner,
+  ProviderIcon,
+  SkeletonTicketList,
+  SkeletonTrendStrips,
+} from "../../ui";
 import { logWarn } from "../../utils/debugLogger";
 
 const CATEGORIES = [
@@ -354,7 +363,7 @@ export function SearchView({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.16 }}
             >
-              <SkeletonGrid count={10} />
+              <SkeletonTicketList count={8} />
             </motion.div>
           ) : hasAnyResult ? (
             <motion.div
@@ -404,21 +413,73 @@ export function SearchView({
                     <span className="st-search-count">{filteredMedia.length}</span>
                   </div>
                   <motion.div
-                    className="st-media-grid"
+                    className="st-sr-list"
                     variants={staggerFast}
                     initial="hidden"
                     animate="show"
                   >
-                    {filteredMedia.map((item) => (
-                      <motion.div key={`${item.mediaType}-${item.tmdbId}`} variants={scaleInItem}>
-                        <MediaCard
-                          item={item}
-                          variant="poster"
-                          onSelect={onSelectTitle}
-                          onPlay={onPlayTitle}
-                        />
-                      </motion.div>
-                    ))}
+                    {filteredMedia.map((item) => {
+                      const score = Number(item.voteAverage || 0);
+                      const pct = Math.min(100, Math.max(0, Math.round(score * 10)));
+                      const title = item.title || item.name || "Untitled";
+                      const art = item.posterUrl || item.backdropUrl || "";
+                      const typeLabel = item.mediaType === "tv" ? "Series" : "Film";
+                      return (
+                        <motion.article
+                          key={`${item.mediaType}-${item.id ?? item.tmdbId}`}
+                          variants={scaleInItem}
+                          className="st-sr-row"
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`${title}${item.releaseYear ? ` (${item.releaseYear})` : ""}`}
+                          onClick={() => onSelectTitle?.(item)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              onSelectTitle?.(item);
+                            }
+                          }}
+                        >
+                          <div className="st-sr-thumb" aria-hidden="true">
+                            {art && <img src={art} alt="" loading="lazy" />}
+                          </div>
+
+                          <div className="st-sr-body">
+                            <div className="st-sr-meta st-mono">
+                              <span className="st-sr-type">{typeLabel}</span>
+                              {item.releaseYear && <span>{item.releaseYear}</span>}
+                            </div>
+                            <h3 className="st-sr-title">{title}</h3>
+                            {item.overview && (
+                              <p className="st-sr-overview">{item.overview}</p>
+                            )}
+                            {score > 0 && (
+                              <div className="st-sr-meter-wrap">
+                                <div className="st-sr-meter" aria-hidden="true">
+                                  <div className="st-sr-meter-fill" style={{ width: `${pct}%` }} />
+                                </div>
+                                <span className="st-sr-score st-mono">{score.toFixed(1)}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="st-sr-actions">
+                            <button
+                              type="button"
+                              className="st-sr-play-btn"
+                              aria-label={`Play ${title}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onPlayTitle?.(item);
+                              }}
+                            >
+                              <Play size={14} fill="currentColor" strokeWidth={0} />
+                            </button>
+                            <ArrowUpRight size={15} className="st-sr-arrow" aria-hidden="true" />
+                          </div>
+                        </motion.article>
+                      );
+                    })}
                   </motion.div>
                 </section>
               )}
@@ -502,19 +563,47 @@ export function SearchView({
               <span className="st-eyebrow" style={{ margin: 0 }}>Updated daily</span>
             </div>
             {trending.length > 0 ? (
-              <div className="st-media-grid">
-                {(trending.length >= 3 ? trending.slice(3) : trending).map((item) => (
-                  <MediaCard
-                    key={`${item.mediaType}-${item.tmdbId}`}
-                    item={item}
-                    variant="poster"
-                    onSelect={onSelectTitle}
-                    onPlay={onPlayTitle}
-                  />
-                ))}
+              <div className="st-sr-trend-grid">
+                {(trending.length >= 3 ? trending.slice(3) : trending).map((item, idx) => {
+                  const title = item.title || item.name || "Untitled";
+                  const art = item.posterUrl || item.backdropUrl || "";
+                  const score = Number(item.voteAverage || 0);
+                  return (
+                    <article
+                      key={`${item.mediaType}-${item.id ?? item.tmdbId}`}
+                      className="st-sr-trend-card"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${title}`}
+                      onClick={() => onSelectTitle?.(item)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectTitle?.(item);
+                        }
+                      }}
+                    >
+                      <span className="st-sr-trend-rank st-mono">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <div className="st-sr-trend-thumb" aria-hidden="true">
+                        {art && <img src={art} alt="" loading="lazy" />}
+                      </div>
+                      <div className="st-sr-trend-info">
+                        <span className="st-sr-trend-title">{title}</span>
+                        <span className="st-sr-trend-meta st-mono">
+                          {item.mediaType === "tv" ? "Series" : "Film"}
+                          {item.releaseYear ? ` · ${item.releaseYear}` : ""}
+                          {score > 0 ? ` · ★ ${score.toFixed(1)}` : ""}
+                        </span>
+                      </div>
+                      <ArrowUpRight size={14} className="st-sr-arrow" aria-hidden="true" />
+                    </article>
+                  );
+                })}
               </div>
             ) : (
-              <SkeletonGrid count={12} />
+              <SkeletonTrendStrips count={9} />
             )}
           </motion.section>
         )}

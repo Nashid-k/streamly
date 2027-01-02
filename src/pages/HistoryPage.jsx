@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, CheckSquare, Clock, Search, Trash2, X } from "lucide-react";
+import { Check, CheckSquare, Clock, Play, Search, Trash2, X } from "lucide-react";
 import useFeedSentinel from "../hooks/useFeedSentinel";
 import { useAppAuth } from "../context/auth";
 import { useToast } from "../components/Toast.jsx";
@@ -15,7 +15,7 @@ import {
   fadeUpItem,
   staggerFast,
 } from "../design-system/motion";
-import { Button, MediaCard, PageBanner } from "../ui";
+import { Button, PageBanner } from "../ui";
 
 function historyBucket(lastWatched, now = Date.now()) {
   const ts = typeof lastWatched === "number" ? lastWatched : Number(lastWatched);
@@ -286,61 +286,100 @@ export default function HistoryPage() {
                   </div>
 
                   <motion.div
-                    className="st-history-grid"
+                    className="st-hist-ledger"
                     variants={staggerFast}
                     initial="hidden"
                     animate="show"
                   >
-                    {groupItems.map((movie, idx) => {
+                    {groupItems.map((movie) => {
                       const isSelected = selectedIds.has(movie.id);
                       const pct = progressPct(movie);
+                      const thumb = movie.backdropUrl || movie.posterUrl || "";
+                      const isSeries = Boolean(movie.isSeries || movie.mediaType === "tv");
+                      const epLabel =
+                        movie.season && movie.episode
+                          ? `S${String(movie.season).padStart(2, "0")}E${String(movie.episode).padStart(2, "0")}`
+                          : null;
                       return (
-                        <motion.div
+                        <motion.article
                           key={movie.id}
                           variants={fadeUpItem}
-                          className={`st-history-card-wrap${isSelected ? " is-selected" : ""}`}
-                        >
-                          <MediaCard
-                            item={movie}
-                            index={idx}
-                            onSelect={() => {
+                          className={`st-hist-row${isSelected ? " is-selected" : ""}`}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={movie.title}
+                          onClick={() => {
+                            if (isSelectMode) toggleSelectCard(movie.id);
+                            else navigate(buildTitleHref(movie));
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
                               if (isSelectMode) toggleSelectCard(movie.id);
                               else navigate(buildTitleHref(movie));
-                            }}
-                          />
-                          {pct > 0 && (
-                            <div className="st-history-progress" aria-label={`${pct}% watched`}>
-                              <div
-                                className="st-history-progress-fill"
-                                style={{ width: `${Math.min(100, pct)}%` }}
-                              />
+                            }
+                          }}
+                        >
+                          <div className="st-hist-thumb" aria-hidden="true">
+                            {thumb && <img src={thumb} alt="" loading="lazy" />}
+                            {pct > 0 && (
+                              <div className="st-hist-thumb-bar">
+                                <span style={{ width: `${Math.min(100, pct)}%` }} />
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="st-hist-body">
+                            <h3 className="st-hist-title">{movie.title}</h3>
+                            <div className="st-hist-meta st-mono">
+                              <span>{isSeries ? "Series" : "Film"}</span>
+                              {epLabel && <span className="st-hist-ep-pill">{epLabel}</span>}
+                              {pct > 0 && <span>{pct}% watched</span>}
                             </div>
-                          )}
-                          {isSelectMode ? (
-                            <button
-                              type="button"
-                              className={`st-history-check${isSelected ? " is-checked" : ""}`}
-                              aria-label={`${isSelected ? "Deselect" : "Select"} ${movie.title}`}
-                              aria-pressed={isSelected}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleSelectCard(movie.id);
-                              }}
-                            >
-                              {isSelected && <Check size={14} strokeWidth={3} />}
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={(e) => handleRemove(e, movie)}
-                              className="st-history-remove"
-                              title="Remove from History"
-                              aria-label={`Remove ${movie.title} from history`}
-                            >
-                              <X size={14} />
-                            </button>
-                          )}
-                        </motion.div>
+                          </div>
+
+                          <div className="st-hist-actions">
+                            {!isSelectMode && (
+                              <button
+                                type="button"
+                                className="st-hist-resume-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate(buildTitleHref(movie));
+                                }}
+                              >
+                                <Play size={11} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+                                Resume
+                              </button>
+                            )}
+                            {isSelectMode ? (
+                              <button
+                                type="button"
+                                className={`st-history-check${isSelected ? " is-checked" : ""}`}
+                                style={{ position: "static" }}
+                                aria-label={`${isSelected ? "Deselect" : "Select"} ${movie.title}`}
+                                aria-pressed={isSelected}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleSelectCard(movie.id);
+                                }}
+                              >
+                                {isSelected && <Check size={14} strokeWidth={3} />}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(e) => handleRemove(e, movie)}
+                                className="st-history-remove"
+                                style={{ position: "static", opacity: 1 }}
+                                title="Remove from History"
+                                aria-label={`Remove ${movie.title} from history`}
+                              >
+                                <X size={14} />
+                              </button>
+                            )}
+                          </div>
+                        </motion.article>
                       );
                     })}
                   </motion.div>

@@ -52,20 +52,22 @@ describe("RouteFallback shapeFor", () => {
 describe("RouteFallback rendering", () => {
   it.each([
     ["/", "home", ".st-hero"],
-    ["/discover", "provider", ".st-media-grid"],
-    ["/search", "search", ".st-media-grid"],
+    ["/discover", "provider", ".st-skel-feature-grid"],
+    ["/providers/netflix", "provider", ".st-hero"],
+    ["/search", "search", ".st-skel-trend-grid"],
     ["/settings", "settings", ".st-settings-layout"],
-    ["/watchlist", "watchlist", ".st-media-grid"],
-    ["/history", "history", ".st-media-grid"],
-    ["/collections", "collections", ".st-collections-grid"],
-    ["/collections/abc", "collection", ".st-media-grid"],
-    ["/category/action", "category", ".st-media-grid"],
-    ["/genre/drama", "genre", ".st-media-grid"],
+    ["/watchlist", "watchlist", ".st-skel-queue-grid"],
+    ["/history", "history", ".st-skel-timeline"],
+    ["/collections", "collections", ".st-skel-showcase-grid"],
+    ["/collections/abc", "collection", ".st-skel-rank-grid"],
+    ["/category/action", "category", ".st-skel-rank-grid"],
+    ["/genre/drama", "genre", ".st-skel-rank-grid"],
     ["/title/tmdb-movie-1/inception", "details", ".st-hero"],
-    ["/person/1190668/timothee-chalamet", "person", ".st-page-container"],
+    ["/person/1190668/timothee-chalamet", "person", ".st-skel-person-rows"],
     ["/no-such-page", "notfound", ".st-empty-state"],
   ])("paints the matching surface for %s", (pathname, shape, selector) => {
     const { container } = render(<RouteFallback pathname={pathname} />);
+    expect(container.querySelector(".st-top-progress")).toBeTruthy();
     expect(container.querySelector(selector)).toBeTruthy();
     expect(
       container.querySelector(`.st-route-fallback[data-fallback-shape='${shape}'][aria-busy='true']`),

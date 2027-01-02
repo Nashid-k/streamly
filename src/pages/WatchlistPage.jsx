@@ -213,22 +213,71 @@ export default function WatchlistPage() {
             {filteredSaved.length > 0 ? (
               <motion.div
                 key={`wl-${filter}`}
-                className="st-media-grid"
+                className="st-wl-queue-grid"
                 variants={staggerFast}
                 initial="hidden"
                 animate="show"
               >
                 {filteredSaved.map((entry) => {
                   const item = toTopShelfItem(entry);
+                  const isSeries = isSeriesEntry(entry);
+                  const poster = item.posterUrl || item.backdropUrl || "";
+                  const title = item.title || item.name || "Untitled";
+                  const year = item.releaseYear || item.year || "";
+                  const overview = item.overview || item.subtitle || "";
                   return (
-                    <motion.div key={`wl-${entry.id}`} variants={fadeUpItem}>
-                      <MediaCard
-                        item={item}
-                        variant="poster"
-                        onSelect={handleSelect}
-                        onPlay={handlePlay}
-                      />
-                    </motion.div>
+                    <motion.article
+                      key={`wl-${entry.id}`}
+                      variants={fadeUpItem}
+                      className="st-wl-ticket"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={title}
+                      onClick={() => handleSelect(item)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleSelect(item);
+                        }
+                      }}
+                    >
+                      <div className="st-wl-ticket-poster" aria-hidden="true">
+                        {poster && <img src={poster} alt="" loading="lazy" />}
+                      </div>
+                      <div className="st-wl-ticket-body">
+                        <div className="st-wl-ticket-top st-mono">
+                          <span className="st-wl-ticket-type">
+                            {isSeries ? "Series" : "Film"}
+                          </span>
+                          {year && <span className="st-wl-ticket-year">{year}</span>}
+                        </div>
+                        <h3 className="st-wl-ticket-title">{title}</h3>
+                        {overview && <p className="st-wl-ticket-sub">{overview}</p>}
+                        <div className="st-wl-ticket-actions">
+                          <button
+                            type="button"
+                            className="st-wl-ticket-btn st-wl-ticket-btn--play"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handlePlay(item);
+                            }}
+                          >
+                            <Play size={11} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+                            Watch Now
+                          </button>
+                          <button
+                            type="button"
+                            className="st-wl-ticket-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelect(item);
+                            }}
+                          >
+                            Details
+                          </button>
+                        </div>
+                      </div>
+                    </motion.article>
                   );
                 })}
               </motion.div>

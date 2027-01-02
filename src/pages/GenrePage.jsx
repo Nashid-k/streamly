@@ -9,7 +9,7 @@ import ErrorBoundary from "../components/ErrorBoundary";
 import SEO from "../components/SEO";
 import { buildTitleHref } from "../constants/routes";
 import { SPRING_SNAPPY, fadeUpItem, staggerFast } from "../design-system/motion";
-import { Button, MediaCard, PageBanner, RatingBadge, SkeletonCard } from "../ui";
+import { Button, PageBanner, RatingBadge, SkeletonRankGrid } from "../ui";
 import { selectGenreResults } from "../utils/genreResults";
 import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 
@@ -210,11 +210,7 @@ export default function GenrePage() {
 
       <ErrorBoundary>
         {loading ? (
-          <div className="st-media-grid">
-            {Array.from({ length: 12 }, (_, i) => (
-              <SkeletonCard key={i} />
-            ))}
-          </div>
+          <SkeletonRankGrid count={12} />
         ) : error ? (
           <div className="st-empty-state">
             <AlertCircle size={28} color="var(--st-danger)" />
@@ -235,17 +231,45 @@ export default function GenrePage() {
           <>
             <motion.div
               key={`${genre}-${filterType}-${sortBy}`}
-              className="st-media-grid"
+              className="st-rank-grid"
               variants={staggerFast}
               initial="hidden"
               animate="show"
             >
-              {visibleResults.map((movie) => {
+              {visibleResults.map((movie, idx) => {
                 const card = toCardItem(movie);
                 return (
-                  <motion.div key={movie.id} variants={fadeUpItem}>
-                    <MediaCard item={card} variant="poster" onSelect={() => openTitle(movie)} />
-                  </motion.div>
+                  <motion.article
+                    key={movie.id}
+                    variants={fadeUpItem}
+                    className="st-rank-card"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={card.title}
+                    onClick={() => openTitle(movie)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openTitle(movie);
+                      }
+                    }}
+                  >
+                    <div className="st-rank-card-art">
+                      {card.posterUrl && <img src={card.posterUrl} alt="" loading="lazy" />}
+                      <span className="st-rank-card-num st-mono">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                    </div>
+                    <div className="st-rank-card-body">
+                      <h3 className="st-rank-card-title">{card.title}</h3>
+                      <div className="st-rank-card-meta st-mono">
+                        <span>{card.releaseYear || (card.mediaType === "tv" ? "Series" : "Film")}</span>
+                        {card.voteAverage > 0 && (
+                          <span className="st-rank-card-rating">★ {card.voteAverage.toFixed(1)}</span>
+                        )}
+                      </div>
+                    </div>
+                  </motion.article>
                 );
               })}
             </motion.div>

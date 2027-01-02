@@ -9,7 +9,7 @@ import { fadeUpItem, staggerFast } from "../design-system/motion";
 import { useI18n } from "../i18n";
 import { useMyCollections, useMyList } from "../hooks/useUserData";
 import { fetchPublicCollections, ExploreError } from "../api/publicCollections";
-import { Button, PageBanner } from "../ui";
+import { Button, PageBanner, SkeletonShowcaseGrid } from "../ui";
 import { logWarn } from "../utils/debugLogger";
 
 export default function ExploreCollectionsPage() {
@@ -111,11 +111,7 @@ export default function ExploreCollectionsPage() {
         )}
 
         {loadError && merged.length === 0 ? null : isLoading && merged.length === 0 ? (
-          <div className="st-col-showcase-grid" aria-busy="true">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="st-skel" style={{ height: 140, borderRadius: 14 }} />
-            ))}
-          </div>
+          <SkeletonShowcaseGrid count={6} />
         ) : merged.length === 0 ? (
           <div className="st-empty-state">
             <FolderOpen size={28} color="var(--st-ink-muted)" />

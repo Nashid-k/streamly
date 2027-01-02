@@ -1,5 +1,17 @@
 import { memo } from "react";
-import { SkeletonCard, SkeletonHero, SkeletonShelf } from "../ui";
+import {
+  SignalLoader,
+  SkeletonFeatureGrid,
+  SkeletonHero,
+  SkeletonPersonLedger,
+  SkeletonQueueGrid,
+  SkeletonRankGrid,
+  SkeletonShelf,
+  SkeletonShowcaseGrid,
+  SkeletonTimelineLedger,
+  SkeletonTrendStrips,
+  TopProgressBar,
+} from "../ui";
 import {
   ROUTES,
   isPersonRoute,
@@ -8,9 +20,8 @@ import {
 } from "../constants/routes";
 
 /* ── Studio v3 Route-level Suspense fallbacks ──────────────────────────────
-   Zero .tvos-* / .liquid-glass-* leftovers. Every fallback matches the exact
-   StudioShell layout and respects var(--st-nav-h) so nothing collapses under
-   the fixed TopNav. */
+   Shape-matched skeletons mirroring every page's bespoke layout, topped with
+   the vermilion Signal Progress Rail for fluid route-transition feedback. */
 
 const shapeFor = (pathname = "") => {
   const path =
@@ -55,25 +66,13 @@ const shapeFor = (pathname = "") => {
 
 function PageHeaderSkeleton() {
   return (
-    <div className="st-page-header" aria-hidden="true">
+    <div className="st-page-header st-skel-enter" aria-hidden="true">
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div className="st-skel" style={{ width: 92, height: 12 }} />
+        <div className="st-skel st-skel-pill" style={{ width: 98, height: 14 }} />
         <div className="st-skel" style={{ width: "min(340px, 60vw)", height: 42 }} />
         <div className="st-skel" style={{ width: "min(480px, 75vw)", height: 16 }} />
       </div>
-    </div>
-  );
-}
-
-function GridFallback({ count = 12 }) {
-  return (
-    <div className="st-page-container" aria-hidden="true">
-      <PageHeaderSkeleton />
-      <div className="st-media-grid">
-        {Array.from({ length: count }, (_, i) => (
-          <SkeletonCard key={i} />
-        ))}
-      </div>
+      <SignalLoader label="Loading" />
     </div>
   );
 }
@@ -90,6 +89,64 @@ function HomeFallback() {
   );
 }
 
+function DiscoverFallback() {
+  return (
+    <div className="st-page-container" aria-hidden="true">
+      <PageHeaderSkeleton />
+      <SkeletonFeatureGrid count={9} />
+    </div>
+  );
+}
+
+function ProviderFallback() {
+  return (
+    <div aria-hidden="true">
+      <SkeletonHero />
+      <div className="st-container" style={{ display: "flex", flexDirection: "column", gap: 28, paddingBlock: 32 }}>
+        <SkeletonShelf count={7} />
+        <SkeletonRankGrid count={10} />
+      </div>
+    </div>
+  );
+}
+
+function SearchFallback() {
+  return (
+    <div className="st-page-container" aria-hidden="true">
+      <PageHeaderSkeleton />
+      <div className="st-skel st-skel-pill" style={{ width: "100%", height: 52, marginBottom: 26 }} />
+      <SkeletonTrendStrips count={9} />
+    </div>
+  );
+}
+
+function WatchlistFallback() {
+  return (
+    <div className="st-page-container" aria-hidden="true">
+      <PageHeaderSkeleton />
+      <SkeletonQueueGrid count={6} />
+    </div>
+  );
+}
+
+function HistoryFallback() {
+  return (
+    <div className="st-page-container" aria-hidden="true">
+      <PageHeaderSkeleton />
+      <SkeletonTimelineLedger count={6} />
+    </div>
+  );
+}
+
+function RankFallback() {
+  return (
+    <div className="st-page-container" aria-hidden="true">
+      <PageHeaderSkeleton />
+      <SkeletonRankGrid count={12} />
+    </div>
+  );
+}
+
 function SettingsFallback() {
   return (
     <div className="st-page-container" aria-hidden="true">
@@ -97,14 +154,14 @@ function SettingsFallback() {
       <div className="st-settings-layout">
         <div className="st-settings-nav">
           {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="st-skel" style={{ height: 38, borderRadius: 8 }} />
+            <div key={i} className="st-skel" style={{ height: 38, borderRadius: 8, "--skel-delay": `${i * 35}ms` }} />
           ))}
         </div>
         <div className="st-settings-panel">
           <div className="st-skel" style={{ width: 200, height: 28 }} />
           <div className="st-skel" style={{ width: "65%", height: 14 }} />
           {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="st-skel" style={{ height: 68, borderRadius: 10 }} />
+            <div key={i} className="st-skel" style={{ height: 68, borderRadius: 10, "--skel-delay": `${i * 45}ms` }} />
           ))}
         </div>
       </div>
@@ -116,11 +173,7 @@ function CollectionsFallback() {
   return (
     <div className="st-page-container" aria-hidden="true">
       <PageHeaderSkeleton />
-      <div className="st-collections-grid">
-        {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="st-skel" style={{ height: 78 }} />
-        ))}
-      </div>
+      <SkeletonShowcaseGrid count={6} />
     </div>
   );
 }
@@ -132,19 +185,7 @@ function DetailsFallback() {
 function PersonFallback() {
   return (
     <div className="st-page-container" aria-hidden="true">
-      <div style={{ display: "flex", gap: 28, flexWrap: "wrap", marginBottom: 40 }}>
-        <div className="st-skel" style={{ width: 200, height: 260, borderRadius: 14 }} />
-        <div style={{ flex: 1, minWidth: 260, display: "flex", flexDirection: "column", gap: 14 }}>
-          <div className="st-skel" style={{ width: 260, height: 42 }} />
-          <div className="st-skel" style={{ width: "80%", height: 16 }} />
-          <div className="st-skel" style={{ width: "65%", height: 16 }} />
-        </div>
-      </div>
-      <div className="st-media-grid">
-        {Array.from({ length: 6 }, (_, i) => (
-          <SkeletonCard key={i} />
-        ))}
-      </div>
+      <SkeletonPersonLedger count={8} />
     </div>
   );
 }
@@ -153,7 +194,7 @@ function NotFoundFallback() {
   return (
     <div className="st-page-container" aria-hidden="true">
       <div className="st-empty-state">
-        <div className="st-skel" style={{ width: 120, height: 56 }} />
+        <SignalLoader label="Loading route" />
         <div className="st-skel" style={{ width: 240, height: 24 }} />
         <div className="st-skel" style={{ width: 320, height: 14 }} />
       </div>
@@ -163,15 +204,15 @@ function NotFoundFallback() {
 
 const SHAPES = {
   home: HomeFallback,
-  provider: GridFallback,
-  search: GridFallback,
+  provider: DiscoverFallback,
+  search: SearchFallback,
   settings: SettingsFallback,
-  watchlist: GridFallback,
-  history: GridFallback,
+  watchlist: WatchlistFallback,
+  history: HistoryFallback,
   collections: CollectionsFallback,
-  collection: GridFallback,
-  category: GridFallback,
-  genre: GridFallback,
+  collection: RankFallback,
+  category: RankFallback,
+  genre: RankFallback,
   person: PersonFallback,
   details: DetailsFallback,
   notfound: NotFoundFallback,
@@ -179,9 +220,15 @@ const SHAPES = {
 
 const RouteFallback = memo(function RouteFallback({ pathname = "" }) {
   const shape = shapeFor(pathname);
-  const Shape = SHAPES[shape] || NotFoundFallback;
+  const path =
+    pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  const Shape =
+    shape === "provider" && path !== ROUTES.DISCOVER
+      ? ProviderFallback
+      : SHAPES[shape] || NotFoundFallback;
   return (
-    <div className="st-route-fallback" data-fallback-shape={shape} aria-busy="true">
+    <div className="st-route-fallback st-skel-enter" data-fallback-shape={shape} aria-busy="true">
+      <TopProgressBar label="Loading view" />
       <Shape />
     </div>
   );
