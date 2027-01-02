@@ -1436,6 +1436,7 @@ export default function ApplePlayerShell(props) {
               onPickSubserver={onPickSubserver}
               onBack={handleBack}
               cloudBusy={Boolean(buffering)}
+              isPlaying={Boolean(playing)}
               playerMode={playerMode}
               onToggleMode={
                 typeof onToggleMode === "function"
@@ -1858,6 +1859,13 @@ export default function ApplePlayerShell(props) {
                 fmtTime={fmtTime}
                 onResume={onResumeOffer}
                 onRestart={restartFromStart}
+                title={displayTitle}
+                metaLabel={metaLabel}
+                posterUrl={posterUrl}
+                backdropUrl={backdropUrl}
+                duration={safeDuration}
+                qualityLabel={qualityLabel}
+                audioLabel={currentAudioLabel}
               />
             ) : null}
           </AnimatePresence>

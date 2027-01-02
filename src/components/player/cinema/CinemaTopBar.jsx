@@ -19,12 +19,21 @@ export function CinemaTopBar({
   onPickSubserver,
   onBack,
   cloudBusy = false,
+  isPlaying = false,
   onToggleMode,
   playerMode,
 }) {
   const backendOwner = subserverHeading
     ? subserverHeading.replace(/\s*·\s*Backends$/i, "")
     : "this server";
+
+  const activeSubserver = subservers.find((s) => s.selected) || null;
+  const statusLabel = cloudBusy
+    ? "Switching"
+    : isPlaying
+      ? "Playing now"
+      : "Selected";
+  const isLiveNow = isPlaying && !cloudBusy;
 
   const hasSpecs = Boolean(qualityLabel || audioLabel || activeSourceLabel);
 
@@ -141,6 +150,26 @@ export function CinemaTopBar({
                 {cloudBusy ? <span className="sc-spinner sc-spinner--sm" aria-hidden="true" /> : null}
               </div>
 
+              {activeSourceLabel || activeSubserver ? (
+                <div className={`sc-now-playing ${isLiveNow || cloudBusy ? "" : "is-paused"}`}>
+                  <span className="sc-now-playing-left">
+                    <span
+                      className={`sc-live-dot ${cloudBusy ? "is-busy" : ""}`}
+                      aria-hidden="true"
+                      style={
+                        !isLiveNow && !cloudBusy
+                          ? { background: "rgba(255,255,255,0.4)", boxShadow: "none" }
+                          : undefined
+                      }
+                    />
+                    <span className="sc-now-playing-label">{statusLabel}</span>
+                  </span>
+                  <span className="sc-now-playing-name truncate">
+                    {activeSourceLabel || backendOwner}
+                  </span>
+                </div>
+              ) : null}
+
               <div className="sc-menu-list sc-scroll">
                 {subservers.length > 0 ? (
                   subservers.map((sub, idx) => {
@@ -157,6 +186,7 @@ export function CinemaTopBar({
                         type="button"
                         role="menuitemradio"
                         aria-checked={sub.selected}
+                        aria-current={sub.selected ? "true" : undefined}
                         disabled={isDisabled}
                         initial={{ opacity: 0, x: 8 }}
                         animate={{ opacity: 1, x: 0 }}
@@ -175,7 +205,18 @@ export function CinemaTopBar({
                           {sub.probing ? (
                             <span className="sc-spinner sc-spinner--sm" aria-hidden="true" />
                           ) : sub.selected ? (
-                            <IconCheck size={14} />
+                            <span className={`sc-now-badge ${isLiveNow || cloudBusy ? "" : "is-paused"}`}>
+                              {isLiveNow ? (
+                                <span className="sc-eq" aria-hidden="true">
+                                  <i />
+                                  <i />
+                                  <i />
+                                </span>
+                              ) : (
+                                <IconCheck size={11} />
+                              )}
+                              <span>{cloudBusy ? "Loading" : isPlaying ? "Playing" : "Active"}</span>
+                            </span>
                           ) : (
                             <span className={`sc-dot ${dotClass}`} aria-hidden="true" />
                           )}
