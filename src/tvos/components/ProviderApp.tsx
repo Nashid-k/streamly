@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { tmdbBackdropSrcSet, tmdbPosterSrcSet } from '../../utils/artwork';
 import { logError } from '../../utils/debugLogger';
+import { getProviderTheme } from '../data/providerThemes';
 import { useFocusable } from '../focus/FocusManager';
 import {
   buildCatalogRail,
@@ -38,6 +39,8 @@ const PROVIDER_TABS = [
 
 const RAILS_INITIAL = 3;
 const RAILS_STEP = 3;
+const HERO_ROTATE_MS = 9000;
+const HERO_MAX_SLIDES = 5;
 
 function blueprintForMode(
   mode: 'provider' | 'discover' | 'movies' | 'series',
@@ -101,6 +104,8 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
   onOpenSearch,
   onClose,
 }) => {
+  const theme = useMemo(() => getProviderTheme(app.id, catalogMode), [app.id, catalogMode]);
+
   const [activeTab, setActiveTab] = useState<'home' | 'movies' | 'tv'>(initialTab);
   const [rails, setRails] = useState<CatalogRail[]>([]);
   const [blueprints, setBlueprints] = useState<ProviderRailBlueprint[]>([]);
@@ -108,20 +113,35 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
   const [loadingInitial, setLoadingInitial] = useState(true);
   // Bumped by the empty-state retry button so a failed catalogue can be refetched.
   const [reloadKey, setReloadKey] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+  const [failedHeroIds, setFailedHeroIds] = useState<Record<string, boolean>>({});
+
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const loadingMoreRailIds = useRef<Set<string>>(new Set());
   const railsRef = useRef<CatalogRail[]>(rails);
   railsRef.current = rails;
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   useEffect(() => {
-    setHeroImgFailed(false);
+    setFailedHeroIds({});
+    setHeroIndex(0);
   }, [app.id, activeTab, reloadKey]);
 
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
+
+  // Track vertical scroll for frosted Liquid Glass header compaction.
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return undefined;
+    const onScroll = () => setScrolled(el.scrollTop > 28);
+    onScroll();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Rebuild blueprints when app/tab/mode changes.
   useEffect(() => {
@@ -142,27 +162,28 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
     }
 
     (async () => {
-      // Load in small batches to feel responsive without flooding network/DOM.
       const batchSize = 2;
       for (let i = 0; i < toLoad.length; i += batchSize) {
         if (i > 0 && !cancelled) {
           await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
         }
         const batch = toLoad.slice(i, i + batchSize);
-        const results = await Promise.all(batch.map((bp) => buildCatalogRail(bp.id, bp.title, bp.query, bp.subtitle, { ranked: bp.ranked, limit: bp.limit })));
+        const results = await Promise.all(
+          batch.map((bp) =>
+            buildCatalogRail(bp.id, bp.title, bp.query, bp.subtitle, { ranked: bp.ranked, limit: bp.limit }),
+          ),
+        );
         if (cancelled) return;
         const ready = results.filter((r): r is CatalogRail => r !== null);
         if (ready.length > 0) {
           setRails((prev) => {
             const byId = new Map(prev.map((r) => [r.id, r]));
             for (const r of ready) byId.set(r.id, r);
-            // Preserve blueprint order.
             const ordered: CatalogRail[] = [];
             for (const bp of blueprints) {
               const found = byId.get(bp.id);
               if (found) ordered.push(found);
             }
-            // also keep any already-loaded rails not in blueprints (shouldn't happen)
             for (const r of prev) if (!ordered.some((o) => o.id === r.id)) ordered.push(r);
             return ordered;
           });
@@ -198,13 +219,36 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
     return () => obs.disconnect();
   }, [blueprints.length, visibleCount, loadingInitial, rails.length]);
 
-  const hero = useMemo(() => {
+  // Collect up to 5 distinct featured backdrop items for the rotating Hero showcase.
+  const heroSlides = useMemo(() => {
+    const out: TmdbMediaItem[] = [];
+    const seen = new Set<string>();
     for (const rail of rails) {
-      const candidate = rail.items.find((i) => i.backdropUrl);
-      if (candidate) return candidate;
+      for (const item of rail.items) {
+        if (!item.backdropUrl) continue;
+        const key = `${item.mediaType}:${item.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(item);
+        if (out.length >= HERO_MAX_SLIDES) return out;
+      }
     }
-    return null;
+    return out;
   }, [rails]);
+
+  const activeHero = heroSlides.length > 0 ? heroSlides[heroIndex % heroSlides.length] : null;
+
+  // Auto-rotate hero showcase (paused on hover or reduced motion).
+  useEffect(() => {
+    if (heroSlides.length <= 1 || heroPaused) return undefined;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      setHeroIndex((i) => (i + 1) % heroSlides.length);
+    }, HERO_ROTATE_MS);
+    return () => window.clearInterval(timer);
+  }, [heroSlides.length, heroPaused]);
 
   const playTmdbItem = useCallback(
     (item: TmdbMediaItem) => {
@@ -238,12 +282,12 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
         category: item.mediaType === 'tv' ? 'Series' : 'Movie',
         rating: `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? `  •  ${item.releaseYear}` : ''}  •  4K HDR`,
         gradient: app.brandGradient ?? 'linear-gradient(120deg, #101826, #1f334d)',
-        accentColor: app.brandColor ?? '#0a84ff',
+        accentColor: theme.accent,
         backdropUrl: item.backdropUrl,
         posterUrl: item.posterUrl,
       });
     },
-    [app, onMoreInfo],
+    [app, onMoreInfo, theme.accent],
   );
 
   const handleSelectTab = (nextTab: 'home' | 'movies' | 'tv') => {
@@ -276,8 +320,6 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
       );
       return true;
     } catch (error) {
-      // Keep the rail playable with what it already has; just stop the
-      // pagination spinner from lying about progress.
       logError('ProviderApp', `Could not load more items for rail ${rail.id}.`, error, {
         railId: rail.id,
         page: rail.page + 1,
@@ -288,57 +330,82 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
     }
   }, []);
 
-  const pageTitle = catalogMode === 'provider' ? app.name : (catalogMode === 'movies' ? 'Movies' : catalogMode === 'series' ? 'TV Shows' : 'Discover');
+  const pageTitle =
+    catalogMode === 'provider'
+      ? app.name
+      : catalogMode === 'movies'
+        ? 'Movies'
+        : catalogMode === 'series'
+          ? 'TV Shows'
+          : 'Discover';
+
+  const themeVars = useMemo(
+    () =>
+      ({
+        '--pv-accent': theme.accent,
+        '--pv-accent-secondary': theme.accentSecondary,
+        '--pv-accent-ink': theme.accentInk,
+        '--pv-canvas-bg': theme.canvasBg,
+        '--pv-glow-1': theme.glow1,
+        '--pv-glow-2': theme.glow2,
+        '--pv-scrim-tint': theme.scrimTint,
+        '--pv-cta-bg': theme.ctaBg,
+        '--pv-cta-border': theme.ctaBorder,
+        '--pv-cta-shadow': theme.ctaShadow,
+        '--pv-active-tab-bg': theme.activeTabBg,
+        '--pv-active-tab-ink': theme.activeTabInk,
+        '--pv-rank-fill': theme.rankFill,
+        '--pv-rank-stroke': theme.rankStroke,
+        '--pv-rank-glow': theme.rankGlow,
+        '--pv-header-accent-line': theme.headerAccentLine ?? 'transparent',
+      }) as React.CSSProperties,
+    [theme],
+  );
+
+  // Give the first non-ranked rail with backdrops a sleek Apple TV+ 16:9 spotlight treatment.
+  const firstSpotlightRailId = useMemo(() => {
+    const candidate = rails.find(
+      (r) => !r.ranked && r.items.filter((i) => Boolean(i.backdropUrl)).length >= 3,
+    );
+    return candidate?.id ?? null;
+  }, [rails]);
+
+  const activeHeroKey = activeHero ? `${activeHero.mediaType}:${activeHero.id}` : '';
+  const heroImgFailed = activeHeroKey ? Boolean(failedHeroIds[activeHeroKey]) : false;
 
   return (
     <div
       ref={scrollContainerRef}
-      style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 40,
-        background: app.brandGradient ?? 'linear-gradient(160deg, #0b141c 0%, #060709 100%)',
-        display: 'flex',
-        flexDirection: 'column',
-        overflowY: 'auto',
-      }}
-      className="no-scrollbar tvos-provider-scroll"
+      style={themeVars}
+      data-provider={theme.id}
+      data-rank-style={theme.rankStyle}
+      data-card-style={theme.cardStyle}
+      className="no-scrollbar tvos-provider-scroll pv-root"
     >
-      {/* Floating Top Bar */}
-      <header
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 30,
-          padding: 'var(--tvos-safe-vertical) var(--tvos-safe-horizontal) 22px',
-          background:
-            'linear-gradient(180deg, rgba(6, 8, 12, 0.72) 0%, rgba(6, 8, 12, 0.28) 68%, transparent 100%)',
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
-          alignItems: 'center',
-          pointerEvents: 'none',
-        }}
-      >
-        <div style={{ justifySelf: 'start', pointerEvents: 'auto' }}>
+      {/* Floating Sticky Liquid Glass Command Header */}
+      <header className="pv-header" data-scrolled={scrolled ? 'true' : 'false'}>
+        <div className="pv-header__left">
           <ProviderTopPill id="prov-back-home" nextRight="prov-tab-home" onActivate={onClose}>
-            <SystemSymbol name="chevronLeft" size={20} />
+            <SystemSymbol name="chevronLeft" size={18} />
             <span>Back</span>
           </ProviderTopPill>
+
+          {catalogMode === 'provider' && (
+            <div
+              className={`pv-brand-badge${theme.monogramStyle === 'glyph' ? ' pv-brand-badge--glyph' : ''}`}
+              aria-hidden="true"
+            >
+              <span className={`pv-monogram pv-monogram--${theme.monogramStyle}`}>
+                {theme.monogram}
+              </span>
+              {theme.monogramStyle !== 'glyph' && (
+                <span className="pv-brand-name">{app.name}</span>
+              )}
+            </div>
+          )}
         </div>
 
-        <nav
-          aria-label={`${pageTitle} Navigation`}
-          className="liquid-glass-surface tvos-provider-tabs"
-          style={{
-            justifySelf: 'center',
-            pointerEvents: 'auto',
-            borderRadius: '999px',
-            padding: '6px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-          }}
-        >
+        <nav aria-label={`${pageTitle} Navigation`} className="pv-tabs tvos-provider-tabs">
           {PROVIDER_TABS.map((t, idx) => (
             <ProviderCenterTab
               key={t.id}
@@ -356,20 +423,12 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
           ))}
         </nav>
 
-        <div style={{ justifySelf: 'end', pointerEvents: 'auto' }}>
+        <div className="pv-header__right">
           <ProviderSearchCircle id="prov-search" nextLeft="prov-tab-tv" onActivate={onOpenSearch} />
         </div>
       </header>
 
-      <div
-        style={{
-          padding: '8px var(--tvos-safe-horizontal) max(32px, env(safe-area-inset-bottom))',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'clamp(24px, 4vw, 42px)',
-        }}
-        className="tvos-provider-content"
-      >
+      <div className="pv-content tvos-provider-content">
         <h1
           style={{
             position: 'absolute',
@@ -382,122 +441,115 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
         >
           {pageTitle}
         </h1>
-        {loadingInitial && !hero && (
+
+        {loadingInitial && !activeHero && (
           <TvSkeletonHero variant="provider" label={`Loading ${pageTitle} catalog`} />
         )}
 
-        {hero && (
-          <div
+        {activeHero && (
+          <section
             role="region"
-            aria-label={`Featured: ${hero.title}`}
-            style={{
-              position: 'relative',
-              minHeight: '460px',
-              borderRadius: '30px',
-              background: '#0d1117',
-              padding: '48px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'flex-end',
-              overflow: 'hidden',
-              boxShadow: '0 28px 70px rgba(0,0,0,0.52)',
-            }}
+            aria-label={`Featured: ${activeHero.title}`}
+            className="pv-hero"
+            onMouseEnter={() => setHeroPaused(true)}
+            onMouseLeave={() => setHeroPaused(false)}
           >
-            {hero.backdropUrl && !heroImgFailed && (
-              <img
-                src={hero.backdropUrl}
-                srcSet={tmdbBackdropSrcSet(hero.backdropUrl)}
-                sizes="100vw"
-                alt={hero.title}
-                fetchPriority="high"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onError={() => setHeroImgFailed(true)}
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  objectPosition: 'center 22%',
-                  opacity: 0.86,
-                }}
-              />
-            )}
-            <div
-              style={{
-                position: 'absolute',
-                inset: 0,
-                background:
-                  'linear-gradient(90deg, rgba(8,10,14,0.92) 0%, rgba(8,10,14,0.52) 52%, rgba(8,10,14,0.14) 100%)',
-              }}
-            />
-            <div
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                background: 'linear-gradient(180deg, transparent 58%, rgba(6,8,12,0.72) 100%)',
-              }}
-            />
-            <div style={{ position: 'relative', zIndex: 2 }}>
-              <div
-                style={{
-                  fontSize: '16px',
-                  fontWeight: 600,
-                  letterSpacing: '0.06em',
-                  textTransform: 'uppercase',
-                  opacity: 0.88,
-                  marginBottom: '8px',
-                }}
-              >
-                {pageTitle} • Featured {hero.mediaType === 'tv' ? 'Series' : 'Film'}
-                {hero.releaseYear ? ` • ${hero.releaseYear}` : ''} • ★ {hero.voteAverage.toFixed(1)}
+            <div className="pv-hero__media">
+              {activeHero.backdropUrl && !heroImgFailed && (
+                <img
+                  key={activeHeroKey}
+                  src={activeHero.backdropUrl}
+                  srcSet={tmdbBackdropSrcSet(activeHero.backdropUrl)}
+                  sizes="100vw"
+                  alt={activeHero.title}
+                  fetchPriority="high"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="pv-hero__img"
+                  onError={() =>
+                    setFailedHeroIds((prev) => ({ ...prev, [activeHeroKey]: true }))
+                  }
+                />
+              )}
+              <div className="pv-hero__scrim-x" aria-hidden="true" />
+              <div className="pv-hero__scrim-y" aria-hidden="true" />
+              <div className="pv-hero__glow" aria-hidden="true" />
+            </div>
+
+            <div key={`body-${activeHeroKey}`} className="pv-hero__body">
+              <div className="pv-hero__eyebrow">
+                <span className="pv-hero__kicker">
+                  <span className="pv-hero__kicker-dot" aria-hidden="true" />
+                  {catalogMode === 'provider' ? theme.kickerLabel : pageTitle}
+                </span>
+                {theme.perksPill && (
+                  <span className="pv-hero__perk">{theme.perksPill}</span>
+                )}
               </div>
+
               <h2
-                style={{
-                  fontFamily: 'var(--tvos-font-display)',
-                  fontSize: 'var(--tvos-text-title)',
-                  fontWeight: 700,
-                  letterSpacing: '-0.02em',
-                  marginBottom: '12px',
-                }}
+                className={`pv-hero__title${theme.heroTaglineFont === 'editorial' ? ' pv-hero__title--editorial' : ''}`}
               >
-                {hero.title}
+                {activeHero.title}
               </h2>
-              <p
-                style={{
-                  fontSize: '19px',
-                  color: 'rgba(255,255,255,0.86)',
-                  maxWidth: '720px',
-                  marginBottom: '26px',
-                  lineHeight: 1.45,
-                }}
-              >
-                {hero.overview || `Now streaming on ${app.name}.`}
+
+              <div className="pv-hero__meta">
+                <span className="pv-hero__chip pv-hero__chip--rating">
+                  ★ {activeHero.voteAverage.toFixed(1)}
+                </span>
+                <span className="pv-hero__chip">
+                  {activeHero.mediaType === 'tv' ? 'Series' : 'Film'}
+                </span>
+                {activeHero.releaseYear && (
+                  <span className="pv-hero__chip">{activeHero.releaseYear}</span>
+                )}
+                <span className="pv-hero__chip">4K HDR</span>
+              </div>
+
+              <p className="pv-hero__overview">
+                {activeHero.overview || `Now streaming on ${app.name}.`}
               </p>
-              <div style={{ display: 'flex', gap: '14px' }}>
+
+              <div className="pv-hero__actions">
                 <ProviderHeroPill
                   id="prov-hero-play"
+                  variant="primary"
                   nextUp="prov-tab-home"
                   nextRight="prov-hero-details"
-                  onActivate={() => playTmdbItem(hero)}
+                  onActivate={() => playTmdbItem(activeHero)}
                 >
-                  <SystemSymbol name="play" size={18} />
-                  <span>Watch / Trailer</span>
+                  <SystemSymbol name="play" size={17} />
+                  <span>Watch Now</span>
                 </ProviderHeroPill>
                 <ProviderHeroPill
                   id="prov-hero-details"
+                  variant="secondary"
                   nextUp="prov-tab-home"
                   nextLeft="prov-hero-play"
-                  onActivate={() => openMoreInfoForTmdb(hero)}
+                  onActivate={() => openMoreInfoForTmdb(activeHero)}
                 >
-                  <SystemSymbol name="info" size={18} />
+                  <SystemSymbol name="info" size={17} />
                   <span>Details</span>
                 </ProviderHeroPill>
               </div>
             </div>
-          </div>
+
+            {heroSlides.length > 1 && (
+              <div className="pv-hero__pager" role="tablist" aria-label="Featured slides">
+                {heroSlides.map((slide, idx) => (
+                  <button
+                    key={`${slide.mediaType}-${slide.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === heroIndex % heroSlides.length}
+                    aria-label={`Show featured item ${idx + 1}: ${slide.title}`}
+                    className={`pv-hero__dot${idx === heroIndex % heroSlides.length ? ' is-active' : ''}`}
+                    onClick={() => setHeroIndex(idx)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
         )}
 
         {rails.map((rail) => (
@@ -505,6 +557,7 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
             key={rail.id}
             rail={rail}
             appId={app.id}
+            wide={!rail.ranked && rail.id === firstSpotlightRailId}
             onMoreInfo={openMoreInfoForTmdb}
             onLoadMore={loadMoreForRail}
           />
@@ -518,17 +571,18 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
         )}
 
         {!loadingInitial && rails.length === 0 && (
-          <section className="tvos-provider-empty" aria-label="Catalogue unavailable">
+          <section className="pv-empty tvos-provider-empty" aria-label="Catalogue unavailable">
             <div role="status">
               <h3>No titles found</h3>
               <p>There’s no catalogue to display right now. Please try again shortly.</p>
             </div>
             <ProviderHeroPill
               id="prov-empty-retry"
+              variant="primary"
               nextUp="prov-tab-home"
               onActivate={() => setReloadKey((k) => k + 1)}
             >
-              <SystemSymbol name="history" size={18} />
+              <SystemSymbol name="history" size={17} />
               <span>Try again</span>
             </ProviderHeroPill>
           </section>
@@ -548,9 +602,10 @@ export const ProviderApp: React.FC<ProviderAppProps> = ({
 const RailSection = React.memo<{
   rail: CatalogRail;
   appId: string;
+  wide?: boolean;
   onMoreInfo: (item: TmdbMediaItem) => void;
   onLoadMore: (railId: string) => Promise<boolean>;
-}>(({ rail, appId, onMoreInfo, onLoadMore }) => {
+}>(({ rail, appId, wide = false, onMoreInfo, onLoadMore }) => {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [atStart, setAtStart] = useState(true);
@@ -565,8 +620,6 @@ const RailSection = React.memo<{
     }
   }, [onLoadMore, rail.id]);
 
-  // Horizontal "load more" when scrolled near end; also tracks the edges so the
-  // pointer arrows can disable themselves instead of scrolling into nothing.
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el) return undefined;
@@ -603,57 +656,62 @@ const RailSection = React.memo<{
     el.scrollBy({ left: direction * el.clientWidth * 0.82, behavior: 'smooth' });
   };
 
-  const trackClass = `no-scrollbar tvos-provider-rail-track${rail.ranked ? ' tvos-provider-ranked-track' : ''}`;
-  const trackStyle: React.CSSProperties = {
-    display: 'flex',
-    gap: rail.ranked ? '6px' : '18px',
-    overflowX: 'auto',
-    padding: rail.ranked ? '14px 2px 20px' : '8px 2px 14px',
-    alignItems: 'flex-end',
-  };
-
   return (
-    <section className={`tvos-provider-catalog${rail.ranked ? ' tvos-ranked-rail' : ''}`} aria-label={rail.title}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '16px', marginBottom: '16px' }}>
+    <section
+      className={`pv-rail tvos-provider-catalog${rail.ranked ? ' tvos-ranked-rail' : ''}`}
+      aria-label={rail.title}
+    >
+      <div className="pv-rail__header">
         <div>
-          <h3 style={{ fontSize: '26px', fontWeight: 700, marginBottom: rail.subtitle ? '4px' : 0 }}>{rail.title}</h3>
-          {rail.subtitle && <p style={{ fontSize: '14px', opacity: 0.72 }}>{rail.subtitle}</p>}
+          <div className="pv-rail__title-row">
+            <span className="pv-rail__accent-bar" aria-hidden="true" />
+            <h3 className="pv-rail__title">{rail.title}</h3>
+          </div>
+          {rail.subtitle && <p className="pv-rail__subtitle">{rail.subtitle}</p>}
         </div>
       </div>
 
-      <div className="tvos-provider-rail-shell">
+      <div className="pv-rail__shell tvos-provider-rail-shell">
         <button
           type="button"
           tabIndex={-1}
           aria-label={`Scroll ${rail.title} left`}
-          className="tvos-rail-arrow tvos-rail-arrow--prev"
+          className="pv-rail__arrow pv-rail__arrow--prev"
           disabled={atStart}
           onClick={() => nudge(-1)}
         >
-          <SystemSymbol name="chevronLeft" size={22} />
+          <SystemSymbol name="chevronLeft" size={20} />
         </button>
 
-        <div ref={scrollerRef} className={trackClass} style={trackStyle}>
+        <div
+          ref={scrollerRef}
+          className={`no-scrollbar pv-rail__track tvos-provider-rail-track${rail.ranked ? ' pv-rail__track--ranked tvos-provider-ranked-track' : ''}`}
+        >
           {rail.items.map((item, index) => {
             const card = (
               <RailPosterCard
                 id={`prov-${appId}-${rail.id}-${item.mediaType}-${item.id}`}
                 item={item}
+                wide={wide}
                 showMediaType={rail.mediaType === 'all'}
                 onSelectItem={onMoreInfo}
               />
             );
-            if (!rail.ranked) return <React.Fragment key={`${rail.id}-${item.mediaType}-${item.id}`}>{card}</React.Fragment>;
+            if (!rail.ranked) {
+              return <React.Fragment key={`${rail.id}-${item.mediaType}-${item.id}`}>{card}</React.Fragment>;
+            }
             return (
-              <div key={`${rail.id}-${item.mediaType}-${item.id}`} className="tvos-ranked-item">
-                <span className="tvos-ranked-num" aria-hidden="true">{index + 1}</span>
+              <div key={`${rail.id}-${item.mediaType}-${item.id}`} className="pv-ranked-item tvos-ranked-item">
+                <span className="pv-ranked-num tvos-ranked-num" aria-hidden="true">
+                  {index + 1}
+                </span>
                 {card}
               </div>
             );
           })}
           {rail.hasMore && !rail.ranked && (
             <div
-              className={`tvos-provider-rail-more${loadingMore ? ' is-loading' : ''}`}
+              className={`pv-rail__more tvos-provider-rail-more${loadingMore ? ' is-loading' : ''}`}
               aria-hidden={!loadingMore}
             >
               {loadingMore ? 'Loading more…' : ''}
@@ -665,11 +723,11 @@ const RailSection = React.memo<{
           type="button"
           tabIndex={-1}
           aria-label={`Scroll ${rail.title} right`}
-          className="tvos-rail-arrow tvos-rail-arrow--next"
+          className="pv-rail__arrow pv-rail__arrow--next"
           disabled={atEnd}
           onClick={() => nudge(1)}
         >
-          <SystemSymbol name="chevronRight" size={22} />
+          <SystemSymbol name="chevronRight" size={20} />
         </button>
       </div>
     </section>
@@ -692,8 +750,7 @@ const ProviderTopPill: React.FC<{
     <button
       {...focusProps}
       type="button"
-      className="tv-focusable liquid-glass-pill"
-      style={{ height: '52px', padding: '0 22px', fontSize: '18px', fontWeight: 600 }}
+      className="tv-focusable liquid-glass-pill pv-back-btn"
     >
       {children}
     </button>
@@ -721,14 +778,7 @@ const ProviderCenterTab: React.FC<{
       {...focusProps}
       type="button"
       aria-current={selected ? 'page' : undefined}
-      className="tv-focusable liquid-glass-nav-tab"
-      style={{
-        height: '44px',
-        padding: '0 26px',
-        fontSize: '18px',
-        fontWeight: 600,
-        opacity: selected ? 1 : 0.78,
-      }}
+      className="tv-focusable pv-tab"
     >
       {label}
     </button>
@@ -737,12 +787,13 @@ const ProviderCenterTab: React.FC<{
 
 const ProviderHeroPill: React.FC<{
   id: string;
+  variant?: 'primary' | 'secondary';
   nextUp?: string;
   nextLeft?: string;
   nextRight?: string;
   children: React.ReactNode;
   onActivate: () => void;
-}> = ({ id, nextUp, nextLeft, nextRight, children, onActivate }) => {
+}> = ({ id, variant = 'secondary', nextUp, nextLeft, nextRight, children, onActivate }) => {
   const { focusProps } = useFocusable<HTMLButtonElement>({
     id,
     scope: 'app-provider',
@@ -755,8 +806,7 @@ const ProviderHeroPill: React.FC<{
     <button
       {...focusProps}
       type="button"
-      className="tv-focusable liquid-glass-pill"
-      style={{ height: '54px', padding: '0 28px', fontSize: '19px', fontWeight: 600 }}
+      className={`tv-focusable pv-cta pv-cta--${variant}`}
     >
       {children}
     </button>
@@ -779,10 +829,9 @@ const ProviderSearchCircle: React.FC<{
       {...focusProps}
       type="button"
       aria-label="Search"
-      className="tv-focusable liquid-glass-pill"
-      style={{ width: '52px', height: '52px', padding: 0, borderRadius: '50%' }}
+      className="tv-focusable liquid-glass-pill pv-search-btn"
     >
-      <SystemSymbol name="search" size={20} />
+      <SystemSymbol name="search" size={18} />
     </button>
   );
 };
@@ -790,10 +839,11 @@ const ProviderSearchCircle: React.FC<{
 const RailPosterCard = React.memo<{
   id: string;
   item: TmdbMediaItem;
+  wide?: boolean;
   /** Show a Movie/Series tag — only needed on mixed rails like "Trending Now". */
   showMediaType?: boolean;
   onSelectItem: (item: TmdbMediaItem) => void;
-}>(({ id, item, showMediaType = false, onSelectItem }) => {
+}>(({ id, item, wide = false, showMediaType = false, onSelectItem }) => {
   const handleActivate = useCallback(() => {
     onSelectItem(item);
   }, [item, onSelectItem]);
@@ -805,54 +855,43 @@ const RailPosterCard = React.memo<{
   });
   const [imgFailed, setImgFailed] = useState(false);
 
+  const imageUrl = wide && item.backdropUrl ? item.backdropUrl : item.posterUrl;
+  const srcSet = wide && item.backdropUrl
+    ? tmdbBackdropSrcSet(item.backdropUrl)
+    : imageUrl
+      ? tmdbPosterSrcSet(imageUrl)
+      : undefined;
+
   return (
     <button
       {...focusProps}
       type="button"
-      className="tv-focusable tv-media-card"
-      style={{
-        flex: '0 0 clamp(150px, 12vw, 210px)',
-        aspectRatio: '2 / 3',
-        border: 'none',
-        background: '#161820',
-        padding: 0,
-        position: 'relative',
-        overflow: 'hidden',
-        textAlign: 'left',
-        color: '#ffffff',
-        borderRadius: '16px',
-      }}
+      className={`tv-focusable tv-media-card pv-card${wide ? ' pv-card--wide' : ''}`}
     >
-      {item.posterUrl && !imgFailed && (
+      {imageUrl && !imgFailed && (
         <img
-          src={item.posterUrl}
-          srcSet={tmdbPosterSrcSet(item.posterUrl)}
-          sizes="(max-width: 640px) 42vw, 210px"
+          src={imageUrl}
+          srcSet={srcSet}
+          sizes={wide ? '(max-width: 680px) 80vw, 390px' : '(max-width: 680px) 42vw, 212px'}
           alt={item.title}
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
+          className="pv-card__img"
           onError={() => setImgFailed(true)}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       )}
+      <span className="pv-card__play-dot" aria-hidden="true">
+        <SystemSymbol name="play" size={12} />
+      </span>
       {showMediaType && (
-        <span className="tvos-media-tag">{item.mediaType === 'tv' ? 'Series' : 'Movie'}</span>
+        <span className="pv-card__tag">{item.mediaType === 'tv' ? 'Series' : 'Movie'}</span>
       )}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: 'linear-gradient(180deg, transparent 55%, rgba(0,0,0,0.88) 100%)',
-          padding: '14px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'flex-end',
-        }}
-      >
-        <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.2 }}>{item.title}</div>
-        <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.75)', marginTop: '4px' }}>
-          ★ {item.voteAverage.toFixed(1)}{item.releaseYear ? ` • ${item.releaseYear}` : ''}
+      <div className="pv-card__scrim">
+        <div className="pv-card__title">{item.title}</div>
+        <div className="pv-card__meta">
+          <span className="pv-card__star">★ {item.voteAverage.toFixed(1)}</span>
+          {item.releaseYear && <span>• {item.releaseYear}</span>}
         </div>
       </div>
     </button>
