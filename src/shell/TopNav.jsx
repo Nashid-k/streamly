@@ -11,7 +11,6 @@ const NAV_LINKS = [
   { label: "Discover", to: ROUTES.DISCOVER, match: (p) => p.startsWith("/discover") },
   { label: "Movies", to: ROUTES.MOVIES, match: (p) => p.startsWith("/movies") },
   { label: "Series", to: ROUTES.SERIES, match: (p) => p.startsWith("/series") || p.startsWith("/shows") },
-  { label: "Providers", to: ROUTES.PROVIDERS, match: (p) => p.startsWith("/providers") || p.startsWith("/provider") },
 ];
 
 export function TopNav({ scrolled = false, onOpenPalette }) {

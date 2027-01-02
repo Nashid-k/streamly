@@ -364,6 +364,7 @@ export function TransportBar({
             <motion.button
               type="button"
               data-focus-id="play"
+              data-kbd="Space"
               {...liquidButtonMotion}
               onClick={() => {
                 onFocusId?.("");
@@ -393,6 +394,7 @@ export function TransportBar({
             <motion.button
               type="button"
               data-focus-id="rw"
+              data-kbd="←"
               {...liquidButtonMotion}
               onClick={() => {
                 onFocusId?.("");
@@ -417,6 +419,7 @@ export function TransportBar({
             <motion.button
               type="button"
               data-focus-id="ff"
+              data-kbd="→"
               {...liquidButtonMotion}
               onPointerDown={(e) => onForwardHoldStart?.(e)}
               onPointerUp={(e) => onForwardHoldEnd?.(e)}
@@ -463,6 +466,7 @@ export function TransportBar({
               <motion.button
                 type="button"
                 data-focus-id="volume"
+                data-kbd="M"
                 aria-label={effectiveVolume === 0 ? "Unmute" : "Mute"}
                 aria-pressed={effectiveVolume === 0}
                 {...liquidButtonMotion}
@@ -537,6 +541,9 @@ export function TransportBar({
                     />
                   </div>
                 </div>
+                <span className="st-vol-pct font-mono" aria-hidden="true">
+                  {effectiveVolume}
+                </span>
                 <button
                   type="button"
                   aria-label={volumeBoost > 1 ? `Volume boost ${volumeBoost}×` : "Cycle volume boost"}
@@ -619,6 +626,7 @@ export function TransportBar({
             <motion.button
               type="button"
               data-focus-id="cc"
+              data-kbd="C"
               aria-expanded={activePopup === "subtitles"}
               {...liquidButtonMotion}
               onClick={() => {
@@ -696,6 +704,7 @@ export function TransportBar({
             <motion.button
               type="button"
               data-focus-id="fullscreen"
+              data-kbd="F"
               aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
               {...liquidButtonMotion}
               onClick={() => {

@@ -1,10 +1,10 @@
 import React, { useCallback, useMemo } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import SEO from "../components/SEO";
 import NotFoundPage from "./NotFoundPage";
 import { APPS } from "../tvos/data/apps";
-import { ProvidersIndexView } from "../features/providers/ProvidersIndexView";
 import { ProviderCatalogView } from "../features/providers/ProviderCatalogView";
+import { ROUTES } from "../constants/routes";
 import { buildTitlePath, buildWatchPath } from "../tvos/streamlyBridge";
 
 const VALID_TABS = new Set(["home", "movies", "tv"]);
@@ -60,12 +60,7 @@ export default function ProviderPage() {
   );
 
   if (!providerId) {
-    return (
-      <>
-        <SEO title="Providers" />
-        <ProvidersIndexView />
-      </>
-    );
+    return <Navigate to={ROUTES.HOME} replace />;
   }
 
   if (!app) return <NotFoundPage />;

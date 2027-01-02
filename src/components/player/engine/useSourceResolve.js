@@ -196,7 +196,14 @@ export default function useSourceResolve({
     // 52s server-side) plus a short playlist-parse window. Per-hop watchdogs
     // consume only the remaining budget; expiry reaches the normal error state
     // instead of leaving a spinner behind an aborted run.
-    const sourceDeadlineAt = Date.now() + 58000;
+    // Re-armed when a mid-playback fatal error triggers reconnect/failover so
+    // watching past 58s never poisons token refresh or server fallback.
+    const SOURCE_BUDGET_MS = 58000;
+    const MAX_CONSECUTIVE_TOKEN_REFRESHES = 2;
+    const MAX_MEDIA_RECOVERIES = 2;
+    const MAX_NETWORK_RECOVERIES = 2;
+    const RECOVERY_RESET_MS = 30000;
+    let sourceDeadlineAt = Date.now() + SOURCE_BUDGET_MS;
     // EPISODE SWITCH = COLD OPEN. hasStartedRef stays true from the previous
     // episode, so without dropping it the spinner effect classifies this wait
     // as a warm stall and shows only the light ring - the viewer never sees
@@ -506,10 +513,17 @@ export default function useSourceResolve({
             controller.signal.removeEventListener("abort", onParentAbort);
           });
       };
-      // A failure that smells like an expired token (VidCore path tokens rotate) is not a dead CDN.
-      const isAuthFatal = (detail) =>
-        /\[relay:(segment-fetch-failed|manifest-fetch-failed)\]/.test(detail || "") ||
-        /failed \((401|403|429)\)/.test(detail || "");
+      // A failure that smells like an expired/rotated token or cold serverless
+      // instance is not a dead CDN — refresh the source URL and resume at the
+      // current timestamp instead of killing playback.
+      const isAuthFatal = (detail, data) => {
+        const code = Number(data?.response?.code || 0);
+        if (code === 401 || code === 403 || code === 404 || code === 410 || code === 429) return true;
+        return (
+          /\[relay:(segment-fetch-failed|manifest-fetch-failed|host-not-issued)\]/.test(detail || "") ||
+          /\b(?:failed\s*\(|upstream\s+|HTTP\s+)(401|403|404|410|429)\b/i.test(detail || "")
+        );
+      };
       const pickSmooth = (list, availableBits) =>
         pickVariantForBandwidth(list, availableBits, {
           headroom: START_VARIANT_HEADROOM,
@@ -643,13 +657,17 @@ export default function useSourceResolve({
         }
         // Master sources ship levels + audio groups in ONE url; others are per-rendition.
         const isMaster = Boolean(liveSource?.multiLevelMaster);
-        // attempt 0 = initial URLs; attempt 1 = one token-refresh re-resolve.
+        // attempt 0 = initial URLs; mid-playback token refreshes repeat when an
+        // upstream rotates tokens during a long film (bounded by consecutive
+        // failures, reset after RECOVERY_RESET_MS of healthy fragment flow).
         let preferHeight = null;
         // A reload carry (server/source pick, manual retry) — or the fatal-latch
         // from an earlier attempt in this run — repositions this run the same
         // way the token-refresh path below does.
         let resumeTime = carryAt;
-        for (let attempt = 0; attempt < 2; attempt += 1) {
+        let consecutiveTokenRefreshes = 0;
+        let lastRefreshAt = 0;
+        for (let attempt = 0; ; attempt += 1) {
           if (stale()) return true;
           const pool = preferHeight != null ? variants.filter((v) => (v.height || 0) === preferHeight) : [];
           // High-quality start: open on the tallest rendition the seeded/measured
@@ -778,14 +796,18 @@ export default function useSourceResolve({
           });
           hlsRef.current = hls;
           let lastFatalDetail = "";
+          let lastFatalData = null;
           let resolveFatal = null;
           const fatalLater = new Promise((resolve) => {
             resolveFatal = resolve;
           });
           const reportFatal = (data) => {
+            lastFatalData = data || null;
             const frag = data?.frag;
+            const respCode = data?.response?.code;
             lastFatalDetail =
               `${data?.details || "error"}` +
+              (respCode ? ` (HTTP ${respCode})` : "") +
               (data?.error?.message ? ` (${data.error.message})` : "") +
               (frag ? ` [sn ${frag.sn ?? "?"} ${String(frag.url || "").slice(0, 90)}]` : "");
             // Logs name the PROVIDER, not the generic row: "Server 2" in a
@@ -796,6 +818,7 @@ export default function useSourceResolve({
               sourceKey: def.key,
               details: data?.details,
               message: data?.error?.message,
+              httpCode: respCode ?? null,
               fragSn: frag?.sn ?? null,
             });
           };
@@ -822,8 +845,21 @@ export default function useSourceResolve({
           // Non-fatal fragment failures never reach the attempt log, yet a loop of them IS
           // the black screen (vidzen 429s) — count them and fail over ourselves.
           let consecFragFails = 0;
+          let mediaRecoveries = 0;
+          let networkRecoveries = 0;
+          let lastFatalRecoveryAt = 0;
+          let committed = false;
           hls.on(Hls.Events.FRAG_BUFFERED, () => {
             consecFragFails = 0;
+            networkRecoveries = 0;
+            if (lastFatalRecoveryAt && Date.now() - lastFatalRecoveryAt >= RECOVERY_RESET_MS) {
+              mediaRecoveries = 0;
+              lastFatalRecoveryAt = 0;
+            }
+            if (lastRefreshAt && Date.now() - lastRefreshAt >= RECOVERY_RESET_MS) {
+              consecutiveTokenRefreshes = 0;
+              lastRefreshAt = 0;
+            }
           });
           /* Remember this provider's real pipe for the next open. hls.js's
              estimate already covers the relay/direct path overhead, which is
@@ -986,12 +1022,51 @@ export default function useSourceResolve({
                   // stays enabled (manualLevel remains -1) and can climb back up.
                   hls.nextAutoLevel = autoRung - 1;
                   consecFragFails = 0;
-                                  } else if (consecFragFails >= MAX_CONSECUTIVE_FRAG_FAILURES) {
+                } else if (consecFragFails >= MAX_CONSECUTIVE_FRAG_FAILURES) {
                   reportFatal({ ...data, fatal: true, details: `${data.details} (×${consecFragFails} consecutive — giving up)` });
                   failOver();
                 }
               }
               return;
+            }
+            // In-place recovery only after the source has actually committed:
+            // during initial parse, let waitParsed reject fast so fallback runs.
+            if (committed && !stale() && hlsRef.current === hls) {
+              if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries < MAX_MEDIA_RECOVERIES) {
+                mediaRecoveries += 1;
+                lastFatalRecoveryAt = Date.now();
+                logWarn("native", `${def.provider} (${def.label}) fatal media error — attempting in-place recovery (${mediaRecoveries}/${MAX_MEDIA_RECOVERIES})`, {
+                  sourceKey: def.key,
+                  details: data?.details,
+                });
+                try {
+                  if (mediaRecoveries === 2 && typeof hls.swapAudioCodec === "function") {
+                    hls.swapAudioCodec();
+                  }
+                  hls.recoverMediaError();
+                  return;
+                } catch {
+                  // fall through to full failover below
+                }
+              }
+              if (
+                data.type === Hls.ErrorTypes.NETWORK_ERROR &&
+                networkRecoveries < MAX_NETWORK_RECOVERIES &&
+                !isAuthFatal(data?.details, data)
+              ) {
+                networkRecoveries += 1;
+                lastFatalRecoveryAt = Date.now();
+                logWarn("native", `${def.provider} (${def.label}) fatal network error — restarting load (${networkRecoveries}/${MAX_NETWORK_RECOVERIES})`, {
+                  sourceKey: def.key,
+                  details: data?.details,
+                });
+                try {
+                  hls.startLoad();
+                  return;
+                } catch {
+                  // fall through to full failover below
+                }
+              }
             }
             reportFatal(data);
             failOver();
@@ -1019,6 +1094,7 @@ export default function useSourceResolve({
             return false;
           }
           if (stale()) return true;
+          committed = true;
           metaRef.current = {
             variants,
             sourceKey: def.key,
@@ -1159,6 +1235,10 @@ export default function useSourceResolve({
           // source/quality, resume position) or moves on — never a dead "playing" screen.
           const parked = await Promise.race([fatalLater.then(() => "fatal"), abortPromise()]);
           if (parked === "done") return true;
+          // Re-arm the startup budget for mid-playback recovery: without this,
+          // any error after 58s rejected token refresh and every fallback server
+          // with "playback startup budget exhausted".
+          sourceDeadlineAt = Date.now() + SOURCE_BUDGET_MS;
           // The stream died mid-play (expired token, dead CDN, quota'd relay):
           // the frozen frame belongs to a source that is no longer delivering,
           // so bring the art stage back over it for the reconnect/rotation wait.
@@ -1173,15 +1253,26 @@ export default function useSourceResolve({
           setSwitchingNote("Reconnecting…");
           stageLive = true;
           publishStage({ type: "connect", server: def.label });
+          const authFailure = isAuthFatal(lastFatalDetail, lastFatalData);
+          const midPlaybackTimeout = Boolean(
+            carryAt > 0 && /fragLoad(Timeout|Error)|levelLoadError|manifestLoadError/i.test(lastFatalDetail),
+          );
+          const canRefresh =
+            consecutiveTokenRefreshes < MAX_CONSECUTIVE_TOKEN_REFRESHES &&
+            (authFailure || midPlaybackTimeout);
           // A pinned dub whose token died mid-play cannot refresh in place — its
           // sibling URL is fixed — so drop back to the original track and let the
           // token-refresh re-resolve below mint a fresh ladder for it.
-          if (activeDubRef.current > 0 && isAuthFatal(lastFatalDetail) && !stale()) {
+          if (activeDubRef.current > 0 && canRefresh && !stale()) {
             activeDubRef.current = 0;
             setActiveDub(0);
           }
-          if (attempt === 0 && isAuthFatal(lastFatalDetail) && !stale()) {
-            const savedT = videoRef.current?.currentTime || 0;
+          if (canRefresh && !stale()) {
+            consecutiveTokenRefreshes += 1;
+            lastRefreshAt = Date.now();
+            // failOver() already destroyed hls (which can reset video.currentTime
+            // to 0), so fall back to the latched carryAt position.
+            const savedT = videoRef.current?.currentTime || carryAt || 0;
             // A quota/429 is a THROTTLE, not an expired token: re-resolving the
             // instant it fires spends another request on an origin that is
             // already refusing us, which is how one momentary limit turned into a
@@ -1194,7 +1285,7 @@ export default function useSourceResolve({
               setSwitchingNote(`${def.label}: provider rate-limited, retrying shortly...`);
               await sleep(THROTTLE_BACKOFF_MS);
               if (stale()) return true;
-                }
+            }
             let fresh = null;
             try {
               // bypass: the cached payload is the one the probe just proved dead
@@ -1213,6 +1304,7 @@ export default function useSourceResolve({
             if (fresh && freshVariants.length > 0) {
               preferHeight = smoothStart?.height ?? null;
               resumeTime = savedT;
+              carryAt = savedT;
               variants = freshVariants;
               liveSource = fresh.source;
               liveRefUrl = fresh.source?.refUrl || fresh.source?.url;
@@ -1221,7 +1313,6 @@ export default function useSourceResolve({
           }
           return false;
         }
-        return false;
       };
 
       const runSource = async (def) => {

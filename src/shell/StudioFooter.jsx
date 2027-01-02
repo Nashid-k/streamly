@@ -21,7 +21,6 @@ export function StudioFooter() {
           <Link to={ROUTES.DISCOVER} className="st-footer-link">Discover</Link>
           <Link to={ROUTES.MOVIES} className="st-footer-link">Movies</Link>
           <Link to={ROUTES.SERIES} className="st-footer-link">Series</Link>
-          <Link to={ROUTES.PROVIDERS} className="st-footer-link">Providers</Link>
           <Link to={ROUTES.WATCHLIST} className="st-footer-link">Watchlist</Link>
           <Link to={ROUTES.HISTORY} className="st-footer-link">History</Link>
           <Link to={ROUTES.SETTINGS} className="st-footer-link">Settings</Link>

@@ -65,10 +65,10 @@ function AppRoutes() {
           <Route path={ROUTES.MOVIES} element={<DiscoveryPage key="movies" mode="movies" />} />
           <Route path={ROUTES.SEARCH} element={<SearchPage />} />
 
-          {/* Streaming providers (canonical slugged `/providers/:providerId`, legacy `/provider` kept alive) */}
-          <Route path={ROUTES.PROVIDERS} element={<ProviderPage />} />
+          {/* Streaming providers (dedicated `/providers/:providerId` only; hub removed) */}
+          <Route path={ROUTES.PROVIDERS} element={<Navigate to={ROUTES.HOME} replace />} />
           <Route path={ROUTES.PROVIDER_DETAIL} element={<ProviderPage />} />
-          <Route path={ROUTES.LEGACY_PROVIDER} element={<Navigate to={ROUTES.PROVIDERS} replace />} />
+          <Route path={ROUTES.LEGACY_PROVIDER} element={<Navigate to={ROUTES.HOME} replace />} />
           <Route
             path={ROUTES.LEGACY_PROVIDER_DETAIL}
             element={<ParamRedirect param="providerId" build={buildProviderHref} />}
