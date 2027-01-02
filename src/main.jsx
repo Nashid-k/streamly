@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./tvos/styles/tokens.css";
 import "./tvos/styles/global.css";
+import "./tvos/styles/home.css";
 import "./tvos/styles/focus.css";
 import "./tvos/styles/liquid-glass.css";
 import "./tvos/styles/animations.css";

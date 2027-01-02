@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { tmdbBackdropSrcSet, tmdbPosterSrcSet } from '../../utils/artwork';
 import { APPS } from '../data/apps';
-import { useFocusActions, useFocusable, useIsFocusPrefix } from '../focus/FocusManager';
+import { useFocusable, useIsFocusPrefix } from '../focus/FocusManager';
 import {
   buildCatalogRail,
   buildHomeRailBlueprints,
@@ -51,7 +51,6 @@ function homeBlueprints(): ProviderRailBlueprint[] {
     id: `home-provider-${app.id}`,
     title: `Popular on ${app.name}`,
     subtitle: `Movies and series streaming on ${app.name}`,
-    // Movie+TV mix: use movie discover as primary; we'll fetch both in a custom way below.
     query: { kind: 'discover', mediaType: 'movie', providerId: app.tmdbProviderId!, providerName: app.name, sortBy: 'popularity.desc' },
   }));
 
@@ -80,18 +79,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenSearch,
   onOpenControlCenter,
 }) => {
-  const { setFocus } = useFocusActions();
   const isTopShelfFocused = useIsFocusPrefix('home', 'topshelf-');
   const dockApps = useMemo(() => APPS.filter((a) => a.inDock), []);
   const gridApps = useMemo(() => APPS.filter((a) => !a.inDock), []);
   const railApps = useMemo(
     () => APPS.filter((a) => typeof a.tmdbProviderId === 'number').slice(0, 6),
-    []
+    [],
   );
 
   const [activeDockApp, setActiveDockApp] = useState<AppDefinition>(dockApps[0]);
   const [carouselIndex, setCarouselIndex] = useState(0);
-  const [isGridScrolledDown, setIsGridScrolledDown] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [providerCatalogs, setProviderCatalogs] = useState<Record<string, { featured: TmdbMediaItem[] }>>({});
   const [providerRailStatus, setProviderRailStatus] = useState<Record<string, RailStatus>>(
     () =>
@@ -108,13 +106,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [visibleRailCount, setVisibleRailCount] = useState(RAILS_INITIAL);
   const [railsLoading, setRailsLoading] = useState(true);
 
-  const wheelLockUntilRef = useRef<number>(0);
   const mainRef = useRef<HTMLElement | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const loadingMoreRailIds = useRef<Set<string>>(new Set());
 
   const railsRef = useRef<CatalogRail[]>(rails);
   railsRef.current = rails;
+
+  // Track scroll depth to transition the sticky header into frosted glass.
+  const handleScroll = useCallback(() => {
+    const top = mainRef.current?.scrollTop ?? 0;
+    setIsScrolled(top > 36);
+  }, []);
 
   // Fetch active dock app immediately so Top Shelf paints without contention,
   // then warm remaining provider catalogs shortly after so initial rails load fast.
@@ -165,38 +168,43 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
         }
         const batch = toLoad.slice(i, i + batchSize);
-        const results = await Promise.all(batch.map((bp) => buildCatalogRail(bp.id, bp.title, bp.query, bp.subtitle, { ranked: bp.ranked, limit: bp.limit })));
+        const results = await Promise.all(
+          batch.map((bp) =>
+            buildCatalogRail(bp.id, bp.title, bp.query, bp.subtitle, { ranked: bp.ranked, limit: bp.limit }),
+          ),
+        );
         if (cancelled) return;
         const ready = results.filter((r): r is CatalogRail => r !== null);
 
         // For provider mix rails, also fetch TV page 1 and merge for a richer row.
-        const enriched = await Promise.all(ready.map(async (rail) => {
-          const bp = batch.find((b) => b.id === rail.id);
-          if (!bp || bp.ranked || bp.query.kind !== 'discover' || !bp.query.providerId) return rail;
-          try {
-            const tv = await fetchCatalogRailPage({ ...bp.query, mediaType: 'tv' }, 1);
-            const seen = new Set(rail.items.map((it) => `${it.mediaType}:${it.id}`));
-            const merged = rail.items.slice();
-            for (const it of tv.items) {
-              const k = `${it.mediaType}:${it.id}`;
-              if (seen.has(k)) continue;
-              seen.add(k);
-              merged.push(it);
+        const enriched = await Promise.all(
+          ready.map(async (rail) => {
+            const bp = batch.find((b) => b.id === rail.id);
+            if (!bp || bp.ranked || bp.query.kind !== 'discover' || !bp.query.providerId) return rail;
+            try {
+              const tv = await fetchCatalogRailPage({ ...bp.query, mediaType: 'tv' }, 1);
+              const seen = new Set(rail.items.map((it) => `${it.mediaType}:${it.id}`));
+              const merged = rail.items.slice();
+              for (const it of tv.items) {
+                const k = `${it.mediaType}:${it.id}`;
+                if (seen.has(k)) continue;
+                seen.add(k);
+                merged.push(it);
+              }
+              const movies = merged.filter((m) => m.mediaType === 'movie');
+              const shows = merged.filter((m) => m.mediaType === 'tv');
+              const mixed: TmdbMediaItem[] = [];
+              const max = Math.max(movies.length, shows.length);
+              for (let j = 0; j < max; j++) {
+                if (movies[j]) mixed.push(movies[j]);
+                if (shows[j]) mixed.push(shows[j]);
+              }
+              return { ...rail, items: mixed.length > 0 ? mixed : merged };
+            } catch {
+              return rail;
             }
-            // Interleave movie/tv for variety.
-            const movies = merged.filter((m) => m.mediaType === 'movie');
-            const shows = merged.filter((m) => m.mediaType === 'tv');
-            const mixed: TmdbMediaItem[] = [];
-            const max = Math.max(movies.length, shows.length);
-            for (let j = 0; j < max; j++) {
-              if (movies[j]) mixed.push(movies[j]);
-              if (shows[j]) mixed.push(shows[j]);
-            }
-            return { ...rail, items: mixed.length > 0 ? mixed : merged };
-          } catch {
-            return rail;
-          }
-        }));
+          }),
+        );
         if (cancelled) return;
 
         if (enriched.length > 0) {
@@ -269,9 +277,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
   }, []);
 
-  const markGridScrolledDown = useCallback(() => {
-    setIsGridScrolledDown(true);
-  }, []);
+  const noopFocus = useCallback(() => {}, []);
 
   const activeProviderCatalog = providerCatalogs[activeDockApp.id];
   const shelfItems: TopShelfHeroItem[] = useMemo(() => {
@@ -303,50 +309,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const heroLoading = providerRailStatus[activeDockApp.id] === 'loading';
 
   const handleFocusDockApp = (app: AppDefinition) => {
-    const isRemoteInput = document.body.getAttribute('data-input-mode') === 'remote';
-    if (isRemoteInput && Date.now() >= wheelLockUntilRef.current) {
-      setIsGridScrolledDown(false);
-    }
     if (activeDockApp.id !== app.id) {
       setActiveDockApp(app);
       setCarouselIndex(0);
     }
   };
 
-  const handleWheel = (e: React.WheelEvent) => {
-    const now = Date.now();
-    const scrollTop = mainRef.current?.scrollTop ?? 0;
-    if (e.deltaY > 18 && !isGridScrolledDown) {
-      wheelLockUntilRef.current = now + 650;
-      setIsGridScrolledDown(true);
-    } else if (
-      e.deltaY < -18 &&
-      isGridScrolledDown &&
-      scrollTop <= 4 &&
-      now >= wheelLockUntilRef.current - 250
-    ) {
-      setIsGridScrolledDown(false);
-      setFocus(`dock-${activeDockApp.id}`);
-    }
-  };
-
-  const openMoreInfoFromItem = useCallback((app: AppDefinition | null, item: TmdbMediaItem) => {
-    const badge = item.providerName || app?.name || (item.mediaType === 'tv' ? 'Series' : 'Movie');
-    onMoreInfoTopShelf({
-      id: `${app?.id || 'home'}-${item.mediaType}-${item.id}`,
-      tmdbId: item.id,
-      mediaType: item.mediaType,
-      title: item.title,
-      subtitle: item.overview || `Watch ${item.title}.`,
-      badge,
-      category: item.mediaType === 'tv' ? 'Series' : 'Movie',
-      rating: `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? `  •  ${item.releaseYear}` : ''}  •  4K HDR`,
-      gradient: app?.brandGradient ?? 'linear-gradient(120deg, #101826, #1f334d)',
-      accentColor: app?.brandColor ?? '#0a84ff',
-      backdropUrl: item.backdropUrl,
-      posterUrl: item.posterUrl,
-    });
-  }, [onMoreInfoTopShelf]);
+  const openMoreInfoFromItem = useCallback(
+    (app: AppDefinition | null, item: TmdbMediaItem) => {
+      const badge = item.providerName || app?.name || (item.mediaType === 'tv' ? 'Series' : 'Movie');
+      onMoreInfoTopShelf({
+        id: `${app?.id || 'home'}-${item.mediaType}-${item.id}`,
+        tmdbId: item.id,
+        mediaType: item.mediaType,
+        title: item.title,
+        subtitle: item.overview || `Watch ${item.title}.`,
+        badge,
+        category: item.mediaType === 'tv' ? 'Series' : 'Movie',
+        rating: `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? `  •  ${item.releaseYear}` : ''}  •  4K HDR`,
+        gradient: app?.brandGradient ?? 'linear-gradient(120deg, #101826, #1f334d)',
+        accentColor: app?.brandColor ?? '#0a84ff',
+        backdropUrl: item.backdropUrl,
+        posterUrl: item.posterUrl,
+      });
+    },
+    [onMoreInfoTopShelf],
+  );
 
   const handleMoreInfoRailItem = useCallback(
     (item: TmdbMediaItem) => openMoreInfoFromItem(null, item),
@@ -375,133 +363,89 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     <main
       ref={mainRef}
       aria-label="Apple TV Home Screen"
-      onWheel={handleWheel}
-      className="no-scrollbar tvos-home-screen"
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'flex-start',
-        overflowX: 'hidden',
-        overflowY: 'auto',
-      }}
+      onScroll={handleScroll}
+      className="no-scrollbar tvos-home-screen hm-root"
     >
-      {/* Top-right Mouse-friendly Webapp Quick Controls */}
-      <div
-        className="tvos-home-topbar"
-        style={{
-          position: 'absolute',
-          top: 'var(--tvos-safe-vertical)',
-          right: 'var(--tvos-safe-horizontal)',
-          zIndex: 25,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-        }}
-      >
-        {nowPlayingMusic && onOpenNowPlaying && (
+      {/* Sticky Liquid Glass Command Header */}
+      <header className="hm-header tvos-home-topbar" data-scrolled={isScrolled ? 'true' : 'false'}>
+        <div className="hm-header__brand">
+          <div className="hm-brand-mark" aria-hidden="true">
+            <span className="hm-brand-mark__dot">
+              <SystemSymbol name="play" size={11} color="#ffffff" />
+            </span>
+            <span>Streamly</span>
+          </div>
+          <span
+            className="hm-header__provider-pill"
+            style={{ ['--hm-provider-accent' as string]: activeDockApp.brandColor || '#0a84ff' }}
+          >
+            <span className="hm-header__provider-dot" aria-hidden="true" />
+            <span>{activeDockApp.name}</span>
+          </span>
+        </div>
+
+        <div className="hm-header__actions">
+          {nowPlayingMusic && onOpenNowPlaying && (
+            <button
+              type="button"
+              onClick={onOpenNowPlaying}
+              title={`Now Playing: ${nowPlayingMusic.title}`}
+              className="liquid-glass-pill hm-pill-btn hm-pill-btn--music"
+            >
+              <span className="hm-music-art" style={{ background: nowPlayingMusic.gradient }}>
+                {nowPlayingMusic.artworkUrl ? (
+                  <img src={nowPlayingMusic.artworkUrl} alt="" />
+                ) : (
+                  <SystemSymbol name="waveform" size={13} color="#ff375f" />
+                )}
+              </span>
+              <span className={`hm-music-eq${musicPlaying ? '' : ' tvos-eq-paused'}`}>
+                <span className="tvos-eq-bar" />
+                <span className="tvos-eq-bar" />
+                <span className="tvos-eq-bar" />
+              </span>
+              <span className="hm-music-title">{nowPlayingMusic.title}</span>
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={onOpenNowPlaying}
-            title={`Now Playing: ${nowPlayingMusic.title}`}
-            className="liquid-glass-pill"
-            style={{
-              height: '44px',
-              padding: '0 16px 0 8px',
-              fontSize: '14px',
-              fontWeight: 600,
-              maxWidth: '240px',
-            }}
+            onClick={onOpenSearch}
+            title="Search Movies & Shows"
+            className="liquid-glass-pill hm-pill-btn"
           >
-            <span
-              style={{
-                width: '30px',
-                height: '30px',
-                borderRadius: '50%',
-                overflow: 'hidden',
-                background: nowPlayingMusic.gradient,
-                flexShrink: 0,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {nowPlayingMusic.artworkUrl ? (
-                <img
-                  src={nowPlayingMusic.artworkUrl}
-                  alt=""
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              ) : (
-                <SystemSymbol name="waveform" size={14} color="#ff375f" />
-              )}
-            </span>
-            <span
-              className={musicPlaying ? undefined : 'tvos-eq-paused'}
-              style={{ display: 'inline-flex', alignItems: 'flex-end', gap: '2px', height: '12px', color: '#ff375f', flexShrink: 0 }}
-            >
-              <span className="tvos-eq-bar" />
-              <span className="tvos-eq-bar" />
-              <span className="tvos-eq-bar" />
-            </span>
-            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {nowPlayingMusic.title}
-            </span>
+            <SystemSymbol name="search" size={15} />
+            <span className="hm-pill-label">Search</span>
           </button>
-        )}
 
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          title="Search Movies & Shows"
-          className="liquid-glass-pill"
-          style={{ height: '44px', padding: '0 18px', fontSize: '15px', fontWeight: 600 }}
-        >
-          <SystemSymbol name="search" size={16} />
-          <span>Search</span>
-        </button>
+          {onOpenHistory && (
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              title="Open Watch History"
+              aria-label="Open Watch History"
+              className="liquid-glass-pill hm-pill-btn tvos-history-shortcut"
+            >
+              <SystemSymbol name="history" size={15} />
+              <span className="hm-pill-label">History</span>
+            </button>
+          )}
 
-        <button
-          type="button"
-          onClick={onOpenHistory}
-          title="Open Watch History"
-          aria-label="Open Watch History"
-          className="liquid-glass-pill tvos-history-shortcut"
-          style={{ height: '44px', padding: '0 16px', fontSize: '15px', fontWeight: 600 }}
-        >
-          <SystemSymbol name="history" size={17} />
-          <span>History</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenControlCenter}
-          title={`Control Center & Profiles (${activeProfile.name})`}
-          className="liquid-glass-pill"
-          style={{ height: '44px', padding: '0 16px 0 8px', fontSize: '15px', fontWeight: 600 }}
-        >
-          <span
-            style={{
-              width: '30px',
-              height: '30px',
-              borderRadius: '50%',
-              background: activeProfile.accent,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '12px',
-              fontWeight: 700,
-              border: '1.5px solid rgba(255,255,255,0.45)',
-            }}
+          <button
+            type="button"
+            onClick={onOpenControlCenter}
+            title={`Control Center & Profiles (${activeProfile.name})`}
+            className="liquid-glass-pill hm-pill-btn hm-pill-btn--profile"
           >
-            {activeProfile.initials}
-          </span>
-          <span>Control Center</span>
-        </button>
-      </div>
+            <span className="hm-profile-avatar" style={{ background: activeProfile.accent }}>
+              {activeProfile.initials}
+            </span>
+            <span className="hm-pill-label">Control Center</span>
+          </button>
+        </div>
+      </header>
 
+      {/* Full-bleed Cinematic Hero */}
       {heroLoading && shelfItems.length === 0 ? (
         <TvSkeletonHero variant="home" label="Loading featured titles" />
       ) : (
@@ -510,7 +454,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           items={shelfItems}
           carouselIndex={carouselIndex}
           isTopShelfFocused={isTopShelfFocused}
-          isGridScrolledDown={isGridScrolledDown}
+          isGridScrolledDown={isScrolled}
           dockReturnFocusId={`dock-${activeDockApp.id}`}
           onSelectCarouselIndex={setCarouselIndex}
           onPlayItem={onPlayTopShelf}
@@ -518,66 +462,47 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         />
       )}
 
-      <div className="tvos-home-personal-rails">
-          {continueCards.length > 0 && (
-            <section className="tvos-home-rail-section tvos-home-continue-section" aria-label="Continue Watching">
-              <div className="tvos-home-rail-heading">
-                <div>
-                  <h2>Continue Watching</h2>
-                  <p>Pick up exactly where you left off</p>
-                </div>
-                <button type="button" className="tvos-home-see-all" onClick={onOpenHistory} aria-label="View all watch history">
-                  View all <SystemSymbol name="chevronRight" size={16} />
-                </button>
-              </div>
-              <div className="no-scrollbar tvos-home-rail-track tvos-home-continue-track" aria-label="Continue watching titles">
-                {continueCards.map(({ raw: continueItem, cardItem }) => (
-                  <HomeRailCard
-                    key={`continue-${continueItem.id}`}
-                    id={`home-continue-${continueItem.id}`}
-                    item={cardItem}
-                    progressValue={continueItem.progressValue}
-                    subtitleOverride={`${Math.round(continueItem.progressValue)}% watched • Resume`}
-                    wide
-                    onFocusCard={markGridScrolledDown}
-                    onActivate={() => onResumeContinueWatching?.(continueItem)}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-      </div>
+      <div className="hm-body">
+        {/* Continue Watching Rail */}
+        {continueCards.length > 0 && (
+          <ContinueWatchingRail
+            cards={continueCards}
+            onOpenHistory={onOpenHistory}
+            onResume={onResumeContinueWatching}
+          />
+        )}
 
-      <div
-        style={{
-          paddingTop: isGridScrolledDown ? 'clamp(64px, 9vh, 96px)' : '0px',
-          transition: 'padding-top 560ms cubic-bezier(0.22, 1, 0.36, 1)',
-        }}
-      >
-        <AppDock
-          apps={dockApps}
-          receded={isTopShelfFocused}
-          onFocusApp={handleFocusDockApp}
-          onOpenApp={onOpenApp}
-        />
+        {/* Unified Streaming Channels Tray */}
+        <section className="hm-channels" aria-label="Streaming Channels">
+          <div className="hm-section-head">
+            <div>
+              <h2 className="hm-section-title">Streaming Channels</h2>
+              <p className="hm-section-subtitle">
+                Switch services to preview top picks or dive into a full catalog
+              </p>
+            </div>
+          </div>
+          <div className="hm-channels__tray">
+            <AppDock
+              apps={dockApps}
+              receded={isTopShelfFocused}
+              onFocusApp={handleFocusDockApp}
+              onOpenApp={onOpenApp}
+            />
+            {gridApps.length > 0 && (
+              <AppGrid
+                apps={gridApps}
+                onFocusGridApp={noopFocus}
+                onOpenApp={onOpenApp}
+              />
+            )}
+          </div>
+        </section>
 
-        <AppGrid
-          apps={gridApps}
-          onFocusGridApp={markGridScrolledDown}
-          onOpenApp={onOpenApp}
-        />
-
-        <div
-          className="tvos-home-rails"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '38px',
-            paddingBottom: 'var(--tvos-safe-vertical)',
-          }}
-        >
-
-          {railsLoading && rails.length === 0 &&
+        {/* Dynamic Discovery Rails */}
+        <div className="hm-rails tvos-home-rails">
+          {railsLoading &&
+            rails.length === 0 &&
             Array.from({ length: 3 }).map((_, i) => (
               <TvSkeletonPosterRail key={`home-rail-skel-${i}`} label="Loading titles" count={8} />
             ))}
@@ -586,7 +511,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <HomeRailSection
               key={rail.id}
               rail={rail}
-              onFocusCard={markGridScrolledDown}
+              onFocusCard={noopFocus}
               onMoreInfo={handleMoreInfoRailItem}
               onLoadMore={loadMoreForRail}
             />
@@ -603,6 +528,113 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   );
 };
 
+const ContinueWatchingRail = React.memo<{
+  cards: { raw: TopShelfHeroItem & { progressValue: number }; cardItem: TmdbMediaItem }[];
+  onOpenHistory?: () => void;
+  onResume?: (item: TopShelfHeroItem) => void;
+}>(({ cards, onOpenHistory, onResume }) => {
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const { canPrev, canNext, scrollByDir } = useRailScroll(scrollerRef, cards.length);
+
+  return (
+    <section className="hm-rail tvos-home-rail-section tvos-home-continue-section" aria-label="Continue Watching">
+      <div className="hm-rail__header hm-section-head">
+        <div>
+          <h2 className="hm-section-title">Continue Watching</h2>
+          <p className="hm-section-subtitle">Pick up right where you left off</p>
+        </div>
+        {onOpenHistory && (
+          <button
+            type="button"
+            className="hm-see-all tvos-home-see-all"
+            onClick={onOpenHistory}
+            aria-label="View all watch history"
+          >
+            View all <SystemSymbol name="chevronRight" size={14} />
+          </button>
+        )}
+      </div>
+
+      <div className="hm-rail__viewport">
+        <button
+          type="button"
+          className="hm-rail__arrow hm-rail__arrow--prev"
+          data-visible={canPrev ? 'true' : 'false'}
+          aria-label="Scroll Continue Watching left"
+          onClick={() => scrollByDir(-1)}
+        >
+          <SystemSymbol name="chevronLeft" size={20} />
+        </button>
+
+        <div
+          ref={scrollerRef}
+          className="no-scrollbar hm-rail__track tvos-home-rail-track tvos-home-continue-track"
+          aria-label="Continue watching titles"
+        >
+          {cards.map(({ raw: continueItem, cardItem }) => (
+            <HomeRailCard
+              key={`continue-${continueItem.id}`}
+              id={`home-continue-${continueItem.id}`}
+              item={cardItem}
+              progressValue={continueItem.progressValue}
+              subtitleOverride={`${Math.round(continueItem.progressValue)}% watched • Resume`}
+              wide
+              onFocusCard={() => {}}
+              onActivate={() => onResume?.(continueItem)}
+            />
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className="hm-rail__arrow hm-rail__arrow--next"
+          data-visible={canNext ? 'true' : 'false'}
+          aria-label="Scroll Continue Watching right"
+          onClick={() => scrollByDir(1)}
+        >
+          <SystemSymbol name="chevronRight" size={20} />
+        </button>
+      </div>
+    </section>
+  );
+});
+
+function useRailScroll(scrollerRef: React.RefObject<HTMLDivElement | null>, itemCount: number) {
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
+
+  const update = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    setCanPrev(el.scrollLeft > 8);
+    setCanNext(el.scrollWidth - el.scrollLeft - el.clientWidth > 8);
+  }, [scrollerRef]);
+
+  useEffect(() => {
+    update();
+    const el = scrollerRef.current;
+    if (!el) return undefined;
+    el.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      el.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [scrollerRef, itemCount, update]);
+
+  const scrollByDir = useCallback(
+    (dir: -1 | 1) => {
+      const el = scrollerRef.current;
+      if (!el) return;
+      const amount = Math.max(320, Math.round(el.clientWidth * 0.8));
+      el.scrollBy({ left: dir * amount, behavior: 'smooth' });
+    },
+    [scrollerRef],
+  );
+
+  return { canPrev, canNext, scrollByDir };
+}
+
 const HomeRailSection = React.memo<{
   rail: CatalogRail;
   onFocusCard: () => void;
@@ -610,6 +642,7 @@ const HomeRailSection = React.memo<{
   onLoadMore: (railId: string) => void;
 }>(({ rail, onFocusCard, onMoreInfo, onLoadMore }) => {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const { canPrev, canNext, scrollByDir } = useRailScroll(scrollerRef, rail.items.length);
 
   useEffect(() => {
     const el = scrollerRef.current;
@@ -631,69 +664,69 @@ const HomeRailSection = React.memo<{
   }, [rail.hasMore, rail.id, rail.page, onLoadMore]);
 
   return (
-    <section className={`tvos-home-rail-section${rail.ranked ? ' tvos-ranked-rail' : ''}`} aria-label={rail.title}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'baseline',
-          justifyContent: 'space-between',
-          padding: '0 var(--tvos-safe-horizontal)',
-          marginBottom: '16px',
-          gap: '16px',
-        }}
-      >
+    <section
+      className={`hm-rail tvos-home-rail-section${rail.ranked ? ' hm-rail--ranked tvos-ranked-rail' : ''}`}
+      aria-label={rail.title}
+    >
+      <div className="hm-rail__header hm-section-head">
         <div>
-          <h2
-            style={{
-              fontFamily: 'var(--tvos-font-display)',
-              fontSize: '26px',
-              fontWeight: 700,
-              letterSpacing: '-0.01em',
-              marginBottom: rail.subtitle ? '4px' : 0,
-            }}
-          >
-            {rail.title}
-          </h2>
-          {rail.subtitle && <p style={{ fontSize: '14px', opacity: 0.72 }}>{rail.subtitle}</p>}
+          <h2 className="hm-section-title">{rail.title}</h2>
+          {rail.subtitle && <p className="hm-section-subtitle">{rail.subtitle}</p>}
         </div>
       </div>
-      <div
-        ref={scrollerRef}
-        className={`no-scrollbar tvos-home-rail-track${rail.ranked ? ' tvos-provider-ranked-track' : ''}`}
-        style={{
-          display: 'flex',
-          gap: rail.ranked ? '10px' : '22px',
-          overflowX: 'auto',
-          padding: rail.ranked ? '10px max(var(--tvos-safe-horizontal), 4vw) 18px' : '10px var(--tvos-safe-horizontal) 18px',
-          alignItems: rail.ranked ? 'flex-end' : undefined,
-        }}
-      >
-        {rail.items.map((item, index) => (
-          rail.ranked ? (
-            <div key={`${rail.id}-${item.mediaType}-${item.id}`} className="tvos-ranked-item">
-              <span className="tvos-ranked-num" aria-hidden="true">{index + 1}</span>
+
+      <div className="hm-rail__viewport">
+        <button
+          type="button"
+          className="hm-rail__arrow hm-rail__arrow--prev"
+          data-visible={canPrev ? 'true' : 'false'}
+          aria-label={`Scroll ${rail.title} left`}
+          onClick={() => scrollByDir(-1)}
+        >
+          <SystemSymbol name="chevronLeft" size={20} />
+        </button>
+
+        <div
+          ref={scrollerRef}
+          className={`no-scrollbar hm-rail__track tvos-home-rail-track${rail.ranked ? ' tvos-provider-ranked-track' : ''}`}
+        >
+          {rail.items.map((item, index) =>
+            rail.ranked ? (
+              <div key={`${rail.id}-${item.mediaType}-${item.id}`} className="hm-ranked-item tvos-ranked-item">
+                <span className="hm-ranked-num tvos-ranked-num" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <HomeRailCard
+                  id={`home-rail-${rail.id}-${item.mediaType}-${item.id}`}
+                  item={item}
+                  onFocusCard={onFocusCard}
+                  onSelectItem={onMoreInfo}
+                />
+              </div>
+            ) : (
               <HomeRailCard
+                key={`${rail.id}-${item.mediaType}-${item.id}`}
                 id={`home-rail-${rail.id}-${item.mediaType}-${item.id}`}
                 item={item}
                 onFocusCard={onFocusCard}
                 onSelectItem={onMoreInfo}
               />
-            </div>
-          ) : (
-            <HomeRailCard
-              key={`${rail.id}-${item.mediaType}-${item.id}`}
-              id={`home-rail-${rail.id}-${item.mediaType}-${item.id}`}
-              item={item}
-              onFocusCard={onFocusCard}
-              onSelectItem={onMoreInfo}
-            />
-          )
-        ))}
-        {rail.hasMore && !rail.ranked && (
-          <div style={{ flex: '0 0 120px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6, fontSize: '14px' }}>
-            Loading more…
-          </div>
-        )}
+            ),
+          )}
+          {rail.hasMore && !rail.ranked && (
+            <div className="hm-rail__more">Loading more…</div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="hm-rail__arrow hm-rail__arrow--next"
+          data-visible={canNext ? 'true' : 'false'}
+          aria-label={`Scroll ${rail.title} right`}
+          onClick={() => scrollByDir(1)}
+        >
+          <SystemSymbol name="chevronRight" size={20} />
+        </button>
       </div>
     </section>
   );
@@ -722,69 +755,60 @@ const HomeRailCard = React.memo<{
   });
   const [imgFailed, setImgFailed] = useState(false);
   const imgSrc = wide ? item.backdropUrl || item.posterUrl : item.posterUrl || item.backdropUrl;
+  const ratingText = !wide && item.voteAverage > 0 ? item.voteAverage.toFixed(1) : null;
 
   return (
     <button
       {...focusProps}
       type="button"
-      className={`tv-focusable tv-media-card tvos-home-poster-card${wide ? ' tvos-home-continue-card' : ''}`}
+      className={`tv-focusable tv-media-card hm-card tvos-home-poster-card${wide ? ' hm-card--wide tvos-home-continue-card' : ''}`}
       aria-label={wide ? `${item.title}, ${Math.round(progressValue)} percent watched. Resume` : item.title}
-      style={{
-        flex: wide ? '0 0 clamp(250px, 28vw, 390px)' : '0 0 clamp(170px, 13.5vw, 220px)',
-        aspectRatio: wide ? '16 / 9' : '2 / 3',
-        border: 'none',
-        background: '#161820',
-        padding: 0,
-        position: 'relative',
-        overflow: 'hidden',
-        textAlign: 'left',
-        color: '#ffffff',
-      }}
     >
       {imgSrc && !imgFailed && (
         <img
           src={imgSrc}
           srcSet={wide ? tmdbBackdropSrcSet(imgSrc) : tmdbPosterSrcSet(imgSrc)}
-          sizes={wide ? '(max-width: 640px) 78vw, 390px' : '(max-width: 640px) 44vw, 220px'}
+          sizes={wide ? '(max-width: 640px) 78vw, 370px' : '(max-width: 640px) 44vw, 204px'}
           alt={wide ? '' : item.title}
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          className="hm-card__img"
         />
       )}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: 'linear-gradient(180deg, transparent 52%, rgba(0, 0, 0, 0.9) 100%)',
-          padding: '14px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'flex-end',
-        }}
-      >
-        <div
-          style={{
-            fontSize: '15px',
-            fontWeight: 700,
-            lineHeight: 1.2,
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
-          {item.title}
-        </div>
-        <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.74)', marginTop: '4px' }}>
+
+      <div className="hm-card__scrim" aria-hidden="true" />
+
+      {ratingText && (
+        <span className="hm-card__rating" aria-hidden="true">
+          ★ {ratingText}
+        </span>
+      )}
+
+      {wide && (
+        <span className="hm-card__play" aria-hidden="true">
+          <SystemSymbol name="play" size={18} color="#ffffff" />
+        </span>
+      )}
+
+      <div className="hm-card__body">
+        <div className="hm-card__title">{item.title}</div>
+        <div className="hm-card__meta">
           {subtitleOverride ??
-            `★ ${item.voteAverage.toFixed(1)}${item.releaseYear ? ` • ${item.releaseYear}` : ''}`}
+            `${item.mediaType === 'tv' ? 'Series' : 'Movie'}${item.releaseYear ? ` • ${item.releaseYear}` : ''}`}
         </div>
       </div>
+
       {wide && progressValue > 0 && (
-        <div className="tvos-home-continue-progress" role="progressbar" aria-label={`${item.title} watched`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressValue)}>
+        <div
+          className="hm-card__progress tvos-home-continue-progress"
+          role="progressbar"
+          aria-label={`${item.title} watched`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progressValue)}
+        >
           <span style={{ width: `${Math.min(100, Math.max(0, progressValue))}%` }} />
         </div>
       )}
