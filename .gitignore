@@ -1,3 +1,6 @@
+# Blood Control Center build artifacts (source + lock stay tracked)
+/blood/controlcenter
+
 # Logs
 logs
 *.log

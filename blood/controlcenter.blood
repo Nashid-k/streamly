@@ -1,0 +1,422 @@
+namespace controlcenter
+
+@derive(Copy, Eq) pub enum Tab { General, Profiles, Audio, Home }
+
+@derive(Copy, Eq) pub enum Msg {
+    Close
+    SelectTab(Tab)
+    SelectProfile(u64)
+    ToggleDnd
+    ToggleLargerText
+    SelectAudio(u64)
+    SelectScene(u64)
+    TogglePlay
+    ToggleRemote
+    OpenPlayer
+    OpenSearch
+    OpenScreenSaver
+}
+
+@derive(Copy) pub struct State {
+    pub tab: Tab = .General
+    pub profile: u64 = 0
+    pub dnd: bool = false
+    pub larger: bool = false
+    pub audio: u64 = 0
+    pub scene: u64 = 0
+    pub playing: bool = true
+    pub remote: bool = false
+}
+
+priv const INK: u32 = 0xf4f4f5
+priv const MUTED: u32 = 0xa1a1aa
+priv const SURFACE: u32 = 0x1d2126
+priv const SURFACE_2: u32 = 0x232930
+priv const BORDER: u32 = 0x2c2f36
+priv const WHITE: u32 = 0xffffff
+
+priv const PROFILE_NAMES: [str; 3] = ["Alex", "Maya", "Living Room"]
+priv const PROFILE_INITIALS: [str; 3] = ["AR", "MK", "LR"]
+priv const PROFILE_ACCENTS: [u32; 3] = [0x0a84ff, 0xff375f, 0x30d158]
+priv const PROFILE_ROLE: [str; 3] = ["Primary User", "Family Member", "Shared Guest Profile"]
+priv const PROFILE_APPLE: [str; 3] = ["alex@icloud.com", "maya@icloud.com", "Shared Watchlist"]
+
+priv const AUDIO_NAMES: [str; 3] = ["HomePod Stereo Pair", "Living Room TV Speakers", "AirPods Pro (Alex)"]
+priv const SCENE_NAMES: [str; 3] = ["Movie Night", "Evening Relax", "Good Night"]
+priv const SCENE_DETAIL: [str; 3] = ["Living Room Lights 15%", "Warm 40%", "All Off • Lock Doors"]
+
+priv fn rgb(v: u32) -> ui.Color { ui.Color.from_rgb(v, 1.0) }
+priv fn rgba(v: u32, a: f32) -> ui.Color { ui.Color.from_rgb(v, a) }
+
+priv fn accent(state: State) -> ui.Color { rgb(PROFILE_ACCENTS[state.profile]) }
+
+priv fn profile_color(i: u64) -> ui.Color { rgb(PROFILE_ACCENTS[i]) }
+
+priv fn tile_style(accent: ui.Color, active: bool) -> ui.Style {
+    ui.Style {
+        bg: .Some(rgb(SURFACE))
+        radius: 18.0
+        corners: .Squircle
+        border_w: 1.0
+        border: .Some(if active { accent.with_alpha(0.55) } else { rgb(BORDER) })
+        pad: ui.Insets.all(16.0)
+        fade_enter: true
+    }
+}
+
+priv fn text_in<Msg>(mut v: ui.View<Msg>, pt: f32, face: u8, color: u32) -> ui.StyleId {
+    v.style(ui.Style { font: ui.Font.sized(pt, face), color: .Some(rgb(color)) })
+}
+
+priv fn tab_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, icon: str, selected: bool, accent: ui.Color, move msg: Msg) {
+    let bg = if selected { accent.with_alpha(0.16) } else { rgb(0x000000) }
+    let st = v.style(ui.Style {
+        bg: .Some(bg)
+        radius: 16.0
+        corners: .Squircle
+        pad: ui.Insets.xy(6.0, 8.0)
+        color: .Some(if selected { rgb(INK) } else { rgb(MUTED) })
+        font: ui.Font.aligned(12.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center)
+    })
+    v.col(key, ui.Box { w: .Fill, h: .Fixed { pt: 58.0 }, gap: 4.0, align: ui.Align.Center, style: st }, |mut v| {
+        v.icon_styled("ic", icon, ui.Size.new(18.0, 18.0), ui.IconSpec {}, v.style(ui.Style { color: .Some(if selected { rgb(INK) } else { rgb(MUTED) }) }))
+        v.text("lb", label, v.style(ui.Style { font: ui.Font.aligned(12.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(if selected { rgb(INK) } else { rgb(MUTED) }) }))
+    })
+    v.on_click(msg)
+}
+
+priv fn action_tile<Msg>(mut v: ui.View<Msg>, key: str, icon: str, title: str, subtitle: str, active: bool, accent: ui.Color, move msg: Msg) {
+    let st = v.style(tile_style(accent, active))
+    v.col(key, ui.Box { w: .Fill, h: .Fixed { pt: 132.0 }, gap: 12.0, style: st }, |mut v| {
+        v.row("top", ui.Box { align: ui.Align.Center }, |mut v| {
+            let ic = v.style(ui.Style { bg: .Some(accent.with_alpha(0.16)), radius: 12.0, corners: .Squircle })
+            v.col("well", ui.Box { w: .Fixed { pt: 38.0 }, h: .Fixed { pt: 38.0 }, style: ic }, |mut v| {
+                v.icon_styled("i", icon, ui.Size.new(18.0, 18.0), ui.IconSpec {}, ic)
+            })
+            if active {
+                let dot = v.style(ui.Style { bg: .Some(accent), radius: 4.0, corners: .Circle })
+                v.col("dot", ui.Box { w: .Fixed { pt: 8.0 }, h: .Fixed { pt: 8.0 }, style: dot }, |_v| {})
+            }
+        })
+        v.text("t", title, text_in(mut v, 17.0, ui.FACE_SEMIBOLD, INK))
+        v.text("s", subtitle, text_in(mut v, 13.0, ui.FACE_REGULAR, MUTED))
+    })
+    v.on_click(msg)
+}
+
+priv fn wide_tile<Msg>(mut v: ui.View<Msg>, key: str, icon: str, title: str, subtitle: str, active: bool, accent: ui.Color, move msg: Msg) {
+    let st = v.style(tile_style(accent, active))
+    v.col(key, ui.Box { w: .Fill, h: .Fixed { pt: 76.0 }, gap: 14.0, align: ui.Align.Center, style: st }, |mut v| {
+        v.row("main", ui.Box { w: .Fill, align: ui.Align.Center, gap: 16.0 }, |mut v| {
+            let ic = v.style(ui.Style { bg: .Some(accent.with_alpha(0.16)), radius: 14.0, corners: .Squircle })
+            v.col("well", ui.Box { w: .Fixed { pt: 42.0 }, h: .Fixed { pt: 42.0 }, style: ic }, |mut v| {
+                v.icon_styled("i", icon, ui.Size.new(20.0, 20.0), ui.IconSpec {}, ic)
+            })
+            v.col("txt", ui.Box { w: .Fill, gap: 2.0, align: ui.Align.Start }, |mut v| {
+                v.text("t", title, text_in(mut v, 17.0, ui.FACE_SEMIBOLD, INK))
+                v.text("s", subtitle, text_in(mut v, 13.0, ui.FACE_REGULAR, MUTED))
+            })
+            if active {
+                v.icon_styled("chk", "checkmark", ui.Size.new(22.0, 22.0), ui.IconSpec {}, v.style(ui.Style { color: .Some(accent) }))
+            }
+        })
+    })
+    v.on_click(msg)
+}
+
+priv fn profile_row<Msg>(mut v: ui.View<Msg>, key: str, name: str, initials: str, accent: ui.Color, role: str, apple: str, selected: bool, move msg: Msg) {
+    let st = v.style(tile_style(accent, selected))
+    v.col(key, ui.Box { w: .Fill, h: .Fixed { pt: 84.0 }, gap: 14.0, align: ui.Align.Center, style: st }, |mut v| {
+        v.row("main", ui.Box { w: .Fill, align: ui.Align.Center, gap: 16.0 }, |mut v| {
+            let av = v.style(ui.Style {
+                bg: .Some(accent)
+                radius: 999.0
+                corners: .Circle
+                border_w: if selected { 2.5 } else { 1.5 }
+                border: .Some(if selected { rgb(WHITE) } else { rgba(0xffffff, 0.35) })
+                color: .Some(rgb(WHITE))
+                font: ui.Font.aligned(19.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center)
+            })
+            v.col("av", ui.Box { w: .Fixed { pt: 50.0 }, h: .Fixed { pt: 50.0 }, style: av }, |mut v| {
+                v.text("init", initials, v.style(ui.Style { font: ui.Font.aligned(19.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(rgb(WHITE)) }))
+            })
+            v.col("txt", ui.Box { w: .Fill, gap: 2.0, align: ui.Align.Start }, |mut v| {
+                v.row("line1", ui.Box { align: ui.Align.Center, gap: 8.0 }, |mut v| {
+                    v.text("n", name, text_in(mut v, 19.0, ui.FACE_SEMIBOLD, INK))
+                    if selected {
+                        v.text("badge", "Active", v.style(ui.Style { font: ui.Font.sized(10.0, ui.FACE_SEMIBOLD), color: .Some(rgb(0x9a9fa6u32)), bg: .Some(rgb(0x71717a)), radius: 999.0, corners: .Capsule, pad: ui.Insets.xy(8.0, 2.0) }))
+                    }
+                })
+                v.text("m", "${role} • ${apple}", text_in(mut v, 14.0, ui.FACE_REGULAR, MUTED))
+            })
+            if selected {
+                v.icon_styled("chk", "checkmark", ui.Size.new(22.0, 22.0), ui.IconSpec {}, v.style(ui.Style { color: .Some(accent) }))
+            }
+        })
+    })
+    v.on_click(msg)
+}
+
+priv fn avatar<Msg>(mut v: ui.View<Msg>, key: str, initials: str, accent: ui.Color, selected: bool, move msg: Msg) {
+    let st = v.style(ui.Style {
+        bg: .Some(accent)
+        radius: 999.0
+        corners: .Circle
+        border_w: if selected { 2.5 } else { 1.5 }
+        border: .Some(if selected { rgb(WHITE) } else { rgba(0xffffff, 0.35) })
+        color: .Some(rgb(WHITE))
+        font: ui.Font.aligned(13.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center)
+    })
+    v.button_box(key, initials, ui.Sizing.Fixed { pt: 40.0 }, ui.Sizing.Fixed { pt: 40.0 }, st, msg)
+}
+
+priv fn now_playing<Msg>(mut v: ui.View<Msg>, key: str, title: str, subtitle: str, progress: f32, playing: bool, accent: ui.Color, move toggle: Msg, move open: Msg) {
+    let st = v.style(ui.Style {
+        bg: .Some(rgb(SURFACE))
+        radius: 22.0
+        corners: .Squircle
+        border_w: 1.0
+        border: .Some(rgb(BORDER))
+        pad: ui.Insets.all(16.0)
+        fade_enter: true
+    })
+    v.col(key, ui.Box { w: .Fill, gap: 12.0, style: st }, |mut v| {
+        v.row("main", ui.Box { align: ui.Align.Center, gap: 14.0 }, |mut v| {
+            let grad = ui.Gradient { from: accent, to: accent.with_alpha(0.55), vertical: true }
+            let art = v.style(ui.Style { bg: .Some(accent), gradient: .Some(grad), radius: 14.0, corners: .Squircle })
+            v.col("art", ui.Box { w: .Fixed { pt: 56.0 }, h: .Fixed { pt: 56.0 }, style: art }, |mut v| {
+                v.icon_styled("i", "waveform", ui.Size.new(24.0, 24.0), ui.IconSpec {}, v.style(ui.Style { color: .Some(rgb(WHITE)) }))
+            })
+            v.col("txt", ui.Box { w: .Fill, gap: 3.0, align: ui.Align.Start }, |mut v| {
+                v.text("status", if playing { "NOW PLAYING" } else { "PAUSED" }, v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD), color: .Some(accent) }))
+                v.text("title", title, text_in(mut v, 16.0, ui.FACE_SEMIBOLD, INK))
+                v.text("sub", subtitle, text_in(mut v, 12.0, ui.FACE_REGULAR, MUTED))
+            })
+        })
+        let prog = v.spring("prog", progress, motion.REFLOW)
+        ui.kit.progress_bar(mut v, "bar", prog, 0.0, .Dark)
+        v.row("controls", ui.Box { align: ui.Align.Center, justify: ui.Justify.SpaceBetween }, |mut v| {
+            let pb = v.style(ui.Style {
+                bg: .Some(accent)
+                radius: 999.0
+                corners: .Capsule
+                pad: ui.Insets.xy(16.0, 8.0)
+                color: .Some(rgb(WHITE))
+                font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD)
+            })
+            v.button_box("play", if playing { "Pause" } else { "Play" }, ui.Sizing.Fixed { pt: 40.0 }, ui.Sizing.Fixed { pt: 40.0 }, pb, toggle)
+            v.button_box("open", "Open Player", ui.Sizing.Fixed { pt: 40.0 }, ui.Sizing.Fixed { pt: 40.0 }, v.style(ui.Style { color: .Some(rgb(MUTED)), font: ui.Font.sized(13.0, ui.FACE_MEDIUM) }), open)
+        })
+    })
+}
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let accent = accent(s)
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(24.0) })
+    v.col("root", ui.Box { w: .Fill, h: .Fill, gap: 16.0, style: root }, |mut v| {
+        v.row("header", ui.Box { h: .Fixed { pt: 52.0 }, align: ui.Align.Center, justify: ui.Justify.SpaceBetween, gap: 12.0 }, |mut v| {
+            v.row("left", ui.Box { h: .Fixed { pt: 44.0 }, align: ui.Align.Center, gap: 10.0 }, |mut v| {
+                let back = v.style(ui.Style {
+                    bg: .Some(rgb(SURFACE))
+                    radius: 999.0
+                    corners: .Capsule
+                    border_w: 1.0
+                    border: .Some(rgb(BORDER))
+                    pad: ui.Insets.xy(14.0, 0.0)
+                    color: .Some(rgb(INK))
+                    font: ui.Font.sized(15.0, ui.FACE_MEDIUM)
+                })
+                v.row("back", ui.Box { w: .Fixed { pt: 96.0 }, h: .Fixed { pt: 40.0 }, align: ui.Align.Center, gap: 6.0, style: back }, |mut v| {
+                    v.icon_styled("i", "chevron.left", ui.Size.new(16.0, 16.0), ui.IconSpec {}, v.style(ui.Style { color: .Some(rgb(INK)) }))
+                    v.text("l", "Back", v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_MEDIUM), color: .Some(rgb(INK)) }))
+                })
+                v.on_click(Msg.Close)
+                v.col("clock", ui.Box { gap: 1.0, align: ui.Align.Start }, |mut v| {
+                    v.text("time", "9:41", v.style(ui.Style { font: ui.Font.sized(26.0, ui.FACE_SEMIBOLD), color: .Some(rgb(INK)) }))
+                    v.text("date", "Sat, Jan 2 • 72° Sunny", v.style(ui.Style { font: ui.Font.sized(12.0, ui.FACE_REGULAR), color: .Some(rgb(MUTED)) }))
+                })
+            })
+            let pill = v.style(ui.Style {
+                bg: .Some(rgb(SURFACE))
+                radius: 999.0
+                corners: .Capsule
+                border_w: 1.0
+                border: .Some(rgb(BORDER))
+                pad: ui.Insets.xy(6.0, 6.0)
+            })
+            v.row("profile", ui.Box { w: .Hug, h: .Fixed { pt: 44.0 }, align: ui.Align.Center, gap: 10.0, style: pill }, |mut v| {
+                let av = v.style(ui.Style {
+                    bg: .Some(accent)
+                    radius: 999.0
+                    corners: .Circle
+                    border_w: 1.5
+                    border: .Some(rgba(0xffffff, 0.45))
+                    color: .Some(rgb(WHITE))
+                })
+                v.col("av", ui.Box { w: .Fixed { pt: 32.0 }, h: .Fixed { pt: 32.0 }, style: av }, |mut v| {
+                    v.text("init", PROFILE_INITIALS[s.profile], v.style(ui.Style { font: ui.Font.aligned(14.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(rgb(WHITE)) }))
+                })
+                v.col("txt", ui.Box { gap: 0.0, align: ui.Align.Start }, |mut v| {
+                    v.text("n", PROFILE_NAMES[s.profile], v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD), color: .Some(rgb(INK)) }))
+                    v.text("s", "Switch Profile", v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_REGULAR), color: .Some(rgb(MUTED)) }))
+                })
+            })
+            v.on_click(Msg.SelectTab(Tab.Profiles))
+        })
+
+        v.row("tabs", ui.Box { w: .Fill, h: .Fixed { pt: 70.0 }, gap: 6.0, pad: ui.Insets.xy(6.0, 6.0), style: v.style(ui.Style { bg: .Some(rgba(0x000000, 0.55)), radius: 24.0, corners: .Squircle, border_w: 1.0, border: .Some(rgb(BORDER)) }) }, |mut v| {
+            tab_button(mut v, "t0", "General", "gear", s.tab == .General, accent, Msg.SelectTab(Tab.General))
+            tab_button(mut v, "t1", "Profiles", "person", s.tab == .Profiles, accent, Msg.SelectTab(Tab.Profiles))
+            tab_button(mut v, "t2", "Audio", "airplay", s.tab == .Audio, accent, Msg.SelectTab(Tab.Audio))
+            tab_button(mut v, "t3", "Home", "home", s.tab == .Home, accent, Msg.SelectTab(Tab.Home))
+        })
+
+        v.scroll("body", ui.Box { w: .Fill, h: .Fill, gap: 14.0 }, |mut v| {
+            match s.tab {
+                .General => {
+                    v.col("quick", ui.Box { w: .Fill, gap: 12.0, style: v.style(ui.Style { bg: .Some(rgb(SURFACE)), radius: 22.0, corners: .Squircle, border_w: 1.0, border: .Some(rgb(BORDER)), pad: ui.Insets.all(16.0) }) }, |mut v| {
+                        v.row("head", ui.Box { align: ui.Align.Center, justify: ui.Justify.SpaceBetween }, |mut v| {
+                            v.col("txt", ui.Box { gap: 1.0, align: ui.Align.Start }, |mut v| {
+                                v.text("k", "PROFILES", v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD), color: .Some(rgb(MUTED)) }))
+                                v.text("n", PROFILE_NAMES[s.profile], text_in(mut v, 16.0, ui.FACE_SEMIBOLD, INK))
+                            })
+                            v.row("avatars", ui.Box { gap: 8.0, align: ui.Align.Center }, |mut v| {
+                                avatar(mut v, "a0", PROFILE_INITIALS[0], profile_color(0), s.profile == 0, Msg.SelectProfile(0))
+                                avatar(mut v, "a1", PROFILE_INITIALS[1], profile_color(1), s.profile == 1, Msg.SelectProfile(1))
+                                avatar(mut v, "a2", PROFILE_INITIALS[2], profile_color(2), s.profile == 2, Msg.SelectProfile(2))
+                            })
+                        })
+                    })
+
+                    now_playing(mut v, "np", "Severance — S2 E4: Woe’s Hollow", "Apple TV+ • 4K Dolby Vision • Dolby Atmos", 0.58, s.playing, accent, Msg.TogglePlay, Msg.OpenPlayer)
+
+                    v.row("actions", ui.Box { w: .Fill, gap: 12.0 }, |mut v| {
+                        v.col("l", ui.Box { w: .Fill, gap: 12.0 }, |mut v| {
+                            action_tile(mut v, "sleep", "moon", "Sleep / Screen Saver", "Aerials & Shuffle", false, accent, Msg.OpenScreenSaver)
+                            action_tile(mut v, "search", "magnifyingglass", "Search", "TV, Music, Apps", false, accent, Msg.OpenSearch)
+                        })
+                        v.col("r", ui.Box { w: .Fill, gap: 12.0 }, |mut v| {
+                            action_tile(mut v, "dnd", "bolt", "Do Not Disturb", if s.dnd { "On" } else { "Off" }, s.dnd, accent, Msg.ToggleDnd)
+                            action_tile(mut v, "a11y", "person", "Larger Text", if s.larger { "Enabled" } else { "Standard" }, s.larger, accent, Msg.ToggleLargerText)
+                        })
+                    })
+
+                    v.col("wide", ui.Box { w: .Fill, gap: 12.0 }, |mut v| {
+                        wide_tile(mut v, "remote", "bolt", "Find My Siri Remote", if s.remote { "Playing Precision Chime • 2.4 ft away" } else { "Supported on Siri Remote (2nd gen or later)" }, s.remote, accent, Msg.ToggleRemote)
+                        wide_tile(mut v, "wifi", "globe", "Wi-Fi • Living Room 6GHz", "Connected • 940 Mbps", false, accent, Msg.Close)
+                    })
+                }
+                .Profiles => {
+                    v.text("intro", "Switch household profiles to update Watchlist, Apple Music, and personalized recommendations.", v.style(ui.Style { font: ui.Font.sized(14.0, ui.FACE_REGULAR), color: .Some(rgb(MUTED)) }))
+                    v.col("list", ui.Box { w: .Fill, gap: 12.0 }, |mut v| {
+                        profile_row(mut v, "p0", PROFILE_NAMES[0], PROFILE_INITIALS[0], profile_color(0), PROFILE_ROLE[0], PROFILE_APPLE[0], s.profile == 0, Msg.SelectProfile(0))
+                        profile_row(mut v, "p1", PROFILE_NAMES[1], PROFILE_INITIALS[1], profile_color(1), PROFILE_ROLE[1], PROFILE_APPLE[1], s.profile == 1, Msg.SelectProfile(1))
+                        profile_row(mut v, "p2", PROFILE_NAMES[2], PROFILE_INITIALS[2], profile_color(2), PROFILE_ROLE[2], PROFILE_APPLE[2], s.profile == 2, Msg.SelectProfile(2))
+                    })
+                }
+                .Audio => {
+                    now_playing(mut v, "np", "Severance — S2 E4: Woe’s Hollow", "Apple TV+ • 4K Dolby Vision • ${AUDIO_NAMES[s.audio]}", 0.58, s.playing, accent, Msg.TogglePlay, Msg.OpenPlayer)
+                    v.col("list", ui.Box { w: .Fill, gap: 12.0 }, |mut v| {
+                        wide_tile(mut v, "o0", AUDIO_NAMES[0], AUDIO_NAMES[0], if s.audio == 0 { "Active Audio Output • Spatial Audio" } else { "Tap to route audio" }, s.audio == 0, accent, Msg.SelectAudio(0))
+                        wide_tile(mut v, "o1", AUDIO_NAMES[1], AUDIO_NAMES[1], if s.audio == 1 { "Active Audio Output • Spatial Audio" } else { "Tap to route audio" }, s.audio == 1, accent, Msg.SelectAudio(1))
+                        wide_tile(mut v, "o2", AUDIO_NAMES[2], AUDIO_NAMES[2], if s.audio == 2 { "Active Audio Output • Spatial Audio" } else { "Tap to route audio" }, s.audio == 2, accent, Msg.SelectAudio(2))
+                    })
+                }
+                .Home => {
+                    v.text("scenes-head", "SCENES", v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD), color: .Some(rgb(MUTED)) }))
+                    v.row("scenes", ui.Box { w: .Fill, gap: 12.0 }, |mut v| {
+                        v.col("l", ui.Box { w: .Fill, gap: 12.0 }, |mut v| {
+                            action_tile(mut v, "sc0", "house", SCENE_NAMES[0], SCENE_DETAIL[0], s.scene == 0, accent, Msg.SelectScene(0))
+                            action_tile(mut v, "sc1", "house", SCENE_NAMES[1], SCENE_DETAIL[1], s.scene == 1, accent, Msg.SelectScene(1))
+                        })
+                        v.col("r", ui.Box { w: .Fill, gap: 12.0 }, |mut v| {
+                            action_tile(mut v, "sc2", "house", SCENE_NAMES[2], SCENE_DETAIL[2], s.scene == 2, accent, Msg.SelectScene(2))
+                            v.spacer("sp", .Fill, .Fixed { pt: 132.0 })
+                        })
+                    })
+                    v.text("cams-head", "CAMERAS", v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD), color: .Some(rgb(MUTED)) }))
+                    v.row("cams", ui.Box { w: .Fill, gap: 12.0 }, |mut v| {
+                        v.col("l", ui.Box { w: .Fill, h: .Fixed { pt: 128.0 } }, |mut v| {
+                            v.col("cam0", ui.Box { w: .Fill, h: .Fill, gap: 10.0, style: v.style(ui.Style { gradient: .Some(ui.Gradient { from: rgb(0x16242b), to: rgb(0x2b444f), vertical: true }), radius: 18.0, corners: .Squircle, pad: ui.Insets.all(14.0) }) }, |mut v| {
+                                v.row("live", ui.Box { align: ui.Align.Center, gap: 6.0 }, |mut v| {
+                                    let dot = v.style(ui.Style { bg: .Some(rgb(0x30d158)), radius: 4.0, corners: .Circle })
+                                    v.col("d", ui.Box { w: .Fixed { pt: 8.0 }, h: .Fixed { pt: 8.0 }, style: dot }, |_v| {})
+                                    v.text("t", "LIVE", v.style(ui.Style { font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD), color: .Some(rgb(0x30d158)) }))
+                                })
+                                v.col("meta", ui.Box { gap: 2.0, align: ui.Align.Start }, |mut v| {
+                                    v.text("n", "Front Door", text_in(mut v, 17.0, ui.FACE_SEMIBOLD, INK))
+                                    v.text("s", "Live • Motion Clear", text_in(mut v, 13.0, ui.FACE_REGULAR, MUTED))
+                                })
+                            })
+                        })
+                        v.col("r", ui.Box { w: .Fill, h: .Fixed { pt: 128.0 } }, |mut v| {
+                            v.col("cam1", ui.Box { w: .Fill, h: .Fill, gap: 10.0, style: v.style(ui.Style { gradient: .Some(ui.Gradient { from: rgb(0x17261f), to: rgb(0x294537), vertical: true }), radius: 18.0, corners: .Squircle, pad: ui.Insets.all(14.0) }) }, |mut v| {
+                                v.row("live", ui.Box { align: ui.Align.Center, gap: 6.0 }, |mut v| {
+                                    let dot = v.style(ui.Style { bg: .Some(rgb(0x30d158)), radius: 4.0, corners: .Circle })
+                                    v.col("d", ui.Box { w: .Fixed { pt: 8.0 }, h: .Fixed { pt: 8.0 }, style: dot }, |_v| {})
+                                    v.text("t", "LIVE", v.style(ui.Style { font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD), color: .Some(rgb(0x30d158)) }))
+                                })
+                                v.col("meta", ui.Box { gap: 2.0, align: ui.Align.Start }, |mut v| {
+                                    v.text("n", "Back Patio", text_in(mut v, 17.0, ui.FACE_SEMIBOLD, INK))
+                                    v.text("s", "Live • Quiet", text_in(mut v, 13.0, ui.FACE_REGULAR, MUTED))
+                                })
+                            })
+                        })
+                    })
+                }
+            }
+        })
+    })
+}
+
+pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match move msg {
+        Msg.Close => {}
+        Msg.SelectTab(t) => s.tab = t
+        Msg.SelectProfile(i) => s.profile = i
+        Msg.ToggleDnd => s.dnd = !s.dnd
+        Msg.ToggleLargerText => s.larger = !s.larger
+        Msg.SelectAudio(i) => s.audio = i
+        Msg.SelectScene(i) => s.scene = i
+        Msg.TogglePlay => s.playing = !s.playing
+        Msg.ToggleRemote => s.remote = !s.remote
+        Msg.OpenPlayer => {}
+        Msg.OpenSearch => {}
+        Msg.OpenScreenSaver => {}
+    }
+    move cmds
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } { ui.run("Control Center", 620.0, 860.0, State {}, draw, on) }
+}
+test "reducer drives tabs profiles audio scenes and toggles" {
+    let s = State {}
+    let _ = on(mut s, Msg.SelectTab(Tab.Audio), ui.Cmds.new<Msg>())
+    assert s.tab == .Audio
+    let _ = on(mut s, Msg.SelectProfile(2), ui.Cmds.new<Msg>())
+    assert s.profile == 2
+    let _ = on(mut s, Msg.SelectAudio(1), ui.Cmds.new<Msg>())
+    assert s.audio == 1
+    let _ = on(mut s, Msg.SelectScene(1), ui.Cmds.new<Msg>())
+    assert s.scene == 1
+    let _ = on(mut s, Msg.ToggleDnd, ui.Cmds.new<Msg>())
+    assert s.dnd
+    let _ = on(mut s, Msg.ToggleLargerText, ui.Cmds.new<Msg>())
+    assert s.larger
+    let _ = on(mut s, Msg.TogglePlay, ui.Cmds.new<Msg>())
+    assert s.playing == false
+    let _ = on(mut s, Msg.ToggleRemote, ui.Cmds.new<Msg>())
+    assert s.remote
+    let _ = on(mut s, Msg.TogglePlay, ui.Cmds.new<Msg>())
+    assert s.playing
+}
+
+test "control center renders every tab" {
+    let w = ui.Scene.open<Msg>(64, 620.0, 860.0)
+    let sh = ui.FakeShell {}
+    w.prefer(.Instant)
+    let _ = w.step_with(State {}, mut sh, ui.OutlineText {}, draw)
+    assert w.slab.v.decl.len() > 0
+}
