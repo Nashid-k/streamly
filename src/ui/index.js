@@ -21,6 +21,8 @@ export {
   SkeletonTimelineLedger,
   SkeletonPersonLedger,
   SkeletonRankGrid,
+  SkeletonWallGrid,
+  SkeletonIndexList,
   SkeletonShowcaseGrid,
 } from "./Skeleton";
 export { BrandMark } from "./BrandMark";

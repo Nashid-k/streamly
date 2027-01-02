@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
+  ChevronRight,
   Film,
   LayoutGrid,
-  Rows3,
+  List,
+  Play,
   Sparkles,
   Tv,
 } from "lucide-react";
@@ -16,15 +18,16 @@ import {
   fetchProviderCatalog,
 } from "../../tvos/services/tmdb";
 import { ROUTES, buildProviderHref } from "../../constants/routes";
-import { EASE_EDITORIAL, fadeUpItem, staggerFast } from "../../design-system/motion";
 import {
-  HeroStage,
-  MediaCard,
+  EASE_EDITORIAL,
+  SPRING_SNAPPY,
+  fadeUpItem,
+  staggerFast,
+} from "../../design-system/motion";
+import {
   ProviderIcon,
-  Shelf,
-  SkeletonHero,
-  SkeletonShelf,
-  TopTenCard,
+  SkeletonIndexList,
+  SkeletonWallGrid,
 } from "../../ui";
 import { logWarn } from "../../utils/debugLogger";
 
@@ -43,6 +46,11 @@ const SORTS = [
   { id: "newest", label: "Newest" },
 ];
 
+const VIEW_MODES = [
+  { id: "wall", label: "Wall", Icon: LayoutGrid },
+  { id: "index", label: "Index", Icon: List },
+];
+
 function getAccentVars(brandColor) {
   const safe = brandColor || "#ff4d2e";
   const normalized = safe.toLowerCase();
@@ -54,16 +62,24 @@ function getAccentVars(brandColor) {
     "--st-accent": safe,
     "--st-accent-hover": safe,
     "--st-accent-soft": `color-mix(in srgb, ${safe} 16%, transparent)`,
-    "--st-accent-border": `color-mix(in srgb, ${safe} 40%, transparent)`,
+    "--st-accent-border": `color-mix(in srgb, ${safe} 42%, transparent)`,
     "--st-accent-ink": isLight ? "#09090b" : "#ffffff",
   };
 }
 
 function getItemYear(item) {
+  if (item?.releaseYear) return Number(item.releaseYear);
   const raw = item?.year || item?.releaseDate || item?.firstAirDate || "";
   const m = String(raw).match(/\d{4}/);
   return m ? Number(m[0]) : 0;
 }
+
+function getItemScore(item) {
+  const n = Number(item?.voteAverage ?? item?.rating ?? 0);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+const itemKey = (item) => `${item?.mediaType || "movie"}-${item?.id ?? item?.tmdbId}`;
 
 export function ProviderCatalogView({
   app,
@@ -73,10 +89,9 @@ export function ProviderCatalogView({
   onPlayTitle,
 }) {
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [viewMode, setViewMode] = useState("rows");
+  const [viewMode, setViewMode] = useState("wall");
   const [sortBy, setSortBy] = useState("popular");
   const [heroItems, setHeroItems] = useState([]);
-  const [heroLoading, setHeroLoading] = useState(true);
   const [rails, setRails] = useState([]);
   const [visibleCount, setVisibleCount] = useState(INITIAL_RAILS);
   const [railsLoading, setRailsLoading] = useState(true);
@@ -113,16 +128,12 @@ export function ProviderCatalogView({
     setRails([]);
     setVisibleCount(INITIAL_RAILS);
     setRailsLoading(true);
-    setHeroLoading(true);
     setHeroItems([]);
   }, [app?.id]);
 
-  // Load featured hero items for this provider
+  // Load featured ambient backdrop for this provider
   useEffect(() => {
-    if (!app?.tmdbProviderId) {
-      setHeroLoading(false);
-      return undefined;
-    }
+    if (!app?.tmdbProviderId) return undefined;
     let cancelled = false;
     fetchProviderCatalog(app.tmdbProviderId, app.name)
       .then((res) => {
@@ -134,17 +145,14 @@ export function ProviderCatalogView({
               ? res.tv
               : res.featured;
         setHeroItems(
-          pool.filter((i) => i.backdropUrl || i.posterUrl).slice(0, 8),
+          pool.filter((i) => i.backdropUrl || i.posterUrl).slice(0, 6),
         );
       })
       .catch((err) => {
-        logWarn("provider-v3", "Failed to load provider hero", {
+        logWarn("provider-v3", "Failed to load provider ambient items", {
           provider: app.id,
           message: err?.message,
         });
-      })
-      .finally(() => {
-        if (!cancelled) setHeroLoading(false);
       });
     return () => {
       cancelled = true;
@@ -227,18 +235,17 @@ export function ProviderCatalogView({
       .sort((a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999));
   }, [rails, blueprints]);
 
-  // Flattened unique items for Grid mode
-  const gridItems = useMemo(() => {
+  const catalogItems = useMemo(() => {
     const map = new Map();
     for (const rail of visibleRails) {
       for (const item of rail.items || []) {
-        const key = `${item.mediaType || "movie"}-${item.id ?? item.tmdbId}`;
+        const key = itemKey(item);
         if (!map.has(key)) map.set(key, item);
       }
     }
     const list = Array.from(map.values());
     if (sortBy === "rating") {
-      list.sort((a, b) => Number(b.voteAverage ?? b.rating ?? 0) - Number(a.voteAverage ?? a.rating ?? 0));
+      list.sort((a, b) => getItemScore(b) - getItemScore(a));
     } else if (sortBy === "newest") {
       list.sort((a, b) => getItemYear(b) - getItemYear(a));
     }
@@ -250,72 +257,63 @@ export function ProviderCatalogView({
     [app?.brandColor],
   );
 
-  const totalLoadedCount = useMemo(() => {
-    const keys = new Set();
-    for (const rail of visibleRails) {
-      for (const item of rail.items || []) {
-        keys.add(`${item.mediaType || "movie"}-${item.id ?? item.tmdbId}`);
-      }
-    }
-    return keys.size;
-  }, [visibleRails]);
+  const ambientBackdrop =
+    heroItems.find((i) => i?.backdropUrl)?.backdropUrl ||
+    catalogItems.find((i) => i?.backdropUrl)?.backdropUrl ||
+    "";
 
   return (
-    <div style={accentStyle} className="st-provider-catalog">
-      {/* Branded Hero Stage */}
-      <div className="st-prov-hero-wrap">
-        <div className="st-prov-hero-tint" aria-hidden="true" />
-        {heroLoading ? (
-          <SkeletonHero />
-        ) : heroItems.length > 0 ? (
-          <HeroStage
-            items={heroItems}
-            onPlay={onPlayTitle}
-            onDetails={onSelectTitle}
-          />
-        ) : (
-          <div className="st-prov-hero-fallback">
-            <div className="st-prov-hero-fallback-inner">
-              <span className="st-prov-hero-fallback-icon">
-                <ProviderIcon id={app?.id} size={28} />
-              </span>
-              <span className="st-prov-hero-fallback-eyebrow">
-                Streaming Provider
-              </span>
-              <h1>{app?.name}</h1>
-              <p>Curated movies, series, and ranked picks from {app?.name}.</p>
-            </div>
-          </div>
-        )}
-      </div>
+    <div style={accentStyle} className="st-cat-page st-prov-v4">
+      {/* ── Compact Branded Provider Masthead ──────────────────────────── */}
+      <header className="st-cat-masthead st-cat-masthead--provider" aria-label={app?.name}>
+        <div className="st-cat-masthead-media" aria-hidden="true">
+          <AnimatePresence mode="sync">
+            {ambientBackdrop && (
+              <motion.img
+                key={ambientBackdrop}
+                src={ambientBackdrop}
+                alt=""
+                className="st-cat-masthead-img"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.24 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
+              />
+            )}
+          </AnimatePresence>
+          <div className="st-cat-masthead-scrim st-cat-masthead-scrim--accent" />
+        </div>
 
-      {/* Sticky Architectural Provider Subheader */}
-      <div className="st-provider-bar st-provider-bar--v3">
-        <div className="st-provider-bar-inner">
-          <div className="st-provider-bar-left">
-            <Link to={ROUTES.PROVIDERS} className="st-provider-back">
-              <ArrowLeft size={15} />
-              <span>Providers</span>
-            </Link>
-            <span className="st-provider-bar-divider" aria-hidden="true" />
-            <div className="st-provider-bar-brand">
-              <span className="st-provider-bar-icon" aria-hidden="true">
-                <ProviderIcon id={app?.id} size={17} />
+        <div className="st-cat-masthead-inner">
+          <div className="st-cat-masthead-left">
+            <div className="st-prov-top-crumbs">
+              <Link to={ROUTES.PROVIDERS} className="st-cat-back-link st-mono">
+                <ArrowLeft size={13} aria-hidden="true" />
+                <span>All Providers</span>
+              </Link>
+              <span className="st-cat-crumb-sep" aria-hidden="true">/</span>
+              <span className="st-cat-eyebrow st-mono">
+                <span className="st-cat-eyebrow-dot" />
+                Provider Catalog
+              </span>
+            </div>
+
+            <div className="st-prov-identity">
+              <span className="st-prov-mark" aria-hidden="true">
+                <ProviderIcon id={app?.id} size={22} />
               </span>
               <div>
-                <h1>{app?.name}</h1>
-                <span className="st-provider-bar-meta">
-                  {totalLoadedCount > 0
-                    ? `${totalLoadedCount} titles · ${visibleRails.length} shelves`
-                    : `${blueprints.length} curated shelves`}
-                </span>
+                <h1 className="st-cat-title">{app?.name}</h1>
+                <p className="st-cat-subtitle">
+                  Curated movies and series streaming on {app?.name}.
+                </p>
               </div>
             </div>
           </div>
 
-          <div className="st-provider-bar-controls">
+          <div className="st-cat-masthead-right">
             <div
-              className="st-mode-tabs st-prov-tabs"
+              className="st-cat-mode-tabs"
               role="tablist"
               aria-label={`${app?.name} sections`}
             >
@@ -329,51 +327,42 @@ export function ProviderCatalogView({
                     role="tab"
                     data-selected={isActive ? "true" : undefined}
                     aria-selected={isActive}
-                    className={`st-mode-tab st-prov-mode-tab${isActive ? " is-active" : ""}`}
+                    className={`st-cat-mode-tab${isActive ? " is-active" : ""}`}
                     onClick={() => handleTab(tab.id)}
                   >
                     {isActive && (
                       <motion.span
                         layoutId="st-prov-mode-indicator"
-                        className="st-prov-mode-indicator"
-                        transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+                        transition={SPRING_SNAPPY}
+                        className="st-cat-mode-pill"
                       />
                     )}
-                    <span className="st-prov-mode-content">
+                    <span className="st-cat-mode-label">
                       <Icon size={13} aria-hidden="true" />
-                      <span>{tab.label}</span>
+                      {tab.label}
                     </span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="st-prov-view-toggle" role="group" aria-label="Layout mode">
-              <button
-                type="button"
-                className={viewMode === "rows" ? "is-active" : ""}
-                aria-pressed={viewMode === "rows"}
-                onClick={() => setViewMode("rows")}
-                title="Shelf view"
-              >
-                <Rows3 size={14} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className={viewMode === "grid" ? "is-active" : ""}
-                aria-pressed={viewMode === "grid"}
-                onClick={() => setViewMode("grid")}
-                title="Grid view"
-              >
-                <LayoutGrid size={14} aria-hidden="true" />
-              </button>
+            <div className="st-cat-meta-strip st-mono">
+              {catalogItems.length > 0 ? (
+                <>
+                  <span>{catalogItems.length} titles</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{visibleRails.length}/{blueprints.length} shelves</span>
+                </>
+              ) : (
+                <span>{blueprints.length} shelves</span>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Quick Provider Switcher Strip */}
-        <div className="st-prov-switcher-strip" aria-label="Switch provider">
-          <div className="st-prov-switcher-inner">
+        {/* Inline Provider Switcher Strip */}
+        <nav className="st-prov-switcher-strip" aria-label="Switch provider">
+          <div className="st-prov-switcher-inner st-no-scrollbar">
             {allProviders.map((prov) => {
               const isCurrent = prov.id === app?.id;
               return (
@@ -390,89 +379,245 @@ export function ProviderCatalogView({
               );
             })}
           </div>
-        </div>
-      </div>
+        </nav>
+      </header>
 
-      {/* Content Area: Shelves or Grid */}
-      <div className="st-home-shelves st-prov-content">
-        {viewMode === "grid" && visibleRails.length > 0 && (
-          <div className="st-prov-grid-toolbar">
-            <span className="st-prov-grid-count">
-              {gridItems.length} titles from {app?.name}
-            </span>
-            <div className="st-prov-sort-group" role="group" aria-label="Sort titles">
-              {SORTS.map((s) => (
+      {/* ── Sticky Compact Sort & View Toolbar ─────────────────────────── */}
+      <div className="st-cat-toolbar-wrap">
+        <div className="st-cat-toolbar">
+          <div className="st-cat-chips st-no-scrollbar" role="group" aria-label="Sort titles">
+            {SORTS.map((s) => {
+              const isActive = sortBy === s.id;
+              return (
                 <button
                   key={s.id}
                   type="button"
-                  className={`st-prov-sort-btn${sortBy === s.id ? " is-active" : ""}`}
+                  aria-pressed={isActive}
+                  className={`st-cat-chip${isActive ? " is-active" : ""}`}
                   onClick={() => setSortBy(s.id)}
                 >
-                  {s.label}
+                  {isActive && (
+                    <motion.span
+                      layoutId="st-prov-sort-bg"
+                      transition={SPRING_SNAPPY}
+                      className="st-cat-chip-bg"
+                    />
+                  )}
+                  <span className="st-cat-chip-label">{s.label}</span>
                 </button>
-              ))}
+              );
+            })}
+          </div>
+
+          <div className="st-cat-toolbar-right">
+            {catalogItems.length > 0 && (
+              <span className="st-cat-count st-mono">{catalogItems.length} shown</span>
+            )}
+            <div className="st-cat-view-toggle" role="group" aria-label="View layout">
+              {VIEW_MODES.map((vm) => {
+                const Icon = vm.Icon;
+                const active = viewMode === vm.id;
+                return (
+                  <button
+                    key={vm.id}
+                    type="button"
+                    aria-pressed={active}
+                    className={`st-cat-view-btn${active ? " is-active" : ""}`}
+                    title={`${vm.label} view`}
+                    onClick={() => setViewMode(vm.id)}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="st-prov-view-pill"
+                        transition={SPRING_SNAPPY}
+                        className="st-cat-view-pill"
+                      />
+                    )}
+                    <span className="st-cat-view-label">
+                      <Icon size={13} aria-hidden="true" />
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-        )}
+        </div>
+      </div>
 
-        {railsLoading && visibleRails.length === 0 ? (
-          viewMode === "grid" ? (
-            <div className="st-prov-grid">
-              {Array.from({ length: 12 }).map((_, i) => (
-                <div key={i} className="st-prov-skel-card" />
-              ))}
-            </div>
+      {/* ── Dense Catalog Content (Wall or Index) ──────────────────────── */}
+      <main className="st-cat-body">
+        {railsLoading && catalogItems.length === 0 ? (
+          viewMode === "index" ? (
+            <SkeletonIndexList count={12} />
           ) : (
-            <>
-              <SkeletonShelf count={7} />
-              <SkeletonShelf count={7} />
-            </>
+            <SkeletonWallGrid count={18} />
           )
-        ) : visibleRails.length > 0 ? (
-          viewMode === "grid" ? (
+        ) : catalogItems.length > 0 ? (
+          viewMode === "wall" ? (
             <motion.div
-              className="st-prov-grid"
+              key={`pwall-${app?.id}-${activeTab}-${sortBy}`}
+              className="st-wall-grid"
               variants={staggerFast}
               initial="hidden"
               animate="show"
             >
-              {gridItems.map((item) => (
-                <motion.div
-                  key={`${item.mediaType}-${item.id ?? item.tmdbId}`}
-                  variants={fadeUpItem}
-                >
-                  <MediaCard
-                    item={item}
-                    variant="poster"
-                    onSelect={onSelectTitle}
-                    onPlay={onPlayTitle}
-                  />
-                </motion.div>
-              ))}
+              {catalogItems.map((item, idx) => {
+                const art = item.posterUrl || item.backdropUrl || "";
+                const title = item.title || item.name || "Untitled";
+                const year = getItemYear(item);
+                const score = getItemScore(item);
+                const typeLabel = item.mediaType === "tv" ? "Series" : "Film";
+                return (
+                  <motion.article
+                    key={itemKey(item)}
+                    variants={fadeUpItem}
+                    className="st-wall-tile"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${title}${year ? ` (${year})` : ""}`}
+                    onClick={() => onSelectTitle?.(item)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelectTitle?.(item);
+                      }
+                    }}
+                  >
+                    <div className="st-wall-art">
+                      {art ? (
+                        <img src={art} alt="" loading="lazy" />
+                      ) : (
+                        <div className="st-wall-fallback st-mono">{title.slice(0, 2)}</div>
+                      )}
+                      <div className="st-wall-scrim" aria-hidden="true" />
+                      {idx < 10 && sortBy === "popular" && (
+                        <span className="st-wall-rank st-mono">#{idx + 1}</span>
+                      )}
+                      {score > 0 && (
+                        <span className="st-wall-rating st-mono">
+                          {score.toFixed(1)}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="st-wall-play"
+                        aria-label={`Play ${title}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onPlayTitle?.(item);
+                        }}
+                      >
+                        <Play size={13} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="st-wall-meta">
+                      <h3 className="st-wall-title">{title}</h3>
+                      <span className="st-wall-sub st-mono">
+                        {year ? `${year} · ` : ""}
+                        {typeLabel}
+                      </span>
+                    </div>
+                  </motion.article>
+                );
+              })}
             </motion.div>
           ) : (
-            visibleRails.map((rail) => (
-              <Shelf key={rail.id} title={rail.title} subtitle={rail.subtitle}>
-                {rail.ranked
-                  ? rail.items.map((item, idx) => (
-                      <TopTenCard
-                        key={`${rail.id}-${item.mediaType}-${item.id ?? item.tmdbId}`}
-                        item={item}
-                        rank={idx + 1}
-                        onSelect={onSelectTitle}
-                      />
-                    ))
-                  : rail.items.map((item) => (
-                      <MediaCard
-                        key={`${rail.id}-${item.mediaType}-${item.id ?? item.tmdbId}`}
-                        item={item}
-                        variant="poster"
-                        onSelect={onSelectTitle}
-                        onPlay={onPlayTitle}
-                      />
-                    ))}
-              </Shelf>
-            ))
+            <div className="st-index-wrap">
+              <div className="st-index-head st-mono" aria-hidden="true">
+                <span>#</span>
+                <span />
+                <span>Title</span>
+                <span className="st-index-col-hide-sm">Type</span>
+                <span className="st-index-col-hide-sm">Year</span>
+                <span className="st-index-col-hide-md">Rating</span>
+                <span />
+              </div>
+              <motion.div
+                key={`pidx-${app?.id}-${activeTab}-${sortBy}`}
+                className="st-index-list"
+                variants={staggerFast}
+                initial="hidden"
+                animate="show"
+              >
+                {catalogItems.map((item, idx) => {
+                  const thumb = item.posterUrl || item.backdropUrl || "";
+                  const title = item.title || item.name || "Untitled";
+                  const year = getItemYear(item);
+                  const score = getItemScore(item);
+                  const pct = Math.min(100, Math.max(0, Math.round(score * 10)));
+                  const typeLabel = item.mediaType === "tv" ? "Series" : "Film";
+                  return (
+                    <motion.div
+                      key={itemKey(item)}
+                      variants={fadeUpItem}
+                      className="st-index-row"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${title}${year ? ` (${year})` : ""}`}
+                      onClick={() => onSelectTitle?.(item)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectTitle?.(item);
+                        }
+                      }}
+                    >
+                      <span className="st-index-num st-mono">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <div className="st-index-thumb">
+                        {thumb ? (
+                          <img src={thumb} alt="" loading="lazy" />
+                        ) : (
+                          <span className="st-mono">{title.slice(0, 1)}</span>
+                        )}
+                      </div>
+                      <div className="st-index-main">
+                        <span className="st-index-title">{title}</span>
+                        {item.overview && (
+                          <span className="st-index-overview">{item.overview}</span>
+                        )}
+                      </div>
+                      <span className="st-index-type st-mono st-index-col-hide-sm">
+                        {typeLabel}
+                      </span>
+                      <span className="st-index-year st-mono st-index-col-hide-sm">
+                        {year || "—"}
+                      </span>
+                      <div className="st-index-rating st-index-col-hide-md">
+                        {score > 0 ? (
+                          <>
+                            <span className="st-index-bar" aria-hidden="true">
+                              <span
+                                className="st-index-bar-fill"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </span>
+                            <span className="st-mono st-index-score">{score.toFixed(1)}</span>
+                          </>
+                        ) : (
+                          <span className="st-mono st-index-score-empty">—</span>
+                        )}
+                      </div>
+                      <div className="st-index-actions">
+                        <button
+                          type="button"
+                          className="st-index-play"
+                          aria-label={`Play ${title}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onPlayTitle?.(item);
+                          }}
+                        >
+                          <Play size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+                        </button>
+                        <ChevronRight size={15} className="st-index-chevron" aria-hidden="true" />
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </motion.div>
+            </div>
           )
         ) : (
           <div className="st-empty-state">
@@ -490,7 +635,7 @@ export function ProviderCatalogView({
         {visibleCount < blueprints.length && (
           <div ref={sentinelRef} className="st-sentinel" aria-hidden="true" />
         )}
-      </div>
+      </main>
     </div>
   );
 }

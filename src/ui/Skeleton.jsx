@@ -309,6 +309,56 @@ export function SkeletonRankGrid({ count = 12 }) {
   );
 }
 
+/* Discover / Provider: Dense 2:3 Borderless Poster Wall */
+export function SkeletonWallGrid({ count = 18 }) {
+  return (
+    <div className="st-wall-grid" aria-busy="true" aria-label="Loading titles">
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          className="st-wall-skel-tile st-skel-enter"
+          style={delayStyle(i, 28)}
+          aria-hidden="true"
+        >
+          <div
+            className="st-skel"
+            style={{ width: "100%", aspectRatio: "2 / 3", borderRadius: 10, ...delayStyle(i, 28) }}
+          />
+          <div className="st-skel" style={{ width: i % 2 === 0 ? "82%" : "64%", height: 12, marginTop: 8, ...delayStyle(i, 28) }} />
+          <div className="st-skel" style={{ width: "46%", height: 10, marginTop: 5, ...delayStyle(i, 28) }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* Discover / Provider: Flat Hairline-Ruled Index Table */
+export function SkeletonIndexList({ count = 10 }) {
+  return (
+    <div className="st-index-list" aria-busy="true" aria-label="Loading catalog index">
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          className="st-index-row st-index-row--skel st-skel-enter"
+          style={delayStyle(i, 30)}
+          aria-hidden="true"
+        >
+          <div className="st-skel" style={{ width: 22, height: 12, ...delayStyle(i, 30) }} />
+          <div className="st-skel" style={{ width: 40, height: 60, borderRadius: 6, ...delayStyle(i, 30) }} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
+            <div className="st-skel" style={{ width: i % 2 === 0 ? "46%" : "38%", height: 14, ...delayStyle(i, 30) }} />
+            <div className="st-skel" style={{ width: "72%", height: 10, ...delayStyle(i, 30) }} />
+          </div>
+          <div className="st-skel st-skel-pill" style={{ width: 46, height: 18, ...delayStyle(i, 30) }} />
+          <div className="st-skel" style={{ width: 34, height: 12, ...delayStyle(i, 30) }} />
+          <div className="st-skel st-skel-pill" style={{ width: 72, height: 6, ...delayStyle(i, 30) }} />
+          <div className="st-skel st-skel-circle" style={{ width: 28, height: 28, ...delayStyle(i, 30) }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /* ExploreCollections: Showcase Cards */
 export function SkeletonShowcaseGrid({ count = 6 }) {
   return (

@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronDown,
-  Clapperboard,
+  ChevronRight,
   Compass,
   Film,
   Flame,
-  Info,
+  LayoutGrid,
+  List,
   Play,
   RotateCcw,
   SlidersHorizontal,
@@ -19,17 +20,14 @@ import {
   EASE_EDITORIAL,
   SPRING_SNAPPY,
   TAP_BUTTON,
-  VIEWPORT_ONCE,
   fadeUpItem,
   staggerFast,
 } from "../../design-system/motion";
 import {
-  Badge,
-  BentoSpotlight,
   Button,
   InlineSpinner,
-  RatingBadge,
-  SkeletonFeatureGrid,
+  SkeletonIndexList,
+  SkeletonWallGrid,
 } from "../../ui";
 import { logWarn } from "../../utils/debugLogger";
 
@@ -40,13 +38,18 @@ const MODE_TABS = [
 ];
 
 const SORT_OPTIONS = [
-  { id: "popularity.desc", label: "Most Popular", icon: Flame },
+  { id: "popularity.desc", label: "Popular", icon: Flame },
   { id: "vote_average.desc", label: "Top Rated", icon: Star },
-  { id: "newest", label: "Newest Releases", icon: Sparkles },
+  { id: "newest", label: "Newest", icon: Sparkles },
+];
+
+const VIEW_MODES = [
+  { id: "wall", label: "Wall", icon: LayoutGrid },
+  { id: "index", label: "Index", icon: List },
 ];
 
 const MOVIE_GENRES = [
-  { id: null, label: "All Genres" },
+  { id: null, label: "All" },
   { id: 28, label: "Action" },
   { id: 12, label: "Adventure" },
   { id: 16, label: "Animation" },
@@ -60,7 +63,7 @@ const MOVIE_GENRES = [
 ];
 
 const TV_GENRES = [
-  { id: null, label: "All Genres" },
+  { id: null, label: "All" },
   { id: 10759, label: "Action & Adventure" },
   { id: 16, label: "Animation" },
   { id: 35, label: "Comedy" },
@@ -72,6 +75,18 @@ const TV_GENRES = [
 ];
 
 const itemKey = (item) => `${item?.mediaType || "movie"}-${item?.id ?? item?.tmdbId}`;
+
+function getItemYear(item) {
+  if (item?.releaseYear) return String(item.releaseYear);
+  const raw = item?.year || item?.releaseDate || item?.firstAirDate || "";
+  const m = String(raw).match(/\d{4}/);
+  return m ? m[0] : "";
+}
+
+function getItemScore(item) {
+  const n = Number(item?.voteAverage ?? item?.rating ?? 0);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
 
 export function DiscoverView({
   mode = "all",
@@ -86,6 +101,7 @@ export function DiscoverView({
   const [selectedGenre, setSelectedGenre] = useState(null);
   const [sortBy, setSortBy] = useState("popularity.desc");
   const [sortOpen, setSortOpen] = useState(false);
+  const [viewMode, setViewMode] = useState("wall");
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -198,171 +214,91 @@ export function DiscoverView({
       ? "Feature films, festival winners, and new cinema releases."
       : activeTab === "tv"
         ? "Ongoing dramas, limited series, and acclaimed shows."
-        : "Curated cinema and series across every genre, updated live.";
+        : "Compact catalog index across cinema and series.";
 
   const activeGenreObj = genres.find((g) => g.id === selectedGenre) || genres[0];
   const activeSortObj = SORT_OPTIONS.find((s) => s.id === sortBy) || SORT_OPTIONS[0];
   const ActiveSortIcon = activeSortObj.icon;
-
-  // Featured showcase item & optional Bento trio when browsing unfiltered
-  const spotlightItem = useMemo(
-    () => items.find((i) => i?.backdropUrl) || items[0] || null,
-    [items],
-  );
-  const showEditorialBento = !loading && !selectedGenre && items.length >= 6;
-  const bentoItems = useMemo(() => {
-    if (!showEditorialBento) return [];
-    const rest = items.filter((i) => i !== spotlightItem);
-    return rest.slice(0, 3);
-  }, [items, showEditorialBento, spotlightItem]);
-
-  const gridItems = useMemo(() => {
-    if (!showEditorialBento) return items;
-    const used = new Set([spotlightItem, ...bentoItems].filter(Boolean).map(itemKey));
-    return items.filter((i) => !used.has(itemKey(i)));
-  }, [items, showEditorialBento, spotlightItem, bentoItems]);
-
-  const spotlightBackdrop = spotlightItem?.backdropUrl || spotlightItem?.posterUrl || "";
+  const ambientBackdrop = items.find((i) => i?.backdropUrl)?.backdropUrl || "";
   const isFiltered = selectedGenre != null || sortBy !== "popularity.desc";
 
   return (
-    <div className="st-disc-page">
-      {/* ── Cinematic Spotlight Masthead ─────────────────────────────────── */}
-      <section className="st-disc-hero" aria-label={pageTitle}>
-        <div className="st-disc-hero-media" aria-hidden="true">
+    <div className="st-cat-page">
+      {/* ── Compact Editorial Masthead ─────────────────────────────────── */}
+      <header className="st-cat-masthead" aria-label={pageTitle}>
+        <div className="st-cat-masthead-media" aria-hidden="true">
           <AnimatePresence mode="sync">
-            {spotlightBackdrop && (
+            {ambientBackdrop && (
               <motion.img
-                key={spotlightBackdrop}
-                src={spotlightBackdrop}
+                key={ambientBackdrop}
+                src={ambientBackdrop}
                 alt=""
-                className="st-disc-hero-img"
-                initial={{ opacity: 0, scale: 1.05 }}
-                animate={{ opacity: 0.52, scale: 1 }}
+                className="st-cat-masthead-img"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.28 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.8, ease: EASE_EDITORIAL }}
+                transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
               />
             )}
           </AnimatePresence>
-          <div className="st-disc-hero-grid" />
-          <div className="st-disc-hero-scrim-left" />
-          <div className="st-disc-hero-scrim-bottom" />
+          <div className="st-cat-masthead-scrim" />
         </div>
 
-        <div className="st-disc-hero-inner">
-          {/* Left column: Section title + segmented mode switcher */}
-          <motion.div
-            className="st-disc-hero-main"
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
-          >
-            <div className="st-disc-hero-top-row">
-              <span className="st-eyebrow st-disc-eyebrow">
-                <Clapperboard size={12} aria-hidden="true" />
-                Catalog Explorer
-              </span>
+        <div className="st-cat-masthead-inner">
+          <div className="st-cat-masthead-left">
+            <span className="st-cat-eyebrow st-mono">
+              <span className="st-cat-eyebrow-dot" />
+              Catalog Explorer
+            </span>
+            <h1 className="st-cat-title">{pageTitle}</h1>
+            <p className="st-cat-subtitle">{pageSubtitle}</p>
+          </div>
 
-              <div className="st-disc-mode-tabs" role="group" aria-label="Catalog section">
-                {MODE_TABS.map((tab) => {
-                  const Icon = tab.icon;
-                  const isActive = tab.id === activeTab;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      data-selected={isActive ? "true" : undefined}
-                      aria-pressed={isActive}
-                      className={`st-disc-mode-tab${isActive ? " is-active" : ""}`}
-                      onClick={() => onTabChange?.(tab.id)}
-                    >
-                      {isActive && (
-                        <motion.span
-                          layoutId="st-discover-tab-pill"
-                          transition={SPRING_SNAPPY}
-                          className="st-disc-mode-pill"
-                        />
-                      )}
-                      <span className="st-disc-mode-label">
-                        <Icon size={13} aria-hidden="true" />
-                        {tab.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="st-disc-hero-split">
-              <div className="st-disc-hero-heading-col">
-                <h1 className="st-disc-title">{pageTitle}</h1>
-                <p className="st-disc-subtitle">{pageSubtitle}</p>
-
-                <div className="st-disc-stats st-mono">
-                  <span className="st-disc-stat">
-                    <span className="st-disc-stat-dot" />
-                    {activeGenreObj.label}
-                  </span>
-                  <span className="st-disc-stat">{activeSortObj.label}</span>
-                  {!loading && items.length > 0 && (
-                    <span className="st-disc-stat">{items.length} loaded</span>
-                  )}
-                </div>
-              </div>
-
-              {/* Right column: Featured spotlight pick card */}
-              {spotlightItem && (
-                <motion.article
-                  key={`spot-${itemKey(spotlightItem)}`}
-                  className="st-disc-spotlight-card"
-                  initial={{ opacity: 0, y: 16, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.48, delay: 0.08, ease: EASE_EDITORIAL }}
-                >
-                  <div className="st-disc-spot-top">
-                    <Badge accent>#1 Trending</Badge>
-                    <RatingBadge value={spotlightItem.voteAverage} />
-                    {spotlightItem.releaseYear && (
-                      <span className="st-mono st-disc-spot-year">
-                        {spotlightItem.releaseYear}
-                      </span>
+          <div className="st-cat-masthead-right">
+            <div className="st-cat-mode-tabs" role="group" aria-label="Catalog section">
+              {MODE_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = tab.id === activeTab;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    data-selected={isActive ? "true" : undefined}
+                    aria-pressed={isActive}
+                    className={`st-cat-mode-tab${isActive ? " is-active" : ""}`}
+                    onClick={() => onTabChange?.(tab.id)}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="st-discover-tab-pill"
+                        transition={SPRING_SNAPPY}
+                        className="st-cat-mode-pill"
+                      />
                     )}
-                  </div>
-                  <h2 className="st-disc-spot-title">
-                    {spotlightItem.title || spotlightItem.name}
-                  </h2>
-                  {spotlightItem.overview && (
-                    <p className="st-disc-spot-overview">{spotlightItem.overview}</p>
-                  )}
-                  <div className="st-disc-spot-actions">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => onPlayTitle?.(spotlightItem)}
-                    >
-                      <Play size={13} fill="currentColor" strokeWidth={0} aria-hidden="true" />
-                      Watch Now
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onSelectTitle?.(spotlightItem)}
-                    >
-                      <Info size={13} aria-hidden="true" />
-                      Details
-                    </Button>
-                  </div>
-                </motion.article>
-              )}
+                    <span className="st-cat-mode-label">
+                      <Icon size={13} aria-hidden="true" />
+                      {tab.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          </motion.div>
-        </div>
-      </section>
 
-      {/* ── Editorial Filter & Sort Studio Bar ───────────────────────────── */}
-      <div className="st-disc-toolbar-wrap">
-        <div className="st-disc-toolbar">
-          <div className="st-disc-genres st-no-scrollbar" role="group" aria-label="Filter by genre">
+            {!loading && items.length > 0 && (
+              <div className="st-cat-meta-strip st-mono">
+                <span>{items.length} loaded</span>
+                <span aria-hidden="true">·</span>
+                <span>{activeGenreObj.label}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* ── Sticky Compact Filter / Sort / View Toolbar ────────────────── */}
+      <div className="st-cat-toolbar-wrap">
+        <div className="st-cat-toolbar">
+          <div className="st-cat-chips st-no-scrollbar" role="group" aria-label="Filter by genre">
             {genres.map((genre) => {
               const isActive = selectedGenre === genre.id;
               return (
@@ -370,7 +306,7 @@ export function DiscoverView({
                   key={genre.id ?? "all"}
                   type="button"
                   whileTap={TAP_BUTTON}
-                  className={`st-disc-genre-pill${isActive ? " is-active" : ""}`}
+                  className={`st-cat-chip${isActive ? " is-active" : ""}`}
                   aria-pressed={isActive}
                   onClick={() => setSelectedGenre(genre.id)}
                 >
@@ -378,49 +314,49 @@ export function DiscoverView({
                     <motion.span
                       layoutId="st-disc-genre-bg"
                       transition={SPRING_SNAPPY}
-                      className="st-disc-genre-bg"
+                      className="st-cat-chip-bg"
                     />
                   )}
-                  <span className="st-disc-genre-label">{genre.label}</span>
+                  <span className="st-cat-chip-label">{genre.label}</span>
                 </motion.button>
               );
             })}
           </div>
 
-          <div className="st-disc-toolbar-right">
+          <div className="st-cat-toolbar-right">
             {isFiltered && (
               <button
                 type="button"
-                className="st-disc-reset-btn st-mono"
+                className="st-cat-reset-btn st-mono"
                 onClick={() => {
                   setSelectedGenre(null);
                   setSortBy("popularity.desc");
                 }}
               >
-                <RotateCcw size={12} />
+                <RotateCcw size={12} aria-hidden="true" />
                 Reset
               </button>
             )}
 
             {/* Animated Sort Dropdown Pill */}
-            <div ref={sortRef} className="st-disc-sort-dd">
+            <div ref={sortRef} className="st-cat-sort-dd">
               <button
                 type="button"
-                className={`st-disc-sort-trigger${sortOpen ? " is-open" : ""}`}
+                className={`st-cat-sort-trigger${sortOpen ? " is-open" : ""}`}
                 aria-haspopup="listbox"
                 aria-expanded={sortOpen}
                 onClick={() => setSortOpen((v) => !v)}
               >
-                <SlidersHorizontal size={13} aria-hidden="true" />
-                <ActiveSortIcon size={13} className="st-disc-sort-accent" aria-hidden="true" />
+                <SlidersHorizontal size={12} aria-hidden="true" />
+                <ActiveSortIcon size={12} className="st-cat-sort-accent" aria-hidden="true" />
                 <span>{activeSortObj.label}</span>
                 <motion.span
-                  className="st-disc-sort-chevron"
+                  className="st-cat-sort-chevron"
                   animate={{ rotate: sortOpen ? 180 : 0 }}
                   transition={SPRING_SNAPPY}
                   aria-hidden="true"
                 >
-                  <ChevronDown size={13} />
+                  <ChevronDown size={12} />
                 </motion.span>
               </button>
 
@@ -429,11 +365,11 @@ export function DiscoverView({
                   <motion.div
                     role="listbox"
                     aria-label="Sort titles"
-                    className="st-disc-sort-menu"
+                    className="st-cat-sort-menu"
                     initial={{ opacity: 0, y: -6, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -4, scale: 0.97 }}
-                    transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
+                    transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
                   >
                     {SORT_OPTIONS.map((opt) => {
                       const Icon = opt.icon;
@@ -444,7 +380,7 @@ export function DiscoverView({
                           type="button"
                           role="option"
                           aria-selected={active}
-                          className={`st-disc-sort-option${active ? " is-active" : ""}`}
+                          className={`st-cat-sort-option${active ? " is-active" : ""}`}
                           onClick={() => {
                             setSortBy(opt.id);
                             setSortOpen(false);
@@ -459,150 +395,216 @@ export function DiscoverView({
                 )}
               </AnimatePresence>
             </div>
+
+            {/* Wall / Index View Toggle */}
+            <div className="st-cat-view-toggle" role="group" aria-label="View layout">
+              {VIEW_MODES.map((vm) => {
+                const Icon = vm.icon;
+                const active = viewMode === vm.id;
+                return (
+                  <button
+                    key={vm.id}
+                    type="button"
+                    aria-pressed={active}
+                    className={`st-cat-view-btn${active ? " is-active" : ""}`}
+                    title={`${vm.label} view`}
+                    onClick={() => setViewMode(vm.id)}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="st-disc-view-pill"
+                        transition={SPRING_SNAPPY}
+                        className="st-cat-view-pill"
+                      />
+                    )}
+                    <span className="st-cat-view-label">
+                      <Icon size={13} aria-hidden="true" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* ── Curated Bento Trio (unfiltered state) ────────────────────────── */}
-      {showEditorialBento && bentoItems.length === 3 && (
-        <div className="st-disc-bento-wrap">
-          <BentoSpotlight
-            title={
-              activeTab === "movies"
-                ? "Cinema Highlights"
-                : activeTab === "tv"
-                  ? "Series Highlights"
-                  : "Top Picks Right Now"
-            }
-            items={bentoItems}
-            onSelect={onSelectTitle}
-            onPlay={onPlayTitle}
-          />
-        </div>
-      )}
-
-      {/* ── Catalog Grid ─────────────────────────────────────────────────── */}
-      <div className="st-page-body st-disc-body">
-        <div className="st-disc-grid-head">
-          <div>
-            <span className="st-eyebrow">
-              {selectedGenre != null ? activeGenreObj.label : "Full Catalog"}
-            </span>
-            <h2 className="st-shelf-title" style={{ marginTop: 4 }}>
-              {selectedGenre != null
-                ? `${activeGenreObj.label} ${activeTab === "tv" ? "Series" : "Titles"}`
-                : activeTab === "movies"
-                  ? "Browse All Films"
-                  : activeTab === "tv"
-                    ? "Browse All Series"
-                    : "Trending & Noteworthy"}
-            </h2>
-          </div>
-          {!loading && gridItems.length > 0 && (
-            <span className="st-mono st-disc-count-pill">
-              {gridItems.length} {gridItems.length === 1 ? "title" : "titles"}
-            </span>
-          )}
-        </div>
-
+      {/* ── Dense Catalog Content (Wall or Index) ──────────────────────── */}
+      <main className="st-cat-body">
         {loading ? (
-          <SkeletonFeatureGrid count={9} />
-        ) : gridItems.length > 0 ? (
+          viewMode === "index" ? (
+            <SkeletonIndexList count={12} />
+          ) : (
+            <SkeletonWallGrid count={18} />
+          )
+        ) : items.length > 0 ? (
           <>
-            <motion.div
-              key={`${activeTab}-${selectedGenre ?? "all"}-${sortBy}`}
-              className="st-disc-index-grid"
-              variants={staggerFast}
-              initial="hidden"
-              animate="show"
-            >
-              {gridItems.map((item, idx) => {
-                const art = item.backdropUrl || item.posterUrl || "";
-                const title = item.title || item.name || "Untitled";
-                const score = Number(item.voteAverage || 0);
-                const typeLabel = item.mediaType === "tv" ? "Series" : "Film";
-                return (
-                  <motion.article
-                    key={itemKey(item)}
-                    variants={fadeUpItem}
-                    className="st-disc-card"
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`${title}${item.releaseYear ? ` (${item.releaseYear})` : ""}`}
-                    onClick={() => onSelectTitle?.(item)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        onSelectTitle?.(item);
-                      }
-                    }}
-                  >
-                    <div className="st-disc-card-media" aria-hidden="true">
-                      {art && <img src={art} alt="" loading="lazy" />}
-                    </div>
-                    <div className="st-disc-card-scrim" aria-hidden="true" />
-                    <div className="st-disc-card-sweep" aria-hidden="true" />
-
-                    <div className="st-disc-card-top">
-                      <span className="st-disc-card-idx st-mono">
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
-                      <div className="st-disc-card-pills st-mono">
-                        {item.releaseYear && (
-                          <span className="st-disc-card-pill">{item.releaseYear}</span>
+            {viewMode === "wall" ? (
+              <motion.div
+                key={`wall-${activeTab}-${selectedGenre ?? "all"}-${sortBy}`}
+                className="st-wall-grid"
+                variants={staggerFast}
+                initial="hidden"
+                animate="show"
+              >
+                {items.map((item) => {
+                  const art = item.posterUrl || item.backdropUrl || "";
+                  const title = item.title || item.name || "Untitled";
+                  const year = getItemYear(item);
+                  const score = getItemScore(item);
+                  const typeLabel = item.mediaType === "tv" ? "Series" : "Film";
+                  return (
+                    <motion.article
+                      key={itemKey(item)}
+                      variants={fadeUpItem}
+                      className="st-wall-tile"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${title}${year ? ` (${year})` : ""}`}
+                      onClick={() => onSelectTitle?.(item)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectTitle?.(item);
+                        }
+                      }}
+                    >
+                      <div className="st-wall-art">
+                        {art ? (
+                          <img src={art} alt="" loading="lazy" />
+                        ) : (
+                          <div className="st-wall-fallback st-mono">{title.slice(0, 2)}</div>
                         )}
+                        <div className="st-wall-scrim" aria-hidden="true" />
                         {score > 0 && (
-                          <span className="st-disc-card-pill st-disc-card-pill--rating">
-                            ★ {score.toFixed(1)}
+                          <span className="st-wall-rating st-mono">
+                            {score.toFixed(1)}
                           </span>
                         )}
-                      </div>
-                    </div>
-
-                    <div className="st-disc-card-content">
-                      <span className="st-disc-card-type st-mono">{typeLabel}</span>
-                      <h3 className="st-disc-card-title">{title}</h3>
-                      {item.overview && (
-                        <p className="st-disc-card-overview">{item.overview}</p>
-                      )}
-                      <div className="st-disc-card-actions">
                         <button
                           type="button"
-                          className="st-disc-card-btn st-disc-card-btn--primary"
+                          className="st-wall-play"
+                          aria-label={`Play ${title}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             onPlayTitle?.(item);
                           }}
                         >
-                          <Play size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" />
-                          Watch
-                        </button>
-                        <button
-                          type="button"
-                          className="st-disc-card-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onSelectTitle?.(item);
-                          }}
-                        >
-                          <Info size={12} aria-hidden="true" />
-                          Details
+                          <Play size={13} fill="currentColor" strokeWidth={0} aria-hidden="true" />
                         </button>
                       </div>
-                    </div>
-                  </motion.article>
-                );
-              })}
-            </motion.div>
+                      <div className="st-wall-meta">
+                        <h3 className="st-wall-title">{title}</h3>
+                        <span className="st-wall-sub st-mono">
+                          {year ? `${year} · ` : ""}
+                          {typeLabel}
+                        </span>
+                      </div>
+                    </motion.article>
+                  );
+                })}
+              </motion.div>
+            ) : (
+              <div className="st-index-wrap">
+                <div className="st-index-head st-mono" aria-hidden="true">
+                  <span>#</span>
+                  <span />
+                  <span>Title</span>
+                  <span className="st-index-col-hide-sm">Type</span>
+                  <span className="st-index-col-hide-sm">Year</span>
+                  <span className="st-index-col-hide-md">Rating</span>
+                  <span />
+                </div>
+                <motion.div
+                  key={`idx-${activeTab}-${selectedGenre ?? "all"}-${sortBy}`}
+                  className="st-index-list"
+                  variants={staggerFast}
+                  initial="hidden"
+                  animate="show"
+                >
+                  {items.map((item, idx) => {
+                    const thumb = item.posterUrl || item.backdropUrl || "";
+                    const title = item.title || item.name || "Untitled";
+                    const year = getItemYear(item);
+                    const score = getItemScore(item);
+                    const pct = Math.min(100, Math.max(0, Math.round(score * 10)));
+                    const typeLabel = item.mediaType === "tv" ? "Series" : "Film";
+                    return (
+                      <motion.div
+                        key={itemKey(item)}
+                        variants={fadeUpItem}
+                        className="st-index-row"
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`${title}${year ? ` (${year})` : ""}`}
+                        onClick={() => onSelectTitle?.(item)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            onSelectTitle?.(item);
+                          }
+                        }}
+                      >
+                        <span className="st-index-num st-mono">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <div className="st-index-thumb">
+                          {thumb ? (
+                            <img src={thumb} alt="" loading="lazy" />
+                          ) : (
+                            <span className="st-mono">{title.slice(0, 1)}</span>
+                          )}
+                        </div>
+                        <div className="st-index-main">
+                          <span className="st-index-title">{title}</span>
+                          {item.overview && (
+                            <span className="st-index-overview">{item.overview}</span>
+                          )}
+                        </div>
+                        <span className="st-index-type st-mono st-index-col-hide-sm">
+                          {typeLabel}
+                        </span>
+                        <span className="st-index-year st-mono st-index-col-hide-sm">
+                          {year || "—"}
+                        </span>
+                        <div className="st-index-rating st-index-col-hide-md">
+                          {score > 0 ? (
+                            <>
+                              <span className="st-index-bar" aria-hidden="true">
+                                <span
+                                  className="st-index-bar-fill"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </span>
+                              <span className="st-mono st-index-score">{score.toFixed(1)}</span>
+                            </>
+                          ) : (
+                            <span className="st-mono st-index-score-empty">—</span>
+                          )}
+                        </div>
+                        <div className="st-index-actions">
+                          <button
+                            type="button"
+                            className="st-index-play"
+                            aria-label={`Play ${title}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onPlayTitle?.(item);
+                            }}
+                          >
+                            <Play size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+                          </button>
+                          <ChevronRight size={15} className="st-index-chevron" aria-hidden="true" />
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </motion.div>
+              </div>
+            )}
 
             {hasMore && (
-              <motion.div
-                className="st-load-more"
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={VIEWPORT_ONCE}
-              >
-                <Button variant="ghost" size="lg" onClick={handleLoadMore} disabled={loadingMore}>
+              <div className="st-cat-load-more">
+                <Button variant="ghost" size="md" onClick={handleLoadMore} disabled={loadingMore}>
                   {loadingMore ? (
                     <>
                       <InlineSpinner size={14} />
@@ -612,7 +614,7 @@ export function DiscoverView({
                     "Load More Titles"
                   )}
                 </Button>
-              </motion.div>
+              </div>
             )}
           </>
         ) : (
@@ -628,7 +630,7 @@ export function DiscoverView({
             )}
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }
