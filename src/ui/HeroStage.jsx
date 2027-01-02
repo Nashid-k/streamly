@@ -7,9 +7,19 @@ import { Button } from "./Button";
 
 const ROTATION_MS = 8500;
 
-export function HeroStage({ items = [], onPlay, onDetails }) {
+export function HeroStage({
+  items = [],
+  spotlightLabel = "Spotlight",
+  onPlay,
+  onDetails,
+}) {
   const slides = items.slice(0, 5);
   const [activeIndex, setActiveIndex] = useState(0);
+  const firstSlideKey = slides[0] ? `${slides[0].mediaType}-${slides[0].id}` : "";
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [firstSlideKey]);
 
   useEffect(() => {
     if (slides.length <= 1) return undefined;
@@ -57,7 +67,7 @@ export function HeroStage({ items = [], onPlay, onDetails }) {
           className="st-hero-copy"
         >
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <Badge accent>Spotlight</Badge>
+            <Badge accent>{spotlightLabel}</Badge>
             <Badge>{mediaLabel}</Badge>
             {current.providerName && <Badge>{current.providerName}</Badge>}
           </div>
