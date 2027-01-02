@@ -10,7 +10,7 @@
 > **Archived history:** earlier pre-tvOS 1.0/player logs live in git history
 > (`git log -- docs/task.md`).
 
-## Current state (2027-01-01)
+## Current state (2027-01-02)
 
 - **UI Surface:** tvOS 27 Glass shell under `src/tvos/` (`HomeScreen`,
   `MoreInfoPage`, `ProviderApp`, `MusicApp`, `SearchInterface`, `SettingsApp`,
@@ -26,16 +26,53 @@
   `player/hooks/`) + Liquid Glass Apple-TV chrome (`ApplePlayerShell.jsx` +
   `src/components/player/apple/*` + `src/styles/apple-player.css`).
 - **Server roster (`src/constants/sources.js`):** Server 1 (RIVO, four
-  backends in TopBar Cloud menu, availability probe) and Server 2 (Koddo — one
+  backends in TopBar Cloud menu, availability probe), Server 2 (Koddo — one
   row over the vidnest `primesrc`/`primesrc-prem` backends tried inside one
-  request; no cloud picker). ZXC/VIDSTUCK and Daoban rows, sub-servers,
-  resolvers and relay were removed 2027-01-01.
+  request; no cloud picker), and Server 3 (WolfTV — one row over the VidBolt
+  embed `wolftv.st` uses, multi-audio main HLS master plus optional 4K master
+  through the Source Stream picker; no cloud picker). ZXC/VIDSTUCK and Daoban
+  rows, sub-servers, resolvers and relay were removed 2027-01-01.
 - **Quality & subtitles:** bandwidth-aware ABR seed (2–120 Mbps),
   `pickVariantForBandwidth` opens/upgrades up to 4K, `capLevelToPlayerSize:
   false`, `abrBandWidthUpFactor: 0.85`, realtime `nextLevel` switches; subtitle
   S/M/L/XL remapped so the former XL renders as M.
 
 ## Open work queue (top-down)
+
+- [x] **WolfTV (Server 3): `resolveWolfTV` action + `wolftv-1` row over the VidBolt embed (2027-01-02).**
+      WolfTV's play page embeds VidBolt as its sole playback server
+      (`https://vidbolt.st/{movie|tv}/…?theme=E2B65C&autoPlay=true`).
+      `api/stream.js` (`handleResolveWolfTV`) fetches that embed with iframe
+      navigation headers and `https://wolftv.st/` referer, extracts the
+      short-lived `window.__vbTok`, calls VidBolt `/api/resolve` with the token,
+      `https://vidbolt.st/` referer/origin and browser fetch metadata, and
+      retries the live `https://vidbolt.xyz` API mirror if the primary fails.
+      Parses the inline multi-audio main master (or fetches the separate 4K
+      master when `sourceHeight >= 2000`), issues `vidbolt.cymru` hosts, and
+      returns `{ source, variants, audioTracks: [], subtitles: [],
+      sourceVariants, server: "wolftv", provider: "WolfTV", backend }` with
+      `sourceVariants` listing the main provider rung ("Multi-audio") and
+      `2160p` ("Muxed audio") whenever a 4K source exists. Client:
+      `streamResolve.resolveWolfTV` (own 60s cache keyed with `sourceHeight`,
+      `hasFreshResolve` support) + `wolftv-1` / "Server 3" row
+      (`Tag: Up to 4K · Multi-audio`) in `src/constants/sources.js`; AUTO
+      fallback now races Koddo and WolfTV after Server 1 fails, and a saved
+      order that puts WolfTV ahead of Koddo races every ordered non-default
+      row in `NativePlayerView.preferredAutoSource`. Added
+      `vidbolt.cymru` to `REFERER_GATED_HOST_SUFFIXES` in
+      `nativeHlsLoader.js` (stream hosts require `Referer: https://vidbolt.st/`,
+      otherwise 404); fixed Source Stream "Auto" highlight for `sourceHeight=0`
+      in `PlayerPopups.jsx`; updated `en.js` server live note. Tests added to
+      `streamHandler.test.js` (bad id 400, embed/API headers, inline master,
+      4K selection, TV path, `.xyz` mirror fallback, failure/no-source paths,
+      host issuance + playlist/segment relay), `nativeHlsLoader.test.js` and
+      `preferences.test.jsx` (legacy `"Server 3 (HD)"` now maps to live Server
+      3), plus `autoSource.test.js` (Server 3 fallback after Server 1 and 2
+      fail). Live verification
+      movie 911430 (auto main + 4K) and TV 1399 S1E1: resolve ~0.8–1.6s,
+      backend `orion`, main/4K masters parsed and hosts issued. Gates:
+      `npm run lint` 0 errors (129 warnings), `npm run test` 38/38 files /
+      563 passed, `npm run build` exit 0 (1.87s).
 
 - [x] **Two-server roster, subtitle size remap & bandwidth-first quality engine (2027-01-01).**
       Removed ZXC/VIDSTUCK (old Server 2/3) and Daoban (old Server 4) everywhere:

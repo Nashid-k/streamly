@@ -981,3 +981,370 @@ describe("resolveKoddo", () => {
     expect(Buffer.from(segment.body).toString()).toBe("ftyp");
   });
 });
+
+/* WolfTV embeds VidBolt as its only playback server. The handler fetches the
+   VidBolt embed page for its short-lived `window.__vbTok`, calls VidBolt's
+   `/api/resolve` with the token (and retries the `.xyz` API mirror if the
+   primary fails), then returns the main inline multi-audio HLS master plus a
+   Source Stream entry for the separate 4K master. These tests pin validation,
+   the browser-shaped headers, source selection, host issuance and failures. */
+describe("resolveWolfTV", () => {
+  const EMBED_URL = "https://vidbolt.st/movie/911430?theme=E2B65C&autoPlay=true";
+  const RESOLVE_URL = "https://vidbolt.st/api/resolve?type=movie&id=911430&hevc=0";
+  const MIRROR_URL = "https://vidbolt.xyz/api/resolve?type=movie&id=911430&hevc=0";
+  const TOKEN = "vb-token-abc123";
+  const MAIN_URL =
+    "https://api.vidbolt.cymru/p/tok/d/06/movies/30/911430/v/main/master.m3u8";
+  const UHD_URL =
+    "https://api.vidbolt.cymru/p/tok/d/06/movies/30/911430/v/4k/master.m3u8";
+  const SEGMENT_URL =
+    "https://img.vidbolt.cymru/d/06/movies/30/911430/v/main/720p/seg-1.png";
+  const EMBED_HTML = `<!doctype html><html><script>window.__vbTok = "${TOKEN}";</script></html>`;
+  const MAIN_MASTER = [
+    "#EXTM3U",
+    "#EXT-X-VERSION:3",
+    '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",LANGUAGE="en",NAME="English",DEFAULT=YES,AUTOSELECT=YES,URI="audio/en-1/index.m3u8"',
+    '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",LANGUAGE="en",NAME="English",DEFAULT=NO,AUTOSELECT=YES,URI="subs/en-1/index.m3u8"',
+    '#EXT-X-STREAM-INF:BANDWIDTH=15861000,AVERAGE-BANDWIDTH=5090000,RESOLUTION=1920x800,CODECS="avc1.640028,mp4a.40.2",AUDIO="aud",SUBTITLES="subs"',
+    "video/720p/index.m3u8",
+    '#EXT-X-STREAM-INF:BANDWIDTH=2580000,RESOLUTION=1280x528,CODECS="avc1.64001f,mp4a.40.2",AUDIO="aud"',
+    "video/480p/index.m3u8",
+  ].join("\n");
+  const UHD_MASTER = [
+    "#EXTM3U",
+    "#EXT-X-VERSION:3",
+    '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",LANGUAGE="en",NAME="English",DEFAULT=NO,AUTOSELECT=YES,URI="subs/en-1/index.m3u8"',
+    '#EXT-X-STREAM-INF:BANDWIDTH=23452000,AVERAGE-BANDWIDTH=16097000,RESOLUTION=3840x2160,SUBTITLES="subs"',
+    "video/2160p/index.m3u8",
+  ].join("\n");
+
+  function header(headers, name) {
+    const key = Object.keys(headers || {}).find((k) => k.toLowerCase() === name.toLowerCase());
+    return key === undefined ? undefined : headers[key];
+  }
+
+  function movieSources() {
+    return [
+      {
+        url: MAIN_URL,
+        kind: "hls",
+        quality: "Auto",
+        language: null,
+        qualities: ["720p", "480p"],
+        master: MAIN_MASTER,
+      },
+      {
+        url: UHD_URL,
+        kind: "hls",
+        quality: "4K",
+        language: null,
+        separate: true,
+      },
+    ];
+  }
+
+  function moviePayload(sources = movieSources()) {
+    return JSON.stringify({
+      stream: {
+        server: "orion",
+        sources,
+        thumbnails: "https://img.vidbolt.cymru/d/06/movies/30/911430/thumbs/thumbs.vtt",
+        resolvedAt: 1798864899100,
+        freshUntil: 1798865499100,
+      },
+    });
+  }
+
+  function wolfFetchMock(overrides = {}) {
+    return vi.fn(async (url, init) => {
+      const target = String(url);
+      if (overrides.resolve?.(target, init)) return overrides.resolve(target, init);
+      if (target === EMBED_URL) return new Response(EMBED_HTML, { status: 200 });
+      if (target === RESOLVE_URL) return new Response(moviePayload(), { status: 200 });
+      if (target === UHD_URL) return new Response(UHD_MASTER, { status: 200 });
+      return new Response("nope", { status: 404 });
+    });
+  }
+
+  it("rejects a malformed TMDB id with a 400 before any provider call", async () => {
+    const fetchMock = vi.fn(async () => new Response("nope", { status: 502 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await call({ action: "resolveWolfTV", type: "movie", id: "not-a-number" });
+    expect(res.statusCode).toBe(400);
+    expect(JSON.parse(res.body)).toMatchObject({ ok: false, code: "bad-id" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("reads the embed token, sends the iframe/API headers and returns the inline master ladder", async () => {
+    const fetchMock = wolfFetchMock();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await call({ action: "resolveWolfTV", type: "movie", id: "911430" });
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body).toMatchObject({
+      ok: true,
+      server: "wolftv",
+      provider: "WolfTV",
+      backend: "orion",
+      source: {
+        kind: "hls",
+        url: MAIN_URL,
+        refUrl: "https://vidbolt.st/",
+        multiLevelMaster: true,
+      },
+      audioTracks: [],
+      subtitles: [],
+      sourceVariants: [
+        { height: 720, label: "Multi-audio" },
+        { height: 2160, label: "Muxed audio" },
+      ],
+    });
+    expect(body.variants.map((v) => v.height)).toEqual([800, 528]);
+    expect(body.variants[0]).toMatchObject({
+      uri: "https://api.vidbolt.cymru/p/tok/d/06/movies/30/911430/v/main/video/720p/index.m3u8",
+      bandwidth: 15861000,
+      audio: "aud",
+    });
+
+    // The main master is inline: embed + resolve, no third master fetch.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [embedUrl, embedInit] = fetchMock.mock.calls[0];
+    expect(String(embedUrl)).toBe(EMBED_URL);
+    expect(header(embedInit.headers, "referer")).toBe("https://wolftv.st/");
+    expect(header(embedInit.headers, "sec-fetch-dest")).toBe("iframe");
+    expect(header(embedInit.headers, "sec-fetch-mode")).toBe("navigate");
+    expect(header(embedInit.headers, "sec-fetch-site")).toBe("cross-site");
+    expect(header(embedInit.headers, "sec-ch-ua")).toBeUndefined();
+    expect(header(embedInit.headers, "user-agent")).toContain("Chrome/131");
+
+    const [resolveUrl, resolveInit] = fetchMock.mock.calls[1];
+    expect(String(resolveUrl)).toBe(RESOLVE_URL);
+    expect(header(resolveInit.headers, "X-VB-Token")).toBe(TOKEN);
+    expect(header(resolveInit.headers, "referer")).toBe("https://vidbolt.st/");
+    expect(header(resolveInit.headers, "origin")).toBe("https://vidbolt.st");
+    expect(header(resolveInit.headers, "sec-fetch-dest")).toBe("empty");
+    expect(header(resolveInit.headers, "sec-fetch-mode")).toBe("cors");
+    expect(header(resolveInit.headers, "sec-fetch-site")).toBe("same-origin");
+    expect(header(resolveInit.headers, "sec-ch-ua")).toBeUndefined();
+  });
+
+  it("selects the separate 4K master only when sourceHeight asks for it", async () => {
+    const fetchMock = wolfFetchMock();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const fourK = await call({
+      action: "resolveWolfTV",
+      type: "movie",
+      id: "911430",
+      sourceHeight: 2160,
+    });
+    const fourKBody = JSON.parse(fourK.body);
+    expect(fourKBody.ok).toBe(true);
+    expect(fourKBody.source.url).toBe(UHD_URL);
+    expect(fourKBody.variants.map((v) => v.height)).toEqual([2160]);
+    // The Source Stream picker keeps both options whichever source is active.
+    expect(fourKBody.sourceVariants).toEqual([
+      { height: 720, label: "Multi-audio" },
+      { height: 2160, label: "Muxed audio" },
+    ]);
+    const uhdCall = fetchMock.mock.calls.find(([url]) => String(url) === UHD_URL);
+    expect(uhdCall).toBeTruthy();
+    expect(header(uhdCall[1].headers, "referer")).toBe("https://vidbolt.st/");
+
+    const main = await call({
+      action: "resolveWolfTV",
+      type: "movie",
+      id: "911430",
+      sourceHeight: 720,
+    });
+    const mainBody = JSON.parse(main.body);
+    expect(mainBody.ok).toBe(true);
+    expect(mainBody.source.url).toBe(MAIN_URL);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url) === UHD_URL)).toHaveLength(1);
+  });
+
+  it("carries season/episode into the TV embed and resolve URLs", async () => {
+    const TV_EMBED =
+      "https://vidbolt.st/tv/1399/1/2?theme=E2B65C&autoPlay=true";
+    const TV_RESOLVE =
+      "https://vidbolt.st/api/resolve?type=tv&id=1399&season=1&episode=2&hevc=0";
+    const TV_MASTER = [
+      "#EXTM3U",
+      "#EXT-X-VERSION:3",
+      '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",LANGUAGE="en",NAME="English",DEFAULT=YES,AUTOSELECT=YES,URI="audio/en-1/index.m3u8"',
+      '#EXT-X-STREAM-INF:BANDWIDTH=5500000,RESOLUTION=1920x1080,AUDIO="aud"',
+      "video/1080p/index.m3u8",
+    ].join("\n");
+    const fetchMock = vi.fn(async (url) => {
+      const target = String(url);
+      if (target === TV_EMBED) return new Response(EMBED_HTML, { status: 200 });
+      if (target === TV_RESOLVE) {
+        return new Response(
+          JSON.stringify({
+            stream: {
+              server: "atlas",
+              sources: [
+                {
+                  url: "https://api.vidbolt.cymru/p/tok/d/19/tv/99/1399/s01/e02/v/main/master.m3u8",
+                  kind: "hls",
+                  quality: "Auto",
+                  qualities: ["1080p", "720p"],
+                  master: TV_MASTER,
+                },
+              ],
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response("nope", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await call({
+      action: "resolveWolfTV",
+      type: "tv",
+      id: "1399",
+      season: "1",
+      episode: "2",
+    });
+    const body = JSON.parse(res.body);
+    expect(body.ok).toBe(true);
+    expect(body.backend).toBe("atlas");
+    expect(body.variants.map((v) => v.height)).toEqual([1080]);
+    expect(body.sourceVariants).toEqual([]);
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([TV_EMBED, TV_RESOLVE]);
+  });
+
+  it("falls back to the vidbolt.xyz API mirror when the primary resolve fails", async () => {
+    const fetchMock = wolfFetchMock({
+      resolve: (target) => {
+        if (target === RESOLVE_URL) return new Response("bad gateway", { status: 502 });
+        if (target === MIRROR_URL) return new Response(moviePayload(), { status: 200 });
+        return null;
+      },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await call({ action: "resolveWolfTV", type: "movie", id: "911430" });
+    const body = JSON.parse(res.body);
+    expect(body.ok).toBe(true);
+    expect(body.source.url).toBe(MAIN_URL);
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      EMBED_URL,
+      RESOLVE_URL,
+      MIRROR_URL,
+    ]);
+    const mirrorInit = fetchMock.mock.calls[2][1];
+    expect(header(mirrorInit.headers, "X-VB-Token")).toBe(TOKEN);
+    expect(header(mirrorInit.headers, "origin")).toBe("https://vidbolt.xyz");
+    expect(header(mirrorInit.headers, "referer")).toBe("https://vidbolt.xyz/");
+  });
+
+  it("answers no-source/upstream for missing embed, token, sources and master failures", async () => {
+    // Embed 404 -> no-source.
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("missing", { status: 404 })));
+    expect(JSON.parse((await call({ action: "resolveWolfTV", type: "movie", id: "911430" })).body))
+      .toMatchObject({ ok: false, code: "no-source" });
+
+    // Embed 502 -> upstream.
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("down", { status: 502 })));
+    expect(JSON.parse((await call({ action: "resolveWolfTV", type: "movie", id: "911430" })).body))
+      .toMatchObject({ ok: false, code: "upstream" });
+
+    // Embed without the token -> upstream, no API request.
+    const noToken = vi.fn(async () => new Response("<html>no token</html>", { status: 200 }));
+    vi.stubGlobal("fetch", noToken);
+    expect(JSON.parse((await call({ action: "resolveWolfTV", type: "movie", id: "911430" })).body))
+      .toMatchObject({ ok: false, code: "upstream" });
+    expect(noToken).toHaveBeenCalledTimes(1);
+
+    // Resolve 404 -> no-source; resolve 502 on both hosts -> upstream.
+    const notFoundFetch = wolfFetchMock({
+      resolve: (target) =>
+        target === RESOLVE_URL || target === MIRROR_URL
+          ? new Response("missing", { status: 404 })
+          : null,
+    });
+    vi.stubGlobal("fetch", notFoundFetch);
+    expect(JSON.parse((await call({ action: "resolveWolfTV", type: "movie", id: "911430" })).body))
+      .toMatchObject({ ok: false, code: "no-source" });
+    expect(notFoundFetch).toHaveBeenCalledTimes(2);
+
+    const downFetch = wolfFetchMock({
+      resolve: (target) =>
+        target === RESOLVE_URL || target === MIRROR_URL
+          ? new Response("bad gateway", { status: 502 })
+          : null,
+    });
+    vi.stubGlobal("fetch", downFetch);
+    expect(JSON.parse((await call({ action: "resolveWolfTV", type: "movie", id: "911430" })).body))
+      .toMatchObject({ ok: false, code: "upstream" });
+    expect(downFetch).toHaveBeenCalledTimes(3);
+
+    // No HLS sources in the stream -> no-source.
+    const emptyFetch = wolfFetchMock({
+      resolve: (target) =>
+        target === RESOLVE_URL
+          ? new Response(JSON.stringify({ stream: { server: "orion", sources: [] } }), { status: 200 })
+          : null,
+    });
+    vi.stubGlobal("fetch", emptyFetch);
+    expect(JSON.parse((await call({ action: "resolveWolfTV", type: "movie", id: "911430" })).body))
+      .toMatchObject({ ok: false, code: "no-source" });
+
+    // The 4K master itself unreachable -> upstream.
+    const masterDown = wolfFetchMock({
+      resolve: (target) =>
+        target === UHD_URL ? new Response("down", { status: 502 }) : null,
+    });
+    vi.stubGlobal("fetch", masterDown);
+    expect(
+      JSON.parse(
+        (await call({ action: "resolveWolfTV", type: "movie", id: "911430", sourceHeight: 2160 }))
+          .body,
+      ),
+    ).toMatchObject({ ok: false, code: "upstream" });
+  });
+
+  it("issues the VidBolt hosts so playlist and segment relays pass the fence", async () => {
+    const fetchMock = wolfFetchMock({
+      resolve: (target) => {
+        if (target === MAIN_URL) return new Response(MAIN_MASTER, { status: 200 });
+        if (target === SEGMENT_URL) {
+          return new Response(Buffer.from("ftyp"), {
+            status: 206,
+            headers: { "content-range": "bytes 0-3/4", "content-length": "4" },
+          });
+        }
+        return null;
+      },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const resolved = await call({ action: "resolveWolfTV", type: "movie", id: "911430" });
+    expect(JSON.parse(resolved.body).ok).toBe(true);
+
+    const playlist = await call({
+      action: "playlist",
+      playlistUrl: MAIN_URL,
+      refUrl: "https://vidbolt.st/",
+    });
+    expect(playlist.statusCode).toBe(200);
+    expect(String(playlist.body)).toContain("#EXTM3U");
+    const playlistCall = fetchMock.mock.calls.find(([url]) => String(url) === MAIN_URL);
+    expect(header(playlistCall[1].headers, "referer")).toBe("https://vidbolt.st/");
+
+    const segment = await call({
+      action: "segment",
+      url: SEGMENT_URL,
+      refUrl: "https://vidbolt.st/",
+      range: { start: 0, max: 1024 },
+    });
+    expect(segment.statusCode).toBe(200);
+    expect(Buffer.from(segment.body).toString()).toBe("ftyp");
+    const segmentCall = fetchMock.mock.calls.find(([url]) => String(url) === SEGMENT_URL);
+    expect(header(segmentCall[1].headers, "referer")).toBe("https://vidbolt.st/");
+  });
+});

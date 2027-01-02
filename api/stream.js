@@ -8,6 +8,7 @@
 // Actions (POST JSON):
 //   resolveRivo    { type, id, season?, episode?, server? } -> { source, variants, audioTracks } (rivo.st / f.rivo.st)
 //   resolveKoddo   { type, id, season?, episode? }           -> { source, variants, audioTracks } (koddo.to -> vidnest HLS)
+//   resolveWolfTV  { type, id, season?, episode?, sourceHeight? } -> { source, variants, audioTracks, sourceVariants } (wolftv.st -> VidBolt HLS)
 //   availability   { type, id, season?, episode? }           -> { rivo, rivoServers{} } (which RIVO backends HAVE this episode)
 //   playlist       { playlistUrl, refUrl? }              -> raw m3u8 text (referer-supplied)
 //   segment        { url, refUrl?, range: {start,max} }  -> bytes (octet-stream)
@@ -20,8 +21,8 @@
 //     row was AES-128 behind an api.dlproxy.com key host that 403s us, fatal to
 //     hls.js.
 //   · `resolvezxc`, `zxcintro`, `resolvedaoban` — ZXC/VIDSTUCK and Daoban were
-//     retired with their server rows (2027-01-01); only RIVO (Server 1) and
-//     Koddo (Server 2) remain.
+//     retired with their server rows (2027-01-01); RIVO (Server 1), Koddo
+//     (Server 2) and WolfTV (Server 3) remain.
 //   · `capabilities` — the ZXC-only transport probe; gone with ZXC.
 //   · `manifest` — redundant now that hls.js parses playlists itself.
 //
@@ -38,15 +39,20 @@
 //     string-based hostname blocklist never sees).
 //   · `playlist`/`segment` are further gated on the issued-host registry below
 //     so this public endpoint cannot be used as an open proxy or SSRF tunnel:
-//     only hosts a resolveRivo/resolveKoddo actually minted, hosts this instance
-//     has already relayed, or the trusted CDN origins are allowed.
+//     only hosts a resolveRivo/resolveKoddo/resolveWolfTV actually minted, hosts
+//     this instance has already relayed, or the trusted CDN origins are allowed.
 //   · Response size caps bound bandwidth (a runaway "playlist" can't pull the
 //     whole internet through us).
 //   · Nothing is persisted; the function is a stateless pipe.
 
 import crypto from "node:crypto";
 
-import { parseMasterPlaylist, parseMediaPlaylist, parseAudioGroups } from "../src/utils/hlsPlaylist.js";
+import {
+  parseMasterPlaylist,
+  parseMediaPlaylist,
+  parseAudioGroups,
+  resolutionLabel,
+} from "../src/utils/hlsPlaylist.js";
 import { rateLimit, tooManyRequests, clientIp } from "../server/rateLimit.js";
 import { countUsage } from "../server/usage.js";
 import { assertPublicDestination } from "../server/ssrf.js";
@@ -78,8 +84,8 @@ const MAX_REQUEST_BODY_BYTES = 512 * 1024;
           b-cdn.net      — a dedicated media CDN platform whose subdomains
                            rotate per title
    The registry is populated by:
-     · `resolveRivo` / `resolveKoddo` issuing EVERY upstream host they touch
-       (masters, variants, audio renditions, subtitles),
+     · `resolveRivo` / `resolveKoddo` / `resolveWolfTV` issuing EVERY upstream
+       host they touch (masters, variants, audio renditions, subtitles),
      · a successful `playlist`/`segment` relay re-issuing the host it just
        served (self-bootstrap), so provider CDN rotation that only shows up
        mid-session is admitted the moment the client actually reaches it.
@@ -185,8 +191,8 @@ async function handlePlaylist(body, res) {
     return;
   }
   // Open-relay fence: a public URL on a host this instance never touched gets
-  // no network I/O at all. Anything a resolveRivo/resolveKoddo mints or a
-  // successful relay has already served passes.
+  // no network I/O at all. Anything a resolveRivo/resolveKoddo/resolveWolfTV
+  // mints or a successful relay has already served passes.
   if (!isHostIssued(playlistUrl)) {
     json(res, 403, { ok: false, error: "Relay host not authorized this instance", code: "host-not-issued" });
     return;
@@ -1169,6 +1175,356 @@ async function handleResolveKoddo(body, res) {
   });
 }
 
+/* ── WolfTV (wolftv.st) — Server 3, VidBolt embed backend ──────────────────
+   WolfTV's play page embeds VidBolt as its sole playback server:
+     https://vidbolt.st/{movie/<tmdb>|tv/<tmdb>/<season>/<episode>}?theme=E2B65C&autoPlay=true
+   The embed HTML carries a short-lived per-page token (`window.__vbTok`), and
+   the player resolves through `GET /api/resolve?type=…&id=…&hevc=0` with an
+   `X-VB-Token` header and a `https://vidbolt.st/` referer. The response's
+   `stream.sources` lists the main HLS master (inline `master` with an AUDIO
+   group of language renditions + an in-manifest subtitle group) and, when the
+   title has one, a separate 4K master (`quality: "4K"`, `separate: true`,
+   muxed audio, subtitles only).
+
+   The stream hosts (`api.vidbolt.cymru`, `img.vidbolt.cymru`) answer only with
+   the VidBolt referer — `api/stream.js`'s relay supplies it via `refUrl`. The
+   4K master is exposed as the second entry in `sourceVariants`; the player's
+   Source Stream picker re-resolves with `sourceHeight: 2160` to select it.
+   `sources[0]` ships the main master inline, so the common path needs exactly
+   two upstream requests (embed token + resolve). */
+const WOLFTV_ORIGIN = "https://vidbolt.st";
+/* Verified live API mirror: its embed pages are 404, but `/api/resolve`
+   answers the same payload with a token minted by the `.st` embed. Used only
+   as a fallback when the primary resolve request fails. */
+const WOLFTV_MIRROR_ORIGIN = "https://vidbolt.xyz";
+const WOLFTV_REFERER = "https://vidbolt.st/";
+const WOLFTV_EMBED_REFERER = "https://wolftv.st/";
+const WOLFTV_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const WOLFTV_IFRAME_TIMEOUT_MS = 4_000;
+const WOLFTV_RESOLVE_TIMEOUT_MS = 4_000;
+const WOLFTV_MASTER_TIMEOUT_MS = 3_000;
+const WOLFTV_TOTAL_BUDGET_MS = 6_300;
+
+/* Pin the browser shape the embed/API expect. The shared defaults advertise
+   Chrome client hints and top-level document navigation, so delete those and
+   set the exact fetch metadata per step (iframe navigation vs same-origin API
+   fetch vs plain media fetch). */
+function wolftvHeaders(overrides = {}) {
+  return {
+    "user-agent": WOLFTV_UA,
+    "sec-ch-ua": null,
+    "sec-ch-ua-mobile": null,
+    "sec-ch-ua-platform": null,
+    "sec-fetch-dest": null,
+    "sec-fetch-mode": null,
+    "sec-fetch-site": null,
+    "sec-fetch-user": null,
+    ...overrides,
+  };
+}
+
+function wolftvIframeHeaders() {
+  return wolftvHeaders({
+    accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "sec-fetch-dest": "iframe",
+    "sec-fetch-mode": "navigate",
+    "sec-fetch-site": "cross-site",
+    "sec-fetch-user": "?1",
+  });
+}
+
+function wolftvApiHeaders(token, origin = WOLFTV_ORIGIN) {
+  return wolftvHeaders({
+    accept: "application/json, text/plain, */*",
+    origin,
+    "sec-fetch-dest": "empty",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-site": "same-origin",
+    "X-VB-Token": token,
+  });
+}
+
+function wolftvStreamHeaders() {
+  return wolftvHeaders({ accept: "*/*" });
+}
+
+function wolftvPageUrl({ kind, tmdbId, season, episode }) {
+  const path = kind === "tv" ? `/tv/${tmdbId}/${season}/${episode}` : `/movie/${tmdbId}`;
+  return `${WOLFTV_ORIGIN}${path}?theme=E2B65C&autoPlay=true`;
+}
+
+function wolftvResolveUrl(origin, { kind, tmdbId, season, episode }) {
+  const params = new URLSearchParams({ type: kind, id: tmdbId });
+  if (kind === "tv") {
+    params.set("season", String(season));
+    params.set("episode", String(episode));
+  }
+  params.set("hevc", "0");
+  return `${origin}/api/resolve?${params.toString()}`;
+}
+
+function wolftvOriginReferer(origin) {
+  return origin === WOLFTV_ORIGIN ? WOLFTV_REFERER : `${origin}/`;
+}
+
+function wolftvExtractToken(html) {
+  const match = /window\.__vbTok\s*=\s*(["'])([^"'\\]+)\1/.exec(String(html || ""));
+  return match ? match[2] : "";
+}
+
+function wolftvHlsSources(stream) {
+  const list = Array.isArray(stream?.sources) ? stream.sources : [];
+  return list.filter((source) => {
+    if (!source || typeof source.url !== "string" || !/^https:\/\//i.test(source.url)) return false;
+    const kind = String(source.kind || "hls").toLowerCase();
+    return kind === "hls" || /\.m3u8(?:\?|$)/i.test(source.url);
+  });
+}
+
+function wolftvIs4kSource(source) {
+  return Boolean(source?.separate) || /^4k$/i.test(String(source?.quality || "").trim());
+}
+
+function wolftvMaxQualityHeight(source) {
+  const heights = (Array.isArray(source?.qualities) ? source.qualities : [])
+    .map((quality) => {
+      const text = String(quality || "").trim().toLowerCase();
+      if (text === "4k") return 2160;
+      const match = /^(\d{3,4})p$/.exec(text);
+      return match ? Number(match[1]) : 0;
+    })
+    .filter((height) => Number.isFinite(height) && height > 0);
+  return heights.length ? Math.max(...heights) : 0;
+}
+
+/* The Source Stream menu labels a rung by its height (e.g. "720p"), so the
+   main entry uses the provider's own qualities list first (movie: 720p, TV:
+   1080p). Only when that metadata is absent do we rank the inline master's
+   real resolutions through the same width-aware rung helper as the player. */
+function wolftvMainHeight(source) {
+  const providerHeight = wolftvMaxQualityHeight(source);
+  if (providerHeight) return providerHeight;
+  if (typeof source?.master === "string" && source.master.includes("#EXTM3U")) {
+    const heights = parseMasterPlaylist(source.master, source.url)
+      .map((variant) => {
+        const match = /^(\d{3,4})p$/.exec(resolutionLabel(variant.width, variant.height));
+        return match ? Number(match[1]) : 0;
+      })
+      .filter((height) => height > 0);
+    if (heights.length) return Math.max(...heights);
+  }
+  return 1080;
+}
+
+async function wolftvMasterFor(source, deadline) {
+  if (typeof source?.master === "string" && source.master.includes("#EXTM3U")) {
+    return source.master;
+  }
+  const budget = Math.min(WOLFTV_MASTER_TIMEOUT_MS, deadline - Date.now());
+  if (budget <= 0) throw new Error("resolve budget exhausted");
+  const text = await fetchUpstream(source.url, {
+    timeoutMs: budget,
+    referer: WOLFTV_REFERER,
+    extraHeaders: wolftvStreamHeaders(),
+  });
+  if (!text || !text.includes("#EXTM3U")) {
+    throw new Error("master did not return an m3u8 playlist");
+  }
+  return text;
+}
+
+async function handleResolveWolfTV(body, res) {
+  const kind = body.type === "tv" ? "tv" : "movie";
+  const tmdbId = String(body.id || "").trim();
+  if (!/^\d{1,12}$/.test(tmdbId)) {
+    json(res, 400, { ok: false, error: "Invalid TMDB id", code: "bad-id" });
+    return;
+  }
+  const season = Math.max(1, Math.floor(Number(body.season) || 1));
+  const episode = Math.max(1, Math.floor(Number(body.episode) || 1));
+  const requestedHeight = Math.max(0, Math.floor(Number(body.sourceHeight) || 0));
+  const startedAt = Date.now();
+  const deadline = startedAt + WOLFTV_TOTAL_BUDGET_MS;
+
+  let html;
+  try {
+    html = await fetchUpstream(wolftvPageUrl({ kind, tmdbId, season, episode }), {
+      timeoutMs: Math.max(1, Math.min(WOLFTV_IFRAME_TIMEOUT_MS, deadline - Date.now())),
+      referer: WOLFTV_EMBED_REFERER,
+      extraHeaders: wolftvIframeHeaders(),
+    });
+  } catch (error) {
+    if (error?.status === 404) {
+      logWarn("wolftv", "WolfTV embed page was not found", {
+        type: kind,
+        id: tmdbId,
+        status: 404,
+      });
+      json(res, 200, { ok: false, code: "no-source", error: "WolfTV has no stream for this title" });
+      return;
+    }
+    logWarn("wolftv", "WolfTV embed page request failed", {
+      type: kind,
+      id: tmdbId,
+      status: error?.status,
+      message: error?.message,
+    });
+    json(res, 200, { ok: false, code: "upstream", error: "WolfTV source host unreachable" });
+    return;
+  }
+
+  const token = wolftvExtractToken(html);
+  if (!token) {
+    logWarn("wolftv", "WolfTV embed page carried no token", {
+      type: kind,
+      id: tmdbId,
+      elapsedMs: Date.now() - startedAt,
+      body: String(html || "").slice(0, 200),
+    });
+    json(res, 200, { ok: false, code: "upstream", error: "WolfTV source host unreachable" });
+    return;
+  }
+
+  let payload = null;
+  let resolveError = null;
+  let notFound = false;
+  for (const origin of [WOLFTV_ORIGIN, WOLFTV_MIRROR_ORIGIN]) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    try {
+      const text = await fetchUpstream(
+        wolftvResolveUrl(origin, { kind, tmdbId, season, episode }),
+        {
+          timeoutMs: Math.max(1, Math.min(WOLFTV_RESOLVE_TIMEOUT_MS, remaining)),
+          referer: wolftvOriginReferer(origin),
+          extraHeaders: wolftvApiHeaders(token, origin),
+        },
+      );
+      payload = JSON.parse(text);
+      resolveError = null;
+      break;
+    } catch (error) {
+      resolveError = error;
+      if (error?.status === 404) {
+        notFound = true;
+        break;
+      }
+      logWarn("wolftv", "WolfTV resolve request failed", {
+        type: kind,
+        id: tmdbId,
+        host: origin,
+        status: error?.status,
+        message: error?.message,
+      });
+    }
+  }
+  if (!payload) {
+    logWarn("wolftv", "WolfTV resolve unavailable", {
+      type: kind,
+      id: tmdbId,
+      status: resolveError?.status,
+      message: resolveError?.message,
+    });
+    json(res, 200, {
+      ok: false,
+      code: notFound ? "no-source" : "upstream",
+      error: notFound ? "WolfTV has no stream for this title" : "WolfTV source host unreachable",
+    });
+    return;
+  }
+
+  const stream = payload && typeof payload === "object" ? payload.stream : null;
+  if (!stream || typeof stream !== "object") {
+    logWarn("wolftv", "WolfTV resolve returned no stream", {
+      type: kind,
+      id: tmdbId,
+      elapsedMs: Date.now() - startedAt,
+    });
+    json(res, 200, { ok: false, code: "no-source", error: "WolfTV has no stream for this title" });
+    return;
+  }
+
+  const hlsSources = wolftvHlsSources(stream);
+  if (!hlsSources.length) {
+    logWarn("wolftv", "WolfTV resolve returned no HLS sources", {
+      type: kind,
+      id: tmdbId,
+      sources: Array.isArray(stream.sources) ? stream.sources.length : 0,
+    });
+    json(res, 200, { ok: false, code: "no-source", error: "WolfTV has no stream for this title" });
+    return;
+  }
+
+  const mainSource =
+    hlsSources.find(
+      (source) =>
+        !wolftvIs4kSource(source) && String(source.quality || "").toLowerCase() === "auto",
+    ) ||
+    hlsSources.find((source) => !wolftvIs4kSource(source)) ||
+    hlsSources[0];
+  const uhdSource = hlsSources.find((source) => wolftvIs4kSource(source) && source !== mainSource) || null;
+  const wants4k = requestedHeight >= 2000 && Boolean(uhdSource);
+  const entry = wants4k ? uhdSource : mainSource;
+
+  // The main source carries the multi-language AUDIO group; the separate 4K
+  // source is muxed audio. Expose both only when a 4K source actually exists
+  // (the player shows the Source Stream picker once there are >1 choices).
+  const mainHeight = wolftvMainHeight(mainSource);
+  const sourceVariants = uhdSource
+    ? [
+        { height: mainHeight, label: "Multi-audio" },
+        { height: 2160, label: "Muxed audio" },
+      ]
+    : [];
+
+  let masterText;
+  try {
+    masterText = await wolftvMasterFor(entry, deadline);
+  } catch (error) {
+    logWarn("wolftv", "WolfTV master playlist unusable", {
+      type: kind,
+      id: tmdbId,
+      quality: entry.quality || "",
+      message: error?.message,
+    });
+    json(res, 200, { ok: false, code: "upstream", error: "WolfTV stream host unreachable" });
+    return;
+  }
+
+  const variants = parseMasterPlaylist(masterText, entry.url);
+  for (const source of hlsSources) issueHost(source.url);
+  issueHost(entry.url);
+  issueHostsInText(masterText);
+
+  logInfo("wolftv", "WolfTV source resolved", {
+    type: kind,
+    id: tmdbId,
+    backend: String(stream.server || ""),
+    sourceQuality: String(entry.quality || ""),
+    variants: variants.length,
+    sourceVariants: sourceVariants.length,
+    elapsedMs: Date.now() - startedAt,
+  });
+
+  json(res, 200, {
+    ok: true,
+    source: {
+      kind: "hls",
+      url: entry.url,
+      refUrl: WOLFTV_REFERER,
+      multiLevelMaster: true,
+    },
+    variants,
+    audioTracks: [],
+    subtitles: [],
+    sourceVariants,
+    server: "wolftv",
+    provider: "WolfTV",
+    backend: String(stream.server || ""),
+  });
+}
+
 /* ── RIVO backend availability ─────────────────────────────────────────
    "Which RIVO backend can actually play THIS episode?" The cloud picker needs
    that answer for ONE title, not a resolve per backend on the client: Server 1
@@ -1375,6 +1731,9 @@ export default async function handler(req, res) {
         return;
       case "resolveKoddo":
         await handleResolveKoddo(body, res);
+        return;
+      case "resolveWolfTV":
+        await handleResolveWolfTV(body, res);
         return;
       case "availability":
         await handleAvailability(body, res);

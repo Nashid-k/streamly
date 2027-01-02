@@ -6,18 +6,19 @@
    Measured cold across the pre-2027 multi-provider roster, no single row was
    fastest across the board — one row won some titles while another won
    others, so "always start at row N" cannot be the answer. What IS reliably
-   true is that a serial walk pays for the loser. (Today the roster has two
-   rows — Server 1 RIVO and Server 2 Koddo — and Server 1 always starts.)
+   true is that a serial walk pays for the loser. (The live roster has three
+   rows — Server 1 RIVO, Server 2 Koddo and Server 3 WolfTV — and Server 1
+   always starts.)
 
    This engine hedges instead: it starts the preferred row immediately and, if
    that row has not SETTLED after `hedgeMs`, starts the next one alongside it.
    The first success wins and every other attempt is aborted, so a slow or
    missing row costs at most the hedge delay instead of its full timeout.
 
-   It is deliberately small and provider-agnostic: it knows nothing about RIVO
-   or Koddo, only that a row is `{ key, label, resolve }` and that `resolve`
-   returns a payload or throws. A failure with `code: "no-source"` is a normal
-   race outcome, not an abort. */
+   It is deliberately small and provider-agnostic: it knows nothing about RIVO,
+   Koddo or WolfTV, only that a row is `{ key, label, resolve }` and that
+   `resolve` returns a payload or throws. A failure with `code: "no-source"` is
+   a normal race outcome, not an abort. */
 
 /* How long the preferred row gets on its own before the backstop joins.
    Deliberately ABOVE every healthy cold resolve measured (1.0-3.1 s) and well

@@ -6,7 +6,8 @@
 // the RESOLVE contract: one method per server, every one normalizing to
 // `{ source, variants, audioTracks }` so the player treats providers uniformly.
 //
-// Only two server rows remain: Server 1 (RIVO) and Server 2 (Koddo).
+// The live roster is three rows: Server 1 (RIVO), Server 2 (Koddo) and
+// Server 3 (WolfTV over VidBolt).
 //
 // Renamed from downloadService.js (2026-10-07): the browser download
 // (save-to-disk) flow it once also served was removed — buildManifest /
@@ -98,6 +99,25 @@ function koddoResolveKey({ type, id, season, episode }) {
   return ["koddo", type === "tv" ? "tv" : "movie", String(id || ""), season || "", episode || ""].join("|");
 }
 
+/* WolfTV/VidBolt resolve cache — sourceHeight is part of the key because the
+   4K master is a different source URL (the provider's token, freshUntil, is
+   short, so this cache stays at the same 60s TTL as RIVO). */
+const WOLFTV_RESOLVE_TTL_MS = 60_000;
+const WOLFTV_RESOLVE_CACHE_MAX = 40;
+const resolveWolfTVCache = new Map(); // key -> { at, promise }
+
+function wolfTvResolveKey({ type, id, season, episode, sourceHeight }) {
+  const height = Number(sourceHeight) > 0 ? Number(sourceHeight) : 0;
+  return [
+    "wolftv",
+    type === "tv" ? "tv" : "movie",
+    String(id || ""),
+    season || "",
+    episode || "",
+    height ? `source:${height}` : "",
+  ].join("|");
+}
+
 function rivoResolveKey({ type, id, season, episode, server, sourceHeight, originalLanguage }) {
   return [
     type === "tv" ? "tv" : "movie",
@@ -121,6 +141,13 @@ export function hasFreshResolve(args = {}, rowKey) {
   if (rowKey === "koddo-1") {
     const hit = resolveKoddoCache.get(koddoResolveKey({ ...args, type: kind }));
     return Boolean(hit && now - hit.at < RESOLVE_TTL_MS);
+  }
+  if (rowKey === "wolftv-1") {
+    const prefix = `wolftv|${kind}|${String(args.id || "")}|${args.season || ""}|${args.episode || ""}|`;
+    for (const [key, entry] of resolveWolfTVCache) {
+      if (key.startsWith(prefix) && now - entry.at < WOLFTV_RESOLVE_TTL_MS) return true;
+    }
+    return false;
   }
   // RIVO: any fresh entry for this title/episode (the key embeds the chosen
   // backend, source-height pin and original-language tag).
@@ -266,6 +293,61 @@ export const streamResolve = {
     resolveKoddoCache.set(key, { at: Date.now(), promise: run });
     while (resolveKoddoCache.size > KODDO_RESOLVE_CACHE_MAX) {
       resolveKoddoCache.delete(resolveKoddoCache.keys().next().value);
+    }
+    return run;
+  },
+
+  /** Resolve the WolfTV row (action "resolveWolfTV"). WolfTV's play page embeds
+      VidBolt as its only playback server. The handler reads the embed page's
+      short-lived `window.__vbTok`, calls VidBolt's `/api/resolve` with it, and
+      returns the main multi-audio HLS master (in-manifest AUDIO group, handled
+      by hls.js) plus a `sourceVariants` entry for the separate 4K master when
+      the provider lists one. A `sourceHeight` of 2160 selects that 4K source;
+      any other value (or 0) selects the main multi-audio master. `backend` is
+      VidBolt's serving node (orion/atlas/…). */
+  resolveWolfTV({ type, id, season, episode, sourceHeight }, { signal, bypass } = {}) {
+    const kind = type === "tv" ? "tv" : "movie";
+    const key = wolfTvResolveKey({ type: kind, id, season, episode, sourceHeight });
+    if (!bypass) {
+      const hit = resolveWolfTVCache.get(key);
+      if (hit && Date.now() - hit.at < WOLFTV_RESOLVE_TTL_MS) return hit.promise;
+      if (hit) resolveWolfTVCache.delete(key);
+    }
+
+    const run = (async () => {
+      const body = { action: "resolveWolfTV", type: kind, id: String(id || "") };
+      if (kind === "tv") {
+        if (season != null) body.season = String(season);
+        if (episode != null) body.episode = String(episode);
+      }
+      if (Number(sourceHeight) > 0) body.sourceHeight = Number(sourceHeight);
+      const data = await post(body, { signal });
+      const resolved = this.normalizeResolved(data);
+      resolved.server = data.server;
+      resolved.backend = data.backend || "";
+      resolved.subtitles = Array.isArray(data.subtitles) ? data.subtitles : [];
+      logInfo(
+        "stream",
+        `Resolved ${resolved.variants.length} WolfTV variant(s) via ${data.backend || "VidBolt"}`,
+        {
+          type: kind,
+          id,
+          backend: data.backend || null,
+          sourceHeight: Number(sourceHeight) || 0,
+          variants: resolved.variants.map((v) => v.label),
+          sourceVariants: resolved.sourceVariants.map((v) => v.label),
+        },
+      );
+      return resolved;
+    })();
+
+    run.catch(() => {
+      const current = resolveWolfTVCache.get(key);
+      if (current && current.promise === run) resolveWolfTVCache.delete(key);
+    });
+    resolveWolfTVCache.set(key, { at: Date.now(), promise: run });
+    while (resolveWolfTVCache.size > WOLFTV_RESOLVE_CACHE_MAX) {
+      resolveWolfTVCache.delete(resolveWolfTVCache.keys().next().value);
     }
     return run;
   },

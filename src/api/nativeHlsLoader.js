@@ -84,19 +84,22 @@ let relayStreak = 0;
 let lastRelayAt = 0;
 const RELAY_STREAK_GAP_MS = 10 * 1000;
 
-/* Hosts whose CDN gates on the owning player's referer (VidCore family): a bare
-   browser fetch 403s and a probe burst trips their WAF. Relay-only by
-   construction — the relay supplies the referer. */
-/* VidCore rotates its segment CDN, and every host seen so far gates on the
-   owning player's referer (rotation-4 hosts gate on the browser's Origin —
-   verified live: bare probe with an Origin header 403s, header-less 206s —
-   which still burns a doomed direct probe + risks a WAF trip). Keep this list
-   current when a new family 403s.
+/* Hosts whose CDN gates on the owning player's referer: a bare browser fetch
+   fails and a probe burst trips their WAF. Relay-only by construction — the
+   relay supplies the referer.
+   · WolfTV/VidBolt (`vidbolt.cymru`): both `api.vidbolt.cymru` (manifests) and
+     `img.vidbolt.cymru` (segments/init) only answer with
+     `Referer: https://vidbolt.st/`. Without it they answer 404.
+   · VidCore family: 403s without the owning player's referer (rotation-4 even
+     gates on the browser's Origin — verified live: bare probe with an Origin
+     header 403s, header-less 206s — which still burns a doomed direct probe +
+     risks a WAF trip). Keep this list current when a new family gates.
    Rotation-5 (`cleartrail.top`, movie + TV segments) is deliberately NOT here:
    verified live it serves `ACAO: *` + `206` on a BARE range probe, direct and
    through the relay alike, so gating it would push free direct bytes onto the
    relay/Vercel for nothing. Re-probe before ever adding a rotation-5+ host. */
 const REFERER_GATED_HOST_SUFFIXES = [
+  "vidbolt.cymru",
   "quietridge.top",
   "palehive.top",
   "grandpearl.top",

@@ -354,7 +354,7 @@ export const en = {
       serverOrderDesc:
         "Playback always starts at Server 1. Drag the handle to set which server plays next when Server 1 has no stream for a title — the same order sorts the player's Servers menu.",
       liveNote:
-        "Server 1 carries alternate audio tracks; the other servers play the original mix. A server with no stream hands over to the next automatically.",
+        "Server 1 and Server 3 carry alternate audio tracks; Server 2 plays the original mix. A server with no stream hands over to the next automatically.",
       resetOrder: "Reset Server Order",
       resetOrderToast: "Server priority reset to factory default.",
       dragToReorder: "Reorder server, priority {n}",

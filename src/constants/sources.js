@@ -31,18 +31,19 @@ import { getRivoServer, RIVO_SUBSERVERS } from "./rivoServers";
 import { logDebug } from "../utils/debugLogger";
 
 /* Order matters twice over: it is the display number AND the auto-rotation
-   order. The roster is intentionally just TWO rows:
+   order. The roster is THREE rows:
 
      Server 1 — RIVO (rivo.st / f.rivo.st): one master PER LANGUAGE for the
                 Audio menu, with RIVO's four backends behind the cloud picker.
      Server 2 — Koddo (koddo.to -> vidnest embed): relay-only HLS master with
                 its own audio renditions.
+     Server 3 — WolfTV (wolftv.st -> VidBolt embed): HLS master with an
+                in-manifest multi-audio group and a separate 4K source choice.
 
    ZXC/VIDSTUCK (old Server 2/3) and Daoban (old Server 4) were removed on
    2027-01-01 together with their sub-servers: the ZXC mint contract kept
    drifting and no measured title exposed alternate audio, and Daoban only ever
-   served progressive MP4 with no alternate audio. Keeping only RIVO and Koddo
-   leaves one multi-audio HLS row and one reliable fallback. */
+   served progressive MP4 with no alternate audio. */
 export const PLAYER_SOURCES = [
   /* Server 1 is RIVO's umbrella row (rivo.st / f.rivo.st). Its library can
      serve one master PER LANGUAGE for the Audio menu, while some live siblings
@@ -59,7 +60,7 @@ export const PLAYER_SOURCES = [
        `/api/servers?v=7` and tries the provider's own live ids before the
        aggregate source; a real RIVO outage must surface as a no-source on
        Server 1, not as a different provider. The no-pick AUTO_SOURCE path
-       keeps its own documented Server 1 → Server 2 (Koddo) fallback. */
+       keeps its own documented fallback through the remaining rows. */
     // Which of RIVO's four backends (Oracle/Phoenix/Kraken/Titan) answers is
     // chosen in the cloud picker (`constants/rivoServers.js`). Sent as `server`,
     // so the named backend is tried first and the provider's own live roster
@@ -82,6 +83,20 @@ export const PLAYER_SOURCES = [
     server: "koddo",
     resolve: (a, o) => streamResolve.resolveKoddo(a, o),
   },
+
+  /* WolfTV: its play page embeds VidBolt as the only playback server. The
+     handler reads the embed's short-lived token, resolves VidBolt's
+     `/api/resolve`, and returns the main multi-audio HLS master plus the
+     separate 4K master as a Source Stream option when the provider lists one.
+     No sub-server picker: the VidBolt node is echoed in `backend` for logs. */
+  {
+    key: "wolftv-1",
+    label: "Server 3",
+    tag: "Up to 4K · Multi-audio",
+    provider: "WolfTV",
+    server: "wolftv",
+    resolve: (a, o) => streamResolve.resolveWolfTV(a, o),
+  },
 ];
 
 
@@ -98,7 +113,7 @@ export const AUTO_SOURCE = {
   key: "__auto__",
   label: "Auto",
   tag: "Best available",
-  provider: "RIVO → Koddo auto",
+  provider: "RIVO → Koddo → WolfTV auto",
   fallbackSources: PLAYER_SOURCES,
   /* Playback always OPENS on Server 1. The old fast-start race asked a
      remembered row and Server 2 beside Server 1 and let whichever answered

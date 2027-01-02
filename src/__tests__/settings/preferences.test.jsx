@@ -256,18 +256,18 @@ describe("preferences side effects", () => {
 });
 
 describe("server order migration", () => {
-  it("renames legacy labels and drops retired suffixed rows without moving survivors", () => {
+  it("renames legacy labels without moving survivors", () => {
     localStorage.setItem(
       "setting-serverOrder",
       JSON.stringify(["Nebula", "Server 3 (HD)", "Lisbon"]),
     );
     renderStore();
 
-    // Nebula -> Server 2 (Koddo), retired Server 3 is dropped,
+    // Nebula -> Server 2 (Koddo), Server 3 (HD) -> Server 3 (WolfTV),
     // Lisbon -> Server 1 (RIVO), preserving the saved priority order.
-    expect(screen.getByTestId("order")).toHaveTextContent("Server 2 | Server 1");
+    expect(screen.getByTestId("order")).toHaveTextContent("Server 2 | Server 3 | Server 1");
     expect(localStorage.getItem("setting-serverOrder")).toBe(
-      JSON.stringify(["Server 2", "Server 1"]),
+      JSON.stringify(["Server 2", "Server 3", "Server 1"]),
     );
   });
 

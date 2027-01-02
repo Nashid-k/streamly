@@ -376,7 +376,7 @@ export function SettingsPopup({
                 <ScrollTrack scrollKey={`source-q-${sourceHeight}`}>
                   <OptionRow
                     groupId="source-quality"
-                    selected={sourceHeight == null}
+                    selected={!sourceHeight}
                     onSelect={() => onPickSourceQuality?.(null)}
                     label="Auto"
                     meta="Provider"

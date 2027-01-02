@@ -40,10 +40,33 @@ describe("AUTO_SOURCE start order", () => {
       source: { url: "https://server2.test/master.m3u8" },
       variants: [],
     });
+    const wolf = vi.spyOn(streamResolve, "resolveWolfTV").mockResolvedValue({
+      ok: true,
+      server: "wolftv",
+      source: { url: "https://server3.test/master.m3u8" },
+      variants: [],
+    });
 
     const result = await AUTO_SOURCE.resolve(args, {});
 
     expect(result.server).toBe("koddo");
+    expect(wolf).not.toHaveBeenCalled();
+  });
+
+  it("falls through to Server 3 WolfTV when Server 1 and Server 2 both fail", async () => {
+    const missing = Object.assign(new Error("no source"), { code: "no-source" });
+    vi.spyOn(streamResolve, "resolveRivo").mockRejectedValue(missing);
+    vi.spyOn(streamResolve, "resolveKoddo").mockRejectedValue(missing);
+    vi.spyOn(streamResolve, "resolveWolfTV").mockResolvedValue({
+      ok: true,
+      server: "wolftv",
+      source: { url: "https://server3.test/master.m3u8" },
+      variants: [],
+    });
+
+    const result = await AUTO_SOURCE.resolve(args, {});
+
+    expect(result.server).toBe("wolftv");
   });
 
   it("a start-only (warm) resolve never falls through to a later row", async () => {

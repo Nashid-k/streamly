@@ -182,20 +182,21 @@ streams below. Email: SMTP over `server/mailer.js` (Nodemailer transport),
 driven by `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS` + `SITE_URL` for the
 link.
 
-### Native playback providers — two rows, frozen roster
+### Native playback providers — three rows, frozen roster
 
-`src/constants/sources.js` is the single ordered catalogue. As of 2027-01-01 it
-contains exactly two rows; ZXC/VIDSTUCK (old Server 2/3) and Daoban (old
-Server 4) — including all their sub-servers, resolvers, client constants,
-`skipProviderSource.js`, `server/dashToHls.js` and the Apps Script relay — are
-removed. Their retired actions (`resolvezxc`, `zxcintro`, `resolvedaoban`,
-`capabilities`) answer the handler's clean 400 bad-action; `streamHandler`
-tests pin that fence.
+`src/constants/sources.js` is the single ordered catalogue. As of 2027-01-02 it
+contains exactly three rows (Server 1 RIVO, Server 2 Koddo, Server 3 WolfTV);
+ZXC/VIDSTUCK (old Server 2/3) and Daoban (old Server 4) — including all their
+sub-servers, resolvers, client constants, `skipProviderSource.js`,
+`server/dashToHls.js` and the Apps Script relay — are removed. Their retired
+actions (`resolvezxc`, `zxcintro`, `resolvedaoban`, `capabilities`) answer the
+handler's clean 400 bad-action; `streamHandler` tests pin that fence.
 
 | Row | Provider key | Resolver | Notes |
 | --- | --- | --- | --- |
 | Server 1 | `rivo-1` | `resolveRivo` | RIVO (`rivo.st` / `f.rivo.st`); full HLS master per language, `variants` ladder, `audioTracks`; four backend nodes behind the Cloud picker (`src/constants/rivoServers.js`, session-only state). Tag: "Up to 4K · Multi-audio · 4 backends". |
 | Server 2 | `koddo-1` | `resolveKoddo` | Koddo (`koddo.to` → vidnest embed API); relay-only HLS master from `primesrc` then `primesrc-prem`, source `audioTracks` extracted from `#EXT-X-MEDIA:TYPE=AUDIO`; no sub-server picker. Tag: "HLS · Original audio". |
+| Server 3 | `wolftv-1` | `resolveWolfTV` | WolfTV (`wolftv.st` → VidBolt embed at `vidbolt.st`); multi-audio main HLS master (in-manifest `#EXT-X-MEDIA:TYPE=AUDIO` group handled by hls.js) plus an optional separate 4K master exposed through `sourceVariants` (Source Stream picker re-resolves with `sourceHeight: 2160`); no sub-server picker; `.xyz` API mirror fallback. Tag: "Up to 4K · Multi-audio". |
 
 **RIVO (`resolveRivo`).** `api/stream.js` follows the provider player's own
 order: ask the requested backend first (Server 1 defaults to `server=1`, or the
@@ -225,9 +226,33 @@ under its own key space in `streamResolve.js`. (Upstream vidnest backends can
 still answer 502 for a title; that surfaces as a clean no-source, not a client
 failure. Aakasamlo Oka Tara `1322273` was one such upstream 502.)
 
+**WolfTV (`resolveWolfTV`).** WolfTV's play page embeds VidBolt as its sole
+playback server (`https://vidbolt.st/{movie/<tmdb>|tv/<tmdb>/<season>/<episode>}?theme=E2B65C&autoPlay=true`).
+`handleResolveWolfTV` fetches that embed page with iframe navigation headers and
+a `https://wolftv.st/` referer to read the short-lived `window.__vbTok`, then
+calls VidBolt's `/api/resolve?type=…&id=…&hevc=0` (TV adds season/episode) with
+the token, `https://vidbolt.st/` referer/origin and browser-shaped fetch
+metadata. A failed primary resolve retries the live `https://vidbolt.xyz` API
+mirror (embed pages on `.xyz` are 404; the token minted by `.st` works there).
+The response's `sources[0]` is the main HLS source with its master playlist
+inline (multi-language AUDIO group + subtitle groups), while `sources[1]` may
+be a separate 4K master (`quality: "4K"`, `separate: true`, muxed audio) that
+must be fetched with the VidBolt referer. The handler parses the chosen
+master's ladder, issues its hosts, and returns the standard envelope with
+`refUrl: "https://vidbolt.st/"`, `audioTracks: []` (in-manifest audio is
+handled by hls.js), `subtitles: []`, and — when a 4K source exists —
+`sourceVariants` listing the main provider quality (e.g. 720p movie / 1080p TV,
+label "Multi-audio") and 2160p ("Muxed audio") consistently on every resolve so
+the player's Source Stream picker stays populated. The stream CDN hosts
+(`api.vidbolt.cymru` manifests, `img.vidbolt.cymru` segments/init) answer only
+with `Referer: https://vidbolt.st/` (without it they 404), so `vidbolt.cymru`
+is in `nativeHlsLoader`'s `REFERER_GATED_HOST_SUFFIXES` and always relays with
+the source `refUrl`. The client caches WolfTV under its own key space in
+`streamResolve.js` (60s TTL, key includes `sourceHeight`).
+
 **Handler contract (`api/stream.js`).** Active actions are `resolveRivo`,
-`resolveKoddo`, `availability`, `playlist` and `segment`; everything else is
-rejected with 400. `playlist`/`segment` are not an open proxy: the issued-host
+`resolveKoddo`, `resolveWolfTV`, `availability`, `playlist` and `segment`;
+everything else is rejected with 400. `playlist`/`segment` are not an open proxy: the issued-host
 registry admits only registrable domains/exact hosts minted by a provider
 resolve (plus the trusted `b-cdn.net` root), refreshed by successful relays for
 a bounded TTL, with `MULTI_LABEL_PUBLIC_SUFFIXES` so shared platforms such as
@@ -242,8 +267,9 @@ logic, `handlePlaylist`, `handleSegment`) are retained and covered by
 **Auto path and resolution caches.** No-pick playback uses `AUTO_SOURCE` from
 `src/constants/sources.js`: Server 1 RIVO always starts alone
 (`resolveRivo` with the session backend); only after Server 1 fails does
-`raceSources` (`src/api/fastStartEngine.js`) race the remaining row(s), with
-Koddo as the fallback. Details-page warm prefetch (`warmResolve.js`) is
+`raceSources` (`src/api/fastStartEngine.js`) race the remaining rows (Koddo
+and WolfTV, with the viewer's saved order steering the fallback). Details-page
+warm prefetch (`warmResolve.js`) is
 `startOnly`: it warms only Server 1, so a fallback can never become the start
 of a later play. Opening the Servers sheet runs `prefetchSources`, skipping
 already-fresh keys and capping concurrency; `streamResolve` caches promise
@@ -295,8 +321,9 @@ Auto restores `hls.nextLevel = -1`; non-master auto upgrades ride
 config key is a real hls.js option; `streamTuning.test.js` covers the
 bandwidth picker.
 
-**Audio and subtitles.** RIVO language siblings and Koddo `#EXT-X-MEDIA` audio
-renditions surface in the Audio menu. A sibling dub is its own manifest; a
+**Audio and subtitles.** RIVO language siblings, Koddo `#EXT-X-MEDIA` audio
+renditions, and WolfTV's in-manifest HLS AUDIO group surface in the Audio
+menu. A sibling dub is its own manifest; a
 quality pick while a multi-rung dub is active uses that manifest's ladder
 (`useQualitySwitch.js`), while a single-rung dub refuses with a visible note.
 Audio switches probe the target, auto-resume inside the activation window, and

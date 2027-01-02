@@ -138,6 +138,17 @@ describe("isRefererGated", () => {
     // gate on the browser's Origin header — a bare probe with Origin 403s.
     expect(isRefererGated("https://cybergate.top/vd/x/init-s1080p-v1-a1.mp4")).toBe(true);
     expect(isRefererGated("https://lightgrove.top/vd/x/seg-1-s1080p-v1-a1.m4s")).toBe(true);
+  });
+
+  it("flags WolfTV/VidBolt's referer-gated manifest and segment hosts", () => {
+    expect(
+      isRefererGated("https://api.vidbolt.cymru/p/tok/d/06/movies/30/911430/v/main/master.m3u8"),
+    ).toBe(true);
+    expect(
+      isRefererGated("https://img.vidbolt.cymru/d/06/movies/30/911430/v/main/720p/seg-1.png"),
+    ).toBe(true);
+    expect(isRefererGated("https://vidbolt.cymru/p/tok/master.m3u8")).toBe(true);
+    expect(isRefererGated("https://vidbolt.xyz/api/resolve")).toBe(false);
   });  it("refuses transport calls with no target URL instead of ?url=undefined at the worker", async () => {
     // A per-quality source missing its variant uri used to reach the worker as
     // ?url=undefined (500 + CORS noise). The loader must fail via onError with

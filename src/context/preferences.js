@@ -28,8 +28,9 @@ export const LEGACY_SERVER_NAME_MAP = Object.freeze({
 });
 
 /* Drop rows whose server has been RETIRED. Labels are reused as the roster
-   rotates (the live two-row roster is Server 1 RIVO and Server 2 Koddo since
-   2027-01-01), so the comparison is against the LIVE catalogue only. A returning visitor's saved order can still name a removed
+   rotates (the live roster is Server 1 RIVO, Server 2 Koddo and Server 3
+   WolfTV since 2027-01-02), so the comparison is against the LIVE catalogue
+   only. A returning visitor's saved order can still name a removed
    row, and a dead row in the Servers drag list is a promise the player will
    never keep — which is exactly why the legacy map above is still allowed to
    point at a retired label and let THIS filter drop it, rather than silently

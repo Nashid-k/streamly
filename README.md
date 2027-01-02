@@ -130,17 +130,21 @@ VITE_SITE_URL=https://your-project.vercel.app
    `isSeries`), then lives in the **React Query** cache
    (`src/queryClient.js`).
 4. **Playback:** titles play through the native player and the same-origin
-   `/api/stream` resolver. The server catalogue has **two** selectable rows:
+   `/api/stream` resolver. The server catalogue has **three** selectable rows:
    **Server 1 (RIVO)** for HLS with source-provided alternate audio and its
-   four-backend Cloud sub-server picker, and **Server 2 (Koddo)** for the
+   four-backend Cloud sub-server picker, **Server 2 (Koddo)** for the
    vidnest HLS that Koddo's own client builds from a TMDB id (its native
    player is Turnstile-gated, so the server uses the public vidnest backends
-   that answer without a browser gate; it has no sub-server picker). The old
+   that answer without a browser gate; it has no sub-server picker), and
+   **Server 3 (WolfTV)** for the VidBolt HLS embed behind WolfTV's play page
+   (multi-audio master with an in-manifest audio group, plus a separate 4K
+   master exposed as a Source Stream choice; no sub-server picker). The old
    ZXC/VIDSTUCK and Daoban rows, their sub-servers and their resolvers were
-   removed on 2027-01-01. Auto playback always opens Server 1 RIVO and only
-   falls back to Server 2 Koddo when Server 1 fails. Availability and
+   removed on 2027-01-01. Auto playback always opens Server 1 RIVO and falls
+   back through the remaining rows (Server 2 Koddo, Server 3 WolfTV) when
+   Server 1 fails. Availability and
    capabilities are title/episode dependent; quality and audio labels are
-   descriptive rather than guarantees. Viewers can re-order the two rows in
+   descriptive rather than guarantees. Viewers can re-order the three rows in
    Settings → Server Order. The quality engine seeds ABR from the connection
    and remembered provider throughput (up to 120 Mbps) and can open/upgrade to
    4K when bandwidth allows; subtitle sizes are S/M/L/XL with the former XL
@@ -270,7 +274,7 @@ src/
 
 ### `NativePlayerView` & `ApplePlayerShell`
 - Liquid Glass Apple-TV chrome (`src/components/player/apple/`, `src/styles/apple-player.css`);
-  play/pause, volume popover, Server 1 RIVO Cloud backends, `Subtitles` (`S/M/L/XL` + color/bg, former XL = M),
+  play/pause, volume popover, Server 1 RIVO Cloud backends, Source Stream picker for WolfTV's 4K master, `Subtitles` (`S/M/L/XL` + color/bg, former XL = M),
   `Audio`, `Settings` (`Quality`, `Source`, `Playback Control`, `Player Appearance`), `Episodes`
 - HLS streaming through hls.js with the manifest relay + warm sibling servers + embed fallback
 - Touch gestures, hold-to-2×, skip intro/outro pills, resume card, Up Next countdown, Still Watching
@@ -329,7 +333,7 @@ import { usePreferences } from '../context/preferences';
 
 const {
   theme,            // "default" | "emerald" | "amethyst" | "ocean" | "crimson" | "solar"
-  serverOrder,      // ordered Server 1 / Server 2 row labels
+  serverOrder,      // ordered Server 1 / Server 2 / Server 3 row labels
   subtitleFont, subtitleSize, subtitleColor, subtitleBgBlur,
   setPreference,    // (key, value) => void — persists to localStorage
 } = usePreferences();

@@ -36,6 +36,7 @@ import {
   sourceByKey,
 } from "../constants/sources";
 import { streamResolve } from "../api/streamResolve";
+import { raceSources } from "../api/fastStartEngine";
 import {
   getSkipIntroTarget,
   getSkipIntroEnd,
@@ -302,13 +303,16 @@ export default function NativePlayerView({
        the FALLBACK (what plays when Server 1 has no source for the title) and
        the menu row order — never the start. */
     const next = orderedSources.find((s) => s.key !== DEFAULT_SOURCE_KEY);
-    // When that fallback IS the row AUTO_SOURCE itself falls back to
+    // When that fallback IS the row AUTO_SOURCE itself falls back to first
     // (Server 2 = Koddo), the behavior is byte-identical to AUTO_SOURCE:
     // return ITS object identity so the details-page warm token stays
     // consumable — takeWarmResolve compares `autoDef === AUTO_SOURCE`, and a
     // look-alike object would silently break the handover and add 2–5s to
-    // every cold start.
+    // every cold start. A saved order that puts Server 3 (WolfTV) ahead of
+    // Koddo still gets the custom fallback wrapper, now racing every ordered
+    // non-default row (WolfTV, then Koddo) instead of only the first.
     if (!next || next.key === "koddo-1") return AUTO_SOURCE;
+    const fallbackRows = orderedSources.filter((s) => s.key !== DEFAULT_SOURCE_KEY);
     return {
       key: AUTO_SOURCE.key,
       label: AUTO_SOURCE.label,
@@ -321,7 +325,9 @@ export default function NativePlayerView({
           return { ...rivo, server: rivo.server || "1" };
         } catch (error) {
           if (error?.name === "AbortError") throw error;
-          return next.resolve(a, o);
+          if (!fallbackRows.length) throw error;
+          const { def, result } = await raceSources(fallbackRows, a, o);
+          return { ...result, server: result.server || def.server };
         }
       },
     };
