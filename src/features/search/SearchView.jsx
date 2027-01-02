@@ -20,7 +20,7 @@ import {
 } from "../../tvos/services/tmdb";
 import { buildPersonHref, buildProviderHref } from "../../constants/routes";
 import { EASE_EDITORIAL, SPRING_SNAPPY, staggerFast, scaleInItem } from "../../design-system/motion";
-import { Button, Kbd, MediaCard, PageBanner, ProviderIcon, SkeletonGrid } from "../../ui";
+import { BentoSpotlight, Button, Kbd, MediaCard, PageBanner, ProviderIcon, SkeletonGrid } from "../../ui";
 import { logWarn } from "../../utils/debugLogger";
 
 const CATEGORIES = [
@@ -483,6 +483,17 @@ export function SearchView({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.26, ease: EASE_EDITORIAL }}
           >
+            {trending.length >= 3 && (
+              <div className="st-search-bento-wrap">
+                <BentoSpotlight
+                  title="Trending Spotlight"
+                  items={trending.slice(0, 3)}
+                  onSelect={onSelectTitle}
+                  onPlay={onPlayTitle}
+                />
+              </div>
+            )}
+
             <div className="st-search-section-head">
               <h2 className="st-shelf-title" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                 <Flame size={18} style={{ color: "var(--st-accent)" }} aria-hidden="true" />
@@ -492,7 +503,7 @@ export function SearchView({
             </div>
             {trending.length > 0 ? (
               <div className="st-media-grid">
-                {trending.map((item) => (
+                {(trending.length >= 3 ? trending.slice(3) : trending).map((item) => (
                   <MediaCard
                     key={`${item.mediaType}-${item.tmdbId}`}
                     item={item}

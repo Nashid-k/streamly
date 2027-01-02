@@ -15,6 +15,7 @@ import {
   ContentDrawer,
   EpisodeLibraryOverlay,
   PausePreviewOverlay,
+  ShortcutsModal,
   SubtitleBanner,
   TopBar,
   TransportBar,
@@ -292,6 +293,7 @@ export default function ApplePlayerShell(props) {
   const [activeTab, setActiveTab] = useState(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [cloudOpen, setCloudOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [settingsPage, setSettingsPage] = useState("root");
   const [pausePreview, setPausePreview] = useState(false);
   const [pausePreviewDelay, setPausePreviewDelay] = useState(5);
@@ -558,6 +560,7 @@ export default function ApplePlayerShell(props) {
   const closeTransient = useCallback(() => {
     setActiveTab(null);
     setCloudOpen(false);
+    setShortcutsOpen(false);
     setSettingsPage("root");
     setPauseTick((t) => t + 1);
     if (panel) setPanel?.(null);
@@ -638,6 +641,10 @@ export default function ApplePlayerShell(props) {
   }, [onForward10, skipStep, triggerDirection]);
 
   const handleBack = useCallback(() => {
+    if (shortcutsOpen) {
+      setShortcutsOpen(false);
+      return;
+    }
     if (pausePreview) {
       setPausePreview(false);
       return;
@@ -659,7 +666,26 @@ export default function ApplePlayerShell(props) {
       return;
     }
     onExitPlayer?.();
-  }, [pausePreview, cloudOpen, libraryOpen, panel, activeTab, setPanel, onExitPlayer]);
+  }, [shortcutsOpen, pausePreview, cloudOpen, libraryOpen, panel, activeTab, setPanel, onExitPlayer]);
+
+  /* Wire `?` keyboard shortcut for the quick reference modal. */
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) {
+        return;
+      }
+      if (e.key === "?") {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      } else if (e.key === "Escape" && shortcutsOpen) {
+        e.preventDefault();
+        setShortcutsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [shortcutsOpen]);
 
   /* Wire Escape back-step for `usePlayerKeyboard` without mutating refs during render. */
   useEffect(() => {
@@ -692,13 +718,18 @@ export default function ApplePlayerShell(props) {
         poke?.();
         return;
       }
+      if (shortcutsOpen) {
+        setShortcutsOpen(false);
+        poke?.();
+        return;
+      }
       if (pausePreview) {
         setPausePreview(false);
         poke?.();
       }
     };
     return undefined;
-  }, [panelBackRef, activePopup, effectiveSettingsPage, panel, cloudOpen, libraryOpen, activeTab, pausePreview, setPanel, poke]);
+  }, [panelBackRef, activePopup, effectiveSettingsPage, panel, cloudOpen, libraryOpen, activeTab, shortcutsOpen, pausePreview, setPanel, poke]);
 
   const handleTogglePopup = useCallback(
     (kind) => {
@@ -1271,35 +1302,42 @@ export default function ApplePlayerShell(props) {
               initial={{ opacity: 1 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.5, ease: LIQUID_EASE }}
-              className="ap-cold-open"
+              transition={{ duration: 0.42, ease: LIQUID_EASE }}
+              className="ap-cold-open st-cold-open"
             >
               {backdropUrl ? (
                 <img
                   src={backdropUrl}
                   alt=""
-                  className="absolute inset-0 w-full h-full object-cover opacity-35 blur-md"
+                  className="st-cold-open-bg"
                   aria-hidden="true"
                 />
               ) : null}
-              <div className="ap-cold-open-inner">
+              <div className="st-cold-open-vignette" aria-hidden="true" />
+              <div className="ap-cold-open-inner st-cold-open-inner">
                 {posterUrl ? (
                   <img
                     src={posterUrl}
                     alt={displayTitle}
-                    className="h-40 object-contain drop-shadow-2xl"
+                    className="st-cold-open-logo"
                   />
                 ) : (
-                  <h2 className="font-display text-headline-lg text-dark-on-surface">
-                    {displayTitle}
-                  </h2>
+                  <div className="st-cold-open-title-wrap">
+                    {metaLabel ? (
+                      <span className="st-cold-open-eyebrow">{metaLabel}</span>
+                    ) : null}
+                    <h2 className="st-cold-open-title">{displayTitle}</h2>
+                  </div>
                 )}
-                <div className="np-apple-loader" aria-hidden="true" />
-                {stageNote ? (
-                  <p className="font-label text-label-sm text-dark-on-surface-variant">
-                    {stageNote}
+                <div className="st-cold-open-bar" aria-hidden="true">
+                  <span className="st-cold-open-bar-fill" />
+                </div>
+                <div className="st-cold-open-status">
+                  <span className="np-apple-loader st-cold-open-spinner" aria-hidden="true" />
+                  <p className="st-cold-open-note">
+                    {stageNote || "Preparing stream…"}
                   </p>
-                ) : null}
+                </div>
               </div>
             </motion.div>
           ) : null}
@@ -1390,13 +1428,31 @@ export default function ApplePlayerShell(props) {
               title={displayTitle}
               subtitle={metaLabel}
               showTopTitle={playerMode === "embed"}
+              qualityLabel={
+                autoLevel !== false
+                  ? currentHeight
+                    ? `AUTO ${currentHeight >= 2160 ? "4K" : `${currentHeight}p`}`
+                    : "AUTO"
+                  : qualityLabel
+              }
+              audioLabel={currentAudioLabel || ""}
+              activeSourceLabel={
+                sourceRows.find((s) => s.key === effectiveSourceKey)?.label || ""
+              }
               cloudMenuOpen={cloudOpen}
               onToggleCloudMenu={() => {
+                setShortcutsOpen(false);
                 setCloudOpen((v) => {
                   const next = !v;
                   if (next) onRequestAvailability?.();
                   return next;
                 });
+              }}
+              shortcutsOpen={shortcutsOpen}
+              onToggleShortcuts={() => {
+                setCloudOpen(false);
+                setShortcutsOpen((v) => !v);
+                poke?.();
               }}
               servers={[]}
               activeServerKey={effectiveSourceKey}
@@ -1588,7 +1644,17 @@ export default function ApplePlayerShell(props) {
                   onForwardHoldStart={onForwardHoldStart}
                   onForwardHoldEnd={desktopHoldRelease}
                   onSelectTab={handleSelectTab}
+                  onOpenLibrary={() => {
+                    setPausePreview(false);
+                    setActiveTab(null);
+                    setPanel?.(null);
+                    setCloudOpen(false);
+                    setLibraryOpen(true);
+                  }}
                   onTogglePopup={handleTogglePopup}
+                  playbackRate={playbackRate}
+                  onCycleSpeed={handlePickSpeed}
+                  subtitleEnabled={Boolean(subtitleEnabled && activeSubtitleLanguage)}
                   pipSupported={Boolean(pipSupported)}
                   pipActive={Boolean(pipActive)}
                   onTogglePip={() => {
@@ -1820,6 +1886,12 @@ export default function ApplePlayerShell(props) {
           {stillWatching ? (
             <StillWatching onContinue={onStillWatchingContinue} onExit={onStillWatchingExit} />
           ) : null}
+
+          {/* Keyboard shortcuts modal */}
+          <ShortcutsModal
+            open={shortcutsOpen}
+            onClose={() => setShortcutsOpen(false)}
+          />
 
           {/* Fatal */}
           {fatal && !panel ? (

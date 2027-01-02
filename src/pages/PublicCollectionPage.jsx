@@ -11,7 +11,7 @@ import { useMyCollections } from "../hooks/useUserData";
 import { useAppAuth } from "../context/auth";
 import { fetchPublicCollection } from "../api/publicCollections";
 import { movieService } from "../api/movieService";
-import { Button, MediaCard, SkeletonCard } from "../ui";
+import { Button, MediaCard, PageBanner, SkeletonCard } from "../ui";
 
 const MAX_ITEMS = 300;
 
@@ -114,26 +114,40 @@ export default function PublicCollectionPage() {
     [navigate],
   );
 
+  const bannerBackdrop =
+    items.find((m) => m?.backdropUrl || m?.backdrop)?.backdropUrl ||
+    items.find((m) => m?.backdrop)?.backdrop ||
+    "";
+
   if (remoteError && !collection) {
     return (
-      <div className="st-page-container">
+      <div className="st-page-with-banner">
         <SEO title={seoTitle} description={seoDescription} />
-        <Link to={ROUTES.COLLECTIONS} className="st-provider-back" style={{ marginBottom: 20 }}>
-          <ArrowLeft size={14} />
-          <span>{t("explore.title")}</span>
-        </Link>
-        <div className="st-error-banner">
-          <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
-            <CloudOff size={16} />
-            <span>{t("explore.errorTitle")}</span>
+        <PageBanner
+          compact
+          eyebrow="Collection"
+          title={t("explore.title")}
+          backLink={
+            <Link to={ROUTES.COLLECTIONS} className="st-provider-back">
+              <ArrowLeft size={14} />
+              <span>{t("explore.title")}</span>
+            </Link>
+          }
+        />
+        <div className="st-page-body">
+          <div className="st-error-banner">
+            <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
+              <CloudOff size={16} />
+              <span>{t("explore.errorTitle")}</span>
+            </div>
+            <p style={{ margin: 0, fontSize: 13.5, color: "var(--st-ink-secondary)" }}>
+              {t("explore.errorMessage")}
+            </p>
+            <Button variant="ghost" size="sm" onClick={() => remoteQuery.refetch()}>
+              <RotateCcw size={14} />
+              {t("explore.retry")}
+            </Button>
           </div>
-          <p style={{ margin: 0, fontSize: 13.5, color: "var(--st-ink-secondary)" }}>
-            {t("explore.errorMessage")}
-          </p>
-          <Button variant="ghost" size="sm" onClick={() => remoteQuery.refetch()}>
-            <RotateCcw size={14} />
-            {t("explore.retry")}
-          </Button>
         </div>
       </div>
     );
@@ -141,17 +155,25 @@ export default function PublicCollectionPage() {
 
   if (!collection) {
     return (
-      <div className="st-page-container" aria-busy="true">
+      <div className="st-page-with-banner" aria-busy="true">
         <SEO title={seoTitle} description={seoDescription} />
-        <Link to={ROUTES.COLLECTIONS} className="st-provider-back" style={{ marginBottom: 20 }}>
-          <ArrowLeft size={14} />
-          <span>{t("explore.title")}</span>
-        </Link>
-        <div className="st-skel" style={{ width: 260, height: 42, marginBottom: 28 }} />
-        <div className="st-media-grid">
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <SkeletonCard key={i} />
-          ))}
+        <PageBanner
+          compact
+          eyebrow="Collection"
+          title="Loading collection…"
+          backLink={
+            <Link to={ROUTES.COLLECTIONS} className="st-provider-back">
+              <ArrowLeft size={14} />
+              <span>{t("explore.title")}</span>
+            </Link>
+          }
+        />
+        <div className="st-page-body">
+          <div className="st-media-grid">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -161,65 +183,67 @@ export default function PublicCollectionPage() {
   const itemsMissing = !local && itemCount > 0 && items.length < itemCount;
 
   return (
-    <div className="st-page-container">
+    <div className="st-page-with-banner">
       <SEO title={seoTitle} description={seoDescription} />
 
-      <header className="st-page-header">
-        <div>
-          <Link to={ROUTES.COLLECTIONS} className="st-provider-back" style={{ marginBottom: 14 }}>
+      <PageBanner
+        eyebrow="Shared Collection"
+        title={collection.name}
+        subtitle={
+          itemsMissing
+            ? `${t("explore.itemCount", { count: itemCount })} · ${t("explore.someItemsUnavailable")}`
+            : t("explore.itemCount", { count: itemCount })
+        }
+        backdropUrl={bannerBackdrop}
+        backLink={
+          <Link to={ROUTES.COLLECTIONS} className="st-provider-back">
             <ArrowLeft size={14} />
             <span>{t("explore.title")}</span>
           </Link>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <span className="st-collection-icon">
-              <FolderOpen size={20} />
-            </span>
-            <div>
-              <h1 className="st-page-title">{collection.name}</h1>
-              <p className="st-page-subtitle" style={{ marginTop: 4 }}>
-                {t("explore.itemCount", { count: itemCount })}
-              </p>
-              {itemsMissing && (
-                <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--st-ink-muted)" }}>
-                  {t("explore.someItemsUnavailable")}
-                </p>
-              )}
+        }
+        meta={
+          <div className="st-wl-stats">
+            <div className="st-wl-stat-card">
+              <span className="st-wl-stat-num st-mono">{itemCount}</span>
+              <span className="st-wl-stat-lbl">Titles</span>
             </div>
           </div>
-        </div>
-      </header>
+        }
+      />
 
-      {items.length === 0 ? (
-        remoteItemsQuery.isFetching && !local ? (
-          <div className="st-media-grid" aria-busy="true">
-            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-              <SkeletonCard key={i} />
-            ))}
-          </div>
+      <div className="st-page-body">
+        {items.length === 0 ? (
+          remoteItemsQuery.isFetching && !local ? (
+            <div className="st-media-grid" aria-busy="true">
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                <SkeletonCard key={i} />
+              ))}
+            </div>
+          ) : (
+            <div className="st-empty-state">
+              <FolderOpen size={28} color="var(--st-ink-muted)" />
+              <h2>Empty collection</h2>
+              <p>{t("explore.empty")}</p>
+            </div>
+          )
         ) : (
-          <div className="st-empty-state">
-            <FolderOpen size={28} color="var(--st-ink-muted)" />
-            <h2>Empty collection</h2>
-            <p>{t("explore.empty")}</p>
-          </div>
-        )
-      ) : (
-        <motion.div
-          className="st-media-grid"
-          variants={staggerFast}
-          initial="hidden"
-          animate="show"
-        >
-          {items.map((movie) => {
-            const card = toCardItem(movie);
-            return (
-              <motion.div key={movie.id} variants={fadeUpItem}>
-                <MediaCard item={card} variant="poster" onSelect={() => openTitle(movie)} />
-              </motion.div>
-            );
-          })}
-        </motion.div>
-      )}
+          <motion.div
+            className="st-media-grid"
+            variants={staggerFast}
+            initial="hidden"
+            animate="show"
+          >
+            {items.map((movie) => {
+              const card = toCardItem(movie);
+              return (
+                <motion.div key={movie.id} variants={fadeUpItem}>
+                  <MediaCard item={card} variant="poster" onSelect={() => openTitle(movie)} />
+                </motion.div>
+              );
+            })}
+          </motion.div>
+        )}
+      </div>
     </div>
   );
 }

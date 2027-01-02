@@ -9,7 +9,7 @@ import ErrorBoundary from "../components/ErrorBoundary";
 import SEO from "../components/SEO";
 import { ROUTES, buildTitleHref } from "../constants/routes";
 import { fadeUpItem, staggerFast } from "../design-system/motion";
-import { Badge, Button, MediaCard, PageBanner, SkeletonCard } from "../ui";
+import { Button, MediaCard, PageBanner, SkeletonCard } from "../ui";
 import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 
 function toCardItem(movie) {
@@ -154,10 +154,9 @@ export default function CategoryPage() {
 
   const header = (
     <PageBanner
-      compact
       eyebrow="Collection"
       title={category?.name || categoryName}
-      subtitle="A curated selection, ready when you are."
+      subtitle="A curated editorial selection, ready when you are."
       backdropUrl={bannerBackdrop}
       backLink={
         <Link to={ROUTES.HOME} className="st-provider-back">
@@ -165,7 +164,16 @@ export default function CategoryPage() {
           <span>Browse</span>
         </Link>
       }
-      meta={allMovies.length > 0 ? <Badge>{allMovies.length} titles</Badge> : null}
+      meta={
+        allMovies.length > 0 ? (
+          <div className="st-wl-stats">
+            <div className="st-wl-stat-card">
+              <span className="st-wl-stat-num st-mono">{allMovies.length}</span>
+              <span className="st-wl-stat-lbl">Titles</span>
+            </div>
+          </div>
+        ) : null
+      }
     />
   );
 

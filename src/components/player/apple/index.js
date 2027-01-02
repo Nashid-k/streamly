@@ -3,6 +3,7 @@ export { CinemaImage } from "./CinemaImage";
 export { ContentDrawer } from "./ContentDrawer";
 export { EpisodeLibraryOverlay } from "./EpisodeLibraryOverlay";
 export { PausePreviewOverlay } from "./PausePreviewOverlay";
+export { ShortcutsModal } from "./ShortcutsModal";
 export { SubtitleBanner } from "./SubtitleBanner";
 export { TopBar } from "./TopBar";
 export { TransportBar } from "./TransportBar";

@@ -1,11 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Calendar, MapPin, RotateCw } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowLeft, Calendar, Film, MapPin, RotateCw, Sparkles } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import useFeedSentinel from "../../hooks/useFeedSentinel";
 import { movieService } from "../../api/movieService";
 import { buildTitlePath } from "../../tvos/streamlyBridge";
 import { ROUTES } from "../../constants/routes";
+import {
+  EASE_EDITORIAL,
+  SPRING_SNAPPY,
+  fadeUpItem,
+  staggerFast,
+} from "../../design-system/motion";
 import { Badge, Button, MediaCard, Shelf, SkeletonGrid } from "../../ui";
 import { logEmptyData, reportQueryError } from "../../utils/debugLogger";
 import SEO from "../../components/SEO";
@@ -144,6 +151,11 @@ export function PersonView() {
     [allCredits],
   );
 
+  const heroBackdrop = useMemo(
+    () => topCredits.find((c) => c?.backdropUrl)?.backdropUrl || "",
+    [topCredits],
+  );
+
   const openTitle = (item) => {
     const { path, state } = buildTitlePath(item);
     navigate(path, { state });
@@ -204,159 +216,190 @@ export function PersonView() {
   const knownFor = person.knownFor || person.knownForDepartment || "Acting";
 
   return (
-    <div className="st-page-container" tabIndex={-1}>
+    <div className="st-page-container st-person-page" tabIndex={-1}>
       <SEO title={person.name} description={`${person.name} — filmography and biography on Streamly.`} />
 
-      <button
-        type="button"
-        className="st-provider-back"
-        onClick={goBack}
-        style={{ background: "none", border: "none", cursor: "pointer", padding: 0, marginBottom: 28 }}
-      >
-        <ArrowLeft size={15} />
-        <span>Back</span>
-      </button>
+      {/* ── Editorial Cinema Banner Hero ─────────────────────────────────── */}
+      <section className="st-person-banner" aria-label={person.name}>
+        <div className="st-person-banner-media" aria-hidden="true">
+          {heroBackdrop && (
+            <img src={heroBackdrop} alt="" className="st-person-banner-bg" />
+          )}
+          <div className="st-person-banner-grid" />
+          <div className="st-person-banner-scrim-left" />
+          <div className="st-person-banner-scrim-bottom" />
+        </div>
 
-      <header className="st-person-hero">
-        <div
-          style={{
-            width: 220,
-            aspectRatio: "2 / 3",
-            borderRadius: "var(--st-radius-md)",
-            overflow: "hidden",
-            background: "var(--st-surface-2)",
-            border: "1px solid var(--st-border-strong)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {person.profileUrl && !portraitFailed ? (
-            <img
-              src={person.profileUrl}
-              alt={person.name}
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-              onError={() => setPortraitFailed(true)}
-            />
-          ) : (
-            <span style={{ fontSize: 40, fontWeight: 700, color: "var(--st-ink-muted)" }}>
-              {initialsFor(person.name)}
+        <div className="st-person-banner-inner">
+          <button
+            type="button"
+            className="st-td-back-btn st-person-back-btn"
+            onClick={goBack}
+            aria-label="Go back"
+          >
+            <span className="st-td-back-arrow" aria-hidden="true">
+              <ArrowLeft size={14} />
             </span>
-          )}
-        </div>
+            <span>Back</span>
+          </button>
 
-        <div>
-          <span className="st-eyebrow">{knownFor} · Filmography</span>
-          <h1 className="st-page-title">{person.name}</h1>
-
-          <div className="st-chip-row" style={{ marginTop: 16 }}>
-            <Badge variant="accent">{knownFor}</Badge>
-            {lifeSpan && (
-              <Badge>
-                <Calendar size={12} />
-                {lifeSpan}
-              </Badge>
-            )}
-            {person.placeOfBirth && (
-              <Badge>
-                <MapPin size={12} />
-                {person.placeOfBirth}
-              </Badge>
-            )}
-            <Badge>{allCredits.length} credits</Badge>
-          </div>
-
-          {biography && (
-            <div style={{ marginTop: 22, maxWidth: "70ch" }}>
-              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.65, color: "var(--st-ink-secondary)" }}>
-                {visibleBio}
-              </p>
-              {biography.length > BIO_PREVIEW && (
-                <button
-                  type="button"
-                  className="st-btn st-btn-quiet st-btn-sm"
-                  style={{ marginTop: 8, paddingLeft: 0 }}
-                  onClick={() => setBioExpanded((v) => !v)}
-                >
-                  {bioExpanded ? "Show less" : "Read more"}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </header>
-
-      {topCredits.length > 0 && (
-        <div style={{ marginBottom: 48 }}>
-          <Shelf title="Known For" subtitle="Most popular credits">
-            {topCredits.map((movie) => {
-              const cardItem = toCardItem(movie);
-              return (
-                <MediaCard
-                  key={`known-${creditKey(movie)}`}
-                  item={cardItem}
-                  variant="poster"
-                  onSelect={openTitle}
+          <header className="st-person-hero">
+            <motion.div
+              className="st-person-portrait"
+              initial={{ opacity: 0, y: 20, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.48, ease: EASE_EDITORIAL }}
+            >
+              {person.profileUrl && !portraitFailed ? (
+                <img
+                  src={person.profileUrl}
+                  alt={person.name}
+                  onError={() => setPortraitFailed(true)}
                 />
-              );
-            })}
-          </Shelf>
-        </div>
-      )}
+              ) : (
+                <span className="st-person-initials">{initialsFor(person.name)}</span>
+              )}
+            </motion.div>
 
-      <section aria-label="Full Filmography">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16, marginBottom: 24 }}>
-          <div>
-            <h2 className="st-shelf-title">Full Filmography</h2>
-            <p className="st-shelf-subtitle">{activeCredits.length} credits</p>
-          </div>
-          {hasMultipleRoles && (
-            <div className="st-mode-tabs" role="group" aria-label="Filter credits by role">
-              {[
-                { id: "all", label: `All (${allCredits.length})` },
-                { id: "acting", label: `Acting (${person.castCredits?.length || 0})` },
-                { id: "directing", label: `Crew (${person.crewCredits?.length || 0})` },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  className={`st-mode-tab${roleTab === tab.id ? " is-active" : ""}`}
-                  aria-pressed={roleTab === tab.id}
-                  onClick={() => {
-                    setRoleTab(tab.id);
-                    setVisibleCount(CREDITS_PAGE_SIZE);
-                  }}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+            <motion.div
+              className="st-person-copy"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.44, delay: 0.06, ease: EASE_EDITORIAL }}
+            >
+              <span className="st-eyebrow">
+                <Sparkles size={11} style={{ marginRight: 6, verticalAlign: "-1px" }} />
+                {knownFor} · Filmography
+              </span>
+              <h1 className="st-person-name">{person.name}</h1>
 
-        {activeCredits.length > 0 ? (
-          <>
-            <div className="st-media-grid">
-              {activeCredits.slice(0, visibleCount).map((movie) => {
+              <div className="st-chip-row" style={{ marginTop: 14 }}>
+                <Badge accent>{knownFor}</Badge>
+                {lifeSpan && (
+                  <Badge>
+                    <Calendar size={12} />
+                    {lifeSpan}
+                  </Badge>
+                )}
+                {person.placeOfBirth && (
+                  <Badge>
+                    <MapPin size={12} />
+                    {person.placeOfBirth}
+                  </Badge>
+                )}
+                <Badge>
+                  <Film size={12} />
+                  {allCredits.length} credits
+                </Badge>
+              </div>
+
+              {biography && (
+                <div className="st-person-bio">
+                  <p>{visibleBio}</p>
+                  {biography.length > BIO_PREVIEW && (
+                    <button
+                      type="button"
+                      className="st-td-text-btn st-mono"
+                      onClick={() => setBioExpanded((v) => !v)}
+                    >
+                      {bioExpanded ? "Show less" : "Read full biography"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </motion.div>
+          </header>
+        </div>
+      </section>
+
+      <div className="st-page-body">
+        {topCredits.length > 0 && (
+          <div style={{ marginBottom: 48 }}>
+            <Shelf title="Known For" subtitle="Most acclaimed and popular credits">
+              {topCredits.map((movie) => {
                 const cardItem = toCardItem(movie);
                 return (
                   <MediaCard
-                    key={`credit-${roleTab}-${creditKey(movie)}`}
+                    key={`known-${creditKey(movie)}`}
                     item={cardItem}
                     variant="poster"
                     onSelect={openTitle}
                   />
                 );
               })}
-            </div>
-            <div ref={creditsEndRef} style={{ height: 1 }} aria-hidden="true" />
-          </>
-        ) : (
-          <div className="st-empty-state" style={{ margin: "24px 0" }}>
-            <p style={{ margin: 0 }}>No movies or series are listed for this person yet.</p>
+            </Shelf>
           </div>
         )}
-      </section>
+
+        <section aria-label="Full Filmography">
+          <div className="st-wl-section-head">
+            <div>
+              <span className="st-eyebrow">Complete Works</span>
+              <h2 className="st-shelf-title" style={{ marginTop: 4 }}>Full Filmography</h2>
+              <p className="st-shelf-subtitle">{activeCredits.length} credits</p>
+            </div>
+            {hasMultipleRoles && (
+              <div className="st-wl-tabs" role="group" aria-label="Filter credits by role">
+                {[
+                  { id: "all", label: "All", count: allCredits.length },
+                  { id: "acting", label: "Acting", count: person.castCredits?.length || 0 },
+                  { id: "directing", label: "Crew", count: person.crewCredits?.length || 0 },
+                ].map((tab) => {
+                  const active = roleTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-pressed={active}
+                      className={`st-wl-tab${active ? " is-active" : ""}`}
+                      onClick={() => {
+                        setRoleTab(tab.id);
+                        setVisibleCount(CREDITS_PAGE_SIZE);
+                      }}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="st-person-role-pill"
+                          transition={SPRING_SNAPPY}
+                          className="st-wl-tab-bg"
+                        />
+                      )}
+                      <span className="st-wl-tab-label">{tab.label}</span>
+                      <span className="st-wl-tab-count st-mono">{tab.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {activeCredits.length > 0 ? (
+            <>
+              <motion.div
+                key={`credits-${roleTab}`}
+                className="st-media-grid"
+                variants={staggerFast}
+                initial="hidden"
+                animate="show"
+              >
+                {activeCredits.slice(0, visibleCount).map((movie) => {
+                  const cardItem = toCardItem(movie);
+                  return (
+                    <motion.div key={`credit-${roleTab}-${creditKey(movie)}`} variants={fadeUpItem}>
+                      <MediaCard item={cardItem} variant="poster" onSelect={openTitle} />
+                    </motion.div>
+                  );
+                })}
+              </motion.div>
+              <div ref={creditsEndRef} style={{ height: 1 }} aria-hidden="true" />
+            </>
+          ) : (
+            <div className="st-empty-state" style={{ margin: "24px 0" }}>
+              <p style={{ margin: 0 }}>No movies or series are listed for this person yet.</p>
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

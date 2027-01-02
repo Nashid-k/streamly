@@ -9,7 +9,7 @@ import ErrorBoundary from "../components/ErrorBoundary";
 import SEO from "../components/SEO";
 import { buildTitleHref } from "../constants/routes";
 import { SPRING_SNAPPY, fadeUpItem, staggerFast } from "../design-system/motion";
-import { Badge, Button, MediaCard, PageBanner, SkeletonCard } from "../ui";
+import { Button, MediaCard, PageBanner, RatingBadge, SkeletonCard } from "../ui";
 import { selectGenreResults } from "../utils/genreResults";
 import { logEmptyData, reportQueryError } from "../utils/debugLogger";
 
@@ -115,10 +115,12 @@ export default function GenrePage() {
   );
 
   const visibleResults = filteredAndSortedList.slice(0, visibleCount);
+  const featuredGenreItem = useMemo(
+    () => filteredAndSortedList.find((m) => m?.backdropUrl || m?.backdrop) || filteredAndSortedList[0] || null,
+    [filteredAndSortedList],
+  );
   const bannerBackdrop =
-    filteredAndSortedList.find((m) => m?.backdropUrl || m?.backdrop)?.backdropUrl ||
-    filteredAndSortedList.find((m) => m?.backdrop)?.backdrop ||
-    "";
+    featuredGenreItem?.backdropUrl || featuredGenreItem?.backdrop || "";
 
   return (
     <div ref={pageRef} className="st-page-with-banner">
@@ -128,12 +130,26 @@ export default function GenrePage() {
       />
 
       <PageBanner
-        compact
         eyebrow="Browse by genre"
         title={genre}
-        subtitle={`A handpicked view of the best ${genre} stories right now.`}
+        subtitle={`A curated editorial view of the finest ${genre} films and series streaming right now.`}
         backdropUrl={bannerBackdrop}
-        meta={filteredAndSortedList.length > 0 ? <Badge>{filteredAndSortedList.length} titles</Badge> : null}
+        meta={
+          filteredAndSortedList.length > 0 ? (
+            <div className="st-wl-stats">
+              <div className="st-wl-stat-card">
+                <span className="st-wl-stat-num st-mono">{filteredAndSortedList.length}</span>
+                <span className="st-wl-stat-lbl">Titles</span>
+              </div>
+              {featuredGenreItem && Number(featuredGenreItem.imdbRating || featuredGenreItem.voteAverage || 0) > 0 && (
+                <div className="st-wl-stat-card">
+                  <RatingBadge value={Number(featuredGenreItem.imdbRating || featuredGenreItem.voteAverage)} />
+                  <span className="st-wl-stat-lbl">Top Pick</span>
+                </div>
+              )}
+            </div>
+          ) : null
+        }
       />
 
       <div className="st-page-body">

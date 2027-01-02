@@ -1,5 +1,7 @@
 import React, { useRef } from "react";
+import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { EASE_EDITORIAL, VIEWPORT_ONCE } from "../design-system/motion";
 import { IconButton } from "./Button";
 
 export function Shelf({ title, subtitle, action, children, className = "" }) {
@@ -12,8 +14,17 @@ export function Shelf({ title, subtitle, action, children, className = "" }) {
     el.scrollBy({ left: direction * distance, behavior: "smooth" });
   };
 
+  const supportsIO = typeof IntersectionObserver !== "undefined";
+
   return (
-    <section className={`st-shelf ${className}`.trim()}>
+    <motion.section
+      className={`st-shelf ${className}`.trim()}
+      initial={supportsIO ? { opacity: 0, y: 18 } : false}
+      whileInView={supportsIO ? { opacity: 1, y: 0 } : undefined}
+      animate={supportsIO ? undefined : { opacity: 1, y: 0 }}
+      viewport={supportsIO ? VIEWPORT_ONCE : undefined}
+      transition={{ duration: 0.48, ease: EASE_EDITORIAL }}
+    >
       <div className="st-container">
         <div className="st-shelf-header">
           <div>
@@ -37,6 +48,6 @@ export function Shelf({ title, subtitle, action, children, className = "" }) {
           </div>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }

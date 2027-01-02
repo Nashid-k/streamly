@@ -678,6 +678,21 @@ export function SubtitlesPopup({
 
         <div className="ap-popup-divider">
           <span className="font-label text-label-sm text-dark-on-surface-variant">
+            Live Preview
+          </span>
+          <div className="st-sub-preview-box" aria-hidden="true">
+            <span
+              className={`st-sub-preview-sample st-sub-preview-sample--${
+                sizeIndex === 0 ? "sm" : sizeIndex === 2 ? "lg" : sizeIndex === 3 ? "xl" : "md"
+              } st-sub-preview-sample--${colorName} st-sub-preview-sample--bg-${bgIndex}`}
+            >
+              Sample caption line
+            </span>
+          </div>
+        </div>
+
+        <div className="ap-popup-divider">
+          <span className="font-label text-label-sm text-dark-on-surface-variant">
             Subtitle Appearance
           </span>
           <Seg

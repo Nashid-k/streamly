@@ -5783,3 +5783,1472 @@ body,
     gap: 12px;
   }
 }
+
+
+/* ==========================================================================
+   Title Details — Animated Season Dropdown Pill
+   ========================================================================== */
+.st-td-season-dd {
+  position: relative;
+  z-index: 25;
+}
+
+.st-td-season-dd-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  padding: 0 14px 0 11px;
+  border-radius: var(--st-radius-pill);
+  border: 1px solid var(--st-border-strong);
+  background: rgba(18, 18, 22, 0.92);
+  color: var(--st-ink);
+  font-family: var(--st-font-body);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease;
+}
+
+.st-td-season-dd-trigger:hover {
+  border-color: rgba(255, 77, 46, 0.45);
+  background: rgba(24, 24, 29, 0.98);
+}
+
+.st-td-season-dd-trigger.is-open {
+  border-color: var(--st-accent);
+  background: rgba(24, 24, 29, 1);
+  box-shadow:
+    0 0 0 3px rgba(255, 77, 46, 0.16),
+    0 10px 28px rgba(0, 0, 0, 0.48);
+}
+
+.st-td-season-dd-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 77, 46, 0.14);
+  color: var(--st-accent);
+  flex-shrink: 0;
+}
+
+.st-td-season-dd-label {
+  letter-spacing: -0.01em;
+}
+
+.st-td-season-dd-count {
+  padding: 2px 7px;
+  border-radius: var(--st-radius-pill);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--st-ink-secondary);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+}
+
+.st-td-season-dd-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--st-ink-muted);
+  margin-left: 1px;
+}
+
+.st-td-season-dd-trigger.is-open .st-td-season-dd-chevron {
+  color: var(--st-accent);
+}
+
+.st-td-season-dd-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 248px;
+  max-width: min(320px, calc(100vw - 32px));
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(14, 14, 18, 0.97);
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  overflow: hidden;
+  transform-origin: top right;
+}
+
+.st-td-season-dd-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--st-border);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--st-ink-muted);
+}
+
+.st-td-season-dd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.st-td-season-dd-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--st-ink-secondary);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.st-td-season-dd-option:hover,
+.st-td-season-dd-option:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--st-ink);
+}
+
+.st-td-season-dd-option.is-active {
+  background: rgba(255, 77, 46, 0.12);
+  border-color: rgba(255, 77, 46, 0.28);
+  color: var(--st-ink);
+}
+
+.st-td-season-dd-option-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.st-td-season-dd-option-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-td-season-dd-option-meta {
+  font-size: 10.5px;
+  color: var(--st-ink-muted);
+}
+
+.st-td-season-dd-option-right {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.st-td-season-dd-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--st-accent);
+  color: #fff;
+}
+
+.st-td-season-dd-index {
+  font-size: 11px;
+  color: var(--st-ink-muted);
+}
+
+/* ==========================================================================
+   Discover v3 — Editorial Spotlight Masthead & Studio Filter Bar
+   ========================================================================== */
+.st-disc-page {
+  min-height: 100vh;
+  padding-bottom: 56px;
+}
+
+.st-disc-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 104px 0 42px;
+  border-bottom: 1px solid var(--st-border);
+  background: #09090b;
+}
+
+.st-disc-hero-media {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.st-disc-hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  filter: saturate(0.9) contrast(1.06);
+}
+
+.st-disc-hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 70% at 70% 25%, #000 0%, transparent 78%);
+}
+
+.st-disc-hero-scrim-left {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #09090b 0%,
+    rgba(9, 9, 11, 0.9) 38%,
+    rgba(9, 9, 11, 0.56) 72%,
+    rgba(9, 9, 11, 0.34) 100%
+  );
+}
+
+.st-disc-hero-scrim-bottom {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(9, 9, 11, 0.72) 0%,
+    rgba(9, 9, 11, 0.14) 36%,
+    rgba(9, 9, 11, 0.88) 88%,
+    #09090b 100%
+  );
+}
+
+.st-disc-hero-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 48px);
+}
+
+.st-disc-hero-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 26px;
+}
+
+.st-disc-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+
+.st-disc-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--st-radius-pill);
+  border: 1px solid var(--st-border-strong);
+  background: rgba(14, 14, 18, 0.84);
+  backdrop-filter: blur(12px);
+}
+
+.st-disc-mode-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--st-radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--st-ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.st-disc-mode-tab:hover,
+.st-disc-mode-tab.is-active {
+  color: var(--st-ink);
+}
+
+.st-disc-mode-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--st-radius-pill);
+  background: var(--st-surface-3);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  z-index: 0;
+}
+
+.st-disc-mode-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.st-disc-hero-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  gap: clamp(24px, 4vw, 48px);
+  align-items: end;
+}
+
+.st-disc-title {
+  margin: 0;
+  font-family: var(--st-font-display);
+  font-size: clamp(44px, 6.2vw, 76px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 0.96;
+  color: var(--st-ink);
+}
+
+.st-disc-subtitle {
+  margin: 14px 0 0;
+  max-width: 52ch;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--st-ink-secondary);
+}
+
+.st-disc-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+
+.st-disc-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--st-radius-pill);
+  border: 1px solid var(--st-border);
+  background: rgba(14, 14, 18, 0.72);
+  color: var(--st-ink-secondary);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+
+.st-disc-stat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--st-accent);
+}
+
+.st-disc-spotlight-card {
+  padding: 22px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(12, 12, 16, 0.78);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.st-disc-spot-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.st-disc-spot-year {
+  font-size: 11.5px;
+  color: var(--st-ink-muted);
+}
+
+.st-disc-spot-title {
+  margin: 0;
+  font-family: var(--st-font-display);
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  color: var(--st-ink);
+}
+
+.st-disc-spot-overview {
+  margin: 8px 0 16px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--st-ink-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.st-disc-spot-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Discover Toolbar */
+.st-disc-toolbar-wrap {
+  border-bottom: 1px solid var(--st-border);
+  background: rgba(9, 9, 11, 0.92);
+  backdrop-filter: blur(16px);
+  position: sticky;
+  top: 64px;
+  z-index: 20;
+}
+
+.st-disc-toolbar {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 12px clamp(20px, 4vw, 48px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.st-disc-genres {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  min-width: 0;
+  padding: 2px 0;
+}
+
+.st-disc-genre-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: var(--st-radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--st-ink-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 150ms ease, background 150ms ease;
+}
+
+.st-disc-genre-pill:hover {
+  color: var(--st-ink);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.st-disc-genre-pill.is-active {
+  color: #fff;
+}
+
+.st-disc-genre-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--st-radius-pill);
+  background: var(--st-accent);
+  z-index: 0;
+}
+
+.st-disc-genre-label {
+  position: relative;
+  z-index: 1;
+}
+
+.st-disc-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.st-disc-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--st-radius-pill);
+  border: 1px solid var(--st-border);
+  background: transparent;
+  color: var(--st-ink-muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.st-disc-reset-btn:hover {
+  color: var(--st-ink);
+  border-color: var(--st-border-strong);
+}
+
+.st-disc-sort-dd {
+  position: relative;
+}
+
+.st-disc-sort-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--st-radius-pill);
+  border: 1px solid var(--st-border-strong);
+  background: var(--st-surface);
+  color: var(--st-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.st-disc-sort-trigger:hover,
+.st-disc-sort-trigger.is-open {
+  border-color: var(--st-accent);
+  background: var(--st-surface-2);
+}
+
+.st-disc-sort-accent {
+  color: var(--st-accent);
+}
+
+.st-disc-sort-chevron {
+  display: inline-flex;
+  color: var(--st-ink-muted);
+}
+
+.st-disc-sort-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 196px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(14, 14, 18, 0.98);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+  z-index: 40;
+}
+
+.st-disc-sort-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--st-ink-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.st-disc-sort-option:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--st-ink);
+}
+
+.st-disc-sort-option.is-active {
+  background: rgba(255, 77, 46, 0.14);
+  color: var(--st-ink);
+}
+
+.st-disc-bento-wrap {
+  padding-top: 28px;
+}
+
+.st-disc-body {
+  padding-top: 28px;
+}
+
+.st-disc-grid-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.st-disc-count-pill {
+  padding: 4px 10px;
+  border-radius: var(--st-radius-pill);
+  border: 1px solid var(--st-border);
+  background: var(--st-surface);
+  color: var(--st-ink-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Secondary Pages — Watchlist, History, Person, Collections, Search Bento
+   ========================================================================== */
+.st-wl-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.st-wl-stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 78px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--st-border-strong);
+  background: rgba(14, 14, 18, 0.8);
+  backdrop-filter: blur(12px);
+}
+
+.st-wl-stat-num {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--st-ink);
+}
+
+.st-wl-stat-lbl {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--st-ink-muted);
+}
+
+.st-wl-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--st-radius-pill);
+  border: 1px solid var(--st-border-strong);
+  background: rgba(14, 14, 18, 0.86);
+  flex-wrap: wrap;
+}
+
+.st-wl-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: var(--st-radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--st-ink-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.st-wl-tab:hover,
+.st-wl-tab.is-active {
+  color: var(--st-ink);
+}
+
+.st-wl-tab-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--st-radius-pill);
+  background: var(--st-surface-3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  z-index: 0;
+}
+
+.st-wl-tab-label,
+.st-wl-tab-count {
+  position: relative;
+  z-index: 1;
+}
+
+.st-wl-tab-count {
+  font-size: 10.5px;
+  color: var(--st-ink-muted);
+}
+
+.st-wl-tab.is-active .st-wl-tab-count {
+  color: var(--st-accent);
+}
+
+.st-wl-section {
+  margin-bottom: 48px;
+}
+
+.st-wl-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+/* History Banner Bar & Timeline Headers */
+.st-hist-banner-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.st-hist-banner-bar .st-history-search {
+  position: relative;
+  flex: 1;
+  min-width: 240px;
+  max-width: 440px;
+}
+
+.st-hist-clear-q {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--st-ink-secondary);
+  cursor: pointer;
+}
+
+.st-hist-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.st-hist-group-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.st-hist-group-idx {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--st-accent);
+  letter-spacing: 0.08em;
+}
+
+.st-hist-group-rule {
+  flex: 1;
+  height: 1px;
+  background: var(--st-border);
+}
+
+.st-hist-group-count {
+  font-size: 11px;
+  color: var(--st-ink-muted);
+}
+
+/* Person Editorial Banner */
+.st-person-page,
+.st-page-container.st-person-page {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 56px;
+  min-height: 100vh;
+}
+
+.st-person-banner {
+  position: relative;
+  overflow: hidden;
+  padding: 96px 0 42px;
+  border-bottom: 1px solid var(--st-border);
+  background: #09090b;
+}
+
+.st-person-banner-media {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.st-person-banner-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  opacity: 0.3;
+  filter: blur(2px) saturate(0.75);
+}
+
+.st-person-banner-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, transparent 100%);
+}
+
+.st-person-banner-scrim-left {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #09090b 0%, rgba(9, 9, 11, 0.88) 46%, rgba(9, 9, 11, 0.65) 100%);
+}
+
+.st-person-banner-scrim-bottom {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(9, 9, 11, 0.6) 0%, rgba(9, 9, 11, 0.25) 45%, #09090b 100%);
+}
+
+.st-person-banner-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 48px);
+}
+
+.st-person-back-btn {
+  margin-bottom: 26px;
+}
+
+.st-person-portrait {
+  width: 210px;
+  aspect-ratio: 2 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--st-surface-2);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.st-person-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.st-person-initials {
+  font-family: var(--st-font-display);
+  font-size: 42px;
+  font-weight: 700;
+  color: var(--st-ink-muted);
+}
+
+.st-person-name {
+  margin: 6px 0 0;
+  font-family: var(--st-font-display);
+  font-size: clamp(34px, 5vw, 58px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  color: var(--st-ink);
+}
+
+.st-person-bio {
+  margin-top: 20px;
+  max-width: 68ch;
+}
+
+.st-person-bio p {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--st-ink-secondary);
+}
+
+/* Collections Showcase Cards */
+.st-col-showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.st-col-showcase-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 148px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--st-border);
+  background: linear-gradient(155deg, var(--st-surface-2) 0%, var(--st-surface) 100%);
+  text-decoration: none;
+  overflow: hidden;
+  transition:
+    border-color 200ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease;
+}
+
+.st-col-showcase-card:hover {
+  border-color: rgba(255, 77, 46, 0.45);
+  transform: translateY(-4px);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+}
+
+.st-col-showcase-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--st-accent) 0%, transparent 72%);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.st-col-showcase-card:hover .st-col-showcase-accent {
+  opacity: 1;
+}
+
+.st-col-showcase-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.st-col-showcase-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--st-accent);
+  letter-spacing: 0.08em;
+}
+
+.st-col-showcase-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--st-border);
+  color: var(--st-ink-muted);
+  transition: border-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.st-col-showcase-card:hover .st-col-showcase-arrow {
+  border-color: var(--st-accent);
+  color: var(--st-accent);
+  transform: translate(2px, -2px);
+}
+
+.st-col-showcase-body {
+  margin-top: 24px;
+}
+
+.st-col-showcase-title {
+  margin: 0 0 6px;
+  font-family: var(--st-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--st-ink);
+}
+
+.st-col-showcase-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--st-ink-muted);
+}
+
+/* Search Idle Bento Wrap */
+.st-search-bento-wrap {
+  margin: 0 -24px 28px;
+}
+
+@media (max-width: 960px) {
+  .st-disc-hero-split {
+    grid-template-columns: 1fr;
+  }
+  .st-disc-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .st-disc-toolbar-right {
+    justify-content: flex-end;
+  }
+  .st-search-bento-wrap {
+    margin: 0 0 24px;
+  }
+}
+
+@media (max-width: 720px) {
+  .st-disc-hero {
+    padding: 86px 0 30px;
+  }
+  .st-td-season-dd-menu {
+    right: auto;
+    left: 0;
+  }
+  .st-person-portrait {
+    width: 148px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-col-showcase-card,
+  .st-td-season-dd-trigger,
+  .st-disc-sort-trigger {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Studio v3 — Search Outline Fix & Global Interactive Vermilion Motion Layer
+   Overrides global tvOS input:focus-visible outline inside Studio containers
+   and introduces cohesive, varied micro-interactions across every page.
+   ========================================================================== */
+
+/* 1. Remove ugly inner browser/tvOS focus outline on Studio inputs */
+.st-palette-input:focus,
+.st-palette-input:focus-visible,
+.st-search-input:focus,
+.st-search-input:focus-visible,
+.st-prov-search input:focus,
+.st-prov-search input:focus-visible,
+.st-shell input:focus,
+.st-shell input:focus-visible,
+.st-shell textarea:focus-visible,
+.st-hist-search-input:focus,
+.st-hist-search-input:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none;
+}
+
+/* 2. Command Palette (Search Modal) — Vermilion Focus-Within & Live Pulse */
+.st-palette {
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 77, 46, 0.06);
+  transition: border-color 220ms ease, box-shadow 260ms ease;
+}
+
+.st-palette:focus-within {
+  border-color: rgba(255, 77, 46, 0.36);
+  box-shadow:
+    0 32px 84px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(255, 77, 46, 0.22),
+    0 0 42px -12px rgba(255, 77, 46, 0.28);
+}
+
+.st-palette-input-row {
+  position: relative;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 100%);
+}
+
+.st-palette-search-icon {
+  color: var(--st-ink-muted);
+  flex-shrink: 0;
+  transition: color 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.st-palette-input-row:focus-within .st-palette-search-icon {
+  color: var(--st-accent);
+  transform: scale(1.08);
+}
+
+.st-palette-focus-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #ff4d2e 50%, transparent 100%);
+  transform: scaleX(0);
+  opacity: 0;
+  transform-origin: center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+  pointer-events: none;
+}
+
+.st-palette-input-row:focus-within .st-palette-focus-bar {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+@keyframes st-vermilion-pulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.7; box-shadow: 0 0 0 0 rgba(255, 77, 46, 0.55); }
+  50% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 0 6px rgba(255, 77, 46, 0); }
+}
+
+.st-palette-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--st-accent);
+  flex-shrink: 0;
+  animation: st-vermilion-pulse 1.25s ease-in-out infinite;
+}
+
+.st-palette-esc {
+  font-family: var(--st-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--st-ink-muted);
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  flex-shrink: 0;
+}
+
+.st-palette-item {
+  position: relative;
+  transition: background-color 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease;
+}
+
+.st-palette-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 2.5px;
+  border-radius: 99px;
+  background: var(--st-accent);
+  transform: scaleY(0);
+  opacity: 0;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+
+.st-palette-item:hover,
+.st-palette-item:focus-visible {
+  background: rgba(255, 77, 46, 0.09);
+  transform: translateX(4px);
+  outline: none;
+}
+
+.st-palette-item:hover::before,
+.st-palette-item:focus-visible::before {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+.st-palette-item:hover svg:last-child,
+.st-palette-item:focus-visible svg:last-child {
+  color: var(--st-accent) !important;
+  transform: translateX(2px);
+}
+
+.st-palette-item svg:last-child {
+  transition: color 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 3. Search Page & Provider Search Focus-Within Vermilion Polish */
+.st-search-form--hero:focus-within {
+  border-color: rgba(255, 77, 46, 0.55);
+  box-shadow: 0 0 0 3px rgba(255, 77, 46, 0.14), 0 14px 40px rgba(0, 0, 0, 0.48);
+}
+
+.st-prov-search:focus-within {
+  border-color: rgba(255, 77, 46, 0.5);
+  box-shadow: 0 0 0 3px rgba(255, 77, 46, 0.12);
+}
+
+.st-prov-search:focus-within .st-prov-search-icon {
+  color: var(--st-accent);
+}
+
+.st-prov-search-icon {
+  transition: color 180ms ease;
+}
+
+/* 4. MediaCard — Tactile Play Button & Vermilion Bottom Accent Sweep */
+.st-card-play-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: var(--st-accent);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 6px 20px rgba(255, 77, 46, 0.42);
+  transform: scale(0.86) translateY(4px);
+  transition:
+    transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    box-shadow 220ms ease,
+    background-color 180ms ease;
+}
+
+.st-card:hover .st-card-play-btn,
+.st-card:focus-visible .st-card-play-btn {
+  transform: scale(1) translateY(0);
+}
+
+.st-card-play-btn:hover {
+  transform: scale(1.1) translateY(0) !important;
+  box-shadow: 0 8px 26px rgba(255, 77, 46, 0.62);
+}
+
+.st-card-play-btn:active {
+  transform: scale(0.94) !important;
+}
+
+.st-card-vermilion-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ff4d2e, transparent);
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.st-card:hover .st-card-vermilion-bar,
+.st-card:focus-visible .st-card-vermilion-bar {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.st-card:hover .st-card-frame,
+.st-card:focus-visible .st-card-frame {
+  border-color: rgba(255, 77, 46, 0.38);
+  box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 77, 46, 0.14);
+}
+
+.st-card-spotlight {
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 77, 46, 0.16),
+    rgba(255, 255, 255, 0.08) 38%,
+    transparent 68%
+  );
+}
+
+/* 5. Interactive Bento Spotlight (Dim siblings, pop hovered w/ vermilion rim) */
+.st-bento-main,
+.st-bento-tile {
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 280ms ease,
+    opacity 280ms ease,
+    filter 280ms ease;
+}
+
+.st-bento:hover .st-bento-main:not(:hover),
+.st-bento:hover .st-bento-tile:not(:hover) {
+  opacity: 0.62;
+  filter: saturate(0.72) brightness(0.84);
+  transform: scale(0.985);
+}
+
+.st-bento-main:hover,
+.st-bento-tile:hover {
+  border-color: rgba(255, 77, 46, 0.52);
+  transform: translateY(-3px) scale(1.008);
+  box-shadow: 0 22px 54px -14px rgba(0, 0, 0, 0.78), 0 0 32px -12px rgba(255, 77, 46, 0.32);
+  z-index: 3;
+}
+
+/* 6. Hero Stage — Vermilion Segment Glow & Ambient Sweep */
+.st-hero-seg-fill {
+  box-shadow: 0 0 10px rgba(255, 77, 46, 0.7);
+}
+
+/* 7. Provider Ribbon & Providers Directory — Sibling Dim + Hover Pop */
+.st-provider-chip {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    background-color 200ms ease,
+    box-shadow 220ms ease;
+}
+
+.st-provider-chip:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 77, 46, 0.42);
+  box-shadow: 0 10px 24px -10px rgba(255, 77, 46, 0.35);
+}
+
+.st-providers-grid > div {
+  transition: opacity 280ms ease, filter 280ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.st-providers-grid:hover > div:not(:hover) {
+  opacity: 0.62;
+  filter: saturate(0.7);
+  transform: scale(0.985);
+}
+
+.st-providers-grid > div:hover {
+  z-index: 4;
+}
+
+.st-provider-tile--v3 {
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 280ms ease;
+}
+
+.st-provider-tile--v3:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 77, 46, 0.45);
+  box-shadow: 0 22px 48px -16px rgba(0, 0, 0, 0.8), 0 0 28px -14px rgba(255, 77, 46, 0.36);
+}
+
+/* 8. PageBanner — Subtle Ambient Glow Drift & Vermilion Hairline */
+@keyframes st-banner-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(2%, -2%, 0) scale(1.06); }
+}
+
+.st-page-banner {
+  position: relative;
+}
+
+.st-page-banner::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 77, 46, 0.42) 30%, rgba(255, 255, 255, 0.08) 70%, transparent 100%);
+  pointer-events: none;
+}
+
+.st-page-banner-glow {
+  animation: st-banner-drift 18s ease-in-out infinite;
+}
+
+/* 9. Collections Showcase — Sibling Dim & Vermilion Sweep */
+.st-col-showcase-grid:hover .st-col-showcase-card:not(:hover) {
+  opacity: 0.65;
+  filter: saturate(0.76);
+  transform: scale(0.988);
+}
+
+.st-col-showcase-card:hover {
+  border-color: rgba(255, 77, 46, 0.48);
+  box-shadow: 0 20px 48px -16px rgba(0, 0, 0, 0.76), 0 0 26px -12px rgba(255, 77, 46, 0.28);
+}
+
+/* 10. Discover Spotlight Card & Filter Chips */
+.st-disc-spotlight {
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 280ms ease;
+}
+
+.st-disc-spotlight:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 77, 46, 0.46);
+  box-shadow: 0 24px 56px -16px rgba(0, 0, 0, 0.8), 0 0 34px -14px rgba(255, 77, 46, 0.3);
+}
+
+/* 11. Person Cards (Search People Grid) — Interactive Lift & Vermilion Ring */
+.st-person-card {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.st-person-card .st-person-avatar {
+  transition: border-color 220ms ease, box-shadow 240ms ease;
+}
+
+.st-person-card .st-person-avatar img {
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.st-person-card:hover {
+  transform: translateY(-4px);
+}
+
+.st-person-card:hover .st-person-avatar {
+  border-color: rgba(255, 77, 46, 0.5);
+  box-shadow: 0 14px 32px -12px rgba(255, 77, 46, 0.28);
+}
+
+.st-person-card:hover .st-person-avatar img {
+  transform: scale(1.06);
+}
+
+/* 12. Reduced Motion Safeguards */
+@media (prefers-reduced-motion: reduce) {
+  .st-palette-pulse,
+  .st-page-banner-glow {
+    animation: none !important;
+  }
+
+  .st-palette-item,
+  .st-palette-focus-bar,
+  .st-card-play-btn,
+  .st-card-vermilion-bar,
+  .st-bento-main,
+  .st-bento-tile,
+  .st-provider-chip,
+  .st-providers-grid > div,
+  .st-provider-tile--v3,
+  .st-col-showcase-card,
+  .st-disc-spotlight,
+  .st-person-card {
+    transition: none !important;
+  }
+}

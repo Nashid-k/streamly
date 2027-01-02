@@ -108,7 +108,7 @@ export function CommandPalette({ open, onClose }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="st-palette-input-row">
-              <Search size={17} style={{ color: "var(--st-ink-muted)", flexShrink: 0 }} aria-hidden="true" />
+              <Search size={17} className="st-palette-search-icon" aria-hidden="true" />
               <input
                 ref={inputRef}
                 type="text"
@@ -122,6 +122,10 @@ export function CommandPalette({ open, onClose }) {
                 placeholder="Search movies, series, or jump to a provider..."
                 className="st-palette-input"
               />
+              {loading && (
+                <span className="st-palette-pulse" aria-label="Searching" />
+              )}
+              <span className="st-palette-esc" aria-hidden="true">ESC</span>
               <button
                 type="button"
                 className="st-icon-btn"
@@ -130,6 +134,7 @@ export function CommandPalette({ open, onClose }) {
               >
                 <X size={16} />
               </button>
+              <span className="st-palette-focus-bar" aria-hidden="true" />
             </div>
 
             <div className="st-palette-results st-no-scrollbar">

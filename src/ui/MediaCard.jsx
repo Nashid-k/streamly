@@ -84,23 +84,11 @@ export function MediaCard({
             {onPlay && (
               <button
                 type="button"
+                className="st-card-play-btn"
                 aria-label={`Play ${title}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   onPlay(item);
-                }}
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: "50%",
-                  border: "none",
-                  background: "var(--st-accent)",
-                  color: "#fff",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer",
-                  flexShrink: 0,
                 }}
               >
                 <Play size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />
@@ -108,6 +96,8 @@ export function MediaCard({
             )}
           </div>
         </div>
+
+        <span className="st-card-vermilion-bar" aria-hidden="true" />
 
         {clampedProgress !== null && clampedProgress > 0 && (
           <div className="st-card-progress" aria-label={`${Math.round(clampedProgress)}% watched`}>
