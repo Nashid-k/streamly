@@ -67,39 +67,52 @@ export function TitleDetailsView({
   onDetailsLoaded,
   onClose,
 }) {
+  const isTv =
+    item?.mediaType === "tv" ||
+    item?.type === "tv" ||
+    Boolean(item?.isSeries) ||
+    String(item?.id || "").startsWith("tmdb-tv-");
+  const resolvedTmdbId =
+    Number(item?.tmdbId) ||
+    parseInt(String(item?.id || "").replace(/^tmdb-(?:tv|movie)-/, ""), 10) ||
+    0;
+
   const { watchlist = [], addToWatchlist, removeFromWatchlist } = useAppAuth();
   const [details, setDetails] = useState(null);
-  const [loading, setLoading] = useState(Boolean(item?.tmdbId));
+  const [loading, setLoading] = useState(Boolean(resolvedTmdbId));
   const [selectedSeason, setSelectedSeason] = useState(watchedEntry?.savedSeason || 1);
   const [episodes, setEpisodes] = useState([]);
   const [episodesLoading, setEpisodesLoading] = useState(false);
   const [collectionParts, setCollectionParts] = useState([]);
   const [trailerOpen, setTrailerOpen] = useState(false);
 
-  const isTv = item?.mediaType === "tv";
   const streamlyMovie = toStreamlyMovie(item);
   const inWatchlist = streamlyMovie
     ? watchlist.some((w) => w.id === streamlyMovie.id)
     : false;
 
   useEffect(() => {
-    if (!item?.tmdbId) {
+    if (!resolvedTmdbId) {
+      setDetails(null);
+      setEpisodes([]);
+      setCollectionParts([]);
       setLoading(false);
       return undefined;
     }
     let cancelled = false;
     setLoading(true);
+    setDetails(null);
+    setEpisodes([]);
     setCollectionParts([]);
-    fetchMediaDetails(item.tmdbId, isTv ? "tv" : "movie")
+    setSelectedSeason(watchedEntry?.savedSeason || 1);
+    fetchMediaDetails(resolvedTmdbId, isTv ? "tv" : "movie")
       .then((loaded) => {
         if (cancelled) return;
         setDetails(loaded);
         onDetailsLoaded?.(loaded);
         if (isTv && loaded?.seasons?.length) {
           const validSeasons = loaded.seasons.map((s) => s.seasonNumber);
-          if (!validSeasons.includes(selectedSeason)) {
-            setSelectedSeason(validSeasons[0]);
-          }
+          setSelectedSeason((prev) => (validSeasons.includes(prev) ? prev : validSeasons[0]));
         }
         if (loaded?.collection?.id) {
           fetchCollectionParts(loaded.collection.id)
@@ -111,7 +124,7 @@ export function TitleDetailsView({
       })
       .catch((err) => {
         logWarn("title-v3", "Failed to load media details", {
-          id: item.tmdbId,
+          id: resolvedTmdbId,
           message: err?.message,
         });
       })
@@ -122,19 +135,19 @@ export function TitleDetailsView({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item?.tmdbId, isTv]);
+  }, [resolvedTmdbId, isTv]);
 
   useEffect(() => {
-    if (!isTv || !item?.tmdbId || !selectedSeason) return undefined;
+    if (!isTv || !resolvedTmdbId || !selectedSeason) return undefined;
     let cancelled = false;
     setEpisodesLoading(true);
-    fetchTvSeasonEpisodes(item.tmdbId, selectedSeason)
+    fetchTvSeasonEpisodes(resolvedTmdbId, selectedSeason)
       .then((list) => {
         if (!cancelled) setEpisodes(list || []);
       })
       .catch((err) => {
         logWarn("title-v3", "Failed to load TV episodes", {
-          id: item.tmdbId,
+          id: resolvedTmdbId,
           season: selectedSeason,
           message: err?.message,
         });
@@ -146,7 +159,7 @@ export function TitleDetailsView({
     return () => {
       cancelled = true;
     };
-  }, [isTv, item?.tmdbId, selectedSeason]);
+  }, [isTv, resolvedTmdbId, selectedSeason]);
 
   useEffect(() => {
     if (!trailerOpen) return undefined;
@@ -427,7 +440,7 @@ export function TitleDetailsView({
                   href={`https://www.imdb.com/title/${imdbId}/`}
                   target="_blank"
                   rel="noreferrer"
-                  className="st-btn st-btn-quiet st-btn-md"
+                  className="st-btn st-btn-quiet st-btn-lg"
                 >
                   <ExternalLink size={14} />
                   IMDb

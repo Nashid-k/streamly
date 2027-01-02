@@ -1,16 +1,44 @@
 import { buildPersonHref, buildTitleHref, buildWatchHref } from "../constants/routes";
 
+function extractTmdbId(value) {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) return value;
+  const raw = String(value || "").replace(/^tmdb-(?:tv|movie)-/, "");
+  const parsed = parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+export function normalizeTitleItem(item) {
+  if (!item) return null;
+  const rawId = String(item.id || "");
+  const isTv =
+    item.mediaType === "tv" ||
+    item.type === "tv" ||
+    Boolean(item.isSeries) ||
+    rawId.startsWith("tmdb-tv-");
+  const mediaType = isTv ? "tv" : "movie";
+  const tmdbId = extractTmdbId(item.tmdbId) || extractTmdbId(item.id);
+  const canonicalId = tmdbId ? `tmdb-${mediaType}-${tmdbId}` : rawId;
+  return {
+    ...item,
+    id: canonicalId || rawId,
+    tmdbId,
+    mediaType,
+    subtitle: item.subtitle || item.overview || item.description || "",
+  };
+}
+
 export function toStreamlyMovie(item) {
   if (!item) return null;
-  const mediaType = item.mediaType === "tv" ? "tv" : "movie";
-  const id = item.tmdbId ? `tmdb-${mediaType}-${item.tmdbId}` : String(item.id || "");
+  const normalized = normalizeTitleItem(item);
+  const mediaType = normalized.mediaType;
+  const id = normalized.id;
   return {
     id,
-    title: item.title || "Untitled",
-    description: item.subtitle || "",
-    overview: item.subtitle || "",
-    backdropUrl: item.backdropUrl || "",
-    posterUrl: item.posterUrl || "",
+    title: normalized.title || "Untitled",
+    description: normalized.subtitle || "",
+    overview: normalized.subtitle || "",
+    backdropUrl: normalized.backdropUrl || "",
+    posterUrl: normalized.posterUrl || "",
     type: mediaType,
     isSeries: mediaType === "tv",
   };
@@ -41,18 +69,20 @@ export function toTopShelfItem(m) {
 }
 
 export function buildWatchPath(item, options) {
-  const movie = item?.tmdbId || item?.mediaType ? toStreamlyMovie(item) : item;
+  const normalized = normalizeTitleItem(item) || item;
+  const movie = normalized?.tmdbId || normalized?.mediaType ? toStreamlyMovie(normalized) : normalized;
   return {
     path: buildWatchHref(movie, options),
-    state: { item, movie, autoPlay: true },
+    state: { item: normalized, movie, autoPlay: true },
   };
 }
 
 export function buildTitlePath(item) {
-  const movie = item?.tmdbId || item?.mediaType ? toStreamlyMovie(item) : item;
+  const normalized = normalizeTitleItem(item) || item;
+  const movie = normalized?.tmdbId || normalized?.mediaType ? toStreamlyMovie(normalized) : normalized;
   return {
     path: buildTitleHref(movie),
-    state: { item, movie },
+    state: { item: normalized, movie },
   };
 }
 

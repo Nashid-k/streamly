@@ -22,15 +22,14 @@ export function UpNextCard({
     <motion.aside
       aria-label={`Up next: ${nextEpisode.title}`}
       data-player-control-surface="true"
-      initial={{ opacity: 0, x: 34, y: 12, scale: 0.92, filter: "blur(12px)" }}
-      animate={{ opacity: 1, x: 0, y: 0, scale: 1, filter: "blur(0px)" }}
-      exit={{ opacity: 0, x: 28, y: 8, scale: 0.94, filter: "blur(10px)" }}
+      initial={{ opacity: 0, x: 24, y: 8, scale: 0.96 }}
+      animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+      exit={{ opacity: 0, x: 20, y: 6, scale: 0.97 }}
       transition={{
         ...LIQUID_SPRING,
-        opacity: { duration: 0.34, ease: LIQUID_EASE },
-        filter: { duration: 0.38, ease: LIQUID_EASE },
+        opacity: { duration: 0.2, ease: LIQUID_EASE },
       }}
-      className="liquid-glass ap-upnext-card shadow-2xl"
+      className="liquid-glass ap-upnext-card"
     >
       <div className="flex items-center gap-3">
         <div className="ap-upnext-thumb">
@@ -56,12 +55,12 @@ export function UpNextCard({
                   cy="18"
                   r={RING_RADIUS}
                   fill="none"
-                  stroke="#AAC7FF"
+                  stroke="#ff4d2e"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeDasharray={RING_CIRCUMFERENCE}
                   animate={{ strokeDashoffset }}
-                  transition={{ duration: 0.45, ease: LIQUID_EASE }}
+                  transition={{ duration: 0.35, ease: LIQUID_EASE }}
                 />
               </svg>
               <span className="absolute font-mono text-[11px] text-dark-on-surface tabular-nums">

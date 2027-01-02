@@ -181,10 +181,10 @@ export function TransportBar({
         <AnimatePresence mode="wait">
           <motion.div
             key={`${title}-${metaLabel}`}
-            initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
-            transition={{ duration: 0.3, ease: LIQUID_EASE }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2, ease: LIQUID_EASE }}
             className="min-w-0 max-w-full"
           >
             {metaLabel ? (
@@ -230,12 +230,12 @@ export function TransportBar({
             <motion.div
               animate={{ width: `${bufferedPercent}%` }}
               transition={LIQUID_SPRING}
-              className="absolute left-0 top-0 bottom-0 rounded-full bg-dark-on-surface-variant/35 pointer-events-none"
+              className="ap-scrubber-buffer pointer-events-none"
             />
             <motion.div
               animate={{ width: `${progressPercent}%` }}
               transition={scrubberTransition}
-              className="absolute left-0 top-0 bottom-0 rounded-full bg-dark-on-surface pointer-events-none"
+              className="ap-scrub-fill pointer-events-none"
             />
 
             {/* Chapter boundaries stay on the progress bar for series too, even
@@ -263,22 +263,20 @@ export function TransportBar({
               {pointerPercent !== null && hoverSeconds !== null ? (
                 <motion.div
                   key="scrubber-thumbnail-preview"
-                  initial={{ opacity: 0, x: "-50%", y: 12, scale: 0.9, filter: "blur(8px)" }}
+                  initial={{ opacity: 0, x: "-50%", y: 8, scale: 0.94 }}
                   animate={{
                     opacity: 1,
                     x: "-50%",
                     y: 0,
                     scale: 1,
-                    filter: "blur(0px)",
                     left: `${clampedPreviewLeft}%`,
                   }}
-                  exit={{ opacity: 0, x: "-50%", y: 10, scale: 0.92, filter: "blur(8px)" }}
+                  exit={{ opacity: 0, x: "-50%", y: 6, scale: 0.95 }}
                   transition={{
-                    left: { type: "spring", stiffness: 360, damping: 32, mass: 0.8 },
+                    left: { type: "spring", stiffness: 420, damping: 34, mass: 0.8 },
                     y: FLUID_MORPH_SPRING,
                     scale: FLUID_MORPH_SPRING,
-                    opacity: { duration: 0.22, ease: LIQUID_EASE },
-                    filter: { duration: 0.24, ease: LIQUID_EASE },
+                    opacity: { duration: 0.16, ease: LIQUID_EASE },
                   }}
                   className="liquid-glass ap-scrubber-preview"
                 >
@@ -319,10 +317,10 @@ export function TransportBar({
             <motion.div
               animate={{
                 left: `${progressPercent}%`,
-                scale: isDragging || scrubDragging ? 1.32 : pointerPercent !== null ? 1.18 : 1,
+                scale: isDragging || scrubDragging ? 1.28 : pointerPercent !== null ? 1.15 : 1,
               }}
               transition={{ left: scrubberTransition, scale: BUTTON_LIQUID_SPRING }}
-              className="absolute w-4 h-4 rounded-full bg-dark-on-surface shadow-lg -translate-x-1/2 z-20 pointer-events-none"
+              className="ap-scrub-thumb pointer-events-none"
             />
           </div>
         </div>
@@ -406,7 +404,7 @@ export function TransportBar({
               onTogglePlay();
             }}
             aria-label={isPlaying ? "Pause" : "Play"}
-            className={`tv-focus liquid-glass ap-orb-btn ap-orb-btn--lg ${
+            className={`tv-focus ap-orb-btn ap-orb-btn--lg ap-play-btn ${
               focusedId === "play" ? "is-focused" : ""
             }`}
           >
@@ -479,13 +477,12 @@ export function TransportBar({
               {isVolumePopoverOpen ? (
                 <motion.div
                   key="volume-vertical-popover"
-                  initial={{ opacity: 0, x: "-50%", y: 12, scale: 0.88, filter: "blur(8px)" }}
-                  animate={{ opacity: 1, x: "-50%", y: 0, scale: 1, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, x: "-50%", y: 10, scale: 0.9, filter: "blur(8px)" }}
+                  initial={{ opacity: 0, x: "-50%", y: 8, scale: 0.94 }}
+                  animate={{ opacity: 1, x: "-50%", y: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: "-50%", y: 6, scale: 0.95 }}
                   transition={{
                     ...FLUID_MORPH_SPRING,
-                    opacity: { duration: 0.24, ease: LIQUID_EASE },
-                    filter: { duration: 0.26, ease: LIQUID_EASE },
+                    opacity: { duration: 0.16, ease: LIQUID_EASE },
                   }}
                   style={{ transformOrigin: "bottom center" }}
                   className="ap-volume-popover"
@@ -540,17 +537,17 @@ export function TransportBar({
                           transition={
                             isDraggingVolume ? { duration: 0.03, ease: "linear" } : PILL_GLIDE_SPRING
                           }
-                          className="absolute inset-x-0 bottom-0 rounded-full bg-dark-on-surface pointer-events-none"
+                          className="ap-vol-fill pointer-events-none"
                         />
                         <motion.div
                           animate={{
                             bottom: `${effectiveVolume}%`,
-                            scale: isDraggingVolume ? 1.25 : 1,
+                            scale: isDraggingVolume ? 1.2 : 1,
                           }}
                           transition={
                             isDraggingVolume ? { duration: 0.03, ease: "linear" } : PILL_GLIDE_SPRING
                           }
-                          className="absolute left-1/2 -translate-x-1/2 translate-y-1/2 w-3.5 h-3.5 rounded-full bg-dark-on-surface shadow-md pointer-events-none"
+                          className="ap-vol-thumb pointer-events-none"
                         />
                       </div>
                     </div>

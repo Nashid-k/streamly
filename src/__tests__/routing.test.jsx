@@ -102,6 +102,16 @@ describe("route registry & path builders", () => {
     expect(buildTitlePath(show).path).toBe("/title/tmdb-tv-95396/severance");
     expect(buildWatchPath(show).path).toBe("/watch/tmdb-tv-95396/severance");
 
+    const rawCard = { id: 1003596, mediaType: "movie", title: "Avengers: Doomsday" };
+    const built = buildTitlePath(rawCard);
+    expect(built.path).toBe("/title/tmdb-movie-1003596/avengers-doomsday");
+    expect(built.state.item.tmdbId).toBe(1003596);
+    expect(built.state.item.id).toBe("tmdb-movie-1003596");
+    expect(built.state.movie.id).toBe("tmdb-movie-1003596");
+    const builtWatch = buildWatchPath(rawCard);
+    expect(builtWatch.path).toBe("/watch/tmdb-movie-1003596/avengers-doomsday");
+    expect(builtWatch.state.item.tmdbId).toBe(1003596);
+
     const moviesNav = NAV_ITEMS.find((i) => i.id === "movies");
     const showsNav = NAV_ITEMS.find((i) => i.id === "shows");
     expect(moviesNav.match("/title/tmdb-movie-1/x")).toBe(true);

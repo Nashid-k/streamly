@@ -5,7 +5,7 @@ import { useAppAuth } from "../context/auth";
 import { TitleDetailsView } from "../features/title/TitleDetailsView";
 import { buildPlaybackEpisodes } from "../tvos/details/detailModel";
 import { fetchTvSeasonEpisodes } from "../tvos/services/tmdb";
-import { buildTitlePath, toStreamlyMovie } from "../tvos/streamlyBridge";
+import { buildTitlePath, normalizeTitleItem, toStreamlyMovie } from "../tvos/streamlyBridge";
 import { ROUTES, buildPersonHref, buildTitleHref, isWatchRoute } from "../constants/routes";
 import { warmResolve } from "../api/warmResolve";
 import { logError } from "../utils/debugLogger";
@@ -42,10 +42,20 @@ export default function TitleDetailsPage() {
   const [details, setDetails] = useState(null);
 
   const item = useMemo(() => {
-    if (location.state?.item) return location.state.item;
     const raw = String(id || "");
-    const isTv = raw.startsWith("tmdb-tv-") || location.pathname.startsWith("/tv/");
-    const numericId = parseInt(raw.replace(/^tmdb-(?:tv|movie)-/, ""), 10) || undefined;
+    const routeIsTv = raw.startsWith("tmdb-tv-") || location.pathname.startsWith("/tv/");
+    const routeNumericId = parseInt(raw.replace(/^tmdb-(?:tv|movie)-/, ""), 10) || undefined;
+    if (location.state?.item) {
+      const normalized = normalizeTitleItem(location.state.item);
+      return {
+        ...normalized,
+        id: normalized.id || raw || "featured",
+        tmdbId: normalized.tmdbId || routeNumericId,
+        mediaType: normalized.mediaType || (routeIsTv ? "tv" : "movie"),
+      };
+    }
+    const isTv = routeIsTv;
+    const numericId = routeNumericId;
     return {
       id: raw || "featured",
       tmdbId: numericId,
@@ -322,7 +332,13 @@ export default function TitleDetailsPage() {
 
       {playingItem && (
         <div
-          style={{ position: "fixed", inset: 0, zIndex: 60, background: "#09090b" }}
+          className="st-player-portal"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: "var(--st-z-player, 500)",
+            background: "#09090b",
+          }}
         >
           <React.Suspense fallback={null}>
             <NativePlayerView

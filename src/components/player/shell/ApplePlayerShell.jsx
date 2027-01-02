@@ -1436,12 +1436,12 @@ export default function ApplePlayerShell(props) {
               {showTopHudPill ? (
                 <motion.div
                   key={hold2x ? "apple-hold2x-hud" : `apple-hud-${hud?.kind}`}
-                  initial={{ opacity: 0, y: -16, scale: 0.9, filter: "blur(8px)" }}
-                  animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, y: -12, scale: 0.92, filter: "blur(8px)" }}
+                  initial={{ opacity: 0, y: -10, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.96 }}
                   transition={{
                     ...LIQUID_SPRING,
-                    opacity: { duration: 0.24, ease: LIQUID_EASE },
+                    opacity: { duration: 0.16, ease: LIQUID_EASE },
                   }}
                   aria-live="polite"
                   className="liquid-glass ap-volume-hud"
@@ -1465,7 +1465,8 @@ export default function ApplePlayerShell(props) {
                             width: `${isMuted ? 0 : Math.round((Number(volume) || 0) * 100)}%`,
                           }}
                           transition={LIQUID_SPRING}
-                          className="absolute inset-y-0 left-0 rounded-full bg-dark-on-surface"
+                          className="absolute inset-y-0 left-0 rounded-full"
+                          style={{ background: "#ff4d2e" }}
                         />
                       </div>
                     </>
