@@ -63,6 +63,7 @@ import {
   fetchUpstream,
   fetchRangeChunk,
   RANGE_CHUNK_BYTES,
+  MEDIA_RELAY_EXTRA_HEADERS,
 } from "../server/net.js";
 
 export const config = { maxDuration: 60 };
@@ -201,6 +202,7 @@ async function handlePlaylist(body, res) {
   try {
     const text = await fetchUpstream(playlistUrl, {
       referer: body.refUrl ? String(body.refUrl) : playlistUrl,
+      extraHeaders: MEDIA_RELAY_EXTRA_HEADERS,
     });
     // Self-bootstrap: a playlist the client actually reached admits its own
     // host (and every host its body references) for the rest of the window,
@@ -246,7 +248,12 @@ async function handleSegment(body, res) {
   const referer = body.refUrl ? String(body.refUrl) : undefined;
 
   try {
-    const { bytes, more } = await fetchRangeChunk(url, { start, max, referer });
+    const { bytes, more } = await fetchRangeChunk(url, {
+      start,
+      max,
+      referer,
+      extraHeaders: MEDIA_RELAY_EXTRA_HEADERS,
+    });
     // Self-bootstrap (same as `playlist`): a served byte stream is the
     // strongest evidence a host is legit — admit it for the window.
     issueHost(url);

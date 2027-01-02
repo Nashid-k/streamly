@@ -40,6 +40,26 @@
 
 ## Open work queue (top-down)
 
+- [x] **Media relay header fix + quality rung selection (2027-01-02).**
+      `server/net.js` now exports `MEDIA_RELAY_EXTRA_HEADERS` (media-shaped
+      fetch metadata: `sec-fetch-dest: empty`, `sec-fetch-mode: cors`,
+      `sec-fetch-site: cross-site`, no `sec-ch-ua*`/navigation
+      `sec-fetch-user`) and `api/stream.js` applies them in the `playlist`
+      and `segment` relay actions. Previously the relay reused
+      `baseHeaders()`, whose document-navigation fingerprint made
+      VidBolt's CDN (`api.vidbolt.cymru` / `img.vidbolt.cymru`) answer 404
+      for every WolfTV master, variant and audio playlist/segment, which
+      broke playback, the in-manifest Audio menu and any quality switching
+      on the master. Regression test in
+      `src/__tests__/streamHandler.test.js` asserts the relayed upstream
+      fetch carries the media metadata. `ApplePlayerShell` quality rows now
+      key their selected row off `manualHeight ?? currentHeight` (a manual
+      pick is the optimistic highlight), and the manual quality summary
+      (`qualityLabel`) reads the picked rung over a stale `currentHeight`.
+      Tests in `src/__tests__/applePlayerSmoke.test.jsx` (rung click wires
+      `pickQuality(uri, height)`; clicked row selected while
+      `manualHeight=528`/`currentHeight=400`).
+
 - [x] **WolfTV promoted to Server 1; RIVO → Server 2, Koddo → Server 3 (2027-01-02).**
       Reordered `PLAYER_SOURCES` in `src/constants/sources.js` to WolfTV
       (`wolftv-1`, "Server 1"), RIVO (`rivo-1`, "Server 2"), Koddo

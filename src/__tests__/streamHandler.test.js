@@ -192,6 +192,33 @@ describe("POST /api/stream — issued-host relay fence", () => {
     expect(fetchMock).toHaveBeenCalled();
   });
 
+  it("media relay requests look like subresource fetches, not document navigations", async () => {
+    // VidBolt's CDN answers 404 to a document-navigation fingerprint
+    // (sec-fetch-dest: document), so the playlist/segment relay must send
+    // subresource metadata instead. Regression for the WolfTV master/audio
+    // playlists and segments that could never load through /api/stream.
+    const fetchMock = vi.fn(async () => new Response("#EXTM3U", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const playlist = await call({ action: "playlist", playlistUrl: "https://b-cdn.net/provider/master.m3u8" });
+    expect(playlist.statusCode).toBe(200);
+    const init = fetchMock.mock.calls[0][1];
+    expect(init.headers["sec-fetch-dest"]).toBe("empty");
+    expect(init.headers["sec-fetch-mode"]).toBe("cors");
+    expect(init.headers["sec-fetch-site"]).toBe("cross-site");
+    expect(init.headers["sec-fetch-user"]).toBeUndefined();
+    expect(init.headers["sec-ch-ua"]).toBeUndefined();
+    expect(init.headers["sec-fetch-dest"]).not.toBe("document");
+    const seg = await call({
+      action: "segment",
+      url: "https://b-cdn.net/seg.ts",
+      range: { start: 0, max: 1024 },
+    });
+    expect(seg.statusCode).toBe(200);
+    const segInit = fetchMock.mock.calls[fetchMock.mock.calls.length - 1][1];
+    expect(segInit.headers["sec-fetch-dest"]).toBe("empty");
+    expect(segInit.headers.range).toBe("bytes=0-1023");
+  });
+
   it("self-bootstraps a host that a served playlist body references", async () => {
     // Provider CDN rotation can hand a playlist body a host this instance never
     // touched (issueHostsInText admits every URL a relayed body references), so

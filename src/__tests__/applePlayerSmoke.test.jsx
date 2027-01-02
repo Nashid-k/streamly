@@ -152,6 +152,48 @@ describe("ApplePlayerShell", () => {
     expect(pickSourceQuality).toHaveBeenCalledWith(2160);
   });
 
+  const QUALITY_LADDER = [
+    { uri: "u400", height: 400, label: "480p" },
+    { uri: "u528", height: 528, label: "720p" },
+    { uri: "u800", height: 800, label: "1080p" },
+  ];
+
+  it("wires quality rung picks to pickQuality with the clicked row's uri and height", () => {
+    const pickQuality = vi.fn();
+    render(
+      <ApplePlayerShell
+        {...BASE_PROPS}
+        panel="video"
+        autoLevel={true}
+        manualHeight={null}
+        currentHeight={400}
+        qualities={QUALITY_LADDER}
+        pickQuality={pickQuality}
+      />,
+    );
+    fireEvent.click(screen.getByText("720p"));
+    expect(pickQuality).toHaveBeenCalledTimes(1);
+    expect(pickQuality.mock.calls[0][0]).toBe("u528");
+    expect(pickQuality.mock.calls[0][1]).toBe(528);
+  });
+
+  it("marks the clicked rung row selected while a manual pick is optimistic", () => {
+    // currentHeight still holds the pre-switch rung; manualHeight holds the
+    // picked one. The clicked row must be the selected one, not currentHeight's.
+    render(
+      <ApplePlayerShell
+        {...BASE_PROPS}
+        panel="video"
+        autoLevel={false}
+        manualHeight={528}
+        currentHeight={400}
+        qualities={QUALITY_LADDER}
+      />,
+    );
+    expect(screen.getByText("720p").closest("button").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("480p").closest("button").getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("wires Picture-in-Picture toggle when supported", () => {
     const togglePip = vi.fn();
     render(

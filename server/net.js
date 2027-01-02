@@ -102,6 +102,29 @@ function baseHeaders() {
   };
 }
 
+/* Media relay requests (playlist/segment) are subresource fetches, not a
+   top-level document navigation. Leaving the base navigation headers on made
+   VidBolt's CDN (`api.vidbolt.cymru` / `img.vidbolt.cymru`) answer 404 for
+   every playlist and segment on the Vercel relay path. Mirror what a browser
+   fetch/XHR (and the Cloudflare relay worker) actually sends. */
+const MEDIA_RELAY_EXTRA_HEADERS = {
+  "sec-ch-ua": null,
+  "sec-ch-ua-mobile": null,
+  "sec-ch-ua-platform": null,
+  "sec-fetch-dest": "empty",
+  "sec-fetch-mode": "cors",
+  "sec-fetch-site": "cross-site",
+  "sec-fetch-user": null,
+};
+
+function applyExtraHeaders(headers, extraHeaders) {
+  for (const [name, value] of Object.entries(extraHeaders || {})) {
+    if (value === null || value === undefined) delete headers[name];
+    else headers[name] = value;
+  }
+  return headers;
+}
+
 /* `init` carries method/body for upstreams that need a POST. Redirects are
    walked by hand, and each hop is re-validated. A
    303 — and the 301/302 that browsers treat as "see other" for a POST — drops
@@ -143,10 +166,7 @@ async function fetchUpstream(url, { as = "text", timeoutMs = 12000, referer, ret
     // That matters for providers that fingerprint the browser: the default set
     // advertises Chrome client hints, and leaving `sec-ch-ua: "Chromium"…` next
     // to a Safari user-agent is a contradiction a WAF can reject with 403.
-    for (const [name, value] of Object.entries(extraHeaders || {})) {
-      if (value === null || value === undefined) delete headers[name];
-      else headers[name] = value;
-    }
+    applyExtraHeaders(headers, extraHeaders);
     if (referer) {
       headers.referer = referer;
       headers["referrer-policy"] = "strict-origin-when-cross-origin";
@@ -187,14 +207,14 @@ async function fetchUpstream(url, { as = "text", timeoutMs = 12000, referer, ret
    relay expects https://xplayer.videm.xyz/). Their 403 declares the expected
    origin in access-control-allow-origin, so we retry once from that origin —
    it's only used as a request header, which adds no SSRF surface. */
-async function fetchRangeChunk(url, { start = 0, max = RANGE_CHUNK_BYTES, referer } = {}) {
+async function fetchRangeChunk(url, { start = 0, max = RANGE_CHUNK_BYTES, referer, extraHeaders = {} } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
   try {
     const safeUrl = await assertPublicDestination(url);
 
     const attempt = async (ref) => {
-      const headers = baseHeaders();
+      const headers = applyExtraHeaders(baseHeaders(), extraHeaders);
       headers.range = `bytes=${start}-${start + max - 1}`;
       if (ref) {
         headers.referer = ref;
@@ -270,4 +290,11 @@ function moreFromContentRange(contentRange, start, max, got, contentLength) {
   return got === max;
 }
 
-export { json, fetchUpstream, fetchRangeChunk, RANGE_CHUNK_BYTES, MAX_TEXT_BYTES };
+export {
+  json,
+  fetchUpstream,
+  fetchRangeChunk,
+  RANGE_CHUNK_BYTES,
+  MAX_TEXT_BYTES,
+  MEDIA_RELAY_EXTRA_HEADERS,
+};

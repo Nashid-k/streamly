@@ -421,12 +421,18 @@ export default function ApplePlayerShell(props) {
   const upNextWindow = Math.max(1, Math.round((Number(upNextMs) || 10_000) / 1000));
 
   const isMuted = muted || autoMuted || volume === 0;
-  const qualityLabel = currentHeight
-    ? currentHeight >= 2160
+  // A manual pick's rung (manualHeight) wins over a stale currentHeight:
+  // manualHeight is set the moment a rung is picked (and only cleared on
+  // rollback/Auto), so the summary must read the picked rung, not the
+  // pre-switch current one.
+  const qualityLabel = manualHeight
+    ? manualHeight >= 2160
       ? "4K"
-      : `${currentHeight}p`
-    : manualHeight
-      ? `${manualHeight}p`
+      : `${manualHeight}p`
+    : currentHeight
+      ? currentHeight >= 2160
+        ? "4K"
+        : `${currentHeight}p`
       : "";
 
   const normalizedOverview =
@@ -892,7 +898,10 @@ export default function ApplePlayerShell(props) {
         height: q.height,
         label: q.label || (q.height >= 2160 ? "4K" : `${q.height}p`),
         external: q.external,
-        selectedHeight: currentHeight || manualHeight,
+        // A manual pick (manualHeight) is the optimistic highlight: the row
+        // the viewer clicked must show as selected right away, even before
+        // the switch lands and LEVEL_SWITCHED writes the new currentHeight.
+        selectedHeight: manualHeight ?? currentHeight,
       })),
     [qualities, currentHeight, manualHeight]
   );
