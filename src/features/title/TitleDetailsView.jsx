@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useMotionValue, useTransform } from "framer-motion";
 import {
   AlertCircle,
   ArrowLeft,
@@ -128,31 +128,42 @@ export function TitleDetailsView({
   const [showAllStills, setShowAllStills] = useState(false);
   const [copied, setCopied] = useState(false);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
+  const [hoveredCollectionIdx, setHoveredCollectionIdx] = useState(null);
 
   const heroRef = useRef(null);
   const copyTimerRef = useRef(null);
 
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const backdropY = useTransform(scrollYProgress, [0, 1], ["0%", "14%"]);
-  const backdropScale = useTransform(scrollYProgress, [0, 1], [1.02, 1.1]);
+  const scrollProgress = useMotionValue(0);
+  const backdropY = useTransform(scrollProgress, [0, 1], ["0%", "14%"]);
+  const backdropScale = useTransform(scrollProgress, [0, 1], [1.02, 1.1]);
 
   const streamlyMovie = useMemo(() => toStreamlyMovie(item), [item]);
   const inWatchlist = streamlyMovie
     ? watchlist.some((w) => w.id === streamlyMovie.id)
     : false;
 
-  useEffect(() => {
-    const onScroll = () => {
-      const threshold = heroRef.current ? Math.max(300, heroRef.current.offsetHeight - 120) : 480;
-      setScrolledPastHero(window.scrollY > threshold);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+  const getScrollHost = useCallback(() => {
+    const heroEl = heroRef.current;
+    return heroEl?.closest?.(".st-shell") || document.querySelector(".st-shell") || window;
   }, []);
+
+  useEffect(() => {
+    const scroller = getScrollHost();
+    const readScrollTop = () =>
+      scroller === window ? window.scrollY : scroller.scrollTop;
+
+    const onScroll = () => {
+      const top = readScrollTop();
+      const heroH = heroRef.current ? heroRef.current.offsetHeight : 640;
+      const threshold = Math.max(300, heroH - 120);
+      setScrolledPastHero(top > threshold);
+      scrollProgress.set(Math.max(0, Math.min(1, top / Math.max(1, heroH))));
+    };
+
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => scroller.removeEventListener("scroll", onScroll);
+  }, [getScrollHost, scrollProgress]);
 
   useEffect(() => () => {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
@@ -430,14 +441,51 @@ export function TitleDetailsView({
     ],
   );
 
-  const scrollToSection = useCallback((section) => {
-    setActiveTab(section.id);
-    const el = document.getElementById(section.anchor);
-    if (el) {
-      const y = el.getBoundingClientRect().top + window.scrollY - 128;
-      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
-    }
-  }, []);
+  const scrollToSection = useCallback(
+    (section) => {
+      setActiveTab(section.id);
+      const el = document.getElementById(section.anchor);
+      if (!el) return;
+      const scroller = getScrollHost();
+      const offset = 132;
+      if (scroller === window) {
+        const y = el.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      } else {
+        const hostRect = scroller.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        const targetTop = scroller.scrollTop + (elRect.top - hostRect.top) - offset;
+        scroller.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+      }
+    },
+    [getScrollHost],
+  );
+
+  // Scroll spy: keep active subnav tab synced while scrolling inside .st-shell
+  useEffect(() => {
+    if (navSections.length < 2) return undefined;
+    const scroller = getScrollHost();
+    const root = scroller === window ? null : scroller;
+
+    const onSpy = () => {
+      const hostTop = root ? root.getBoundingClientRect().top : 0;
+      const spyLine = hostTop + 190;
+      let currentId = navSections[0].id;
+      for (const sec of navSections) {
+        const el = document.getElementById(sec.anchor);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= spyLine) {
+          currentId = sec.id;
+        }
+      }
+      setActiveTab((prev) => (prev === currentId ? prev : currentId));
+    };
+
+    scroller.addEventListener("scroll", onSpy, { passive: true });
+    onSpy();
+    return () => scroller.removeEventListener("scroll", onSpy);
+  }, [getScrollHost, navSections]);
 
   if (loading && !title) {
     return <DetailSkeleton />;
@@ -585,6 +633,25 @@ export function TitleDetailsView({
         <div className="st-td-hero-scrim-bottom" aria-hidden="true" />
         <div className="st-td-hero-grain" aria-hidden="true" />
 
+        {/* Top-left anchored Back button */}
+        <div className="st-td-hero-top">
+          <div className="st-td-hero-top-inner">
+            <motion.button
+              type="button"
+              whileHover={{ x: -2 }}
+              whileTap={TAP_BUTTON}
+              className="st-td-back-btn"
+              onClick={onClose}
+              aria-label="Go back"
+            >
+              <span className="st-td-back-arrow" aria-hidden="true">
+                <ArrowLeft size={14} />
+              </span>
+              <span>Back</span>
+            </motion.button>
+          </div>
+        </div>
+
         <div className="st-td-hero-inner">
           {/* Framed Poster Column */}
           <motion.div
@@ -617,10 +684,6 @@ export function TitleDetailsView({
             transition={{ duration: 0.5, delay: 0.06, ease: EASE_EDITORIAL }}
           >
             <div className="st-td-topbar">
-              <button type="button" className="st-td-back-btn" onClick={onClose}>
-                <ArrowLeft size={14} />
-                <span>Back</span>
-              </button>
               <span className="st-td-kind-pill st-mono">
                 <span className="st-td-kind-dot" />
                 {isTv ? "SERIES" : "FILM"}
@@ -714,8 +777,12 @@ export function TitleDetailsView({
                 onClick={() => triggerPlay()}
               >
                 <span className="st-td-play-btn-inner">
-                  <Play size={16} fill="currentColor" />
-                  <span>{isFutureRelease ? "Watch Preview" : playLabel}</span>
+                  <span className="st-td-play-glyph" aria-hidden="true">
+                    <Play size={14} fill="currentColor" />
+                  </span>
+                  <span className="st-td-play-label">
+                    {isFutureRelease ? "Watch Preview" : playLabel}
+                  </span>
                   {remainingLabel && (
                     <span className="st-td-play-remaining st-mono">{remainingLabel}</span>
                   )}
@@ -733,7 +800,9 @@ export function TitleDetailsView({
                 className={`st-td-action-btn${inWatchlist ? " is-active" : ""}`}
                 onClick={toggleWatchlist}
               >
-                {inWatchlist ? <Check size={16} /> : <Bookmark size={16} />}
+                <span className="st-td-action-glyph" aria-hidden="true">
+                  {inWatchlist ? <Check size={16} /> : <Bookmark size={16} />}
+                </span>
                 <span>{inWatchlist ? "Saved" : "Watchlist"}</span>
               </motion.button>
 
@@ -741,10 +810,12 @@ export function TitleDetailsView({
                 <motion.button
                   type="button"
                   whileTap={TAP_BUTTON}
-                  className="st-td-action-btn"
+                  className="st-td-action-btn st-td-action-btn--trailer"
                   onClick={() => openTrailer(primaryTrailerKey)}
                 >
-                  <Film size={15} />
+                  <span className="st-td-action-glyph" aria-hidden="true">
+                    <Film size={15} />
+                  </span>
                   <span>Trailer</span>
                 </motion.button>
               )}
@@ -1082,58 +1153,185 @@ export function TitleDetailsView({
           </motion.section>
         )}
 
-        {/* Collection / Franchise Banner */}
-        {details?.collection && collectionParts.length > 1 && (
-          <motion.section
-            id="td-collection"
-            className="st-td-section"
-            aria-label={details.collection.name}
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={VIEWPORT_ONCE}
-            transition={{ duration: 0.42, ease: EASE_EDITORIAL }}
-          >
-            <div className="st-td-collection-banner">
-              {collectionBackdrop && (
-                <img
-                  src={collectionBackdrop}
-                  alt=""
-                  className="st-td-collection-bg"
-                  loading="lazy"
-                />
-              )}
-              <div className="st-td-collection-scrim" aria-hidden="true" />
-              <div className="st-td-collection-content">
-                <span className="st-td-eyebrow">Franchise Collection</span>
-                <h2 className="st-td-collection-title">{details.collection.name}</h2>
-                <p className="st-td-collection-sub st-mono">
-                  {collectionParts.length} titles · ordered by release year
-                </p>
-              </div>
-            </div>
+        {/* Collection / Franchise Banner + Interactive Focus Shelf */}
+        {details?.collection && collectionParts.length > 1 && (() => {
+          const years = collectionParts
+            .map((p) => Number(p.year || p.releaseYear) || 0)
+            .filter(Boolean)
+            .sort((a, b) => a - b);
+          const spanLabel =
+            years.length >= 2 && years[0] !== years[years.length - 1]
+              ? `${years[0]} — ${years[years.length - 1]}`
+              : years[0]
+                ? String(years[0])
+                : "";
+          const isExpandShelf = collectionParts.length <= 8;
 
-            <div className="st-td-collection-grid">
-              {collectionParts.map((part) => {
-                const isCurrent =
-                  Number(part.id) === resolvedTmdbId && part.mediaType === (isTv ? "tv" : "movie");
-                return (
-                  <div
-                    key={`${part.mediaType}-${part.id}`}
-                    className={`st-td-collection-item${isCurrent ? " is-current" : ""}`}
-                  >
-                    {isCurrent && <span className="st-td-current-tag st-mono">Viewing</span>}
-                    <MediaCard
-                      item={part}
-                      variant="poster"
-                      onSelect={onSelectItem}
-                      onPlay={onPlay}
-                    />
+          return (
+            <motion.section
+              id="td-collection"
+              className="st-td-section st-td-collection-section"
+              aria-label={details.collection.name}
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_ONCE}
+              transition={{ duration: 0.42, ease: EASE_EDITORIAL }}
+            >
+              <div className="st-td-collection-banner">
+                {collectionBackdrop && (
+                  <img
+                    src={collectionBackdrop}
+                    alt=""
+                    className="st-td-collection-bg"
+                    loading="lazy"
+                  />
+                )}
+                <div className="st-td-collection-scrim" aria-hidden="true" />
+                <div className="st-td-collection-glow" aria-hidden="true" />
+                <div className="st-td-collection-content">
+                  <div className="st-td-collection-eyebrow-row">
+                    <span className="st-td-collection-bar" aria-hidden="true" />
+                    <span className="st-td-eyebrow">Franchise Collection</span>
+                    {spanLabel && (
+                      <span className="st-td-collection-span st-mono">{spanLabel}</span>
+                    )}
                   </div>
-                );
-              })}
-            </div>
-          </motion.section>
-        )}
+                  <h2 className="st-td-collection-title">{details.collection.name}</h2>
+                  <p className="st-td-collection-sub st-mono">
+                    {collectionParts.length} titles · hover any chapter to focus
+                  </p>
+                </div>
+                <div className="st-td-collection-counter st-mono" aria-hidden="true">
+                  <span className="st-td-collection-counter-big">
+                    {String(collectionParts.length).padStart(2, "0")}
+                  </span>
+                  <span className="st-td-collection-counter-lbl">Chapters</span>
+                </div>
+              </div>
+
+              <div
+                className={`st-td-collection-shelf${
+                  isExpandShelf ? " is-expand-shelf" : " is-scroll-shelf st-no-scrollbar"
+                }${hoveredCollectionIdx !== null ? " has-focus" : ""}`}
+                onMouseLeave={() => setHoveredCollectionIdx(null)}
+              >
+                {collectionParts.map((part, idx) => {
+                  const isCurrent =
+                    Number(part.id) === resolvedTmdbId &&
+                    part.mediaType === (isTv ? "tv" : "movie");
+                  const isHovered = hoveredCollectionIdx === idx;
+                  const isDimmed = hoveredCollectionIdx !== null && !isHovered;
+                  const partYear = part.year || part.releaseYear || "";
+                  const partRating = Number(part.voteAverage || part.rating || 0);
+                  const partImg = part.posterUrl || part.backdropUrl || "";
+                  const chapterNum = String(idx + 1).padStart(2, "0");
+
+                  return (
+                    <motion.article
+                      key={`${part.mediaType}-${part.id}`}
+                      layout={isExpandShelf}
+                      className={`st-td-col-card${isCurrent ? " is-current" : ""}${
+                        isHovered ? " is-focused" : ""
+                      }${isDimmed ? " is-dimmed" : ""}`}
+                      initial={{ opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={VIEWPORT_ONCE}
+                      animate={{
+                        flexGrow: isExpandShelf
+                          ? isHovered
+                            ? 2.35
+                            : isDimmed
+                              ? 0.78
+                              : 1
+                          : undefined,
+                        scale: isHovered ? 1.04 : isDimmed ? 0.92 : 1,
+                        y: isHovered ? -8 : 0,
+                        opacity: isDimmed ? 0.44 : 1,
+                      }}
+                      transition={{
+                        duration: 0.42,
+                        ease: EASE_EDITORIAL,
+                        delay: hoveredCollectionIdx === null ? idx * 0.035 : 0,
+                      }}
+                      onMouseEnter={() => setHoveredCollectionIdx(idx)}
+                      onFocus={() => setHoveredCollectionIdx(idx)}
+                      onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget)) {
+                          setHoveredCollectionIdx(null);
+                        }
+                      }}
+                      onClick={() => onSelectItem?.(part)}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${part.title}${partYear ? ` (${partYear})` : ""}${
+                        isCurrent ? ", currently viewing" : ""
+                      }`}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectItem?.(part);
+                        }
+                      }}
+                    >
+                      <div className="st-td-col-media">
+                        {partImg ? (
+                          <img src={partImg} alt={part.title} loading="lazy" />
+                        ) : (
+                          <div className="st-td-col-fallback">
+                            <Film size={28} />
+                          </div>
+                        )}
+                        <div className="st-td-col-scrim" aria-hidden="true" />
+
+                        <div className="st-td-col-top">
+                          <span className="st-td-col-index st-mono">{chapterNum}</span>
+                          {isCurrent && (
+                            <span className="st-td-col-current-pill st-mono">
+                              <span className="st-td-col-current-dot" />
+                              Viewing
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="st-td-col-bottom">
+                          <div className="st-td-col-meta st-mono">
+                            {partYear && <span>{partYear}</span>}
+                            {partRating > 0 && (
+                              <span className="st-td-col-rating">
+                                <Star size={10} fill="currentColor" aria-hidden="true" />
+                                {partRating.toFixed(1)}
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="st-td-col-title">{part.title}</h3>
+                          <div className="st-td-col-cta-row">
+                            <span className="st-td-col-view-link st-mono">
+                              {isCurrent ? "Current Title" : "Open Details"}
+                              <ArrowUpRight size={12} />
+                            </span>
+                            {onPlay && (
+                              <button
+                                type="button"
+                                className="st-td-col-play-mini"
+                                aria-label={`Play ${part.title}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onPlay(part);
+                                }}
+                              >
+                                <Play size={12} fill="currentColor" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </motion.article>
+                  );
+                })}
+              </div>
+            </motion.section>
+          );
+        })()}
 
         {/* More Like This */}
         {similar.length > 0 && (

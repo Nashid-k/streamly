@@ -1,6 +1,6 @@
 /* ============================================================================
- * Streamly v3 — Studio Cinema Player Theme
- * Full ground-up visual replacement of the Apple Liquid Glass player chrome.
+ * Streamly v3 — Studio Cinema Player Theme (Pin-to-Pin Redesign)
+ * Complete visual overhaul of every player corner:
  * Obsidian canvas (#09090b) · Hairline geometry · Signal Vermilion (#ff4d2e)
  * Space Grotesk / Inter / JetBrains Mono · Zero frosted-glass blur slabs.
  * ========================================================================= */
@@ -39,38 +39,65 @@
 .np-apple .liquid-wave-right {
   background: radial-gradient(
     ellipse at center,
-    rgba(255, 77, 46, 0.16) 0%,
-    transparent 65%
+    rgba(255, 77, 46, 0.12) 0%,
+    transparent 68%
   ) !important;
 }
 
 /* Matte studio surfaces — zero frosted glass blur */
 .np-apple .liquid-glass,
 .np-apple .glass-track {
-  background: rgba(14, 14, 18, 0.94) !important;
+  background: rgba(12, 12, 15, 0.95) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.68) !important;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72) !important;
 }
 
-/* Crisp Studio top bar vignette */
+/* Crisp scrollbars inside player menus/drawers */
+.np-apple .np-apple-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.np-apple .np-apple-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.np-apple .np-apple-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+.np-apple .np-apple-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 77, 46, 0.65);
+}
+
+/* ── Top Bar ──────────────────────────────────────────────────────────────── */
 .np-apple .ap-topbar {
-  padding: 20px clamp(18px, 3vw, 40px) 28px !important;
+  padding: 20px clamp(18px, 3vw, 40px) 36px !important;
   background: linear-gradient(
     180deg,
-    rgba(9, 9, 11, 0.88) 0%,
-    rgba(9, 9, 11, 0.42) 55%,
+    rgba(9, 9, 11, 0.92) 0%,
+    rgba(9, 9, 11, 0.5) 58%,
     transparent 100%
   ) !important;
 }
 
-/* Title typography inside transport bar */
+.np-apple .ap-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Typography ───────────────────────────────────────────────────────────── */
 .np-apple .ap-transport-bar h1,
 .np-apple .ap-pause-title,
-.np-apple .ap-cold-open h2 {
+.np-apple .ap-cold-open h2,
+.np-apple .ap-topbar h1 {
   font-family: var(--st-font-display, "Space Grotesk", "Inter", sans-serif) !important;
-  letter-spacing: -0.025em !important;
+  letter-spacing: -0.03em !important;
   font-weight: 700 !important;
   color: #f4f4f5 !important;
 }
@@ -83,23 +110,23 @@
   color: #a1a1aa !important;
 }
 
-/* Transport bottom vignette */
+/* ── Bottom Transport Vignette ────────────────────────────────────────────── */
 .np-apple .ap-transport-wrap {
-  padding: 28px clamp(18px, 3vw, 40px) 22px !important;
+  padding: 36px clamp(18px, 3vw, 40px) 22px !important;
   background: linear-gradient(
     0deg,
-    rgba(9, 9, 11, 0.96) 0%,
-    rgba(9, 9, 11, 0.72) 58%,
+    rgba(9, 9, 11, 0.97) 0%,
+    rgba(9, 9, 11, 0.78) 54%,
     transparent 100%
   ) !important;
 }
 
-/* Square-rounded Studio control buttons */
+/* ── Studio Control Buttons ───────────────────────────────────────────────── */
 .np-apple .ap-orb-btn {
-  background: rgba(17, 17, 20, 0.9) !important;
+  background: rgba(16, 16, 20, 0.92) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
   border-radius: 10px !important;
   color: #f4f4f5 !important;
   box-shadow: none !important;
@@ -122,13 +149,13 @@
   transform: scale(0.94) !important;
 }
 
-/* Primary Play/Pause button — high-contrast Editorial white, vermilion on hover */
+/* Primary Play/Pause button — Editorial white, vermilion on hover */
 .np-apple .ap-play-btn {
   background: #f4f4f5 !important;
   border-color: #f4f4f5 !important;
   color: #09090b !important;
   border-radius: 12px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5) !important;
 }
 
 .np-apple .ap-play-btn:hover,
@@ -141,30 +168,33 @@
 /* Center overlay HUD orbs */
 .np-apple .ap-center-orb,
 .np-apple .ap-side-orb {
-  background: rgba(14, 14, 18, 0.92) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  background: rgba(12, 12, 15, 0.94) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
   color: #f4f4f5 !important;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.78) !important;
 }
 
 .np-apple .ap-ripple-ring--primary {
-  border-color: rgba(255, 77, 46, 0.75) !important;
+  border-color: rgba(255, 77, 46, 0.8) !important;
 }
 
-/* Pill / mode / tab buttons */
+/* Pill / mode / skip buttons */
 .np-apple .ap-pill-btn,
 .np-apple .ap-mode-pill,
 .np-apple .ap-skip-btn {
-  background: rgba(17, 17, 20, 0.92) !important;
+  background: rgba(16, 16, 20, 0.92) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   border-radius: 8px !important;
   color: #e4e4e7 !important;
   box-shadow: none !important;
-  font-family: var(--st-font-sans, "Inter", system-ui, sans-serif) !important;
-  font-weight: 500 !important;
-  letter-spacing: -0.01em !important;
+  font-family: var(--st-font-mono, "JetBrains Mono", monospace) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
   transition:
     background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -195,7 +225,7 @@
   border-color: #f4f4f5 !important;
 }
 
-/* Studio Scrubber Track */
+/* ── Scrubber Timeline ────────────────────────────────────────────────────── */
 .np-apple .ap-scrubber-track {
   position: relative;
   height: 4px !important;
@@ -206,7 +236,7 @@
 
 .np-apple .ap-scrubber-hit:hover .ap-scrubber-track,
 .np-apple .ap-scrubber-hit:focus-visible .ap-scrubber-track {
-  height: 6px !important;
+  height: 7px !important;
 }
 
 .np-apple .ap-scrubber-buffer {
@@ -215,7 +245,7 @@
   top: 0;
   bottom: 0;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.3);
 }
 
 .np-apple .ap-scrub-fill,
@@ -240,16 +270,18 @@
   z-index: 20;
   background: #ff4d2e !important;
   border: 2px solid #f4f4f5 !important;
-  box-shadow: 0 0 0 4px rgba(255, 77, 46, 0.24), 0 4px 12px rgba(0, 0, 0, 0.6) !important;
+  box-shadow: 0 0 0 4px rgba(255, 77, 46, 0.24), 0 4px 12px rgba(0, 0, 0, 0.65) !important;
 }
 
 .np-apple .ap-credit-marker {
-  background: #ff4d2e !important;
+  background: #f59e0b !important;
+  width: 3px !important;
+  border-radius: 2px !important;
 }
 
-/* Vertical Volume Popover */
+/* ── Volume Popover ───────────────────────────────────────────────────────── */
 .np-apple .ap-volume-pill {
-  background: rgba(14, 14, 18, 0.96) !important;
+  background: rgba(12, 12, 15, 0.97) !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   border-radius: 12px !important;
 }
@@ -279,12 +311,13 @@
   border-color: #ff4d2e !important;
 }
 
-/* Tabular mono timecodes */
+/* ── Tabular Mono Timecodes ───────────────────────────────────────────────── */
 .np-apple .text-mono-time {
   font-family: var(--st-font-mono, "JetBrains Mono", monospace) !important;
   font-variant-numeric: tabular-nums !important;
-  letter-spacing: 0.02em !important;
+  letter-spacing: 0.03em !important;
   font-size: 12px !important;
+  color: #d4d4d8 !important;
 }
 
 /* Focus ring in signal vermilion */
@@ -295,7 +328,7 @@
   box-shadow: none !important;
 }
 
-/* Menus, popups, drawers, server dropdown */
+/* ── Menus, Popups, Drawers, Cards ────────────────────────────────────────── */
 @keyframes st-player-pop {
   from {
     opacity: 0;
@@ -320,10 +353,18 @@
   animation: st-player-pop 180ms cubic-bezier(0.22, 1, 0.36, 1);
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 12px !important;
-  background: rgba(14, 14, 18, 0.96) !important;
+  background: rgba(12, 12, 15, 0.97) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.78) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.82) !important;
+}
+
+.np-apple .ap-cloud-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  font-family: var(--st-font-mono, "JetBrains Mono", monospace) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  font-size: 10.5px !important;
 }
 
 /* Selected rows & pills inside popups/settings */
@@ -341,31 +382,51 @@
   color: #ffffff !important;
 }
 
+.np-apple .ap-option-row--idle:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-radius: 7px;
+}
+
 .np-apple .ap-cloud-dot--on {
   background: #22c55e !important;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.55);
 }
 
 .np-apple .ap-cloud-dot--off {
   background: #ef4444 !important;
 }
 
-/* Primary action buttons inside Up Next / Pause Preview / Still Watching / Fatal */
+.np-apple .ap-cloud-dot--unknown {
+  background: #71717a !important;
+}
+
+/* Primary & Secondary action buttons inside overlays */
 .np-apple .ap-upnext-primary-btn,
 .np-apple .ap-pause-primary-btn,
 .np-apple .ap-still-primary,
-.np-apple .np-fatal .nxb:not(.sec) {
+.np-apple .np-fatal .nxb:not(.sec),
+.np-apple .np-resume-btn.nxb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   background: #ff4d2e !important;
   border: 1px solid #ff4d2e !important;
   color: #ffffff !important;
   border-radius: 8px !important;
   font-family: var(--st-font-sans, "Inter", sans-serif) !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
+  padding: 10px 18px !important;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 130ms ease !important;
 }
 
 .np-apple .ap-upnext-primary-btn:hover,
 .np-apple .ap-pause-primary-btn:hover,
 .np-apple .ap-still-primary:hover,
-.np-apple .np-fatal .nxb:not(.sec):hover {
+.np-apple .np-fatal .nxb:not(.sec):hover,
+.np-apple .np-resume-btn.nxb:hover {
   background: #ff6247 !important;
   border-color: #ff6247 !important;
 }
@@ -373,22 +434,172 @@
 .np-apple .ap-upnext-dismiss-btn,
 .np-apple .ap-pause-secondary-btn,
 .np-apple .ap-still-secondary,
-.np-apple .np-fatal .nxb.sec {
-  background: rgba(255, 255, 255, 0.08) !important;
+.np-apple .np-fatal .nxb.sec,
+.np-apple .np-restart-btn.row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: rgba(255, 255, 255, 0.06) !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  color: #f4f4f5 !important;
+  color: #e4e4e7 !important;
   border-radius: 8px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  padding: 10px 16px !important;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease !important;
 }
 
-/* Fatal banner */
+.np-apple .ap-upnext-dismiss-btn:hover,
+.np-apple .ap-pause-secondary-btn:hover,
+.np-apple .ap-still-secondary:hover,
+.np-apple .np-fatal .nxb.sec:hover,
+.np-apple .np-restart-btn.row:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+/* ── Resume Watching Modal ────────────────────────────────────────────────── */
+.np-resume-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(9, 9, 11, 0.78);
+}
+
+.np-resume-card {
+  width: min(440px, 100%);
+  padding: 24px;
+  border-radius: 14px;
+  background: #111114;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.85);
+}
+
+.np-resume-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--st-font-mono, "JetBrains Mono", monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #a1a1aa;
+  margin-bottom: 14px;
+}
+
+.np-resume-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #ff4d2e;
+}
+
+.np-resume-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.np-resume-badge {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(255, 77, 46, 0.16);
+  border: 1px solid rgba(255, 77, 46, 0.42);
+  color: #ff4d2e;
+}
+
+.np-resume-title {
+  margin: 0;
+  font-family: var(--st-font-display, "Space Grotesk", "Inter", sans-serif);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #f4f4f5;
+}
+
+.np-resume-text {
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #a1a1aa;
+}
+
+.np-resume-text b {
+  font-family: var(--st-font-mono, "JetBrains Mono", monospace);
+  color: #f4f4f5;
+  font-weight: 600;
+}
+
+.np-resume-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.np-resume-actions > button {
+  flex: 1 1 150px;
+}
+
+/* ── Fatal Error Banner ───────────────────────────────────────────────────── */
 .np-apple .np-fatal.nxt {
-  background: rgba(14, 14, 18, 0.96) !important;
-  border: 1px solid rgba(239, 68, 68, 0.35) !important;
+  width: min(460px, calc(100% - 32px));
+  padding: 22px !important;
+  background: #111114 !important;
+  border: 1px solid rgba(239, 68, 68, 0.38) !important;
   border-radius: 14px !important;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8) !important;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.88) !important;
 }
 
-/* Cold open & vermilion spinner */
+.np-fatal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.np-fatal-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #f87171;
+}
+
+.np-fatal-eyebrow {
+  display: block;
+  font-family: var(--st-font-mono, "JetBrains Mono", monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f87171;
+  margin-bottom: 4px;
+}
+
+.np-apple .np-fatal .nxt-a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ── Cold Open & Spinners ─────────────────────────────────────────────────── */
 .np-apple .ap-cold-open {
   background: #09090b !important;
 }
@@ -399,23 +610,39 @@
   border-top-color: #ff4d2e !important;
 }
 
-/* Subtitle crispness */
+/* ── Subtitles ────────────────────────────────────────────────────────────── */
 .np-apple .np-subtitle-line {
   font-family: var(--st-font-sans, "Inter", system-ui, sans-serif) !important;
   letter-spacing: -0.005em !important;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.94) !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.96) !important;
 }
 
 .np-apple .ap-subtitle-pill--glass {
-  background: rgba(9, 9, 11, 0.78) !important;
+  background: rgba(9, 9, 11, 0.84) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  border-radius: 6px !important;
+  border-radius: 7px !important;
 }
 
-/* Active episode card border */
+/* ── Active Episode / Chapter Cards ───────────────────────────────────────── */
 .np-apple .ap-chapter-frame--current,
 .np-apple .ap-library-card--active {
   border-color: #ff4d2e !important;
+  box-shadow: 0 0 0 1px rgba(255, 77, 46, 0.35) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-apple .ap-menu,
+  .np-apple .ap-dialog,
+  .np-apple .ap-popover,
+  .np-apple .ap-settings-sheet,
+  .np-apple .ap-popup,
+  .np-apple .ap-cloud-menu,
+  .np-apple .ap-library-panel,
+  .np-apple .ap-upnext-card,
+  .np-apple .ap-embed-card,
+  .np-apple .ap-scrubber-preview {
+    animation: none !important;
+  }
 }

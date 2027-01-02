@@ -1,12 +1,20 @@
-// Fatal failure banner matching player v4 (.nxt#err):
-// - Dark obsidian container (#0d1219, subtle border, shadow)
-// - role="alert" message
-// - .nxt-a actions: .nxb (Try again / Retry) and .nxb.sec (Back to browse)
+import { AlertTriangle, ArrowLeft, RotateCw } from "lucide-react";
+
+// Fatal failure banner in Studio v3 Editorial Obsidian:
+// Preserves #err, #retry, role="alert", .nxt, .nxb, and .sec contracts.
 export default function FatalBanner({ message, onRetry, onBack }) {
   if (!message) return null;
   return (
     <div key="np-fatal" id="err" className="np-fatal nxt">
-      <b role="alert">{message}</b>
+      <div className="np-fatal-head">
+        <span className="np-fatal-icon" aria-hidden="true">
+          <AlertTriangle size={18} />
+        </span>
+        <div>
+          <span className="np-fatal-eyebrow">Playback Error</span>
+          <b role="alert">{message}</b>
+        </div>
+      </div>
       <div className="nxt-a">
         <button
           type="button"
@@ -14,7 +22,8 @@ export default function FatalBanner({ message, onRetry, onBack }) {
           id="retry"
           onClick={onRetry}
         >
-          Try again
+          <RotateCw size={14} aria-hidden="true" />
+          <span>Try again</span>
         </button>
         <button
           type="button"
@@ -22,7 +31,8 @@ export default function FatalBanner({ message, onRetry, onBack }) {
           aria-label="Back to browse"
           onClick={onBack}
         >
-          Back
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>Back</span>
         </button>
       </div>
     </div>

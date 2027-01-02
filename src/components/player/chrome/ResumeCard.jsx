@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { motion } from "framer-motion";
 import { Play, RotateCcw } from "lucide-react";
 
 export default function ResumeCard({ offer, fmtTime, onResume, onRestart }) {
@@ -14,25 +15,33 @@ export default function ResumeCard({ offer, fmtTime, onResume, onRestart }) {
     <>
       {offer && (
         <div className="np-resume-scrim" onClick={(e) => e.stopPropagation()}>
-          <div
+          <motion.div
             key="np-resume"
             role="dialog"
             aria-modal="true"
             aria-label={`Resume from ${fmtTime(offer.at)}`}
+            initial={{ opacity: 0, y: 14, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="np-resume-card"
           >
-            {/* Accent-tinted play badge */}
-            <div className="np-resume-badge">
-              <Play size={24} fill="currentColor" aria-hidden="true" />
+            <div className="np-resume-eyebrow">
+              <span className="np-resume-dot" aria-hidden="true" />
+              <span>Continue Playback</span>
             </div>
 
-            <h3 className="np-resume-title">Resume Watching?</h3>
+            <div className="np-resume-head">
+              <div className="np-resume-badge" aria-hidden="true">
+                <Play size={20} fill="currentColor" />
+              </div>
+              <div>
+                <h3 className="np-resume-title">Resume Watching?</h3>
+                <p className="np-resume-text">
+                  Saved at <b>{fmtTime(offer.at)}</b>. Pick up right where you paused or start fresh.
+                </p>
+              </div>
+            </div>
 
-            <p className="np-resume-text">
-              You left off at <b>{fmtTime(offer.at)}</b>. Would you like to continue or start over?
-            </p>
-
-            {/* Action buttons */}
             <div className="np-resume-actions">
               <button
                 ref={resumeBtnRef}
@@ -41,8 +50,8 @@ export default function ResumeCard({ offer, fmtTime, onResume, onRestart }) {
                 onClick={() => onResume(offer.at)}
                 aria-label={`Resume from ${fmtTime(offer.at)}`}
               >
-                <Play size={16} fill="currentColor" aria-hidden="true" />
-                Resume from {fmtTime(offer.at)}
+                <Play size={15} fill="currentColor" aria-hidden="true" />
+                <span>Resume {fmtTime(offer.at)}</span>
               </button>
 
               <button
@@ -51,11 +60,11 @@ export default function ResumeCard({ offer, fmtTime, onResume, onRestart }) {
                 onClick={onRestart}
                 aria-label="Restart from the beginning"
               >
-                <RotateCcw size={16} aria-hidden="true" />
-                Start Over
+                <RotateCcw size={15} aria-hidden="true" />
+                <span>Start Over</span>
               </button>
             </div>
-          </div>
+          </motion.div>
         </div>
       )}
     </>
