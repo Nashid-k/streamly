@@ -7,7 +7,7 @@
    fastest across the board — one row won some titles while another won
    others, so "always start at row N" cannot be the answer. What IS reliably
    true is that a serial walk pays for the loser. (The live roster has three
-   rows — Server 1 RIVO, Server 2 Koddo and Server 3 WolfTV — and Server 1
+   rows — Server 1 WolfTV, Server 2 RIVO and Server 3 Koddo — and Server 1
    always starts.)
 
    This engine hedges instead: it starts the preferred row immediately and, if
@@ -30,7 +30,7 @@
 export const FAST_START_HEDGE_MS = 3200;
 
 /* Per-title winner memory. Which row is fastest is a property of the TITLE, not
-   of the app (Server 1 won the episode, Server 2 won two films), so the row
+   of the app (different rows win different titles), so the row
    that answered last time for this exact episode leads next time instead of the
    race being run from the same fixed order every session. Bounded: a Map that
    only ever holds the titles watched in this session. */

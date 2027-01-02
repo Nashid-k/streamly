@@ -29,10 +29,11 @@ const BASE_PROPS = {
   autoLevel: true,
   qualities: [{ uri: "a", height: 1080, label: "1080p" }],
   orderedSources: [
-    { key: "rivo-1", label: "Server 1", tag: "4K" },
-    { key: "koddo-1", label: "Server 2", tag: "HLS · Original audio" },
+    { key: "wolftv-1", label: "Server 1", tag: "Up to 4K · Multi-audio" },
+    { key: "rivo-1", label: "Server 2", tag: "Up to 4K · Multi-audio · 4 backends" },
+    { key: "koddo-1", label: "Server 3", tag: "HLS · Original audio" },
   ],
-  activeSourceKey: "rivo-1",
+  activeSourceKey: "wolftv-1",
   rivoServers: [
     { server: "3", name: "Rivo · Meridian", tag: "Balanced · Adaptive" },
     { server: "4", name: "Rivo · Horizon", tag: "Mirror · Adaptive" },
@@ -76,7 +77,7 @@ describe("ApplePlayerShell", () => {
     expect(screen.getByRole("slider", { name: /seek timeline/i })).toBeTruthy();
   });
 
-  it("opens the cloud menu with Server 1 backends only and omits the sources list below", () => {
+  it("opens the cloud menu with RIVO backends only and omits the sources list below", () => {
     const onRequestAvailability = vi.fn();
     render(
       <ApplePlayerShell {...BASE_PROPS} onRequestAvailability={onRequestAvailability} />,
@@ -85,8 +86,8 @@ describe("ApplePlayerShell", () => {
     expect(onRequestAvailability).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("menu", { name: "Player servers" })).toBeTruthy();
     expect(screen.getByText("Rivo · Meridian")).toBeTruthy();
-    expect(screen.getByText("Server 1 · Backends")).toBeTruthy();
-    expect(screen.queryByRole("menuitemradio", { name: /Server 2/i })).toBeNull();
+    expect(screen.getByText("Server 2 · Backends")).toBeTruthy();
+    expect(screen.queryByRole("menuitemradio", { name: /Server 3/i })).toBeNull();
   });
 
   it("renders Settings → Source with server labels and small stacked capability tags", () => {
@@ -94,15 +95,18 @@ describe("ApplePlayerShell", () => {
       <ApplePlayerShell
         {...BASE_PROPS}
         orderedSources={[
-          { key: "rivo-1", label: "Server 1", tag: "Up to 4K · Multi-audio · 4 backends" },
-          { key: "koddo-1", label: "Server 2", tag: "HLS · Original audio" },
+          { key: "wolftv-1", label: "Server 1", tag: "Up to 4K · Multi-audio" },
+          { key: "rivo-1", label: "Server 2", tag: "Up to 4K · Multi-audio · 4 backends" },
+          { key: "koddo-1", label: "Server 3", tag: "HLS · Original audio" },
         ]}
         panel="servers"
       />,
     );
     expect(screen.getByText("Server 1")).toBeTruthy();
-    expect(screen.getByText("Up to 4K · Multi-audio · 4 backends")).toBeTruthy();
+    expect(screen.getByText("Up to 4K · Multi-audio")).toBeTruthy();
     expect(screen.getByText("Server 2")).toBeTruthy();
+    expect(screen.getByText("Up to 4K · Multi-audio · 4 backends")).toBeTruthy();
+    expect(screen.getByText("Server 3")).toBeTruthy();
     expect(screen.getByText("HLS · Original audio")).toBeTruthy();
   });
 
@@ -115,8 +119,8 @@ describe("ApplePlayerShell", () => {
         panel="servers"
       />,
     );
-    const server2Btn = screen.getByRole("button", { name: /Server 2/i });
-    expect(server2Btn.getAttribute("aria-pressed")).toBe("true");
+    const server3Btn = screen.getByRole("button", { name: /Server 3/i });
+    expect(server3Btn.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("wires Ambient Mode toggle inside Settings → Player Appearance", () => {

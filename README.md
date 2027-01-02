@@ -131,17 +131,17 @@ VITE_SITE_URL=https://your-project.vercel.app
    (`src/queryClient.js`).
 4. **Playback:** titles play through the native player and the same-origin
    `/api/stream` resolver. The server catalogue has **three** selectable rows:
-   **Server 1 (RIVO)** for HLS with source-provided alternate audio and its
-   four-backend Cloud sub-server picker, **Server 2 (Koddo)** for the
+   **Server 1 (WolfTV)** for the VidBolt HLS embed behind WolfTV's play page
+   (multi-audio master with an in-manifest audio group, plus a separate 4K
+   master exposed as a Source Stream choice; no sub-server picker),
+   **Server 2 (RIVO)** for HLS with source-provided alternate audio and its
+   four-backend Cloud sub-server picker, and **Server 3 (Koddo)** for the
    vidnest HLS that Koddo's own client builds from a TMDB id (its native
    player is Turnstile-gated, so the server uses the public vidnest backends
-   that answer without a browser gate; it has no sub-server picker), and
-   **Server 3 (WolfTV)** for the VidBolt HLS embed behind WolfTV's play page
-   (multi-audio master with an in-manifest audio group, plus a separate 4K
-   master exposed as a Source Stream choice; no sub-server picker). The old
+   that answer without a browser gate; it has no sub-server picker). The old
    ZXC/VIDSTUCK and Daoban rows, their sub-servers and their resolvers were
-   removed on 2027-01-01. Auto playback always opens Server 1 RIVO and falls
-   back through the remaining rows (Server 2 Koddo, Server 3 WolfTV) when
+   removed on 2027-01-01. Auto playback always opens Server 1 WolfTV and falls
+   back through the remaining rows (Server 2 RIVO, Server 3 Koddo) when
    Server 1 fails. Availability and
    capabilities are title/episode dependent; quality and audio labels are
    descriptive rather than guarantees. Viewers can re-order the three rows in
@@ -173,7 +173,7 @@ api/
 ├── verifyEmail.js       ← POST: create the account from a valid token
 ├── login.js             ← POST: email + password → session + sync token
 ├── sync.js              ← cloud sync (HMAC-signed, MongoDB, merge policy)
-├── stream.js       ← native-stream resolver + relay (RIVO and Koddo
+├── stream.js       ← native-stream resolver + relay (WolfTV, RIVO and Koddo
 │                           provider adapters, Range-aware media transport,
 │                           SSRF guard, issued-host fence)
 ├── publicCollections.js ← publish / read public collections
@@ -274,7 +274,7 @@ src/
 
 ### `NativePlayerView` & `ApplePlayerShell`
 - Liquid Glass Apple-TV chrome (`src/components/player/apple/`, `src/styles/apple-player.css`);
-  play/pause, volume popover, Server 1 RIVO Cloud backends, Source Stream picker for WolfTV's 4K master, `Subtitles` (`S/M/L/XL` + color/bg, former XL = M),
+  play/pause, volume popover, Server 2 RIVO Cloud backends, Source Stream picker for WolfTV's 4K master, `Subtitles` (`S/M/L/XL` + color/bg, former XL = M),
   `Audio`, `Settings` (`Quality`, `Source`, `Playback Control`, `Player Appearance`), `Episodes`
 - HLS streaming through hls.js with the manifest relay + warm sibling servers + embed fallback
 - Touch gestures, hold-to-2×, skip intro/outro pills, resume card, Up Next countdown, Still Watching

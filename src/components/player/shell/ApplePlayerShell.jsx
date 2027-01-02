@@ -455,11 +455,11 @@ export default function ApplePlayerShell(props) {
     };
   }, [currentSeasonEpisodes, episode, backdropUrl]);
 
-  /* ── Subserver list for the Cloud menu (Server 1 backends only) ────────── */
+  /* ── Subserver list for the Cloud menu (RIVO backends only) ────────────── */
 
   const { subserverHeading, subservers, onPickSubserver } = useMemo(() => {
-    const server1Name =
-      orderedSources.find((s) => s.key === "rivo-1")?.label || "Server 1";
+    const rivoLabel =
+      orderedSources.find((s) => s.key === "rivo-1")?.label || "RIVO";
 
     if (rivoServers.length > 0) {
       const rows = rivoServers.map((b) => ({
@@ -471,7 +471,7 @@ export default function ApplePlayerShell(props) {
         selected: effectiveSourceKey === "rivo-1" && rivoServer === b.server,
       }));
       return {
-        subserverHeading: `${server1Name} · Backends`,
+        subserverHeading: `${rivoLabel} · Backends`,
         subservers: rows,
         onPickSubserver: async (srv) => {
           if (effectiveSourceKey !== "rivo-1") pickServer?.("rivo-1");
@@ -482,7 +482,7 @@ export default function ApplePlayerShell(props) {
       };
     }
 
-    return { subserverHeading: `${server1Name} · Backends`, subservers: [], onPickSubserver: null };
+    return { subserverHeading: `${rivoLabel} · Backends`, subservers: [], onPickSubserver: null };
   }, [
     orderedSources,
     effectiveSourceKey,

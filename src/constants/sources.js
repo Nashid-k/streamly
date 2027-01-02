@@ -33,33 +33,46 @@ import { logDebug } from "../utils/debugLogger";
 /* Order matters twice over: it is the display number AND the auto-rotation
    order. The roster is THREE rows:
 
-     Server 1 — RIVO (rivo.st / f.rivo.st): one master PER LANGUAGE for the
-                Audio menu, with RIVO's four backends behind the cloud picker.
-     Server 2 — Koddo (koddo.to -> vidnest embed): relay-only HLS master with
-                its own audio renditions.
-     Server 3 — WolfTV (wolftv.st -> VidBolt embed): HLS master with an
+     Server 1 — WolfTV (wolftv.st -> VidBolt embed): HLS master with an
                 in-manifest multi-audio group and a separate 4K source choice.
+     Server 2 — RIVO (rivo.st / f.rivo.st): one master PER LANGUAGE for the
+                Audio menu, with RIVO's four backends behind the cloud picker.
+     Server 3 — Koddo (koddo.to -> vidnest embed): relay-only HLS master with
+                its own audio renditions.
 
    ZXC/VIDSTUCK (old Server 2/3) and Daoban (old Server 4) were removed on
    2027-01-01 together with their sub-servers: the ZXC mint contract kept
    drifting and no measured title exposed alternate audio, and Daoban only ever
    served progressive MP4 with no alternate audio. */
 export const PLAYER_SOURCES = [
-  /* Server 1 is RIVO's umbrella row (rivo.st / f.rivo.st). Its library can
-     serve one master PER LANGUAGE for the Audio menu, while some live siblings
-     serve independent 1080p/4K rows with no language tags at all. It leads the
-     menu because it is the only row measured to return alternate tracks
-     and the provider's own roster is the widest live net. */
+  /* WolfTV leads as Server 1: its play page embeds VidBolt as the only
+     playback server. The handler reads the embed's short-lived token, resolves
+     VidBolt's `/api/resolve`, and returns the main multi-audio HLS master plus
+     the separate 4K master as a Source Stream option when the provider lists
+     one. No sub-server picker: the VidBolt node is echoed in `backend` for
+     logs. */
+  {
+    key: "wolftv-1",
+    label: "Server 1",
+    tag: "Up to 4K · Multi-audio",
+    provider: "WolfTV",
+    server: "wolftv",
+    resolve: (a, o) => streamResolve.resolveWolfTV(a, o),
+  },
+
+  /* RIVO's umbrella row (rivo.st / f.rivo.st). Its library can serve one
+     master PER LANGUAGE for the Audio menu, while some live siblings serve
+     independent 1080p/4K rows with no language tags at all. */
   {
     key: "rivo-1",
-    label: "Server 1",
+    label: "Server 2",
     tag: "Up to 4K · Multi-audio · 4 backends",
     provider: "RIVO",
     server: "1",
-    /* Server 1 means RIVO, full stop. The RIVO handler discovers
+    /* Server 2 means RIVO, full stop. The RIVO handler discovers
        `/api/servers?v=7` and tries the provider's own live ids before the
        aggregate source; a real RIVO outage must surface as a no-source on
-       Server 1, not as a different provider. The no-pick AUTO_SOURCE path
+       Server 2, not as a different provider. The no-pick AUTO_SOURCE path
        keeps its own documented fallback through the remaining rows. */
     // Which of RIVO's four backends (Oracle/Phoenix/Kraken/Titan) answers is
     // chosen in the cloud picker (`constants/rivoServers.js`). Sent as `server`,
@@ -77,30 +90,16 @@ export const PLAYER_SOURCES = [
      cloud picker. */
   {
     key: "koddo-1",
-    label: "Server 2",
+    label: "Server 3",
     tag: "HLS · Original audio",
     provider: "Koddo",
     server: "koddo",
     resolve: (a, o) => streamResolve.resolveKoddo(a, o),
   },
-
-  /* WolfTV: its play page embeds VidBolt as the only playback server. The
-     handler reads the embed's short-lived token, resolves VidBolt's
-     `/api/resolve`, and returns the main multi-audio HLS master plus the
-     separate 4K master as a Source Stream option when the provider lists one.
-     No sub-server picker: the VidBolt node is echoed in `backend` for logs. */
-  {
-    key: "wolftv-1",
-    label: "Server 3",
-    tag: "Up to 4K · Multi-audio",
-    provider: "WolfTV",
-    server: "wolftv",
-    resolve: (a, o) => streamResolve.resolveWolfTV(a, o),
-  },
 ];
 
 
-export const DEFAULT_SOURCE_KEY = "rivo-1";   /* The automatic rotation's mount. When the viewer has NOT picked a row, the
+export const DEFAULT_SOURCE_KEY = "wolftv-1";   /* The automatic rotation's mount. When the viewer has NOT picked a row, the
    player resolves through THIS instead of walking the rows above. A real pick
    (a server row in PLAYER_SOURCES) always wins over this sentinel — the player
    only falls back to AUTO_SOURCE when no server was chosen, which is the same end
@@ -113,13 +112,13 @@ export const AUTO_SOURCE = {
   key: "__auto__",
   label: "Auto",
   tag: "Best available",
-  provider: "RIVO → Koddo → WolfTV auto",
+  provider: "WolfTV → RIVO → Koddo auto",
   fallbackSources: PLAYER_SOURCES,
   /* Playback always OPENS on Server 1. The old fast-start race asked a
-     remembered row and Server 2 beside Server 1 and let whichever answered
-     first start, so an unpicked play could visibly begin on a later server
-     (the measured Server 2 film wins). Server 1 is the product's default and
-     the multi-audio row, so it now gets the first attempt alone. Only after
+     remembered row and the next row beside Server 1 and let whichever answered
+     first start, so an unpicked play could visibly begin on a later server.
+     Server 1 is the product's default and a multi-audio row, so it now gets
+     the first attempt alone. Only after
      Server 1 actually fails do the remaining rows race as the fallback; the
      remembered row still leads that fallback, but it can never pre-empt
      Server 1. See `src/api/fastStartEngine.js`.
@@ -179,8 +178,8 @@ export function sourceByKey(key) {
 
 /* Look a source up by the PROVIDER's own server name (the value the resolver
    echoes back after an automatic resolve). Lets the player map "the backend
-   chose oracle" back onto the Server 1 row so the Servers menu highlights
-   the row that is actually playing. Null for an unknown/absent name. */
+   chose oracle" back onto the RIVO row so the Servers menu highlights the row
+   that is actually playing. Null for an unknown/absent name. */
 const RIVO_BACKEND_SERVERS = new Set(RIVO_SUBSERVERS.map((s) => s.server));
 
 export function sourceByServer(server) {
@@ -188,7 +187,7 @@ export function sourceByServer(server) {
   const exact = PLAYER_SOURCES.find((s) => s.server === server);
   if (exact) return exact;
   /* RIVO's four backends (Oracle/Phoenix/Kraken/Titan) all play through the
-     Server 1 row; the backend itself is chosen in the cloud picker. */
+     Server 2 (RIVO) row; the backend itself is chosen in the cloud picker. */
   if (RIVO_BACKEND_SERVERS.has(server)) return sourceByKey("rivo-1");
   return null;
 }

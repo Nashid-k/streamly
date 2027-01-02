@@ -6,8 +6,8 @@
 // the RESOLVE contract: one method per server, every one normalizing to
 // `{ source, variants, audioTracks }` so the player treats providers uniformly.
 //
-// The live roster is three rows: Server 1 (RIVO), Server 2 (Koddo) and
-// Server 3 (WolfTV over VidBolt).
+// The live roster is three rows: Server 1 (WolfTV over VidBolt), Server 2
+// (RIVO) and Server 3 (Koddo).
 //
 // Renamed from downloadService.js (2026-10-07): the browser download
 // (save-to-disk) flow it once also served was removed — buildManifest /
@@ -192,9 +192,9 @@ export const streamResolve = {
 
   /** Resolve a RIVO (rivo.st / f.rivo.st) source row — action "resolveRivo".
       The payload normalizes to `{ source, variants, audioTracks, … }`. RIVO's
-      Server 1 lists one master PER LANGUAGE, so those sibling masters surface
-      as `audioTracks` (the same full-alternate-stream dub model the player
-      already switches). */
+      Server 2 row lists one master PER LANGUAGE, so those sibling masters
+      surface as `audioTracks` (the same full-alternate-stream dub model the
+      player already switches). */
   resolveRivo(
     { type, id, season, episode, server, sourceHeight, originalLanguage },
     { signal, bypass } = {},
@@ -354,8 +354,8 @@ export const streamResolve = {
 
   /** Which RIVO backends can actually play THIS episode (action "availability").
 
-      One POST answers the whole cloud picker: Server 1's RIVO backends are
-      probed server-side in parallel. The player calls it once per
+      One POST answers the whole cloud picker: the RIVO row's (Server 2)
+      backends are probed server-side in parallel. The player calls it once per
       title/episode; results are cached for five minutes because a catalogue's
       coverage does not change between two opens of the same menu. */
   resolveAvailability({ type, id, season, episode }, { signal } = {}) {

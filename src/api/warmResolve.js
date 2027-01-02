@@ -14,8 +14,9 @@
 // player's ordinary resolve failure; the retry ladder is already around it.
 //
 // The warm mount is `AUTO_SOURCE` with `startOnly`, NOT a literal default row:
-// the default key has moved before (vidcore → rivo-1) and a hardcoded key
-// here used to warm a server the player would then refuse to consume.
+// the default key has moved before (vidcore → rivo-1 → wolftv-1) and a
+// hardcoded key here used to warm a server the player would then refuse to
+// consume.
 // Warming auto also means a dead backend cannot waste the warm leg — the
 // server picks a live one internally. `startOnly` keeps the warm token to
 // Server 1: a warm captured while Server 1 has a hiccup must not snapshot a

@@ -184,22 +184,23 @@ link.
 
 ### Native playback providers — three rows, frozen roster
 
-`src/constants/sources.js` is the single ordered catalogue. As of 2027-01-02 it
-contains exactly three rows (Server 1 RIVO, Server 2 Koddo, Server 3 WolfTV);
-ZXC/VIDSTUCK (old Server 2/3) and Daoban (old Server 4) — including all their
-sub-servers, resolvers, client constants, `skipProviderSource.js`,
-`server/dashToHls.js` and the Apps Script relay — are removed. Their retired
-actions (`resolvezxc`, `zxcintro`, `resolvedaoban`, `capabilities`) answer the
-handler's clean 400 bad-action; `streamHandler` tests pin that fence.
+`src/constants/sources.js` is the single ordered catalogue. As of the
+2027-01-02 reorder it contains exactly three rows (Server 1 WolfTV, Server 2
+RIVO, Server 3 Koddo); `DEFAULT_SOURCE_KEY` is `wolftv-1`. ZXC/VIDSTUCK (old
+Server 2/3) and Daoban (old Server 4) — including all their sub-servers,
+resolvers, client constants, `skipProviderSource.js`, `server/dashToHls.js` and
+the Apps Script relay — are removed. Their retired actions (`resolvezxc`,
+`zxcintro`, `resolvedaoban`, `capabilities`) answer the handler's clean 400
+bad-action; `streamHandler` tests pin that fence.
 
 | Row | Provider key | Resolver | Notes |
 | --- | --- | --- | --- |
-| Server 1 | `rivo-1` | `resolveRivo` | RIVO (`rivo.st` / `f.rivo.st`); full HLS master per language, `variants` ladder, `audioTracks`; four backend nodes behind the Cloud picker (`src/constants/rivoServers.js`, session-only state). Tag: "Up to 4K · Multi-audio · 4 backends". |
-| Server 2 | `koddo-1` | `resolveKoddo` | Koddo (`koddo.to` → vidnest embed API); relay-only HLS master from `primesrc` then `primesrc-prem`, source `audioTracks` extracted from `#EXT-X-MEDIA:TYPE=AUDIO`; no sub-server picker. Tag: "HLS · Original audio". |
-| Server 3 | `wolftv-1` | `resolveWolfTV` | WolfTV (`wolftv.st` → VidBolt embed at `vidbolt.st`); multi-audio main HLS master (in-manifest `#EXT-X-MEDIA:TYPE=AUDIO` group handled by hls.js) plus an optional separate 4K master exposed through `sourceVariants` (Source Stream picker re-resolves with `sourceHeight: 2160`); no sub-server picker; `.xyz` API mirror fallback. Tag: "Up to 4K · Multi-audio". |
+| Server 1 | `wolftv-1` | `resolveWolfTV` | WolfTV (`wolftv.st` → VidBolt embed at `vidbolt.st`); multi-audio main HLS master (in-manifest `#EXT-X-MEDIA:TYPE=AUDIO` group handled by hls.js) plus an optional separate 4K master exposed through `sourceVariants` (Source Stream picker re-resolves with `sourceHeight: 2160`); no sub-server picker; `.xyz` API mirror fallback. Tag: "Up to 4K · Multi-audio". |
+| Server 2 | `rivo-1` | `resolveRivo` | RIVO (`rivo.st` / `f.rivo.st`); full HLS master per language, `variants` ladder, `audioTracks`; four backend nodes behind the Cloud picker (`src/constants/rivoServers.js`, session-only state). Tag: "Up to 4K · Multi-audio · 4 backends". |
+| Server 3 | `koddo-1` | `resolveKoddo` | Koddo (`koddo.to` → vidnest embed API); relay-only HLS master from `primesrc` then `primesrc-prem`, source `audioTracks` extracted from `#EXT-X-MEDIA:TYPE=AUDIO`; no sub-server picker. Tag: "HLS · Original audio". |
 
 **RIVO (`resolveRivo`).** `api/stream.js` follows the provider player's own
-order: ask the requested backend first (Server 1 defaults to `server=1`, or the
+order: ask the requested backend first (Server 2 defaults to `server=1`, or the
 viewer's session pick), discover the live roster via `/api/servers?v=7` when it
 misses and walk the advertised ids, then fall back to the aggregate
 `/api/source/{movie|tv}/{tmdbId}`. The winning source becomes `source` with
@@ -265,10 +266,10 @@ logic, `handlePlaylist`, `handleSegment`) are retained and covered by
 `streamHandler.test.js`.
 
 **Auto path and resolution caches.** No-pick playback uses `AUTO_SOURCE` from
-`src/constants/sources.js`: Server 1 RIVO always starts alone
-(`resolveRivo` with the session backend); only after Server 1 fails does
-`raceSources` (`src/api/fastStartEngine.js`) race the remaining rows (Koddo
-and WolfTV, with the viewer's saved order steering the fallback). Details-page
+`src/constants/sources.js`: Server 1 WolfTV always starts alone; only after
+Server 1 fails does `raceSources` (`src/api/fastStartEngine.js`) race the
+remaining rows (RIVO with the session backend, and Koddo, with the viewer's
+saved order steering the fallback). Details-page
 warm prefetch (`warmResolve.js`) is
 `startOnly`: it warms only Server 1, so a fallback can never become the start
 of a later play. Opening the Servers sheet runs `prefetchSources`, skipping
@@ -321,9 +322,8 @@ Auto restores `hls.nextLevel = -1`; non-master auto upgrades ride
 config key is a real hls.js option; `streamTuning.test.js` covers the
 bandwidth picker.
 
-**Audio and subtitles.** RIVO language siblings, Koddo `#EXT-X-MEDIA` audio
-renditions, and WolfTV's in-manifest HLS AUDIO group surface in the Audio
-menu. A sibling dub is its own manifest; a
+**Audio and subtitles.** WolfTV's in-manifest HLS AUDIO group, RIVO language
+siblings, and Koddo `#EXT-X-MEDIA` audio renditions surface in the Audio menu. A sibling dub is its own manifest; a
 quality pick while a multi-rung dub is active uses that manifest's ladder
 (`useQualitySwitch.js`), while a single-rung dub refuses with a visible note.
 Audio switches probe the target, auto-resume inside the activation window, and

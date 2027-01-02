@@ -43,9 +43,9 @@ persistence is MongoDB (Atlas) reached exclusively from those functions.
    `src/components/NativePlayerView.jsx` -> `ApplePlayerShell.jsx` +
    `src/components/player/apple/`. Includes cast/crew, seasons/episodes,
    trailer curation, native HLS / multi-server switching
-   (`Server 1` RIVO with Cloud sub-server picker; `Server 2` Koddo over the
-   vidnest backends tried inside one request; `Server 3` WolfTV over its
-   VidBolt embed with an optional 4K Source Stream), PiP, subtitles (S/M/L/XL +
+   (`Server 1` WolfTV over its VidBolt embed with an optional 4K Source Stream;
+   `Server 2` RIVO with Cloud sub-server picker; `Server 3` Koddo over the
+   vidnest backends tried inside one request), PiP, subtitles (S/M/L/XL +
    color/bg; the former XL size is now Medium and the rest are rescaled around
    it), chapters,
    skip intro/outro, and resume prompts.
@@ -104,13 +104,13 @@ The player is split cleanly into engine/hooks (`src/components/NativePlayerView.
 Liquid Glass Apple-TV view layer (`src/components/player/shell/ApplePlayerShell.jsx`,
 `src/components/player/apple/*`, `src/styles/apple-player.css`):
 
-- **Controls & chrome:** fade/idle HUD, Liquid Glass TopBar (`Server 1` Cloud
-  backend picker + `More` menu), scrim scrubber with chapter ticks & thumbnail
+- **Controls & chrome:** fade/idle HUD, Liquid Glass TopBar (`Server 2` RIVO
+  Cloud backend picker + `More` menu), scrim scrubber with chapter ticks & thumbnail
   preview, `Info` & gated `Chapters` bottom drawer, `Episodes` grid overlay,
   floating `Subtitles` / `Audio` / `Settings` (`Quality`, `Source`, `Playback
   Control`, `Player Appearance`) popups, `PausePreview` settle overlay, and
   `ResumeCard` / `StillWatching` / `FatalBanner` dialogs.
-- **Capabilities:** Server 1 RIVO → Server 2 Koddo → Server 3 WolfTV failover +
+- **Capabilities:** Server 1 WolfTV → Server 2 RIVO → Server 3 Koddo failover +
   RIVO backend sub-server picker, WolfTV Source Stream 4K choice,
   bandwidth-aware quality engine (seeded ABR up to 120 Mbps,
   high-quality/4K rungs preferred when the connection allows, realtime

@@ -275,7 +275,7 @@ export default function NativePlayerView({
       episode: type === "tv" ? episode : undefined,
       title,
       // TMDB's original_language. RIVO needs it to choose WHICH per-language
-      // master is the entry (Server 1 lists Hindi before Malayalam for Premalu).
+      // master is the entry (Server 2 lists Hindi before Malayalam for Premalu).
       originalLanguage,
     }),
     [type, id, season, episode, title, originalLanguage],
@@ -294,24 +294,27 @@ export default function NativePlayerView({
     });
   }, [prefs?.serverOrder]);
   const preferredAutoSource = useMemo(() => {
-    /* 2026-11-13: the no-pick start is ALWAYS Server 1 (RIVO, multi-audio).
-       Before this, the FIRST row of the saved drag order mounted the auto
-       path — and roster rotations re-bind saved labels onto today's backends
-       (a priority dragged years ago under a different roster silently became a
-       later server), so every unpicked play started at a later server while an
-       explicit Server 1 pick resolved fine. Now the drag order steers
-       the FALLBACK (what plays when Server 1 has no source for the title) and
-       the menu row order — never the start. */
+    /* 2026-11-13: the no-pick start is ALWAYS Server 1 (the first catalogue
+       row — WolfTV over VidBolt since the 2027-01-02 reorder). Before this,
+       the FIRST row of the saved drag order mounted the auto path — and roster
+       rotations re-bind saved labels onto today's backends (a priority dragged
+       years ago under a different roster silently became a later server), so
+       every unpicked play started at a later server while an explicit Server 1
+       pick resolved fine. Now the drag order steers the FALLBACK (what plays
+       when Server 1 has no source for the title) and the menu row order — never
+       the start. */
+    const defaultRow = sourceByKey(DEFAULT_SOURCE_KEY) || PLAYER_SOURCES[0];
+    const defaultFallbackRow = PLAYER_SOURCES.find((s) => s.key !== DEFAULT_SOURCE_KEY);
     const next = orderedSources.find((s) => s.key !== DEFAULT_SOURCE_KEY);
-    // When that fallback IS the row AUTO_SOURCE itself falls back to first
-    // (Server 2 = Koddo), the behavior is byte-identical to AUTO_SOURCE:
-    // return ITS object identity so the details-page warm token stays
-    // consumable — takeWarmResolve compares `autoDef === AUTO_SOURCE`, and a
-    // look-alike object would silently break the handover and add 2–5s to
-    // every cold start. A saved order that puts Server 3 (WolfTV) ahead of
-    // Koddo still gets the custom fallback wrapper, now racing every ordered
-    // non-default row (WolfTV, then Koddo) instead of only the first.
-    if (!next || next.key === "koddo-1") return AUTO_SOURCE;
+    // When the saved order's first fallback is the row AUTO_SOURCE itself
+    // falls back to first (RIVO, Server 2, at the default order), the behavior
+    // is byte-identical to AUTO_SOURCE: return ITS object identity so the
+    // details-page warm token stays consumable — takeWarmResolve compares
+    // `autoDef === AUTO_SOURCE`, and a look-alike object would silently break
+    // the handover and add 2–5s to every cold start. Any saved order that puts
+    // another row first (e.g. Koddo ahead of RIVO) gets the custom fallback
+    // wrapper, racing every ordered non-default row after the default fails.
+    if (!next || next.key === defaultFallbackRow?.key) return AUTO_SOURCE;
     const fallbackRows = orderedSources.filter((s) => s.key !== DEFAULT_SOURCE_KEY);
     return {
       key: AUTO_SOURCE.key,
@@ -321,8 +324,8 @@ export default function NativePlayerView({
       fallbackSources: orderedSources,
       resolve: async (a, o) => {
         try {
-          const rivo = await streamResolve.resolveRivo({ ...a, server: getRivoServer() || "1" }, o);
-          return { ...rivo, server: rivo.server || "1" };
+          const resolved = await defaultRow.resolve(a, o);
+          return { ...resolved, server: resolved.server || defaultRow.server };
         } catch (error) {
           if (error?.name === "AbortError") throw error;
           if (!fallbackRows.length) throw error;
@@ -452,11 +455,11 @@ export default function NativePlayerView({
   // Mirror of activeDub for the async resolve loop (same pattern as mutedRef et al.).
   const activeDubRef = useRef(0);
   /* Server switcher: which source the viewer chose in the Servers menu (null
-     = the auto rotation's winner, the default being RIVO). A manual pick
-     re-resolves through runSourceOnce's `forceSource` argument. */
+     = the auto rotation's winner, the default being WolfTV as Server 1). A
+     manual pick re-resolves through runSourceOnce's `forceSource` argument. */
   const [requestedServer, setRequestedServer] = useState(null);
-  // RIVO's four backends (Oracle/Phoenix/Kraken/Titan) live behind Server 1 the
-  // same way; the cloud pill reads the pick.
+  // RIVO's four backends (Oracle/Phoenix/Kraken/Titan) live behind the RIVO
+  // row (Server 2) the same way; the cloud pill reads the pick.
   const [rivoServer, setRivoServerState] = useState(getRivoServer);
   useEffect(() => subscribeRivoServer(() => setRivoServerState(getRivoServer())), []);
   // Which rows can play THIS episode, for the cloud picker. Probed

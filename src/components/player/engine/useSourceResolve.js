@@ -209,7 +209,7 @@ export default function useSourceResolve({
     // server's audioTracks — see the publish guard in the commit block.
     const prevSourceKey = metaRef.current?.sourceKey || null;
     // A NEW title/episode drops any manual server pick, so playback always
-    // opens on the default AUTO path (Server 1, RIVO) instead of whatever
+    // opens on the default AUTO path (Server 1, WolfTV) instead of whatever
     // server the viewer happened to pick for the PREVIOUS
     // title. A same-media reload
     // (reloadToken bump from pickServer) keeps the key unchanged and so keeps
@@ -443,7 +443,7 @@ export default function useSourceResolve({
         season: type === "tv" ? season : undefined,
         episode: type === "tv" ? episode : undefined,
         title,
-        // Which language the film is actually in (TMDB). RIVO's Server 1 lists
+        // Which language the film is actually in (TMDB). RIVO (Server 2) lists
         // one master per language and does NOT put the original first, so the
         // handler cannot choose the entry master without this.
         originalLanguage,

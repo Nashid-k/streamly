@@ -25,19 +25,41 @@
 - **Player:** native HLS pipeline (`NativePlayerView.jsx`, `player/engine/`,
   `player/hooks/`) + Liquid Glass Apple-TV chrome (`ApplePlayerShell.jsx` +
   `src/components/player/apple/*` + `src/styles/apple-player.css`).
-- **Server roster (`src/constants/sources.js`):** Server 1 (RIVO, four
-  backends in TopBar Cloud menu, availability probe), Server 2 (Koddo — one
-  row over the vidnest `primesrc`/`primesrc-prem` backends tried inside one
-  request; no cloud picker), and Server 3 (WolfTV — one row over the VidBolt
-  embed `wolftv.st` uses, multi-audio main HLS master plus optional 4K master
-  through the Source Stream picker; no cloud picker). ZXC/VIDSTUCK and Daoban
-  rows, sub-servers, resolvers and relay were removed 2027-01-01.
+- **Server roster (`src/constants/sources.js`):** Server 1 (WolfTV — one row
+  over the VidBolt embed `wolftv.st` uses, multi-audio main HLS master plus
+  optional 4K master through the Source Stream picker; no cloud picker;
+  default no-pick start), Server 2 (RIVO, four backends in TopBar Cloud menu,
+  availability probe), and Server 3 (Koddo — one row over the vidnest
+  `primesrc`/`primesrc-prem` backends tried inside one request; no cloud
+  picker). ZXC/VIDSTUCK and Daoban rows, sub-servers, resolvers and relay were
+  removed 2027-01-01.
 - **Quality & subtitles:** bandwidth-aware ABR seed (2–120 Mbps),
   `pickVariantForBandwidth` opens/upgrades up to 4K, `capLevelToPlayerSize:
   false`, `abrBandWidthUpFactor: 0.85`, realtime `nextLevel` switches; subtitle
   S/M/L/XL remapped so the former XL renders as M.
 
 ## Open work queue (top-down)
+
+- [x] **WolfTV promoted to Server 1; RIVO → Server 2, Koddo → Server 3 (2027-01-02).**
+      Reordered `PLAYER_SOURCES` in `src/constants/sources.js` to WolfTV
+      (`wolftv-1`, "Server 1"), RIVO (`rivo-1`, "Server 2"), Koddo
+      (`koddo-1`, "Server 3"), and moved `DEFAULT_SOURCE_KEY` to `wolftv-1`
+      so no-pick playback and the `startOnly` warm prefetch open on WolfTV
+      before falling back to RIVO then Koddo. Generalized
+      `NativePlayerView.preferredAutoSource`: it starts the catalogue default
+      row through that row's own resolver and keeps `AUTO_SOURCE` identity
+      (so the details-page warm token stays consumable) when the saved
+      fallback order starts with RIVO; otherwise it races the ordered
+      non-default rows. Updated the TopBar Cloud backend picker to label
+      RIVO's backends with its live row label ("Server 2 · Backends") instead
+      of hardcoded "Server 1", plus `en.js` live note (Server 1 & 2
+      multi-audio, Server 3 original mix) and comments/docs. Tests:
+      `autoSource.test.js` (roster map, WolfTV default start, RIVO then Koddo
+      failover, start-only warm), `warmResolve.test.js` (WolfTV warm),
+      `applePlayerSmoke.test.jsx` (three-row fixture, "Server 2 · Backends"),
+      `preferences.test.jsx` comment. Gates: `npm run lint` 0 errors (129
+      warnings), `npm run test` 38/38 files / 564 passed, `npm run build`
+      exit 0 (4.92s).
 
 - [x] **WolfTV (Server 3): `resolveWolfTV` action + `wolftv-1` row over the VidBolt embed (2027-01-02).**
       WolfTV's play page embeds VidBolt as its sole playback server

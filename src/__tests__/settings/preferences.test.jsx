@@ -263,8 +263,8 @@ describe("server order migration", () => {
     );
     renderStore();
 
-    // Nebula -> Server 2 (Koddo), Server 3 (HD) -> Server 3 (WolfTV),
-    // Lisbon -> Server 1 (RIVO), preserving the saved priority order.
+    // Nebula -> Server 2 (RIVO), Server 3 (HD) -> Server 3 (Koddo),
+    // Lisbon -> Server 1 (WolfTV), preserving the saved priority order.
     expect(screen.getByTestId("order")).toHaveTextContent("Server 2 | Server 3 | Server 1");
     expect(localStorage.getItem("setting-serverOrder")).toBe(
       JSON.stringify(["Server 2", "Server 3", "Server 1"]),

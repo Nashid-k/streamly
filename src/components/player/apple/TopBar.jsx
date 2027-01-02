@@ -25,6 +25,9 @@ export function TopBar({
   onToggleMode,
   playerMode,
 }) {
+  const backendOwner = subserverHeading
+    ? subserverHeading.replace(/\s*·\s*Backends$/i, "")
+    : "this server";
   return (
     <div className="ap-topbar">
       <div className="ap-topbar-left">
@@ -118,7 +121,7 @@ export function TopBar({
                 <span className="font-label text-label-sm text-dark-on-surface-variant truncate">
                   {cloudBusy
                     ? "Switching backend…"
-                    : subserverHeading || "Server 1 · Backends"}
+                    : subserverHeading || "Backends"}
                 </span>
               </div>
 
@@ -178,7 +181,7 @@ export function TopBar({
                   </div>
                 ) : (
                   <p className="ap-popup-empty font-label text-label-sm">
-                    No backends available for Server 1.
+                    No backends available for {backendOwner}.
                   </p>
                 )}
               </div>

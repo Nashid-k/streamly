@@ -159,9 +159,9 @@ const pickAudio = (index) => {
     // was listening, so take playback away from the paused element again.
     // NOT gated on `previousIndex >= 0`: a pick made before hls.js had
     // selected a default track reads -1, and the old guard then left the
-    // element paused forever with no track to restore (Server 1 is the only
-    // multi-audio row, so its Audio menu is where a viewer hits this). The
-    // element still plays whatever track it had; unpausing is always better
+    // element paused forever with no track to restore (a multi-audio row's
+    // Audio menu is where a viewer hits this). The element still plays
+    // whatever track it had; unpausing is always better
     // than stranding a paused frame behind a closed sheet.
     if (wasPlayingAtPick) {
       videoRef.current?.play().catch((error) => {

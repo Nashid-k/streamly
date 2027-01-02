@@ -32,7 +32,7 @@ export const RIVO_SUBSERVERS = Object.freeze([
   { server: "4", name: "Node 4 · Horizon", tag: "Mirror · Adaptive" },
 ]);
 
-/* The family's default: id 1 / Oracle, the row Server 1 has always led with. */
+/* The family's default: id 1 / Oracle, the backend the RIVO row has always led with. */
 export const DEFAULT_RIVO_SERVER = "1";
 
 let selectedServer = DEFAULT_RIVO_SERVER;
